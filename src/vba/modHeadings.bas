@@ -72,7 +72,7 @@ Public Sub ApplyNonChapterTitle(ByVal para As Paragraph)
     para.Reset
 End Sub
 
-Private Function IsBlankPara(ByVal para As Paragraph) As Boolean
+Public Function IsBlankPara(ByVal para As Paragraph) As Boolean
     Dim t As String
     t = para.Range.Text
     t = Replace(t, vbCr, "")

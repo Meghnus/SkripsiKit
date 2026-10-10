@@ -12,7 +12,7 @@ Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Bump when style-producing code changes (Tasks 5/6 bump it when they fill ApplyListTemplates).
-Private Const STYLE_SCHEMA As String = "2"
+Private Const STYLE_SCHEMA As String = "3"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Public Sub SK_ApplySetup(ByVal specJson As String)
@@ -314,6 +314,7 @@ End Sub
 
 Public Sub ApplyListTemplates(ByVal doc As Document, ByVal p As Object)
     ApplyHeadingList doc, p
+    ApplyPoinList doc, p
 End Sub
 
 Public Function FindListTemplate(ByVal doc As Document, ByVal name As String) As ListTemplate
@@ -432,4 +433,51 @@ Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
             .FooterDistance = CmToPt(PNum(p, "page.footerDistance", 1.5))
         End With
     Next sec
+End Sub
+
+Private Sub ListSpecToFormat(ByVal spec As String, ByVal level As Long, ByRef fmt As String, ByRef sty As Long)
+    If InStr(spec, "1") > 0 Then
+        fmt = Replace(spec, "1", "%" & level): sty = 0
+    ElseIf InStr(1, spec, "a", vbBinaryCompare) > 0 Then
+        fmt = Replace(spec, "a", "%" & level, , , vbBinaryCompare): sty = 4
+    ElseIf InStr(1, spec, "A", vbBinaryCompare) > 0 Then
+        fmt = Replace(spec, "A", "%" & level, , , vbBinaryCompare): sty = 3
+    ElseIf InStr(1, spec, "i", vbBinaryCompare) > 0 Then
+        fmt = Replace(spec, "i", "%" & level, , , vbBinaryCompare): sty = 2
+    Else
+        fmt = "%" & level & ".": sty = 0
+    End If
+End Sub
+
+Private Sub ApplyPoinList(ByVal doc As Document, ByVal p As Object)
+    Dim lt As ListTemplate, i As Long, levels As Collection, spec As String
+    Dim stepCm As Double, hang As Double, fmt As String, sty As Long
+    Set lt = FindListTemplate(doc, "SK_Poin")
+    If lt Is Nothing Then Set lt = doc.ListTemplates.Add(OutlineNumbered:=True, Name:="SK_Poin")
+    Set levels = PList(p, "lists.levels")
+    stepCm = PNum(p, "lists.indentStep", 0.63)
+    hang = PNum(p, "lists.hanging", 0.63)
+    For i = 1 To 6
+        spec = "1."
+        If Not levels Is Nothing Then
+            If levels.Count >= i Then spec = CStr(levels(i))
+        End If
+        ListSpecToFormat spec, i, fmt, sty
+        With lt.ListLevels(i)
+            .NumberFormat = fmt
+            .NumberStyle = sty
+            .TrailingCharacter = wdTrailingTab
+            .NumberPosition = CmToPt(stepCm * (i - 1))
+            .TextPosition = CmToPt(stepCm * (i - 1) + hang)
+            .TabPosition = CmToPt(stepCm * (i - 1) + hang)
+            .ResetOnHigher = i - 1
+            .StartAt = 1
+            .Alignment = wdListLevelAlignLeft
+            .Font.Name = PStr(p, "body.font", "Times New Roman")
+            .Font.Bold = False
+            .Font.Italic = False
+            .LinkedStyle = doc.Styles(ST_LIST_PREFIX & i).NameLocal
+        End With
+        doc.Styles(ST_LIST_PREFIX & i).LinkToListTemplate lt, i
+    Next i
 End Sub

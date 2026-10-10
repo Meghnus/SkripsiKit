@@ -35,6 +35,12 @@ Private Sub Route(ByVal actionId As String)
         Case "title.nonchapter": DoNonChapter
         Case "title.subtitle": DoSubtitle
         Case "style.normal": DoNormal
+        Case "body.1", "body.2", "body.3", "body.4", "body.5", "body.6", "body.7", "body.8", "body.9"
+            DoBody CLng(Mid$(actionId, 6))
+        Case "list.1", "list.2", "list.3": DoListItem CLng(Mid$(actionId, 6))
+        Case "spacing.1": DoSpacing 1
+        Case "spacing.15": DoSpacing 1.5
+        Case "spacing.2": DoSpacing 2
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select

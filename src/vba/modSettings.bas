@@ -229,3 +229,20 @@ End Function
 Public Function ParseJsonObject(ByVal text As String) As Object
     Set ParseJsonObject = TryParseObject(text)
 End Function
+
+Public Function PList(ByVal p As Object, ByVal path As String) As Collection
+    Dim parts() As String, i As Long, cur As Object, last As String
+    parts = Split(path, ".")
+    Set cur = p
+    For i = 0 To UBound(parts) - 1
+        If Not cur.Exists(parts(i)) Then Exit Function
+        If Not IsObject(cur(parts(i))) Then Exit Function
+        Set cur = cur(parts(i))
+    Next i
+    last = parts(UBound(parts))
+    If cur.Exists(last) Then
+        If IsObject(cur(last)) Then
+            If TypeName(cur(last)) = "Collection" Then Set PList = cur(last)
+        End If
+    End If
+End Function
