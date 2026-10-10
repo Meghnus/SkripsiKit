@@ -52,6 +52,15 @@ Private Sub Route(ByVal actionId As String)
         Case "toc.insert": InsertToc
         Case "fields.update": UpdateAllFields ActiveDocument
         Case "numbering.update": EnsureStyles ActiveDocument, True
+        Case "section.break": DoSectionBreak
+        Case "page.roman": DoPageRoman
+        Case "page.arabicBottom": DoPageArabic "bottomCenter"
+        Case "page.arabicTopRight": DoPageArabic "topRight"
+        Case "page.togglePosition": DoTogglePosition
+        Case "page.autoChapter": AutoChapter ActiveDocument
+        Case "page.clear": DoPageClear
+        Case "page.continue": DoPageContinue False
+        Case "page.restart": DoPageContinue True
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select
