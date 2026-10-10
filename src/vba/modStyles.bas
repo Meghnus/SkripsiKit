@@ -11,7 +11,7 @@ Public Const ST_ABSTRACT As String = "SK Abstrak"
 Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
-' Bump when style-producing code changes (Tasks 5/6 bump it when they fill ApplyListTemplates).
+' Bump whenever style-producing code changes (styles, list templates, page setup).
 Private Const STYLE_SCHEMA As String = "3"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
@@ -400,7 +400,24 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
         End With
     Next i
     For i = 1 To 9
+        With doc.Styles(-1 - i).ParagraphFormat   ' linking adds the style's current indents to the level
+            .LeftIndent = 0
+            .FirstLineIndent = 0
+        End With
         doc.Styles(-1 - i).LinkToListTemplate lt, i
+    Next i
+    ' Linking a style makes Word shift the level positions; set them again afterwards.
+    For i = 1 To 9
+        With lt.ListLevels(i)
+            If i = 1 Then
+                .NumberPosition = 0
+                .TextPosition = 0
+            Else
+                .NumberPosition = CmToPt(NumPos(preset, i))
+                .TextPosition = CmToPt(TextPos(preset, i))
+                .TabPosition = CmToPt(TextPos(preset, i))
+            End If
+        End With
     Next i
 End Sub
 
@@ -444,6 +461,8 @@ Private Sub ListSpecToFormat(ByVal spec As String, ByVal level As Long, ByRef fm
         fmt = Replace(spec, "A", "%" & level, , , vbBinaryCompare): sty = 3
     ElseIf InStr(1, spec, "i", vbBinaryCompare) > 0 Then
         fmt = Replace(spec, "i", "%" & level, , , vbBinaryCompare): sty = 2
+    ElseIf InStr(1, spec, "I", vbBinaryCompare) > 0 Then
+        fmt = Replace(spec, "I", "%" & level, , , vbBinaryCompare): sty = 1
     Else
         fmt = "%" & level & ".": sty = 0
     End If
@@ -478,6 +497,18 @@ Private Sub ApplyPoinList(ByVal doc As Document, ByVal p As Object)
             .Font.Italic = False
             .LinkedStyle = doc.Styles(ST_LIST_PREFIX & i).NameLocal
         End With
+        With doc.Styles(ST_LIST_PREFIX & i).ParagraphFormat
+            .LeftIndent = 0
+            .FirstLineIndent = 0
+        End With
         doc.Styles(ST_LIST_PREFIX & i).LinkToListTemplate lt, i
+    Next i
+    ' Linking a style makes Word shift the level positions; set them again afterwards.
+    For i = 1 To 6
+        With lt.ListLevels(i)
+            .NumberPosition = CmToPt(stepCm * (i - 1))
+            .TextPosition = CmToPt(stepCm * (i - 1) + hang)
+            .TabPosition = CmToPt(stepCm * (i - 1) + hang)
+        End With
     Next i
 End Sub

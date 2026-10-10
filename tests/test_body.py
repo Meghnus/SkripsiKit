@@ -60,3 +60,68 @@ def test_spacing_replacements(word, new_doc):
     assert doc.Paragraphs(1).LineSpacingRule == 0
     act(word, doc, 1, "spacing.15")
     assert doc.Paragraphs(1).LineSpacingRule == 1
+
+
+def test_body_style_names_and_level9(word, new_doc):
+    doc = new_doc(["a", "b", "c", "d"])
+    setup(word)
+    act(word, doc, 1, "body.2")
+    act(word, doc, 2, "body.3")
+    act(word, doc, 3, "body.9")
+    assert doc.Paragraphs(1).Style.NameLocal == "SK Isi 2"
+    assert doc.Paragraphs(2).Style.NameLocal == "SK Isi 3"
+    assert doc.Paragraphs(3).Style.NameLocal == "SK Isi 9"
+
+
+def test_poin_indents(word, new_doc):
+    doc = new_doc(["satu", "anak"])
+    setup(word)
+    act(word, doc, 1, "list.1")
+    act(word, doc, 2, "list.2")
+    assert doc.Paragraphs(1).Style.NameLocal == "SK Poin 1"
+    assert doc.Paragraphs(2).Style.NameLocal == "SK Poin 2"
+    assert abs(doc.Paragraphs(1).LeftIndent - cm(0.63)) < 0.6
+    assert abs(doc.Paragraphs(1).FirstLineIndent + cm(0.63)) < 0.6
+    assert abs(doc.Paragraphs(2).LeftIndent - cm(1.26)) < 0.6
+    assert abs(doc.Paragraphs(2).FirstLineIndent + cm(0.63)) < 0.6
+
+
+def test_poin_template_unique_on_reapply(word, new_doc):
+    doc = new_doc(["Judul", "isi"])
+    setup(word)
+    act(word, doc, 1, "heading.1")
+    before = doc.Paragraphs(1).Range.ListFormat.ListString
+    setup(word)
+    names = [lt.Name for lt in doc.ListTemplates]
+    assert names.count("SK_Poin") == 1
+    assert names.count("SK_Bab") == 1
+    assert doc.Styles(-2).ListTemplate.Name == "SK_Bab"
+    assert doc.Paragraphs(1).Range.ListFormat.ListString == before
+
+
+def test_blank_paragraphs_skipped(word, new_doc):
+    doc = new_doc(["satu", "", "tiga"])
+    setup(word)
+    for action in ("body.1", "list.1"):
+        doc.Content.Select()
+        run(word, action)
+        assert doc.Paragraphs(2).Style.NameLocal not in ("SK Isi 1", "SK Poin 1")
+        assert ls(doc, 2) == ""
+
+
+def test_list_to_body_clears_number(word, new_doc):
+    doc = new_doc(["satu", "dua"])
+    setup(word)
+    act(word, doc, 1, "list.1")
+    assert ls(doc, 1) == "1."
+    act(word, doc, 1, "body.1")
+    assert ls(doc, 1) == ""
+    assert doc.Paragraphs(1).Style.NameLocal == "SK Isi 1"
+
+
+def test_heading_indent_not_shifted_by_style_link(word, new_doc):
+    doc = new_doc(["Sub"])
+    setup(word)
+    act(word, doc, 1, "heading.2")
+    assert abs(doc.Paragraphs(1).LeftIndent - cm(1.0)) < 0.6
+    assert abs(doc.Paragraphs(1).FirstLineIndent + cm(1.0)) < 0.6
