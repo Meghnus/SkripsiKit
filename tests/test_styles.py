@@ -1,0 +1,93 @@
+import json
+
+import pytest
+
+from conftest import cm
+
+SPEC_UMUM = json.dumps({"base": "umum", "presets": {}, "overrides": {}})
+
+
+def approx(a, b, tol=0.6):
+    return abs(a - b) <= tol
+
+
+def test_normal_style_from_profile(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    st = doc.Styles(-1)
+    assert st.Font.Name == "Times New Roman"
+    assert st.Font.Size == 12
+    assert st.ParagraphFormat.LineSpacingRule == 1          # 1.5 lines
+    assert st.ParagraphFormat.Alignment == 3                 # justify
+    assert approx(st.ParagraphFormat.FirstLineIndent, cm(1.27))
+    assert st.ParagraphFormat.SpaceAfter == 0
+    assert st.LanguageID == 1057
+
+
+def test_page_setup_from_profile(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    ps = doc.Sections(1).PageSetup
+    assert approx(ps.TopMargin, cm(4))
+    assert approx(ps.BottomMargin, cm(3))
+    assert approx(ps.LeftMargin, cm(4))
+    assert approx(ps.RightMargin, cm(3))
+    assert approx(ps.PageWidth, cm(21), 1.5)
+
+
+def test_heading1_style(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    st = doc.Styles(-2)
+    assert st.Font.Name == "Times New Roman"
+    assert st.Font.Bold
+    assert st.Font.AllCaps
+    assert st.Font.Color == -16777216                        # automatic, not theme blue
+    assert st.ParagraphFormat.Alignment == 1
+    assert st.ParagraphFormat.PageBreakBefore
+    assert approx(st.ParagraphFormat.SpaceAfter, 24)
+
+
+def test_custom_styles_exist(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    names = {doc.Styles(i).NameLocal for i in range(1, doc.Styles.Count + 1)}
+    for n in ["SK Judul Non-Bab", "SK Subjudul", "SK Isi 1", "SK Isi 9", "SK Poin 1",
+              "SK Kutipan", "SK Daftar Pustaka", "SK Abstrak", "SK Sumber", "SK Isi Tabel"]:
+        assert n in names
+    nb = doc.Styles("SK Judul Non-Bab")
+    assert nb.ParagraphFormat.OutlineLevel == 1
+    assert nb.ParagraphFormat.PageBreakBefore
+    assert doc.Styles(-30).Font.Size == 10                   # footnote text
+    assert doc.Styles(-35).Font.Name == "Times New Roman"    # caption
+
+
+@pytest.mark.parametrize("preset,rule", [("2", 2), ("1", 0)])
+def test_spacing_presets(word, new_doc, preset, rule):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {"spacing": preset}, "overrides": {}}))
+    assert doc.Styles(-1).ParagraphFormat.LineSpacingRule == rule
+
+
+def test_margin_preset(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {"margin": "3-3-4-3"}, "overrides": {}}))
+    assert approx(doc.Sections(1).PageSetup.TopMargin, cm(3))
+
+
+def test_ensure_styles_is_idempotent_until_forced(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    doc.Styles(-1).Font.Name = "Arial"
+    word.Run("SK_EnsureStylesActive")
+    assert doc.Styles(-1).Font.Name == "Arial"               # stamp unchanged -> untouched
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    assert doc.Styles(-1).Font.Name == "Times New Roman"
+
+
+def test_body_indent_styles_follow_heading_text(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    assert approx(doc.Styles("SK Isi 1").ParagraphFormat.LeftIndent, 0)
+    assert approx(doc.Styles("SK Isi 2").ParagraphFormat.LeftIndent, cm(1.0))
+    assert approx(doc.Styles("SK Isi 3").ParagraphFormat.LeftIndent, cm(1.25))

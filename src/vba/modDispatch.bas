@@ -8,6 +8,7 @@ Public Sub SK_Run(ByVal actionId As String)
     SK_ClearLastMessage
     If Not PreCheck(actionId) Then Exit Sub
     undoOpen = BeginUndo(actionId)
+    If NeedsStyles(actionId) Then EnsureStyles ActiveDocument
     Route actionId
 Done:
     If undoOpen Then EndUndo
@@ -40,6 +41,13 @@ Private Function NeedsDocument(ByVal actionId As String) As Boolean
             NeedsDocument = False
         Case Else
             NeedsDocument = True
+    End Select
+End Function
+
+Private Function NeedsStyles(ByVal actionId As String) As Boolean
+    Select Case Split(actionId, ".")(0)
+        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "numbering"
+            NeedsStyles = True
     End Select
 End Function
 

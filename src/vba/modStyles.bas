@@ -1,0 +1,335 @@
+Attribute VB_Name = "modStyles"
+Option Explicit
+
+Public Const ST_NONCHAPTER As String = "SK Judul Non-Bab"
+Public Const ST_SUBTITLE As String = "SK Subjudul"
+Public Const ST_BODY_PREFIX As String = "SK Isi "
+Public Const ST_LIST_PREFIX As String = "SK Poin "
+Public Const ST_QUOTE As String = "SK Kutipan"
+Public Const ST_BIBLIO As String = "SK Daftar Pustaka"
+Public Const ST_ABSTRACT As String = "SK Abstrak"
+Public Const ST_SOURCE As String = "SK Sumber"
+Public Const ST_TABLE As String = "SK Isi Tabel"
+Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
+Private Const WD_COLOR_AUTO As Long = -16777216
+
+Public Sub SK_ApplySetup(ByVal specJson As String)
+    Dim spec As Object
+    Set spec = ParseJsonObject(specJson)
+    If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
+    SetDocSpec ActiveDocument, spec
+    EnsureStyles ActiveDocument, True
+    ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
+End Sub
+
+Public Sub SK_EnsureStylesActive()
+    EnsureStyles ActiveDocument, False
+End Sub
+
+Public Sub EnsureStyles(ByVal doc As Document, Optional ByVal force As Boolean = False)
+    Dim p As Object, stamp As String
+    Set p = GetDocProfile(doc)
+    stamp = SimpleHash(JsonConverter.ConvertToJson(p))
+    If Not force Then
+        If DocVar(doc, DOCVAR_STAMP) = stamp Then Exit Sub
+    End If
+    ApplyBodyStyle doc, p
+    ApplyAuxStyles doc, p
+    ApplyHeadingStyles doc, p
+    ApplyListTemplates doc, p
+    doc.AutoHyphenation = PBool(p, "body.hyphenation", False)
+    SetDocVar doc, DOCVAR_STAMP, stamp
+End Sub
+
+Private Function SimpleHash(ByVal s As String) As String
+    Dim h As Double, i As Long
+    For i = 1 To Len(s)
+        h = h * 31 + AscW(Mid$(s, i, 1))
+        h = h - Int(h / 2147483647#) * 2147483647#
+    Next i
+    SimpleHash = CStr(Len(s)) & "-" & CStr(h)
+End Function
+
+' ---------- helpers ----------
+
+Public Function GetOrAddStyle(ByVal doc As Document, ByVal styleNm As String) As Style
+    Dim st As Style
+    On Error Resume Next
+    Set st = doc.Styles(styleNm)
+    On Error GoTo 0
+    If st Is Nothing Then Set st = doc.Styles.Add(styleNm, wdStyleTypeParagraph)
+    Set GetOrAddStyle = st
+End Function
+
+Private Function AlignOf(ByVal s As String) As Long
+    Select Case LCase$(s)
+        Case "center": AlignOf = wdAlignParagraphCenter
+        Case "right": AlignOf = wdAlignParagraphRight
+        Case "justify": AlignOf = wdAlignParagraphJustify
+        Case Else: AlignOf = wdAlignParagraphLeft
+    End Select
+End Function
+
+Public Sub SetLineSpacing(ByVal pf As ParagraphFormat, ByVal lines As Double)
+    If Abs(lines - 1) < 0.01 Then
+        pf.LineSpacingRule = wdLineSpaceSingle
+    ElseIf Abs(lines - 1.5) < 0.01 Then
+        pf.LineSpacingRule = wdLineSpace1pt5
+    ElseIf Abs(lines - 2) < 0.01 Then
+        pf.LineSpacingRule = wdLineSpaceDouble
+    Else
+        pf.LineSpacingRule = wdLineSpaceMultiple
+        pf.LineSpacing = LinesToPoints(lines)
+    End If
+End Sub
+
+Private Function LangId(ByVal tag As String) As Long
+    If LCase$(tag) = "en-us" Then LangId = 1033 Else LangId = 1057
+End Function
+
+Private Sub BaseFont(ByVal st As Style, ByVal p As Object, ByVal size As Double)
+    st.Font.Name = PStr(p, "body.font", "Times New Roman")
+    st.Font.Size = size
+    st.Font.Color = WD_COLOR_AUTO
+    st.LanguageID = LangId(PStr(p, "body.language", "id-ID"))
+End Sub
+
+Public Function StyleName(ByVal doc As Document, ByVal which As String) As String
+    Select Case LCase$(which)
+        Case "nonchapter": StyleName = ST_NONCHAPTER
+        Case "subtitle": StyleName = ST_SUBTITLE
+        Case "quote": StyleName = ST_QUOTE
+        Case "biblio": StyleName = ST_BIBLIO
+        Case "abstract": StyleName = ST_ABSTRACT
+        Case "source": StyleName = ST_SOURCE
+        Case "table": StyleName = ST_TABLE
+        Case Else: StyleName = which
+    End Select
+End Function
+
+' ---------- positions (cm) per numbering preset ----------
+
+Public Function NumPos(ByVal preset As String, ByVal level As Long) As Double
+    If preset = "huruf" Then
+        If level <= 1 Then NumPos = 0 Else NumPos = 0.63 * (level - 2)
+    ElseIf preset = "tanpa-nomor" Then
+        NumPos = 0
+    Else
+        Select Case level
+            Case Is <= 4: NumPos = 0
+            Case Else: NumPos = 1.5 + 0.63 * (level - 5)
+        End Select
+    End If
+End Function
+
+Public Function TextPos(ByVal preset As String, ByVal level As Long) As Double
+    If level <= 1 Then TextPos = 0: Exit Function
+    If preset = "huruf" Then
+        TextPos = NumPos(preset, level) + 0.63
+    ElseIf preset = "tanpa-nomor" Then
+        TextPos = 0
+    Else
+        Select Case level
+            Case 2: TextPos = 1#
+            Case 3: TextPos = 1.25
+            Case 4: TextPos = 1.5
+            Case Else: TextPos = NumPos(preset, level) + 0.63
+        End Select
+    End If
+End Function
+
+' ---------- styles ----------
+
+Private Sub ApplyBodyStyle(ByVal doc As Document, ByVal p As Object)
+    Dim st As Style
+    Set st = doc.Styles(wdStyleNormal)
+    BaseFont st, p, PNum(p, "body.size", 12)
+    With st.ParagraphFormat
+        SetLineSpacing st.ParagraphFormat, PNum(p, "body.lineSpacing", 1.5)
+        .Alignment = AlignOf(PStr(p, "body.align", "justify"))
+        .LeftIndent = 0
+        .FirstLineIndent = CmToPt(PNum(p, "body.firstLineIndent", 1.27))
+        .SpaceBefore = PNum(p, "body.spaceBefore", 0)
+        .SpaceAfter = PNum(p, "body.spaceAfter", 0)
+        .WidowControl = PBool(p, "body.widowControl", True)
+    End With
+End Sub
+
+Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
+    Dim st As Style, i As Long, preset As String, bodySize As Double
+    preset = PStr(p, "numbering.preset", "desimal")
+    bodySize = PNum(p, "body.size", 12)
+
+    Set st = GetOrAddStyle(doc, ST_NONCHAPTER)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    BaseFont st, p, PNum(p, "nonChapterTitle.size", 12)
+    st.Font.Bold = PBool(p, "nonChapterTitle.bold", True)
+    st.Font.AllCaps = PBool(p, "nonChapterTitle.caps", True)
+    With st.ParagraphFormat
+        .Alignment = AlignOf(PStr(p, "nonChapterTitle.align", "center"))
+        .FirstLineIndent = 0
+        .LeftIndent = 0
+        .PageBreakBefore = PBool(p, "nonChapterTitle.pageBreakBefore", True)
+        .KeepWithNext = True
+        .OutlineLevel = wdOutlineLevel1
+        .SpaceBefore = 0
+        .SpaceAfter = PNum(p, "nonChapterTitle.spaceAfter", 24)
+    End With
+    SetLineSpacing st.ParagraphFormat, PNum(p, "nonChapterTitle.lineSpacing", 1)
+
+    Set st = GetOrAddStyle(doc, ST_SUBTITLE)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    BaseFont st, p, PNum(p, "subtitle.size", 12)
+    st.Font.Bold = PBool(p, "subtitle.bold", True)
+    st.Font.AllCaps = PBool(p, "subtitle.caps", False)
+    With st.ParagraphFormat
+        .Alignment = AlignOf(PStr(p, "subtitle.align", "center"))
+        .FirstLineIndent = 0
+        .PageBreakBefore = PBool(p, "subtitle.pageBreakBefore", False)
+        .SpaceAfter = PNum(p, "subtitle.spaceAfter", 12)
+        .OutlineLevel = wdOutlineLevelBodyText
+    End With
+    SetLineSpacing st.ParagraphFormat, PNum(p, "subtitle.lineSpacing", 1)
+
+    For i = 1 To 9
+        Set st = GetOrAddStyle(doc, ST_BODY_PREFIX & i)
+        st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+        st.ParagraphFormat.LeftIndent = CmToPt(TextPos(preset, i))
+    Next i
+
+    For i = 1 To 6
+        Set st = GetOrAddStyle(doc, ST_LIST_PREFIX & i)
+        st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+        st.ParagraphFormat.FirstLineIndent = 0
+    Next i
+
+    Set st = GetOrAddStyle(doc, ST_QUOTE)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    With st.ParagraphFormat
+        .LeftIndent = CmToPt(PNum(p, "blockQuote.leftIndent", 1.27))
+        .FirstLineIndent = 0
+        .SpaceBefore = PNum(p, "blockQuote.spaceBefore", 12)
+        .SpaceAfter = PNum(p, "blockQuote.spaceAfter", 12)
+    End With
+    SetLineSpacing st.ParagraphFormat, PNum(p, "blockQuote.lineSpacing", 1)
+
+    Set st = GetOrAddStyle(doc, ST_BIBLIO)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    With st.ParagraphFormat
+        .LeftIndent = CmToPt(PNum(p, "bibliography.hanging", 1.27))
+        .FirstLineIndent = -CmToPt(PNum(p, "bibliography.hanging", 1.27))
+        .SpaceAfter = PNum(p, "bibliography.spaceAfter", 12)
+        .Alignment = wdAlignParagraphLeft
+    End With
+    SetLineSpacing st.ParagraphFormat, PNum(p, "bibliography.lineSpacing", 1)
+
+    Set st = GetOrAddStyle(doc, ST_ABSTRACT)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    SetLineSpacing st.ParagraphFormat, PNum(p, "abstract.lineSpacing", 1)
+
+    Set st = GetOrAddStyle(doc, ST_SOURCE)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    st.Font.Size = PNum(p, "captions.sourceSize", 10)
+    With st.ParagraphFormat
+        .FirstLineIndent = 0
+        .Alignment = wdAlignParagraphLeft
+        .SpaceAfter = 12
+    End With
+    SetLineSpacing st.ParagraphFormat, 1
+
+    Set st = GetOrAddStyle(doc, ST_TABLE)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    st.Font.Size = PNum(p, "table.size", bodySize)
+    With st.ParagraphFormat
+        .FirstLineIndent = 0
+        .Alignment = wdAlignParagraphLeft
+    End With
+    SetLineSpacing st.ParagraphFormat, PNum(p, "table.lineSpacing", 1)
+
+    Set st = doc.Styles(wdStyleCaption)
+    BaseFont st, p, bodySize
+    st.Font.Bold = False
+    st.Font.Italic = False
+    With st.ParagraphFormat
+        .Alignment = AlignOf(PStr(p, "captions.align", "center"))
+        .FirstLineIndent = 0
+        .LeftIndent = 0
+        .SpaceBefore = 6
+        .SpaceAfter = PNum(p, "captions.figureSpaceAfter", 12)
+    End With
+    SetLineSpacing st.ParagraphFormat, PNum(p, "captions.lineSpacing", 1)
+
+    Set st = doc.Styles(wdStyleFootnoteText)
+    BaseFont st, p, PNum(p, "footnote.size", 10)
+    st.ParagraphFormat.FirstLineIndent = 0
+    SetLineSpacing st.ParagraphFormat, PNum(p, "footnote.lineSpacing", 1)
+
+    For i = 1 To 9
+        Set st = doc.Styles(-19 - i)          ' TOC 1..9
+        BaseFont st, p, bodySize
+        st.ParagraphFormat.FirstLineIndent = 0
+        SetLineSpacing st.ParagraphFormat, 1
+    Next i
+    Set st = doc.Styles(wdStyleTableOfFigures)
+    BaseFont st, p, bodySize
+    st.ParagraphFormat.FirstLineIndent = 0
+    SetLineSpacing st.ParagraphFormat, 1
+End Sub
+
+Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
+    Dim i As Long, st As Style, k As String, preset As String
+    preset = PStr(p, "numbering.preset", "desimal")
+    For i = 1 To 9
+        k = "headings." & i & "."
+        Set st = doc.Styles(-1 - i)
+        BaseFont st, p, PNum(p, k & "size", 12)
+        st.Font.Bold = PBool(p, k & "bold", True)
+        st.Font.Italic = PBool(p, k & "italic", False)
+        st.Font.AllCaps = PBool(p, k & "caps", False)
+        With st.ParagraphFormat
+            .Alignment = AlignOf(PStr(p, k & "align", "left"))
+            .SpaceBefore = PNum(p, k & "spaceBefore", 0)
+            .SpaceAfter = PNum(p, k & "spaceAfter", 0)
+            .KeepWithNext = True
+            .PageBreakBefore = PBool(p, k & "pageBreakBefore", False)
+            .FirstLineIndent = 0
+        End With
+        SetLineSpacing st.ParagraphFormat, PNum(p, k & "lineSpacing", 1)
+        st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & IIf(i = 1, 1, i)).NameLocal
+    Next i
+End Sub
+
+' Filled by Task 5 (headings) and Task 6 (lists).
+Public Sub ApplyListTemplates(ByVal doc As Document, ByVal p As Object)
+End Sub
+
+' ---------- page setup ----------
+
+Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
+    Dim sec As Section, paper As String
+    paper = UCase$(PStr(p, "page.paper", "A4"))
+    For Each sec In doc.Sections
+        With sec.PageSetup
+            Select Case paper
+                Case "LETTER": .PaperSize = wdPaperLetter
+                Case "LEGAL": .PaperSize = wdPaperLegal
+                Case Else: .PaperSize = wdPaperA4
+            End Select
+            If doc.Sections.Count = 1 Then      ' never flip users' landscape table sections
+                If LCase$(PStr(p, "page.orientation", "portrait")) = "landscape" Then
+                    .Orientation = wdOrientLandscape
+                Else
+                    .Orientation = wdOrientPortrait
+                End If
+            End If
+            .MirrorMargins = PBool(p, "page.margin.mirror", False)
+            .TopMargin = CmToPt(PNum(p, "page.margin.top", 4))
+            .BottomMargin = CmToPt(PNum(p, "page.margin.bottom", 3))
+            .LeftMargin = CmToPt(PNum(p, "page.margin.left", 4))
+            .RightMargin = CmToPt(PNum(p, "page.margin.right", 3))
+            .Gutter = CmToPt(PNum(p, "page.margin.gutter", 0))
+            .HeaderDistance = CmToPt(PNum(p, "page.headerDistance", 1.5))
+            .FooterDistance = CmToPt(PNum(p, "page.footerDistance", 1.5))
+        End With
+    Next sec
+End Sub
