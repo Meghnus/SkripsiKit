@@ -1,7 +1,7 @@
 Attribute VB_Name = "modCaptions"
 Option Explicit
 
-Private Const BM_CAP_END As String = "SK_capEnd"
+Private Const BM_CAP_END As String = "_SK_capEnd"
 
 Public Function CaptionLabel(ByVal p As Object, ByVal kind As String) As String
     Select Case kind
@@ -42,9 +42,10 @@ Public Function ChooseCustomLabel(ByVal p As Object) As String
 End Function
 
 Private Function ChapterBefore(ByVal doc As Document, ByVal pos As Long) As Boolean
-    Dim f As Field
+    Dim f As Field, c As String
     For Each f In doc.Range(0, pos).Fields
-        If UCase$(Trim$(f.Code.Text)) Like "SEQ " & UCase$(SEQ_CHAPTER) & "*" Then
+        c = UCase$(Trim$(f.Code.Text))
+        If c = "SEQ " & UCase$(SEQ_CHAPTER) Or c = "SEQ " & UCase$(SEQ_CHAPTER) & " \H" Then
             ChapterBefore = True
             Exit Function
         End If
@@ -65,7 +66,7 @@ End Function
 
 Private Function PrepareCaptionParagraph(ByVal doc As Document, ByVal kind As String, ByVal p As Object, _
                                          ByRef keepNext As Boolean) As Paragraph
-    Dim cur As Paragraph, tbl As Table, start As Long, hasPicture As Boolean
+    Dim cur As Paragraph, tbl As Table, start As Long, hasPicture As Boolean, picStart As Long
     If Selection.Information(wdWithInTable) Then
         Set tbl = Selection.Tables(1)
         start = tbl.Range.Start
@@ -78,19 +79,15 @@ Private Function PrepareCaptionParagraph(ByVal doc As Document, ByVal kind As St
         Exit Function
     End If
     Set cur = Selection.Paragraphs(1)
-    hasPicture = (cur.Range.InlineShapes.Count > 0)
-    If Not hasPicture Then
-        On Error Resume Next
-        hasPicture = (cur.Range.ShapeRange.Count > 0)
-        On Error GoTo 0
-    End If
+    hasPicture = ParaHasPicture(cur)
     If hasPicture Then
         If kind = "figure" And PStr(p, "captions.figurePosition", "below") = "above" Then
             Set cur = NewParagraphBefore(doc, cur.Range.Start)
             keepNext = True
         Else
-            cur.KeepWithNext = True
+            picStart = cur.Range.Start
             Set cur = NewParagraphAfter(doc, cur)
+            doc.Range(picStart, picStart).Paragraphs(1).KeepWithNext = True
         End If
     ElseIf kind = "table" Then
         keepNext = True
@@ -107,10 +104,79 @@ Private Sub ReplacePlaceholder(ByVal doc As Document, ByVal startPos As Long, By
     doc.Fields.Add r, wdFieldEmpty, code, False
 End Sub
 
+Private Function ParaHasPicture(ByVal para As Paragraph) As Boolean
+    ParaHasPicture = (para.Range.InlineShapes.Count > 0)
+    If Not ParaHasPicture Then
+        On Error Resume Next
+        ParaHasPicture = (para.Range.ShapeRange.Count > 0)
+        On Error GoTo 0
+    End If
+End Function
+
+Private Function HasSeq(ByVal rng As Range, ByVal id As String) As Boolean
+    Dim f As Field, c As String, u As String
+    u = UCase$(id)
+    For Each f In rng.Fields
+        c = UCase$(Trim$(f.Code.Text))
+        If c = "SEQ " & u Or Left$(c, Len(u) + 5) = "SEQ " & u & " " Then
+            HasSeq = True
+            Exit Function
+        End If
+    Next f
+End Function
+
+Private Function IsHeadingLike(ByVal doc As Document, ByVal para As Paragraph) As Boolean
+    Dim nm As String, i As Long
+    nm = ParaStyleName(para)
+    If nm = ST_NONCHAPTER Or nm = ST_SUBTITLE Then IsHeadingLike = True: Exit Function
+    For i = 1 To 9
+        If nm = doc.Styles(-1 - i).NameLocal Then IsHeadingLike = True: Exit Function
+    Next i
+End Function
+
+Private Function ExistingCaption(ByVal doc As Document, ByVal id As String) As Paragraph
+    Dim cur As Paragraph, tbl As Table, s As Long, nb As Paragraph
+    If Selection.Information(wdWithInTable) Then
+        Set tbl = Selection.Tables(1)
+        s = tbl.Range.Start
+        If s > 0 Then
+            Set nb = doc.Range(s - 1, s - 1).Paragraphs(1)
+            If HasSeq(nb.Range, id) Then Set ExistingCaption = nb
+        End If
+        Exit Function
+    End If
+    Set cur = Selection.Paragraphs(1)
+    If HasSeq(cur.Range, id) Then Set ExistingCaption = cur: Exit Function
+    If ParaHasPicture(cur) Then
+        On Error Resume Next
+        Set nb = cur.Next
+        If Not nb Is Nothing Then
+            If HasSeq(nb.Range, id) Then Set ExistingCaption = nb
+        End If
+        If ExistingCaption Is Nothing Then
+            Set nb = Nothing
+            Set nb = cur.Previous
+            If Not nb Is Nothing Then
+                If HasSeq(nb.Range, id) Then Set ExistingCaption = nb
+            End If
+        End If
+        On Error GoTo 0
+    End If
+End Function
+
+Private Sub UpdateSeqFrom(ByVal doc As Document, ByVal startPos As Long)
+    Dim f As Field
+    For Each f In doc.Range(startPos, doc.Content.End).Fields
+        If Left$(UCase$(Trim$(f.Code.Text)), 4) = "SEQ " Then f.Update
+    Next f
+End Sub
+
 Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As String = "")
     Dim doc As Document, p As Object, label As String, mode As String, chapFmt As String
     Dim para As Paragraph, id As String, apa As Boolean, prefix As String
     Dim startPos As Long, endPos As Long, labelRange As Range, e As Range, keepNext As Boolean
+    Dim ex As Paragraph, titleRange As Range
+    Dim eNo As Long, eSrc As String, eDsc As String
     Set doc = ActiveDocument
     Set p = GetDocProfile(doc)
     If kind = "custom" Then label = customLabel Else label = CaptionLabel(p, kind)
@@ -120,6 +186,20 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     apa = (PStr(p, "captions.style", "plain") = "apa")
     id = SeqId(label)
 
+    Set ex = ExistingCaption(doc, id)
+    If Not ex Is Nothing Then
+        UpdateSeqFrom doc, ex.Range.Start
+        Notify "Caption sudah ada di sini, jadi hanya nomornya yang diperbarui."
+        Exit Sub
+    End If
+    If Not Selection.Information(wdWithInTable) Then
+        If IsHeadingLike(doc, Selection.Paragraphs(1)) Then
+            Notify "Judul atau subjudul tidak bisa dijadikan caption. Pindahkan kursor ke paragraf gambar atau tabel."
+            Exit Sub
+        End If
+    End If
+
+    On Error GoTo Fail
     Set para = PrepareCaptionParagraph(doc, kind, p, keepNext)
     If mode = "perChapter" And Not ChapterBefore(doc, para.Range.Start) Then
         mode = "sequential"
@@ -127,7 +207,7 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     End If
 
     para.Style = doc.Styles(wdStyleCaption)
-    If keepNext Then para.KeepWithNext = True      ' set after the style (style clears direct formatting)
+    para.KeepWithNext = keepNext      ' set after the style (style clears direct formatting)
     If kind = "table" Then para.SpaceAfter = PNum(p, "captions.tableSpaceAfter", 6)
     If mode = "perChapter" Then prefix = label & " {{C}}.{{N}}" Else prefix = label & " {{N}}"
     If apa Then prefix = prefix & Chr$(11) Else prefix = prefix & " "
@@ -145,13 +225,24 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     Set labelRange = doc.Range(startPos, doc.Bookmarks(BM_CAP_END).Range.Start)
     doc.Bookmarks(BM_CAP_END).Delete
     labelRange.Font.Bold = PBool(p, "captions.labelBold", False)
-    labelRange.Fields.Update
+    UpdateSeqFrom doc, startPos
+    If apa Then
+        Set titleRange = doc.Range(labelRange.End, para.Range.End - 1)
+        If titleRange.End > titleRange.Start Then titleRange.Font.Italic = True
+    End If
 
     Set e = para.Range
     e.MoveEnd wdCharacter, -1
     e.Collapse wdCollapseEnd
     e.Select
     If apa Then Selection.Font.Italic = True
+    Exit Sub
+Fail:
+    eNo = Err.Number: eSrc = Err.Source: eDsc = Err.Description
+    On Error Resume Next
+    doc.Bookmarks(BM_CAP_END).Delete
+    On Error GoTo 0
+    Err.Raise eNo, eSrc, eDsc
 End Sub
 
 Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As String = "")
@@ -160,7 +251,20 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
     Set p = GetDocProfile(doc)
     If kind = "custom" Then label = customLabel Else label = CaptionLabel(p, kind)
     If Len(label) = 0 Then Exit Sub
-    Set r = Selection.Range
+    For Each f In doc.Fields
+        If f.Type = wdFieldTOC Then
+            If InStr(1, f.Code.Text, "\c """ & SeqId(label) & """", vbTextCompare) > 0 Then
+                f.Update
+                Notify "Daftar " & label & " sudah ada, jadi hanya diperbarui."
+                Exit Sub
+            End If
+        End If
+    Next f
+    Set r = Selection.Paragraphs(1).Range
+    If Not IsBlankPara(Selection.Paragraphs(1)) Then
+        r.InsertParagraphAfter
+        Set r = Selection.Paragraphs(1).Next.Range
+    End If
     r.Collapse wdCollapseStart
     Set f = doc.Fields.Add(r, wdFieldEmpty, "TOC \h \z \c """ & SeqId(label) & """", False)
     f.Update

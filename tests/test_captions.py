@@ -131,3 +131,82 @@ def test_apa_caption_style(word, new_doc):
     t = text(doc, 2)
     assert t.startswith("Tabel 1.1\x0b")
     assert doc.Paragraphs(2).Range.Characters(1).Bold
+
+
+def test_apa_title_text_is_italic(word, new_doc):
+    doc = new_doc(["Bab 1", "Judul tabel"])
+    setup(word, {"caption": "apa"})
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    caption(word, doc, 2, "caption.table")
+    r = doc.Paragraphs(2).Range
+    assert r.Find.Execute("Judul")
+    assert r.Italic
+
+
+def test_caption_twice_is_idempotent(word, new_doc):
+    doc = chapters_doc(word, new_doc)
+    caption(word, doc, 8)
+    msg = caption(word, doc, 8)
+    t = text(doc, 8)
+    assert t.startswith("Gambar 4.1 Struktur A") and t.count("Gambar") == 1
+    assert "sudah ada" in msg
+
+
+def test_caption_twice_on_picture_adds_no_second_caption(word, new_doc, tmp_path):
+    doc = new_doc(["Bab 1", ""])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    doc.InlineShapes.AddPicture(str(write_png(tmp_path)), False, True, doc.Paragraphs(2).Range)
+    cursor_in_para(doc, 2)
+    run(word, "caption.figure")
+    n = doc.Paragraphs.Count
+    cursor_in_para(doc, 2)
+    run(word, "caption.figure")
+    assert doc.Paragraphs.Count == n
+    assert text(doc, 3).startswith("Gambar 1.1")
+    assert not doc.Paragraphs(3).KeepWithNext
+    assert doc.Paragraphs(2).KeepWithNext
+
+
+def test_caption_on_heading_refused(word, new_doc):
+    doc = chapters_doc(word, new_doc)
+    msg = caption(word, doc, 1)
+    assert msg
+    assert "Gambar" not in para_text(doc, 1)
+    assert doc.Paragraphs(1).Style.NameLocal == doc.Styles(-2).NameLocal
+
+
+def test_caption_inserted_before_existing_renumbers(word, new_doc):
+    doc = chapters_doc(word, new_doc)
+    caption(word, doc, 9)
+    assert text(doc, 9).startswith("Gambar 4.1")
+    caption(word, doc, 8)
+    assert text(doc, 8).startswith("Gambar 4.1")
+    assert text(doc, 9).startswith("Gambar 4.2")
+
+
+def test_caption_after_nonchapter_title_no_duplicate(word, new_doc):
+    doc = new_doc(["Bab 1", "x", "Daftar", "Struktur"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    cursor_in_para(doc, 3)
+    run(word, "title.nonchapter")
+    caption(word, doc, 2)
+    caption(word, doc, 4)
+    assert text(doc, 2).startswith("Gambar 1.1")
+    assert text(doc, 4).startswith("Gambar 1.2")
+
+
+def test_list_of_figures_not_duplicated(word, new_doc):
+    doc = chapters_doc(word, new_doc)
+    caption(word, doc, 8)
+    doc.Content.InsertParagraphAfter()
+    cursor_in_para(doc, doc.Paragraphs.Count)
+    run(word, "list.figures")
+    cursor_in_para(doc, doc.Paragraphs.Count)
+    msg = run(word, "list.figures")
+    assert doc.TablesOfFigures.Count == 1
+    assert "sudah ada" in msg
