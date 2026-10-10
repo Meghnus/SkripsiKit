@@ -210,3 +210,47 @@ def test_list_of_figures_not_duplicated(word, new_doc):
     msg = run(word, "list.figures")
     assert doc.TablesOfFigures.Count == 1
     assert "sudah ada" in msg
+
+
+def _two_pictures(word, new_doc, tmp_path, overrides=None):
+    doc = new_doc(["Bab 1", "", ""])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {}, "overrides": overrides or {}}))
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    png = str(write_png(tmp_path))
+    doc.InlineShapes.AddPicture(png, False, True, doc.Paragraphs(2).Range)
+    doc.InlineShapes.AddPicture(png, False, True, doc.Paragraphs(3).Range)
+    return doc
+
+
+def test_two_consecutive_pictures_each_get_caption_below(word, new_doc, tmp_path):
+    doc = _two_pictures(word, new_doc, tmp_path)
+    cursor_in_para(doc, 2)
+    run(word, "caption.figure")        # pic1, cap1, pic2
+    cursor_in_para(doc, 4)
+    run(word, "caption.figure")
+    doc.Fields.Update()
+    assert doc.Paragraphs.Count == 5
+    assert para_text(doc, 3).startswith("Gambar 1.1")
+    assert para_text(doc, 5).startswith("Gambar 1.2")
+
+
+def test_two_consecutive_pictures_each_get_caption_above(word, new_doc, tmp_path):
+    doc = _two_pictures(word, new_doc, tmp_path, {"captions": {"figurePosition": "above"}})
+    cursor_in_para(doc, 3)
+    run(word, "caption.figure")        # pic1, cap2, pic2
+    cursor_in_para(doc, 2)
+    run(word, "caption.figure")        # cap1, pic1, cap2, pic2
+    doc.Fields.Update()
+    assert doc.Paragraphs.Count == 5
+    assert para_text(doc, 2).startswith("Gambar 1.1")
+    assert para_text(doc, 4).startswith("Gambar 1.2")
+
+
+def test_caption_chapter_fields_without_marker_do_not_count_as_chapter(word, new_doc):
+    doc = new_doc(["Judul", "Struktur"])
+    setup(word)
+    doc.Fields.Add(doc.Paragraphs(1).Range.Characters(1), -1, r"SEQ SKBab \c \* ARABIC", False)
+    msg = caption(word, doc, 2)
+    assert "Belum ada BAB" in msg
+    assert text(doc, 2).startswith("Gambar 1 Struktur")

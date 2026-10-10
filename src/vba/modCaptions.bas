@@ -134,7 +134,7 @@ Private Function IsHeadingLike(ByVal doc As Document, ByVal para As Paragraph) A
     Next i
 End Function
 
-Private Function ExistingCaption(ByVal doc As Document, ByVal id As String) As Paragraph
+Private Function ExistingCaption(ByVal doc As Document, ByVal id As String, ByVal above As Boolean) As Paragraph
     Dim cur As Paragraph, tbl As Table, s As Long, nb As Paragraph
     If Selection.Information(wdWithInTable) Then
         Set tbl = Selection.Tables(1)
@@ -149,26 +149,24 @@ Private Function ExistingCaption(ByVal doc As Document, ByVal id As String) As P
     If HasSeq(cur.Range, id) Then Set ExistingCaption = cur: Exit Function
     If ParaHasPicture(cur) Then
         On Error Resume Next
-        Set nb = cur.Next
+        If above Then Set nb = cur.Previous Else Set nb = cur.Next
         If Not nb Is Nothing Then
             If HasSeq(nb.Range, id) Then Set ExistingCaption = nb
-        End If
-        If ExistingCaption Is Nothing Then
-            Set nb = Nothing
-            Set nb = cur.Previous
-            If Not nb Is Nothing Then
-                If HasSeq(nb.Range, id) Then Set ExistingCaption = nb
-            End If
         End If
         On Error GoTo 0
     End If
 End Function
 
 Private Sub UpdateSeqFrom(ByVal doc As Document, ByVal startPos As Long)
-    Dim f As Field
+    Dim f As Field, scr As Boolean
+    scr = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    On Error GoTo Done
     For Each f In doc.Range(startPos, doc.Content.End).Fields
         If Left$(UCase$(Trim$(f.Code.Text)), 4) = "SEQ " Then f.Update
     Next f
+Done:
+    Application.ScreenUpdating = scr
 End Sub
 
 Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As String = "")
@@ -186,7 +184,7 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     apa = (PStr(p, "captions.style", "plain") = "apa")
     id = SeqId(label)
 
-    Set ex = ExistingCaption(doc, id)
+    Set ex = ExistingCaption(doc, id, (kind = "figure" And PStr(p, "captions.figurePosition", "below") = "above"))
     If Not ex Is Nothing Then
         UpdateSeqFrom doc, ex.Range.Start
         Notify "Caption sudah ada di sini, jadi hanya nomornya yang diperbarui."
