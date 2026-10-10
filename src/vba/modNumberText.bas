@@ -121,6 +121,17 @@ Public Function ParseManualNumber(ByVal t As String) As String
             Exit Function
         End If
     End If
+    ' Roman numeral (2+ letters; a single letter is handled as UPLETTER above) followed by ". "
+    i = 1
+    Do While i <= Len(t)
+        If InStr(1, "IVXLC", Mid$(t, i, 1), vbBinaryCompare) > 0 Then i = i + 1 Else Exit Do
+    Loop
+    If i > 2 Then
+        If Mid$(t, i, 1) = "." And IsSep(Mid$(t, i + 1, 1)) And Mid$(t, i + 1, 1) <> "" Then
+            ParseManualNumber = Result("ROMAN", SkipSep(t, i + 1) - 1, 1)
+            Exit Function
+        End If
+    End If
     ParseManualNumber = "NONE|0|0"
 End Function
 

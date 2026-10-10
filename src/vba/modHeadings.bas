@@ -21,7 +21,7 @@ Public Sub RemoveSeqFields(ByVal rng As Range, ByVal seqId As String)
     Dim i As Long, code As String
     For i = rng.Fields.Count To 1 Step -1
         code = UCase$(Trim$(rng.Fields(i).Code.Text))
-        If code Like "SEQ " & UCase$(seqId) & "*" Then rng.Fields(i).Delete
+        If code = "SEQ " & UCase$(seqId) Or Left$(code, Len(seqId) + 5) = "SEQ " & UCase$(seqId) & " " Then rng.Fields(i).Delete
     Next i
 End Sub
 
@@ -72,27 +72,40 @@ Public Sub ApplyNonChapterTitle(ByVal para As Paragraph)
     para.Reset
 End Sub
 
+Private Function IsBlankPara(ByVal para As Paragraph) As Boolean
+    Dim t As String
+    t = para.Range.Text
+    t = Replace(t, vbCr, "")
+    t = Replace(t, Chr$(7), "")
+    t = Replace(t, Chr$(11), "")
+    t = Replace(t, " ", "")
+    t = Replace(t, vbTab, "")
+    IsBlankPara = (Len(t) = 0)
+End Function
+
 Public Sub DoHeading(ByVal level As Long)
     Dim para As Variant, p As Object
     Set p = GetDocProfile(ActiveDocument)
     For Each para In SelectedParagraphs()
-        ApplyHeading para, level, p
+        If Not IsBlankPara(para) Then ApplyHeading para, level, p
     Next para
 End Sub
 
 Public Sub DoNonChapter()
     Dim para As Variant
     For Each para In SelectedParagraphs()
-        ApplyNonChapterTitle para
+        If Not IsBlankPara(para) Then ApplyNonChapterTitle para
     Next para
 End Sub
 
 Public Sub DoSubtitle()
     Dim para As Variant
     For Each para In SelectedParagraphs()
-        CleanHeadingParagraph para
-        para.Style = ActiveDocument.Styles(ST_SUBTITLE)
-        para.Reset
+        If Not IsBlankPara(para) Then
+            CleanHeadingParagraph para
+            para.Style = ActiveDocument.Styles(ST_SUBTITLE)
+            para.Reset
+        End If
     Next para
 End Sub
 

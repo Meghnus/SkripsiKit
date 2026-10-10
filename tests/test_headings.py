@@ -21,7 +21,7 @@ def ls(doc, i):
 
 
 def seq_count(doc, i):
-    return sum("SEQ SKBab" in f.Code.Text for f in doc.Paragraphs(i).Range.Fields)
+    return sum("seq skbab" in f.Code.Text.lower() for f in doc.Paragraphs(i).Range.Fields)
 
 
 @pytest.mark.parametrize("text,expected", [
@@ -41,6 +41,9 @@ def seq_count(doc, i):
     ("2020 adalah", "NONE|0|0"),
     ("BABAK baru", "NONE|0|0"),
     ("BAB ini membahas", "NONE|0|0"),
+    ("II. TINJAUAN PUSTAKA", "ROMAN|4|1"),
+    ("IV. HASIL", "ROMAN|4|1"),
+    ("VIVID kata", "NONE|0|0"),
 ])
 def test_parse_manual_number(word, text, expected):
     assert word.Run("SK_ParseManualNumber", text) == expected
@@ -143,3 +146,81 @@ def test_single_undo_reverts_heading(word, new_doc):
     doc.Undo(1)
     assert doc.Paragraphs(1).Style.NameLocal == doc.Styles(-1).NameLocal
     assert para_text(doc, 1) == "Pendahuluan"
+
+
+def sk_bab_count(doc):
+    return sum(1 for lt in doc.ListTemplates if lt.Name == "SK_Bab")
+
+
+def test_blank_paragraphs_are_skipped(word, new_doc):
+    doc = new_doc(["Pendahuluan", "", "Tinjauan"])
+    setup(word)
+    doc.Range(doc.Paragraphs(1).Range.Start, doc.Paragraphs(3).Range.End).Select()
+    run(word, "heading.1")
+    assert ls(doc, 1) == "BAB I"
+    assert ls(doc, 2) == ""
+    assert ls(doc, 3) == "BAB II"
+    assert doc.Paragraphs(2).Style.NameLocal == doc.Styles(-1).NameLocal
+    assert seq_count(doc, 2) == 0
+
+
+def test_setup_twice_keeps_single_list_template(word, new_doc, tmp_path):
+    doc = new_doc(["Pendahuluan"])
+    setup(word)
+    setup(word)
+    assert sk_bab_count(doc) == 1
+    assert doc.Styles(-2).ListTemplate.Name == "SK_Bab"
+    path = str(tmp_path / "reopen.docx")
+    doc.SaveAs2(path, 16)
+    doc.Close(0)
+    doc = word.Documents.Open(path)
+    try:
+        setup(word)
+        assert sk_bab_count(doc) == 1
+        assert doc.Styles(-2).ListTemplate.Name == "SK_Bab"
+    finally:
+        doc.Close(0)
+
+
+def test_heading1_then_heading2_leaves_no_seq(word, new_doc):
+    doc = new_doc(["Pendahuluan"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1"), (1, "heading.2")])
+    assert seq_count(doc, 1) == 0
+    assert "" not in doc.Paragraphs(1).Range.Text
+
+
+def test_nonchapter_after_heading1_removes_seq(word, new_doc):
+    doc = new_doc(["Pendahuluan"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1"), (1, "title.nonchapter")])
+    assert seq_count(doc, 1) == 0
+    assert "" not in doc.Paragraphs(1).Range.Text
+
+
+def test_title_text_survives(word, new_doc):
+    doc = new_doc(["Pendahuluan"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1")])
+    assert para_text(doc, 1).split("")[0].lower().endswith("pendahuluan")
+
+
+def test_multi_paragraph_heading_single_undo(word, new_doc):
+    doc = new_doc(["Satu", "Dua"])
+    setup(word)
+    doc.Range(doc.Paragraphs(1).Range.Start, doc.Paragraphs(2).Range.End).Select()
+    run(word, "heading.1")
+    assert ls(doc, 2) == "BAB II"
+    doc.Undo(1)
+    assert ls(doc, 1) == "" and ls(doc, 2) == ""
+    assert seq_count(doc, 1) == 0 and seq_count(doc, 2) == 0
+
+
+def test_roman_dotted_prefix_is_stripped(word, new_doc):
+    doc = new_doc(["II. TINJAUAN PUSTAKA", "IV. HASIL"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1"), (2, "heading.1")])
+    assert "II." not in doc.Paragraphs(1).Range.Text
+    assert "IV." not in doc.Paragraphs(2).Range.Text
+    assert para_text(doc, 1).lstrip("").startswith("TINJAUAN")
+    assert (ls(doc, 1), ls(doc, 2)) == ("BAB I", "BAB II")
