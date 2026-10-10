@@ -68,7 +68,11 @@ End Sub
 
 Public Function SK_GetSetting(ByVal key As String) As Variant
     If mSettings Is Nothing Then LoadSettings
-    If mSettings.Exists(key) Then SK_GetSetting = mSettings(key) Else SK_GetSetting = Empty
+    If mSettings.Exists(key) Then
+        If IsObject(mSettings(key)) Then Set SK_GetSetting = mSettings(key) Else SK_GetSetting = mSettings(key)
+    Else
+        SK_GetSetting = Empty
+    End If
 End Function
 
 Public Sub SK_SetSetting(ByVal key As String, ByVal value As Variant)
@@ -180,6 +184,7 @@ Public Function GetDocSpec(ByVal doc As Document) As Object
         Set spec("presets") = CreateObject("Scripting.Dictionary")
         Set spec("overrides") = CreateObject("Scripting.Dictionary")
     End If
+    If Not spec.Exists("base") Then spec("base") = CStr(SK_GetSetting("formatProfile"))
     If Not spec.Exists("presets") Then Set spec("presets") = CreateObject("Scripting.Dictionary")
     If Not spec.Exists("overrides") Then Set spec("overrides") = CreateObject("Scripting.Dictionary")
     Set GetDocSpec = spec

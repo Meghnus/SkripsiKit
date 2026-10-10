@@ -19,18 +19,22 @@ def test_default_settings(word):
 def test_corrupt_settings_fall_back(word):
     path = home(word) / "settings.json"
     path.write_text("{rusak", encoding="utf-8")
-    word.Run("SK_ReloadSettings")
-    assert word.Run("SK_GetSetting", "formatProfile") == "umum"
-    assert "rusak" in word.Run("SK_LastMessage")
-    path.unlink()
-    word.Run("SK_ReloadSettings")
+    try:
+        word.Run("SK_ReloadSettings")
+        assert word.Run("SK_GetSetting", "formatProfile") == "umum"
+        assert "rusak" in word.Run("SK_LastMessage")
+    finally:
+        path.unlink(missing_ok=True)
+        word.Run("SK_ReloadSettings")
 
 
 def test_settings_roundtrip(word):
-    word.Run("SK_SetSetting", "keysProfile", "alt")
-    data = json.loads((home(word) / "settings.json").read_text(encoding="utf-8"))
-    assert data["keysProfile"] == "alt"
-    word.Run("SK_SetSetting", "keysProfile", "ctrl")
+    try:
+        word.Run("SK_SetSetting", "keysProfile", "alt")
+        data = json.loads((home(word) / "settings.json").read_text(encoding="utf-8"))
+        assert data["keysProfile"] == "alt"
+    finally:
+        word.Run("SK_SetSetting", "keysProfile", "ctrl")
 
 
 def test_umum_values(word):
@@ -74,6 +78,25 @@ def test_doc_spec_with_presets_and_overrides(word, new_doc):
     assert word.Run("SK_DocProfileValue", "page.margin.top") == 3
     assert word.Run("SK_DocProfileValue", "body.size") == 11
     assert word.Run("SK_DocProfileValue", "body.font") == "Times New Roman"
+
+
+def test_list_item_by_index(word):
+    assert word.Run("SK_ProfileValue", "umum", "lists.levels.1") == "1."
+
+
+def test_doc_profile_default_on_fresh_doc(word, new_doc):
+    new_doc(["x"])
+    assert word.Run("SK_DocProfileValue", "body.font") == "Times New Roman"
+    assert word.Run("SK_DocProfileValue", "page.margin.left") == 4
+
+
+def test_baseless_spec_falls_back_silently(word, new_doc):
+    new_doc(["x"])
+    word.Run("SK_ClearLastMessage")
+    word.Run("SK_SetDocSpec", json.dumps({"presets": {"spacing": "2"}}))
+    assert word.Run("SK_DocProfileValue", "body.lineSpacing") == 2
+    assert word.Run("SK_DocProfileValue", "body.font") == "Times New Roman"
+    assert word.Run("SK_LastMessage") == ""
 
 
 def test_presets_json_groups():

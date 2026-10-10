@@ -43,6 +43,13 @@ Attribute VB_Name = "JsonConverter"
 ' (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 ' SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ' ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ '
+'
+' MODIFIED for SkripsiKit (from VBA-JSON v2.3.1, MIT):
+'  1. json_ParseObject uses late-bound CreateObject("Scripting.Dictionary")
+'     (no Microsoft Scripting Runtime reference required).
+'  2. json_ParseValue has an end-of-string guard before the number branch
+'     (truncated input such as "[[[" looped forever).
+'
 Option Explicit
 
 ' === VBA-UTC Headers
