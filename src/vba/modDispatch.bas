@@ -3,6 +3,7 @@ Option Explicit
 
 Public Sub SK_Run(ByVal actionId As String)
     Dim undoOpen As Boolean
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     On Error GoTo Fail
     SK_ClearLastMessage
     If Not PreCheck(actionId) Then Exit Sub
@@ -12,10 +13,13 @@ Done:
     If undoOpen Then EndUndo
     Exit Sub
 Fail:
-    WriteLog "ERROR action=" & actionId & " word=" & Application.Version & " err=" & Err.Number & _
-             " " & Err.Description & " src=" & Err.Source
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    sErrSrc = Err.Source
+    WriteLog "ERROR action=" & actionId & " word=" & Application.Version & " err=" & lErrNum & _
+             " " & sErrDesc & " src=" & sErrSrc
     Notify "Maaf, perintah '" & actionId & "' gagal dijalankan." & vbCr & _
-           "Rincian: " & Err.Description & vbCr & _
+           "Rincian: " & sErrDesc & vbCr & _
            "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
     Resume Done
 End Sub
@@ -64,7 +68,7 @@ Private Function PreCheck(ByVal actionId As String) As Boolean
         Notify "Dokumen ini hanya-baca (read-only). Simpan sebagai salinan baru dulu (File > Save As)."
         Exit Function
     End If
-    CheckOldFormat doc
+    If Not CheckOldFormat(doc) Then Exit Function
     If NeedsBodyStory(actionId) Then
         If Selection.StoryType <> wdMainTextStory Then
             Notify "Letakkan kursor di isi dokumen (bukan di header, footer, atau catatan kaki), lalu ulangi."
@@ -74,19 +78,25 @@ Private Function PreCheck(ByVal actionId As String) As Boolean
     PreCheck = True
 End Function
 
-Private Sub CheckOldFormat(ByVal doc As Document)
-    On Error Resume Next
+Private Function CheckOldFormat(ByVal doc As Document) As Boolean
     Dim d As Object, mode As Long
+    On Error Resume Next
+    CheckOldFormat = True
     Set d = doc
     mode = 15
     mode = d.CompatibilityMode
     If mode <= 12 Then
         If Ask("Dokumen ini memakai format Word lama (.doc / mode kompatibilitas)." & vbCr & _
                "Beberapa fitur SkripsiKit butuh format baru. Ubah ke format baru sekarang?") Then
+            Err.Clear
             d.Convert
+            If Err.Number <> 0 Then
+                Notify "Dokumen lama tidak bisa diubah otomatis ke format baru. Simpan sebagai .docx lewat File > Save As, lalu ulangi.", True
+                CheckOldFormat = False
+            End If
         End If
     End If
-End Sub
+End Function
 
 Private Function BeginUndo(ByVal actionId As String) As Boolean
     If Val(Application.Version) < 14 Then Exit Function

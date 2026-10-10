@@ -30,14 +30,16 @@ Public Sub EnsureFolder(ByVal path As String)
 End Sub
 
 Public Function ReadTextUtf8(ByVal path As String) As String
-    Dim st As Object, s As String
+    Dim st As Object, v As Variant, s As String
     Set st = CreateObject("ADODB.Stream")
     st.Type = 2
     st.Charset = "utf-8"
     st.Open
     st.LoadFromFile path
-    s = st.ReadText(-1)
+    v = st.ReadText(-1)
     st.Close
+    If IsNull(v) Then Exit Function
+    s = CStr(v)
     If Len(s) > 0 Then
         If AscW(Left$(s, 1)) = &HFEFF Then s = Mid$(s, 2)
     End If
@@ -46,19 +48,23 @@ End Function
 
 Public Sub WriteTextUtf8(ByVal path As String, ByVal text As String)
     Dim st As Object, bin As Object
-    Set st = CreateObject("ADODB.Stream")
-    st.Type = 2
-    st.Charset = "utf-8"
-    st.Open
-    st.WriteText text
-    st.Position = 3                 ' skip the UTF-8 BOM ADODB writes
     Set bin = CreateObject("ADODB.Stream")
     bin.Type = 1
     bin.Open
-    st.CopyTo bin
+    If Len(text) > 0 Then
+        Set st = CreateObject("ADODB.Stream")
+        st.Type = 2
+        st.Charset = "utf-8"
+        st.Open
+        st.WriteText text
+        st.Position = 0
+        st.Type = 1                 ' switch to binary to copy raw bytes
+        st.Position = 3             ' skip the UTF-8 BOM ADODB writes
+        st.CopyTo bin
+        st.Close
+    End If
     bin.SaveToFile path, 2          ' adSaveCreateOverWrite
     bin.Close
-    st.Close
 End Sub
 
 Public Function CmToPt(ByVal cm As Double) As Single

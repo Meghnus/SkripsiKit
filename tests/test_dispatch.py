@@ -32,6 +32,7 @@ def test_error_trapped_and_logged(word, new_doc):
     new_doc(["x"])
     msg = run(word, "sk.fail")
     assert "gagal" in msg
+    assert "uji kegagalan" in msg
     log = Path(word.Run("SK_HomeDir")) / "log.txt"
     assert "sk.fail" in log.read_text(encoding="utf-8", errors="replace")
 
