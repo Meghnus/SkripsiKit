@@ -41,6 +41,14 @@ Private Sub Route(ByVal actionId As String)
         Case "spacing.1": DoSpacing 1
         Case "spacing.15": DoSpacing 1.5
         Case "spacing.2": DoSpacing 2
+        Case "caption.figure": InsertCaption "figure"
+        Case "caption.table": InsertCaption "table"
+        Case "caption.appendix": InsertCaption "appendix"
+        Case "caption.custom": InsertCaption "custom", ChooseCustomLabel(GetDocProfile(ActiveDocument))
+        Case "list.figures": InsertCaptionList "figure"
+        Case "list.tables": InsertCaptionList "table"
+        Case "list.appendices": InsertCaptionList "appendix"
+        Case "list.custom": InsertCaptionList "custom", ChooseCustomLabel(GetDocProfile(ActiveDocument))
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select

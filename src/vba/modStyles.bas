@@ -12,7 +12,7 @@ Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "3"
+Private Const STYLE_SCHEMA As String = "4"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Public Sub SK_ApplySetup(ByVal specJson As String)

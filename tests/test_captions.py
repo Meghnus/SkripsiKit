@@ -1,0 +1,133 @@
+import json
+
+from conftest import cursor_in_para, para_text, run, write_png
+
+CHAPTERS = ["Bab 1", "a", "Bab 2", "b", "Bab 3", "c", "Bab 4", "Struktur A", "Struktur B", "Bab 5", "Peta"]
+
+
+def setup(word, presets=None):
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": presets or {}, "overrides": {}}))
+
+
+def chapters_doc(word, new_doc, presets=None):
+    doc = new_doc(CHAPTERS)
+    setup(word, presets)
+    for i in (1, 3, 5, 7, 10):
+        cursor_in_para(doc, i)
+        run(word, "heading.1")
+    return doc
+
+
+def caption(word, doc, i, action="caption.figure"):
+    cursor_in_para(doc, i)
+    return run(word, action)
+
+
+def text(doc, i):
+    doc.Fields.Update()
+    return para_text(doc, i)
+
+
+def test_per_chapter_numbers_reset_each_chapter(word, new_doc):
+    doc = chapters_doc(word, new_doc)
+    for i in (8, 9, 11):
+        caption(word, doc, i)
+    assert text(doc, 8).startswith("Gambar 4.1 Struktur A")
+    assert text(doc, 9).startswith("Gambar 4.2 Struktur B")
+    assert text(doc, 11).startswith("Gambar 5.1 Peta")
+    assert doc.Paragraphs(8).Style.NameLocal == doc.Styles(-35).NameLocal
+
+
+def test_roman_chapter_caption_format(word, new_doc):
+    doc = chapters_doc(word, new_doc, {"caption": "romanChapter"})
+    caption(word, doc, 8)
+    assert text(doc, 8).startswith("Gambar IV.1")
+
+
+def test_sequential_captions(word, new_doc):
+    doc = chapters_doc(word, new_doc, {"caption": "sequential"})
+    for i in (8, 9, 11):
+        caption(word, doc, i)
+    assert [text(doc, i).split(" ")[1] for i in (8, 9, 11)] == ["1", "2", "3"]
+
+
+def test_table_caption_goes_above_table(word, new_doc):
+    doc = new_doc(["Bab 1", "sebelum", ""])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    tbl = doc.Tables.Add(doc.Paragraphs(3).Range, 2, 2)
+    tbl.Cell(1, 1).Range.Select()
+    word.Selection.Collapse(1)
+    run(word, "caption.table")
+    tbl = doc.Tables(1)
+    above = doc.Range(tbl.Range.Start - 1, tbl.Range.Start - 1).Paragraphs(1)
+    doc.Fields.Update()
+    assert above.Range.Text.startswith("Tabel 1.1")
+    assert above.KeepWithNext
+
+
+def test_figure_caption_below_picture(word, new_doc, tmp_path):
+    doc = new_doc(["Bab 1", ""])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    doc.InlineShapes.AddPicture(str(write_png(tmp_path)), False, True, doc.Paragraphs(2).Range)
+    cursor_in_para(doc, 2)
+    run(word, "caption.figure")
+    assert text(doc, 3).startswith("Gambar 1.1")
+    assert doc.Paragraphs(2).KeepWithNext
+
+
+def test_caption_before_any_chapter_falls_back(word, new_doc):
+    doc = new_doc(["Judul", "Struktur"])
+    setup(word)
+    msg = caption(word, doc, 2)
+    assert "Belum ada BAB" in msg
+    assert text(doc, 2).startswith("Gambar 1 Struktur")
+
+
+def test_list_of_figures(word, new_doc):
+    doc = chapters_doc(word, new_doc)
+    caption(word, doc, 8)
+    caption(word, doc, 9)
+    doc.Content.InsertParagraphAfter()
+    last = doc.Paragraphs.Count
+    cursor_in_para(doc, last)
+    run(word, "list.figures")
+    assert doc.TablesOfFigures.Count == 1
+    body = doc.TablesOfFigures(1).Range.Text
+    assert "Gambar 4.1" in body and "Gambar 4.2" in body
+
+
+def test_english_labels(word, new_doc):
+    doc = new_doc(["Introduction", "Diagram"])
+    setup(word, {"numbering": "chapter"})
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    caption(word, doc, 2)
+    assert text(doc, 2).startswith("Figure 1.1")
+
+
+def test_custom_label_and_list(word, new_doc):
+    doc = new_doc(["Bab 1", "E = mc2", ""])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    word.Run("SK_SetSetting", "lastCustomLabel", "Rumus")
+    caption(word, doc, 2, "caption.custom")
+    assert text(doc, 2).startswith("Rumus 1.1")
+    cursor_in_para(doc, 3)
+    run(word, "list.custom")
+    assert "Rumus 1.1" in doc.TablesOfFigures(1).Range.Text
+
+
+def test_apa_caption_style(word, new_doc):
+    doc = new_doc(["Bab 1", "Judul tabel"])
+    setup(word, {"caption": "apa"})
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    caption(word, doc, 2, "caption.table")
+    t = text(doc, 2)
+    assert t.startswith("Tabel 1.1\x0b")
+    assert doc.Paragraphs(2).Range.Characters(1).Bold
