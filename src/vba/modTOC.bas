@@ -68,6 +68,8 @@ Public Sub InsertToc()
     FixTocBreaks doc
 End Sub
 
+' Limitation: native F9 / print-time field update can restore the 2-line (Chr(11)) entries;
+' running SkripsiKit Perbarui (fields.update) fixes them again.
 Public Sub FixTocBreaks(ByVal doc As Document)
     Dim toc As TableOfContents, r As Range
     For Each toc In doc.TablesOfContents

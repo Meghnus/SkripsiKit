@@ -139,3 +139,4 @@ def test_update_fields_skips_locked_and_reports(word, new_doc):
     doc.Fields.Add(doc.Paragraphs(2).Range, -1, "DATE", False).Locked = True
     msg = run(word, "fields.update")
     assert "terkunci" in msg
+
