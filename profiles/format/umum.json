@@ -1,0 +1,56 @@
+{
+  "id": "umum",
+  "name": "Umum (mayoritas pedoman kampus)",
+  "source": "Nilai mayoritas 22 pedoman skripsi dari 20 kampus, riset SkripsiKit 2026-10-11",
+  "version": 1,
+  "page": {
+    "paper": "A4",
+    "orientation": "portrait",
+    "margin": { "top": 4, "bottom": 3, "left": 4, "right": 3, "gutter": 0, "mirror": false },
+    "headerDistance": 1.5,
+    "footerDistance": 1.5
+  },
+  "body": {
+    "font": "Times New Roman", "size": 12, "lineSpacing": 1.5, "align": "justify",
+    "firstLineIndent": 1.27, "spaceBefore": 0, "spaceAfter": 0,
+    "widowControl": true, "hyphenation": false, "language": "id-ID"
+  },
+  "numbering": { "preset": "desimal", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterTitleOnNewLine": true },
+  "headings": {
+    "1": { "size": 12, "bold": true, "italic": false, "caps": true, "align": "center", "pageBreakBefore": true,
+           "lineSpacing": 1.0, "spaceBefore": 0, "spaceAfter": 24 },
+    "2": { "size": 12, "bold": true, "italic": false, "caps": false, "case": "title", "align": "left",
+           "lineSpacing": 1.0, "spaceBefore": 12, "spaceAfter": 0 },
+    "3": { "size": 12, "bold": true, "italic": false, "caps": false, "case": "sentence", "align": "left",
+           "lineSpacing": 1.0, "spaceBefore": 12, "spaceAfter": 0 },
+    "4": { "size": 12, "bold": true, "italic": true, "caps": false, "case": "sentence", "align": "left",
+           "lineSpacing": 1.0, "spaceBefore": 12, "spaceAfter": 0 },
+    "5": { "size": 12, "bold": true, "italic": false, "caps": false, "align": "left", "lineSpacing": 1.0, "spaceBefore": 6, "spaceAfter": 0 },
+    "6": { "size": 12, "bold": true, "italic": false, "caps": false, "align": "left", "lineSpacing": 1.0, "spaceBefore": 6, "spaceAfter": 0 },
+    "7": { "size": 12, "bold": false, "italic": false, "caps": false, "align": "left", "lineSpacing": 1.0, "spaceBefore": 6, "spaceAfter": 0 },
+    "8": { "size": 12, "bold": false, "italic": false, "caps": false, "align": "left", "lineSpacing": 1.0, "spaceBefore": 6, "spaceAfter": 0 },
+    "9": { "size": 12, "bold": false, "italic": false, "caps": false, "align": "left", "lineSpacing": 1.0, "spaceBefore": 6, "spaceAfter": 0 }
+  },
+  "nonChapterTitle": { "size": 12, "bold": true, "caps": true, "align": "center", "pageBreakBefore": true,
+                       "lineSpacing": 1.0, "spaceAfter": 24 },
+  "subtitle": { "size": 12, "bold": true, "caps": false, "align": "center", "pageBreakBefore": false,
+                "lineSpacing": 1.0, "spaceAfter": 12 },
+  "lists": { "levels": ["1.", "a.", "1)", "a)", "(1)", "(a)"], "indentStep": 0.63, "hanging": 0.63 },
+  "captions": {
+    "numbering": "perChapter", "chapterFormat": "arabic", "style": "plain", "align": "center",
+    "labelBold": false, "lineSpacing": 1.0, "tableSpaceAfter": 6, "figureSpaceAfter": 12,
+    "figurePosition": "below", "sourceSize": 10,
+    "labels": { "figure": "Gambar", "table": "Tabel", "appendix": "Lampiran" },
+    "custom": ["Bagan", "Rumus", "Kode", "Peta"]
+  },
+  "table": { "size": 12, "lineSpacing": 1.0 },
+  "blockQuote": { "lineSpacing": 1.0, "leftIndent": 1.27, "spaceBefore": 12, "spaceAfter": 12 },
+  "bibliography": { "lineSpacing": 1.0, "hanging": 1.27, "spaceAfter": 12 },
+  "footnote": { "size": 10, "lineSpacing": 1.0 },
+  "abstract": { "lineSpacing": 1.0 },
+  "toc": { "depth": 3 },
+  "pageNumbers": {
+    "front": { "style": "lowerRoman", "position": "bottomCenter" },
+    "body": { "style": "arabic", "position": "topRight", "chapterFirstPage": "bottomCenter" }
+  }
+}

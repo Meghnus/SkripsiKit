@@ -24,7 +24,7 @@ Public Sub EnsureFolder(ByVal path As String)
     For i = 1 To UBound(parts)
         If Len(parts(i)) > 0 Then
             acc = acc & "\" & parts(i)
-            If Len(Dir$(acc, vbDirectory)) = 0 Then MkDir acc
+            If Len(Dir$(acc, vbDirectory Or vbHidden Or vbSystem)) = 0 Then MkDir acc
         End If
     Next i
 End Sub
@@ -70,3 +70,38 @@ End Sub
 Public Function CmToPt(ByVal cm As Double) As Single
     CmToPt = CSng(cm * 28.3464567)
 End Function
+
+' Merge overlay into base in place. Nested Dictionaries merge; anything else replaces.
+Public Sub DeepMerge(ByVal base As Object, ByVal overlay As Object)
+    Dim k As Variant
+    For Each k In overlay.Keys
+        If IsObject(overlay(k)) Then
+            If TypeName(overlay(k)) = "Dictionary" And base.Exists(k) Then
+                If IsObject(base(k)) Then
+                    If TypeName(base(k)) = "Dictionary" Then
+                        DeepMerge base(k), overlay(k)
+                        GoTo NextKey
+                    End If
+                End If
+            End If
+            Set base(k) = overlay(k)
+        Else
+            base(k) = overlay(k)
+        End If
+NextKey:
+    Next k
+End Sub
+
+Public Function DocVar(ByVal doc As Document, ByVal name As String) As String
+    On Error Resume Next
+    DocVar = doc.Variables(name).Value
+End Function
+
+Public Sub SetDocVar(ByVal doc As Document, ByVal name As String, ByVal value As String)
+    On Error Resume Next
+    doc.Variables(name).Value = value
+    If Err.Number <> 0 Then
+        Err.Clear
+        doc.Variables.Add name, value
+    End If
+End Sub

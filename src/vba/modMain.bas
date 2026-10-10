@@ -15,6 +15,7 @@ End Sub
 Public Sub SK_Startup()
     If mStarted Then Exit Sub
     mStarted = True
+    LoadSettings
 End Sub
 
 Public Sub SK_ResetStartedFlag()
