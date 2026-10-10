@@ -91,3 +91,38 @@ def test_body_indent_styles_follow_heading_text(word, new_doc):
     assert approx(doc.Styles("SK Isi 1").ParagraphFormat.LeftIndent, 0)
     assert approx(doc.Styles("SK Isi 2").ParagraphFormat.LeftIndent, cm(1.0))
     assert approx(doc.Styles("SK Isi 3").ParagraphFormat.LeftIndent, cm(1.25))
+
+
+def test_spec_change_reapplies_without_force(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    assert doc.Styles(-1).ParagraphFormat.LineSpacingRule == 1
+    word.Run("SK_SetDocSpec", json.dumps({"base": "umum", "presets": {"spacing": "2"}, "overrides": {}}))
+    word.Run("SK_EnsureStylesActive")
+    assert doc.Styles(-1).ParagraphFormat.LineSpacingRule == 2
+
+
+def test_stale_canary_reapplies(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    doc.Styles(-30).Font.Size = 14                           # canary: footnote size
+    word.Run("SK_EnsureStylesActive")
+    assert doc.Styles(-30).Font.Size == 10
+    doc.Styles("SK Judul Non-Bab").Delete()                  # canary: missing custom style
+    word.Run("SK_EnsureStylesActive")
+    names = {doc.Styles(i).NameLocal for i in range(1, doc.Styles.Count + 1)}
+    assert "SK Judul Non-Bab" in names
+
+
+def test_multi_section_setup(word, new_doc):
+    doc = new_doc(["a", "b", "c"])
+    doc.Range(doc.Paragraphs(1).Range.End - 1, doc.Paragraphs(1).Range.End - 1).InsertBreak(2)
+    doc.Range(doc.Content.End - 2, doc.Content.End - 2).InsertBreak(2)
+    assert doc.Sections.Count == 3
+    doc.Sections(2).PageSetup.Orientation = 1
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    assert doc.Sections(2).PageSetup.Orientation == 1
+    assert doc.Sections(1).PageSetup.Orientation == 0
+    for i in (1, 2, 3):
+        assert approx(doc.Sections(i).PageSetup.LeftMargin, cm(4))
+        assert approx(doc.Sections(i).PageSetup.RightMargin, cm(3))

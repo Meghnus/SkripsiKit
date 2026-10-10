@@ -7,8 +7,8 @@ Public Sub SK_Run(ByVal actionId As String)
     On Error GoTo Fail
     SK_ClearLastMessage
     If Not PreCheck(actionId) Then Exit Sub
-    undoOpen = BeginUndo(actionId)
     If NeedsStyles(actionId) Then EnsureStyles ActiveDocument
+    undoOpen = BeginUndo(actionId)
     Route actionId
 Done:
     If undoOpen Then EndUndo

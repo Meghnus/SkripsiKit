@@ -11,6 +11,8 @@ Public Const ST_ABSTRACT As String = "SK Abstrak"
 Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
+' Bump when style-producing code changes (Tasks 5/6 bump it when they fill ApplyListTemplates).
+Private Const STYLE_SCHEMA As String = "1"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Public Sub SK_ApplySetup(ByVal specJson As String)
@@ -29,9 +31,11 @@ End Sub
 Public Sub EnsureStyles(ByVal doc As Document, Optional ByVal force As Boolean = False)
     Dim p As Object, stamp As String
     Set p = GetDocProfile(doc)
-    stamp = SimpleHash(JsonConverter.ConvertToJson(p))
+    stamp = STYLE_SCHEMA & "|" & SimpleHash(JsonConverter.ConvertToJson(p))
     If Not force Then
-        If DocVar(doc, DOCVAR_STAMP) = stamp Then Exit Sub
+        If DocVar(doc, DOCVAR_STAMP) = stamp Then
+            If CanaryOk(doc, p) Then Exit Sub
+        End If
     End If
     ApplyBodyStyle doc, p
     ApplyAuxStyles doc, p
@@ -40,6 +44,15 @@ Public Sub EnsureStyles(ByVal doc As Document, Optional ByVal force As Boolean =
     doc.AutoHyphenation = PBool(p, "body.hyphenation", False)
     SetDocVar doc, DOCVAR_STAMP, stamp
 End Sub
+
+' Cheap check that the stamped styles are really there (stamp survives style deletion/Normal swaps).
+Private Function CanaryOk(ByVal doc As Document, ByVal p As Object) As Boolean
+    Dim st As Style
+    On Error Resume Next
+    Set st = doc.Styles(ST_NONCHAPTER)
+    If st Is Nothing Then Exit Function
+    CanaryOk = (doc.Styles(wdStyleFootnoteText).Font.Size = PNum(p, "footnote.size", 10))
+End Function
 
 Private Function SimpleHash(ByVal s As String) As String
     Dim h As Double, i As Long
@@ -103,7 +116,7 @@ Public Function StyleName(ByVal doc As Document, ByVal which As String) As Strin
         Case "abstract": StyleName = ST_ABSTRACT
         Case "source": StyleName = ST_SOURCE
         Case "table": StyleName = ST_TABLE
-        Case Else: StyleName = which
+        Case Else: Err.Raise 5, "StyleName", "Kunci gaya tidak dikenal: " & which
     End Select
 End Function
 
@@ -295,7 +308,7 @@ Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
             .FirstLineIndent = 0
         End With
         SetLineSpacing st.ParagraphFormat, PNum(p, k & "lineSpacing", 1)
-        st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & IIf(i = 1, 1, i)).NameLocal
+        st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & i).NameLocal
     Next i
 End Sub
 
