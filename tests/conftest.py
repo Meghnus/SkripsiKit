@@ -71,14 +71,18 @@ def word(tmp_path_factory):
     pids = word_pids() - before
     global _DOG
     _DOG = DialogWatchdog(pids).start()
-    w.Visible = False
-    w.DisplayAlerts = 0
-    home = tmp_path_factory.mktemp("skhome")
-    w.AddIns.Add(str(addin), True)
-    _try_run(w, "SK_SetTestMode", True)
-    _try_run(w, "SK_SetHome", str(home))
-    w.Run("SK_ResetStartedFlag")
-    w.Run("SK_Startup")
+    try:
+        w.Visible = False
+        w.DisplayAlerts = 0
+        home = tmp_path_factory.mktemp("skhome")
+        w.AddIns.Add(str(addin), True)
+        _try_run(w, "SK_SetTestMode", True)
+        _try_run(w, "SK_SetHome", str(home))
+        w.Run("SK_ResetStartedFlag")
+        w.Run("SK_Startup")
+    except BaseException:
+        _DOG.stop()
+        raise
     yield w
     _DOG.stop()
     try:

@@ -25,14 +25,31 @@ def _is_automation(pid: int) -> bool:
     return "/Automation" in out
 
 
+def _safe_is_automation(pid: int) -> bool:
+    try:
+        return _is_automation(pid)
+    except Exception:
+        return False  # unknown -> treat as the owner's Word: never touch it
+
+
 class DialogWatchdog:
     def __init__(self, pids, interval: float = 0.5, kill: bool = True):
         self.pids = set(pids)
         self.interval = interval
         self.kill = kill
         self.messages: list[str] = []
+        self._auto: dict[int, bool] = {}
+        self._seen: set[int] = set()
+        if not self.pids:
+            import warnings
+            warnings.warn("DialogWatchdog started with an empty PID set; it will do nothing")
         self._stop = threading.Event()
         self._thread = None
+
+    def _automation(self, pid: int) -> bool:
+        if pid not in self._auto:
+            self._auto[pid] = _safe_is_automation(pid)
+        return self._auto[pid]
 
     def start(self):
         self._stop.clear()
@@ -62,13 +79,16 @@ class DialogWatchdog:
             if not win32gui.IsWindowVisible(hwnd):
                 return True
             pid = win32process.GetWindowThreadProcessId(hwnd)[1]
-            if pid in self.pids and is_vba_dialog(win32gui.GetWindowText(hwnd),
-                                                   win32gui.GetClassName(hwnd)):
+            if (pid in self.pids and hwnd not in self._seen
+                    and is_vba_dialog(win32gui.GetWindowText(hwnd),
+                                                   win32gui.GetClassName(hwnd))
+                    and self._automation(pid)):
                 found.append((hwnd, pid))
             return True
 
         win32gui.EnumWindows(top, None)
         for hwnd, pid in found:
+            self._seen.add(hwnd)
             texts, buttons = [win32gui.GetWindowText(hwnd)], []
 
             def child(h, _):
@@ -91,7 +111,7 @@ class DialogWatchdog:
                 win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
             except Exception:
                 pass
-            if self.kill and _is_automation(pid):
+            if self.kill:
                 try:
                     import win32api
                     h = win32api.OpenProcess(win32con.PROCESS_TERMINATE, False, pid)
