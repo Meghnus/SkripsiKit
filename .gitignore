@@ -1,4 +1,8 @@
 dist/
+build/gen/
+build/.vbom-backup
+__pycache__/
+.pytest_cache/
 *.tmp
 ~$*
 .vs/
