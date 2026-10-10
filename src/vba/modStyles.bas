@@ -12,7 +12,7 @@ Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Bump when style-producing code changes (Tasks 5/6 bump it when they fill ApplyListTemplates).
-Private Const STYLE_SCHEMA As String = "1"
+Private Const STYLE_SCHEMA As String = "2"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Public Sub SK_ApplySetup(ByVal specJson As String)
@@ -312,8 +312,95 @@ Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
     Next i
 End Sub
 
-' Filled by Task 5 (headings) and Task 6 (lists).
 Public Sub ApplyListTemplates(ByVal doc As Document, ByVal p As Object)
+    ApplyHeadingList doc, p
+End Sub
+
+Public Function FindListTemplate(ByVal doc As Document, ByVal name As String) As ListTemplate
+    Dim lt As ListTemplate
+    For Each lt In doc.ListTemplates
+        If lt.Name = name Then
+            Set FindListTemplate = lt
+            Exit Function
+        End If
+    Next lt
+End Function
+
+' fmt/sty for heading level (WdListNumberStyle: 0 arabic, 1 upper roman, 2 lower roman,
+' 3 upper letter, 4 lower letter, 253 legal, 255 none)
+Private Sub HeadingLevelFormat(ByVal p As Object, ByVal preset As String, ByVal level As Long, _
+                               ByRef fmt As String, ByRef sty As Long)
+    Dim label As String
+    If preset = "tanpa-nomor" Then fmt = "": sty = 255: Exit Sub
+    If level = 1 Then
+        label = PStr(p, "numbering.chapterLabel", "BAB")
+        If Len(label) > 0 Then fmt = label & " %1" Else fmt = "%1"
+        If PStr(p, "numbering.chapterNumber", "roman") = "arabic" Then sty = 0 Else sty = 1
+        Exit Sub
+    End If
+    If preset = "huruf" Then
+        Select Case level
+            Case 2: fmt = "%2.": sty = 3
+            Case 3: fmt = "%3.": sty = 0
+            Case 4: fmt = "%4.": sty = 4
+            Case 5: fmt = "%5)": sty = 0
+            Case 6: fmt = "%6)": sty = 4
+            Case 7: fmt = "(%7)": sty = 0
+            Case 8: fmt = "(%8)": sty = 4
+            Case Else: fmt = "%9.": sty = 2
+        End Select
+    Else
+        Select Case level
+            Case 2: fmt = "%1.%2": sty = 253
+            Case 3: fmt = "%1.%2.%3": sty = 253
+            Case 4: fmt = "%1.%2.%3.%4": sty = 253
+            Case 5: fmt = "%5)": sty = 0
+            Case 6: fmt = "%6)": sty = 4
+            Case 7: fmt = "(%7)": sty = 0
+            Case 8: fmt = "(%8)": sty = 4
+            Case Else: fmt = "%9.": sty = 2
+        End Select
+    End If
+End Sub
+
+Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
+    Dim lt As ListTemplate, i As Long, preset As String, fmt As String, sty As Long, k As String
+    Set lt = FindListTemplate(doc, "SK_Bab")
+    If lt Is Nothing Then Set lt = doc.ListTemplates.Add(OutlineNumbered:=True, Name:="SK_Bab")
+    preset = PStr(p, "numbering.preset", "desimal")
+    For i = 1 To 9
+        HeadingLevelFormat p, preset, i, fmt, sty
+        k = "headings." & i & "."
+        With lt.ListLevels(i)
+            .NumberFormat = fmt
+            .NumberStyle = sty
+            .StartAt = 1
+            .ResetOnHigher = i - 1
+            .Alignment = wdListLevelAlignLeft
+            If i = 1 Then
+                If PBool(p, "numbering.chapterTitleOnNewLine", True) And preset <> "tanpa-nomor" Then
+                    .TrailingCharacter = wdTrailingNone
+                Else
+                    .TrailingCharacter = wdTrailingSpace
+                End If
+                .NumberPosition = 0
+                .TextPosition = 0
+            Else
+                .TrailingCharacter = wdTrailingTab
+                .NumberPosition = CmToPt(NumPos(preset, i))
+                .TextPosition = CmToPt(TextPos(preset, i))
+                .TabPosition = CmToPt(TextPos(preset, i))
+            End If
+            .Font.Name = PStr(p, "body.font", "Times New Roman")
+            .Font.Size = PNum(p, k & "size", 12)
+            .Font.Bold = PBool(p, k & "bold", True)
+            .Font.Italic = PBool(p, k & "italic", False)
+            .LinkedStyle = doc.Styles(-1 - i).NameLocal
+        End With
+    Next i
+    For i = 1 To 9
+        doc.Styles(-1 - i).LinkToListTemplate lt, i
+    Next i
 End Sub
 
 ' ---------- page setup ----------

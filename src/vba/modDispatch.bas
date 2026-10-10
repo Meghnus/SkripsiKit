@@ -29,6 +29,12 @@ Private Sub Route(ByVal actionId As String)
     Select Case actionId
         Case "sk.ping", "sk.bodyping": Notify "pong"
         Case "sk.fail": Err.Raise 5, "sk.fail", "uji kegagalan"
+        Case "heading.1", "heading.2", "heading.3", "heading.4", "heading.5", _
+             "heading.6", "heading.7", "heading.8", "heading.9"
+            DoHeading CLng(Mid$(actionId, 9))
+        Case "title.nonchapter": DoNonChapter
+        Case "title.subtitle": DoSubtitle
+        Case "style.normal": DoNormal
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select
