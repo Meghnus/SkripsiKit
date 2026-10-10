@@ -49,6 +49,9 @@ Private Sub Route(ByVal actionId As String)
         Case "list.tables": InsertCaptionList "table"
         Case "list.appendices": InsertCaptionList "appendix"
         Case "list.custom": InsertCaptionList "custom", ChooseCustomLabel(GetDocProfile(ActiveDocument))
+        Case "toc.insert": InsertToc
+        Case "fields.update": UpdateAllFields ActiveDocument
+        Case "numbering.update": EnsureStyles ActiveDocument, True
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select
