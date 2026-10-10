@@ -1,6 +1,7 @@
 """Temporarily allow programmatic access to the VBA project (dev build machine only)."""
 import contextlib
 import subprocess
+import sys
 import winreg
 from pathlib import Path
 
@@ -43,12 +44,18 @@ def vbom_enabled(office_version: str = "16.0"):
     BACKUP.parent.mkdir(parents=True, exist_ok=True)
     BACKUP.write_text("absent" if old is None else str(old))
     winreg.SetValueEx(key, "AccessVBOM", 0, winreg.REG_DWORD, 1)
+    pids: list[int] = []  # caller appends the Word pids it started
     try:
-        yield
+        yield pids
     finally:
+        exited = ensure_exited(pids) if pids else True
         _restore(key, old)
         winreg.CloseKey(key)
-        BACKUP.unlink(missing_ok=True)
+        if exited:
+            BACKUP.unlink(missing_ok=True)
+        else:
+            print("WARNING: Word did not exit; AccessVBOM backup kept in "
+                  f"{BACKUP} and will be repaired on the next build.", file=sys.stderr)
 
 
 def word_pids() -> set[int]:
@@ -58,17 +65,48 @@ def word_pids() -> set[int]:
             if line.startswith('"WINWORD.EXE"')}
 
 
-def wait_exit(pids, timeout_ms: int = 60000) -> None:
-    """Word rewrites AccessVBOM while shutting down after Quit() returns; wait for the exit first."""
+def wait_exit(pids, timeout_ms: int = 60000) -> bool:
+    """Word rewrites AccessVBOM while shutting down after Quit() returns; wait for the exit first.
+
+    Returns True when every pid has exited."""
     import win32api
     import win32con
     import win32event
+    all_gone = True
     for pid in pids:
         try:
             h = win32api.OpenProcess(win32con.SYNCHRONIZE, False, pid)
         except Exception:
-            continue
+            continue  # already gone
         try:
-            win32event.WaitForSingleObject(h, timeout_ms)
+            if win32event.WaitForSingleObject(h, timeout_ms) == win32con.WAIT_TIMEOUT:
+                all_gone = False
         finally:
             win32api.CloseHandle(h)
+    return all_gone
+
+
+def _is_automation(pid: int) -> bool:
+    ps = (f"(Get-CimInstance Win32_Process -Filter \"ProcessId={int(pid)}\").CommandLine")
+    out = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
+                         capture_output=True, text=True).stdout
+    return "/Automation" in out
+
+
+def ensure_exited(pids, timeout_ms: int = 60000) -> bool:
+    """wait_exit; on timeout terminate only the given pids that are automation Word, then re-wait."""
+    if wait_exit(pids, timeout_ms):
+        return True
+    import win32api
+    import win32con
+    for pid in pids:
+        if wait_exit([pid], 0):
+            continue
+        if _is_automation(pid):
+            try:
+                h = win32api.OpenProcess(win32con.PROCESS_TERMINATE, False, pid)
+                win32api.TerminateProcess(h, 1)
+                win32api.CloseHandle(h)
+            except Exception:
+                pass
+    return wait_exit(pids, 10000)

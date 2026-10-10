@@ -1,4 +1,5 @@
 import base64
+import gc
 import shutil
 import sys
 from pathlib import Path
@@ -17,7 +18,7 @@ PNG_1PX = base64.b64decode(
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
 from killauto import kill_automation_word  # noqa: E402
-from vbom import wait_exit, word_pids  # noqa: E402
+from vbom import BACKUP, ensure_exited, word_pids  # noqa: E402
 
 
 def _vbom_value():
@@ -30,15 +31,20 @@ def _vbom_value():
 
 def _restore_vbom(old, pids):
     """A Word that lives across a build rewrites AccessVBOM when it exits; put the original back."""
-    wait_exit(pids)
-    if _vbom_value() == old:
-        return
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SEC_KEY,
-                        0, winreg.KEY_SET_VALUE) as k:
-        if old is None:
-            winreg.DeleteValue(k, "AccessVBOM")
-        else:
-            winreg.SetValueEx(k, "AccessVBOM", 0, winreg.REG_DWORD, old)
+    exited = ensure_exited(pids) if pids else True
+    if _vbom_value() != old:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SEC_KEY, 0, winreg.KEY_SET_VALUE) as k:
+            if old is None:
+                try:
+                    winreg.DeleteValue(k, "AccessVBOM")
+                except FileNotFoundError:
+                    pass
+            else:
+                winreg.SetValueEx(k, "AccessVBOM", 0, winreg.REG_DWORD, old)
+    if not exited:  # let tools/vbom.recover() repair it on the next build
+        BACKUP.parent.mkdir(parents=True, exist_ok=True)
+        BACKUP.write_text("absent" if old is None else str(old))
+        print("WARNING: test Word did not exit; AccessVBOM backup written", file=sys.stderr)
 
 
 def _try_run(w, macro, *args):
@@ -69,12 +75,16 @@ def word(tmp_path_factory):
     w.Run("SK_ResetStartedFlag")
     w.Run("SK_Startup")
     yield w
-    for d in list(w.Documents):
-        d.Close(WD_DO_NOT_SAVE)
     try:
-        w.NormalTemplate.Saved = True
+        for d in list(w.Documents):
+            d.Close(WD_DO_NOT_SAVE)
+        try:
+            w.NormalTemplate.Saved = True
+        finally:
+            w.Quit(WD_DO_NOT_SAVE)
     finally:
-        w.Quit(WD_DO_NOT_SAVE)
+        w = None
+        gc.collect()
         _restore_vbom(vbom_before, pids)
 
 

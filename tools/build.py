@@ -1,6 +1,7 @@
 """Build dist/SkripsiKit.dotm from src/ by driving a private Word instance over COM."""
 from __future__ import annotations
 
+import gc
 import json
 import os
 import shutil
@@ -13,7 +14,7 @@ import win32com.client
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from killauto import kill_automation_word  # noqa: E402
-from vbom import vbom_enabled, wait_exit, word_pids  # noqa: E402
+from vbom import vbom_enabled, word_pids  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -140,10 +141,11 @@ def build() -> Path:
     if not os.environ.get("SK_NO_KILL"):
         kill_automation_word()
     pythoncom.CoInitialize()
-    with vbom_enabled():
+    with vbom_enabled() as guard_pids:
         before = word_pids()
+        doc = project = None
         word = win32com.client.DispatchEx("Word.Application")
-        new_pids = word_pids() - before
+        guard_pids.extend(word_pids() - before)
         try:
             word.Visible = False
             word.DisplayAlerts = 0
@@ -161,8 +163,9 @@ def build() -> Path:
                 word.NormalTemplate.Saved = True
             finally:
                 word.Quit(WD_DO_NOT_SAVE)
+                doc = project = None  # release COM refs so Word can exit
                 del word
-                wait_exit(new_pids)
+                gc.collect()
     inject_ribbon(out, SRC / "ribbon" / "customUI.xml")
     return out
 
