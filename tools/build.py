@@ -15,6 +15,7 @@ import win32com.client
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from killauto import kill_automation_word  # noqa: E402
 from vbom import vbom_enabled, word_pids  # noqa: E402
+from vbadialog import DialogWatchdog  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / "src"
@@ -146,6 +147,7 @@ def build() -> Path:
         doc = project = None
         word = win32com.client.DispatchEx("Word.Application")
         guard_pids.extend(word_pids() - before)
+        dog = DialogWatchdog(guard_pids).start()
         try:
             word.Visible = False
             word.DisplayAlerts = 0
@@ -158,14 +160,25 @@ def build() -> Path:
                 build_form(project, layout)
             doc.SaveAs2(str(out), WD_FORMAT_XML_TEMPLATE_MACRO)
             doc.Close(WD_DO_NOT_SAVE)
+        except Exception as exc:
+            dog.stop()
+            dog.raise_if_any()
+            raise exc
         finally:
             try:
                 word.NormalTemplate.Saved = True
+            except Exception:
+                pass
             finally:
-                word.Quit(WD_DO_NOT_SAVE)
+                try:
+                    word.Quit(WD_DO_NOT_SAVE)
+                except Exception:
+                    pass
                 doc = project = None  # release COM refs so Word can exit
                 del word
                 gc.collect()
+                dog.stop()
+        dog.raise_if_any()
     inject_ribbon(out, SRC / "ribbon" / "customUI.xml")
     return out
 

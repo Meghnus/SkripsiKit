@@ -19,6 +19,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
 from killauto import kill_automation_word  # noqa: E402
 from vbom import BACKUP, ensure_exited, word_pids  # noqa: E402
+from vbadialog import DialogWatchdog  # noqa: E402
+
+_DOG = None
 
 
 def _vbom_value():
@@ -66,6 +69,8 @@ def word(tmp_path_factory):
     before = word_pids()
     w = win32com.client.DispatchEx("Word.Application")
     pids = word_pids() - before
+    global _DOG
+    _DOG = DialogWatchdog(pids).start()
     w.Visible = False
     w.DisplayAlerts = 0
     home = tmp_path_factory.mktemp("skhome")
@@ -75,6 +80,7 @@ def word(tmp_path_factory):
     w.Run("SK_ResetStartedFlag")
     w.Run("SK_Startup")
     yield w
+    _DOG.stop()
     try:
         for d in list(w.Documents):
             d.Close(WD_DO_NOT_SAVE)
@@ -86,6 +92,15 @@ def word(tmp_path_factory):
         w = None
         gc.collect()
         _restore_vbom(vbom_before, pids)
+    if _DOG.messages:
+        pytest.exit("VBA dialog: " + " || ".join(_DOG.messages), returncode=3)
+
+
+@pytest.fixture(autouse=True)
+def _no_vba_dialog():
+    yield
+    if _DOG is not None and _DOG.messages:
+        pytest.exit("VBA dialog: " + " || ".join(_DOG.messages), returncode=3)
 
 
 @pytest.fixture
