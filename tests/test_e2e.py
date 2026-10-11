@@ -171,7 +171,9 @@ def test_full_thesis_flow_survives_without_addin(tmp_path, no_session_word):
     try:
         plain.Visible = False
         plain.DisplayAlerts = 0
-        assert not [a for a in plain.AddIns if "skripsikit" in a.Name.lower()]
+        _unload_third_party(plain)          # an installed SkripsiKit in STARTUP (per-process only)
+        _quiet_word(plain)                  # also shows field results, not codes (restored below)
+        assert not [a for a in plain.AddIns if "skripsikit" in a.Name.lower() and a.Installed]
         assert not [t for t in plain.Templates if "skripsikit" in t.Name.lower()]
         d = plain.Documents.Open(str(out))
         _check_layout(d)
@@ -184,4 +186,5 @@ def test_full_thesis_flow_survives_without_addin(tmp_path, no_session_word):
         assert d.Styles(-1).Font.Name == "Times New Roman"
         d.Close(0)
     finally:
+        _unquiet_word(plain)
         _quit(plain, pids, guard, vbom_before)

@@ -98,6 +98,9 @@ _QUIET_OPTIONS = {"CheckSpellingAsYouType": False,
 _OPT_SAVED = {}
 
 
+_VIEW_SAVED = {}
+
+
 def _quiet_word(w):
     """Switch off background work (proofing, background save, AutoRecover) that race with the
     scripted edits in the hidden session Word; originals are restored by _unquiet_word."""
@@ -107,6 +110,16 @@ def _quiet_word(w):
             setattr(w.Options, name, val)
         except Exception:
             _OPT_SAVED.pop(name, None)
+    # The owner's Word may be set to show field codes (Alt+F9, persisted as ShowFieldValues);
+    # tests read field results, so show results here. The setting is app-wide for new windows.
+    _VIEW_SAVED.clear()
+    try:
+        d = w.Documents.Add()
+        _VIEW_SAVED["ShowFieldCodes"] = d.ActiveWindow.View.ShowFieldCodes
+        d.ActiveWindow.View.ShowFieldCodes = False
+        d.Close(WD_DO_NOT_SAVE)
+    except Exception:
+        _VIEW_SAVED.clear()
 
 
 _UNLOADED = []
@@ -150,6 +163,13 @@ def _unquiet_word(w):
     for name, val in _OPT_SAVED.items():
         try:
             setattr(w.Options, name, val)
+        except Exception:
+            pass
+    if "ShowFieldCodes" in _VIEW_SAVED:
+        try:
+            d = w.Documents.Add()
+            d.ActiveWindow.View.ShowFieldCodes = _VIEW_SAVED["ShowFieldCodes"]
+            d.Close(WD_DO_NOT_SAVE)
         except Exception:
             pass
 
