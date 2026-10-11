@@ -196,6 +196,7 @@ Public Function NormalConflicts(ByVal id As String) As String
     Next kb
 Done:
     If Err.Number <> 0 Then WriteLog "WARN NormalConflicts " & Err.Number & " " & Err.Description
+    On Error GoTo -1                               ' m8: leave the active handler so the next line traps
     On Error Resume Next
     CustomizationContext = ThisDocument
     NormalTemplate.Saved = wasSaved
