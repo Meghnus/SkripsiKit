@@ -138,7 +138,7 @@ Private Function CheckOldFormat(ByVal doc As Document) As Boolean
     End If
 End Function
 
-Private Function BeginUndo(ByVal actionId As String) As Boolean
+Public Function BeginUndo(ByVal actionId As String) As Boolean
     If Val(Application.Version) < 14 Then Exit Function
     If Documents.Count = 0 Then Exit Function
     On Error Resume Next
@@ -148,7 +148,7 @@ Private Function BeginUndo(ByVal actionId As String) As Boolean
     BeginUndo = (Err.Number = 0)
 End Function
 
-Private Sub EndUndo()
+Public Sub EndUndo()
     On Error Resume Next
     Dim app As Object
     Set app = Application

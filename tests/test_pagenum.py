@@ -136,8 +136,10 @@ def gen_doc(word, new_doc):
 def test_title_list_text(word, new_doc):
     gen_doc(word, new_doc)
     lines = word.Run("SK_TitleListText").split("\n")
-    assert lines[0].startswith("1|NONBAB|Kata Pengantar")
-    assert lines[2].startswith("3|BAB|")
+    assert lines[0].lower().startswith("1|nonbab|kata pengantar")
+    assert lines[2].lower().startswith("3|bab|")
+    assert "pendahuluan" in lines[2].lower()
+    assert "tinjauan" in lines[3].lower()
     assert len(lines) == 5
 
 
@@ -175,3 +177,203 @@ def test_page_reset(word, new_doc):
     total = sum(page_fields(sec.Headers(h).Range) + page_fields(sec.Footers(h).Range)
                 for sec in doc.Sections for h in (1, 2, 3))
     assert total == 0
+
+
+# ---------------- fix round 1 ----------------
+
+WD_ADJ_PAGE = 1      # wdActiveEndAdjustedPageNumber
+WD_SECTION = 2       # wdActiveEndSectionNumber
+
+
+def rendered(doc):
+    """(section, displayed page number) for every page, in order, from the first paragraph of each page."""
+    out = []
+    seen = set()
+    for para in doc.Paragraphs:
+        r = para.Range
+        r.Collapse(1)
+        key = r.Information(3)                        # wdActiveEndPageNumber
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append((r.Information(WD_SECTION), r.Information(WD_ADJ_PAGE)))
+    return out
+
+
+def sec_fields(sec):
+    return sum(page_fields(sec.Headers(i).Range) + page_fields(sec.Footers(i).Range) for i in (1, 2, 3))
+
+
+def fields_by_section(doc):
+    return [sec_fields(s) for s in doc.Sections]
+
+
+def field_para_alignment(r):
+    for para in r.Paragraphs:
+        if page_fields(para.Range):
+            return para.Alignment
+    return None
+
+
+def set_hf(sec, text, header=True):
+    hf = sec.Headers(1) if header else sec.Footers(1)
+    hf.Range.Text = text
+
+
+def test_header_text_preserved(word, new_doc):
+    doc = new_doc(["a"])
+    setup(word)
+    sec = doc.Sections(1)
+    set_hf(sec, "Skripsi XYZ", header=True)
+    orig = sec.Headers(1).Range.Paragraphs(1).Alignment
+    for action in ("page.arabicTopRight", "page.arabicTopRight", "page.togglePosition",
+                   "page.togglePosition", "page.arabicTopRight"):
+        apply(word, doc, [(1, action)])
+        hdr = sec.Headers(1).Range
+        assert page_fields(sec.Headers(1).Range) + page_fields(sec.Footers(1).Range) == 1
+        assert hdr.Paragraphs(1).Range.Text.startswith("Skripsi XYZ")
+        assert hdr.Paragraphs(1).Alignment == orig
+        assert not page_fields(hdr.Paragraphs(1).Range)
+        assert hdr.Paragraphs.Count <= 2          # the number never adds more than one paragraph
+    assert field_para_alignment(sec.Headers(1).Range) == 2
+    apply(word, doc, [(1, "page.clear")])
+    hdr = sec.Headers(1).Range
+    assert page_fields(hdr) == 0
+    assert hdr.Text.replace("\r", "").strip() == "Skripsi XYZ"
+    assert hdr.Paragraphs(1).Alignment == orig
+
+
+def test_footer_with_tabs_is_blank(word, new_doc):
+    doc = new_doc(["a"])
+    setup(word)
+    set_hf(doc.Sections(1), "\t\t ", header=False)
+    apply(word, doc, [(1, "page.arabicBottom")])
+    assert doc.Sections(1).Footers(1).Range.Paragraphs.Count == 1
+
+
+def test_header_text_preserved_by_generator(word, new_doc):
+    doc = gen_doc(word, new_doc)
+    chap = doc.Paragraphs(6).Range.Sections(1)
+    set_hf(chap, "Skripsi XYZ", header=True)
+    orig = chap.Headers(1).Range.Paragraphs(1).Alignment
+    for _ in range(2):
+        word.Run("SK_PageGen", 1, "kananAtas", True, False)
+        chap = doc.Paragraphs(6).Range.Sections(1)
+        hdr = chap.Headers(1).Range
+        assert page_fields(hdr) == 1
+        assert hdr.Paragraphs(1).Range.Text.startswith("Skripsi XYZ")
+        assert hdr.Paragraphs(1).Alignment == orig
+
+
+def test_page_reset_flags(word, new_doc):
+    doc = gen_doc(word, new_doc)
+    word.Run("SK_PageGen", 1, "kananAtas", True, True)
+    word.Run("SK_PageReset")
+    for sec in doc.Sections:
+        pn = sec.Headers(1).PageNumbers
+        assert pn.NumberStyle == 0
+        assert not pn.RestartNumberingAtSection
+        assert not pn.IncludeChapterNumber
+        assert not sec.PageSetup.DifferentFirstPageHeaderFooter
+        assert not sec.PageSetup.OddAndEvenPagesHeaderFooter
+    assert "Pemisah bagian" in word.Run("SK_LastMessage")
+
+
+def test_generator_rendered_numbers(word, new_doc):
+    doc = gen_doc(word, new_doc)
+    word.Run("SK_PageGen", 1, "kananAtas", True, False)
+    pg = rendered(doc)
+    assert len(pg) == 6
+    front = doc.Paragraphs(2).Range.Sections(1).Index
+    chap = doc.Paragraphs(6).Range.Sections(1).Index
+    nums_front = [n for s, n in pg if s == front]
+    nums_chap = [n for s, n in pg if chap <= s < chap + 2]
+    assert nums_front == list(range(1, len(nums_front) + 1))
+    assert doc.Sections(front).Footers(1).PageNumbers.NumberStyle == 2
+    assert nums_chap == list(range(1, len(nums_chap) + 1))      # restarts at 1 on BAB I, then continues
+    assert doc.Sections(chap).Footers(2).Range.Paragraphs(1).Alignment == 1
+
+
+def test_chapter_first_page_bottom_other_pages_top_right(word, new_doc):
+    doc = new_doc(["Pendahuluan"] + ["isi paragraf"] * 80)
+    setup(word)
+    apply(word, doc, [(1, "heading.1")])
+    for para in doc.Paragraphs:
+        para.Range.ParagraphFormat.SpaceAfter = 24
+    apply(word, doc, [(1, "page.autoChapter")])
+    assert pages(doc) >= 3
+    sec = doc.Sections(1)
+    assert sec.PageSetup.DifferentFirstPageHeaderFooter
+    assert page_fields(sec.Footers(2).Range) == 1 and page_fields(sec.Headers(2).Range) == 0
+    assert sec.Footers(2).Range.Paragraphs(1).Alignment == 1
+    assert page_fields(sec.Headers(1).Range) == 1 and page_fields(sec.Footers(1).Range) == 0
+    assert sec.Headers(1).Range.Paragraphs(1).Alignment == 2
+    assert [n for s, n in rendered(doc)] == list(range(1, pages(doc) + 1))
+
+
+def test_bottom_right_layout(word, new_doc):
+    doc = gen_doc(word, new_doc)
+    word.Run("SK_PageGen", 1, "kananBawah", True, False)
+    chap = doc.Paragraphs(6).Range.Sections(1)
+    assert not chap.PageSetup.DifferentFirstPageHeaderFooter
+    assert page_fields(chap.Footers(1).Range) == 1 and page_fields(chap.Headers(1).Range) == 0
+    assert chap.Footers(1).Range.Paragraphs(1).Alignment == 2
+    biblio = doc.Paragraphs(doc.Paragraphs.Count - 1).Range.Sections(1)
+    assert page_fields(biblio.Footers(1).Range) == 1
+    assert biblio.Footers(1).Range.Paragraphs(1).Alignment == 2
+
+
+def test_odd_even(word, new_doc):
+    doc = gen_doc(word, new_doc)
+    word.Run("SK_PageGen", 1, "kananAtas", True, True)
+    chap = doc.Paragraphs(6).Range.Sections(1)
+    assert chap.PageSetup.OddAndEvenPagesHeaderFooter
+    assert page_fields(chap.Headers(1).Range) == 1 and chap.Headers(1).Range.Paragraphs(1).Alignment == 2
+    assert page_fields(chap.Headers(3).Range) == 1 and chap.Headers(3).Range.Paragraphs(1).Alignment == 0
+    assert page_fields(doc.Sections(1).Headers(3).Range) + page_fields(doc.Sections(1).Footers(3).Range) == 0
+    word.Run("SK_PageGen", 1, "kananAtas", True, False)
+    chap = doc.Paragraphs(6).Range.Sections(1)
+    assert not chap.PageSetup.OddAndEvenPagesHeaderFooter
+    assert sum(page_fields(s.Headers(3).Range) + page_fields(s.Footers(3).Range) for s in doc.Sections) == 0
+
+
+def test_generator_idempotent_across_options(word, new_doc):
+    doc = gen_doc(word, new_doc)
+    word.Run("SK_PageGen", 1, "kananAtas", True, False)
+    n_true = doc.Sections.Count
+    assert fields_by_section(doc) == [0, 1, 2, 2, 1]
+    word.Run("SK_PageGen", 1, "kananAtas", False, False)
+    assert doc.Sections.Count == n_true
+    assert fields_by_section(doc) == [0, 1, 2, 2, 2]
+    biblio = doc.Paragraphs(doc.Paragraphs.Count - 1).Range.Sections(1)
+    assert biblio.PageSetup.DifferentFirstPageHeaderFooter
+    word.Run("SK_PageGen", 1, "kananAtas", False, False)
+    assert doc.Sections.Count == n_true
+    assert fields_by_section(doc) == [0, 1, 2, 2, 2]
+    word.Run("SK_PageGen", 1, "kananAtas", True, False)
+    assert doc.Sections.Count == n_true
+    assert fields_by_section(doc) == [0, 1, 2, 2, 1]
+    word.Run("SK_PageGen", 1, "kananAtas", True, False)
+    assert doc.Sections.Count == n_true
+    assert fields_by_section(doc) == [0, 1, 2, 2, 1]
+    assert doc.Paragraphs.Count == len(GEN)
+
+
+def test_rejected_generator_keeps_spec(word, new_doc):
+    doc = gen_doc(word, new_doc)
+    word.Run("SK_PageGen", 1, "kananAtas", False, False)
+    word.Run("SK_PageGen", 3, "bawahTengah", False, False)
+    assert "sebelum BAB" in word.Run("SK_LastMessage")
+    chap = doc.Paragraphs(6).Range.Sections(1)
+    assert page_fields(chap.Headers(1).Range) == 1
+
+
+def test_heading_at_document_start(word, new_doc):
+    doc = new_doc(["Pendahuluan", "a", "Tinjauan", "b"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1"), (3, "heading.1")])
+    apply(word, doc, [(1, "page.autoChapter")])
+    apply(word, doc, [(1, "page.autoChapter")])
+    assert doc.Sections.Count == 2
+    assert doc.Paragraphs.Count == 4
+    assert fields_by_section(doc) == [2, 2]

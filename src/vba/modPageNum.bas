@@ -23,12 +23,32 @@ Public Function HasPageField(ByVal r As Range) As Boolean
     Next f
 End Function
 
+Private Function IsBlankText(ByVal s As String) As Boolean
+    s = Replace(s, vbCr, "")
+    s = Replace(s, vbTab, "")
+    s = Replace(s, " ", "")
+    s = Replace(s, Chr$(160), "")
+    s = Replace(s, Chr$(11), "")
+    s = Replace(s, Chr$(7), "")
+    IsBlankText = (Len(s) = 0)
+End Function
+
+' Paragraph that carries the first PAGE field of a story (Nothing if none).
+Private Function FieldPara(ByVal r As Range) As Paragraph
+    Dim f As Field
+    For Each f In r.Fields
+        If f.Type = wdFieldPage Then Set FieldPara = f.Code.Paragraphs(1): Exit Function
+    Next f
+End Function
+
+' Remove our PAGE fields. The paragraph that carried the number is left in place (empty): deleting
+' paragraph marks inside header/footer stories makes Word persist "show field codes" on exit, and
+' PutPageNumber re-uses that trailing empty paragraph, so repeated runs never add paragraphs.
 Private Sub RemovePageFields(ByVal r As Range)
     Dim i As Long
     For i = r.Fields.Count To 1 Step -1
         If r.Fields(i).Type = wdFieldPage Then r.Fields(i).Delete
     Next i
-    If Len(Trim$(Replace(r.Text, vbCr, ""))) = 0 Then r.Text = ""
 End Sub
 
 Public Sub ClearSectionNumbers(ByVal sec As Section)
@@ -40,19 +60,50 @@ Public Sub ClearSectionNumbers(ByVal sec As Section)
     Next i
 End Sub
 
+' The number lives in its own paragraph; user text in the header/footer is never reformatted.
+' Returns the range of that paragraph (including its mark).
+Private Function DedicatedPara(ByVal hf As HeaderFooter) As Range
+    Dim r As Range, lastR As Range, cleanable As Boolean, n As Long
+    Set r = hf.Range
+    On Error Resume Next
+    cleanable = (hf.Shapes.Count = 0 And r.InlineShapes.Count = 0)   ' anchors in blank text must survive
+    If Err.Number <> 0 Then cleanable = False
+    On Error GoTo 0
+    n = r.Paragraphs.Count
+    If n = 1 And IsBlankText(r.Text) Then
+        Set lastR = r.Paragraphs(1).Range
+    ElseIf n > 1 Then
+        Set lastR = r.Paragraphs(n).Range
+        If Not (IsBlankText(lastR.Text) And lastR.Fields.Count = 0) Then Set lastR = Nothing
+    End If
+    If lastR Is Nothing Then
+        hf.Range.InsertParagraphAfter
+        Set r = hf.Range
+        Set lastR = r.Paragraphs(r.Paragraphs.Count).Range
+    ElseIf cleanable And Len(lastR.Text) > 1 Then
+        lastR.MoveEnd wdCharacter, -1
+        lastR.Delete
+        Set r = hf.Range
+        Set lastR = r.Paragraphs(r.Paragraphs.Count).Range
+    End If
+    Set DedicatedPara = lastR
+End Function
+
 Public Sub PutPageNumber(ByVal sec As Section, ByVal hf As Long, ByVal position As String)
-    Dim r As Range
+    Dim target As HeaderFooter, pr As Range, r As Range
     RemovePageFields sec.Headers(hf).Range
     RemovePageFields sec.Footers(hf).Range
     If position = "none" Then Exit Sub
-    If Left$(position, 3) = "top" Then Set r = sec.Headers(hf).Range Else Set r = sec.Footers(hf).Range
+    If Left$(position, 3) = "top" Then Set target = sec.Headers(hf) Else Set target = sec.Footers(hf)
+    Set pr = DedicatedPara(target)
     Select Case position
-        Case "topRight", "bottomRight": r.ParagraphFormat.Alignment = wdAlignParagraphRight
-        Case "topLeft", "bottomLeft": r.ParagraphFormat.Alignment = wdAlignParagraphLeft
-        Case Else: r.ParagraphFormat.Alignment = wdAlignParagraphCenter
+        Case "topRight", "bottomRight": pr.ParagraphFormat.Alignment = wdAlignParagraphRight
+        Case "topLeft", "bottomLeft": pr.ParagraphFormat.Alignment = wdAlignParagraphLeft
+        Case Else: pr.ParagraphFormat.Alignment = wdAlignParagraphCenter
     End Select
-    r.ParagraphFormat.FirstLineIndent = 0
-    r.ParagraphFormat.LeftIndent = 0
+    pr.ParagraphFormat.FirstLineIndent = 0
+    pr.ParagraphFormat.LeftIndent = 0
+    Set r = pr.Duplicate
     r.Collapse wdCollapseStart
     r.Fields.Add r, wdFieldPage
 End Sub
@@ -141,40 +192,15 @@ End Function
 
 Public Function SK_TitleListText() As String
     Dim c As Collection, i As Long, para As Paragraph, kind As String, t As String, out As String
-    Dim src As Document, tmp As Document
-    Set src = ActiveDocument
-    Set c = TitleParagraphs(src)
-    ' Heading styles may be AllCaps, which makes Range.Text read back in capitals; read the
-    ' real text from a hidden scratch copy with AllCaps switched off.
-    On Error Resume Next
-    Set tmp = Documents.Add(Visible:=False)
-    If Not tmp Is Nothing Then
-        tmp.Content.Font.AllCaps = False
-        src.Activate
-    End If
-    On Error GoTo 0
+    Set c = TitleParagraphs(ActiveDocument)
     For i = 1 To c.Count
         Set para = c(i)
         If ParaStyleName(para) = ST_NONCHAPTER Then kind = "NONBAB" Else kind = "BAB"
-        t = para.Range.Text
-        If Not tmp Is Nothing Then
-            On Error Resume Next
-            tmp.Content.FormattedText = para.Range.FormattedText
-            tmp.Content.Font.AllCaps = False
-            t = tmp.Content.Text
-            On Error GoTo 0
-        End If
-        t = Replace(Replace(t, Chr$(11), " "), vbCr, "")
+        t = Replace(Replace(para.Range.Text, Chr$(11), " "), vbCr, "")
         t = Trim$(Left$(t, 60))
         If Len(out) > 0 Then out = out & vbLf
         out = out & i & "|" & kind & "|" & t
     Next i
-    If Not tmp Is Nothing Then
-        On Error Resume Next
-        tmp.Close wdDoNotSaveChanges
-        src.Activate
-        On Error GoTo 0
-    End If
     SK_TitleListText = out
 End Function
 
@@ -204,78 +230,116 @@ End Sub
 
 ' ---------- automatic per-chapter numbering ----------
 
-Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothing)
-    Dim n As Long, i As Long, para As Paragraph, sec As Section
+' Page numbering of one body section: chapter first page and other pages per the profile.
+Private Sub FormatBodySection(ByVal sec As Section, ByVal p As Object, ByVal restart As Boolean)
     Dim bodyPos As String, firstPos As String
+    bodyPos = PStr(p, "pageNumbers.body.position", "topRight")
+    firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
+    ClearSectionNumbers sec
+    If firstPos <> bodyPos Then
+        sec.PageSetup.DifferentFirstPageHeaderFooter = True
+        PutPageNumber sec, HF_FIRST, firstPos
+    Else
+        sec.PageSetup.DifferentFirstPageHeaderFooter = False
+    End If
+    PutPageNumber sec, HF_PRIMARY, bodyPos
+    SetNumbering sec, "arabic", restart
+End Sub
+
+' Break before every paragraph in c (last to first, so earlier positions stay valid).
+Private Sub EnsureStarts(ByVal doc As Document, ByVal c As Collection)
+    Dim i As Long
+    For i = c.Count To 1 Step -1
+        EnsureSectionStart doc, c(i)
+    Next i
+End Sub
+
+Private Sub ClearPageBreakBefore(ByVal c As Collection)
+    Dim i As Long
+    For i = 1 To c.Count
+        c(i).PageBreakBefore = False
+    Next i
+End Sub
+
+Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothing)
+    Dim chapters As Collection, i As Long
     If p Is Nothing Then Set p = GetDocProfile(doc)
-    n = ChapterParagraphs(doc).Count
-    If n = 0 Then
+    Set chapters = ChapterParagraphs(doc)
+    If chapters.Count = 0 Then
         Notify "Belum ada BAB di dokumen ini. Tandai judul bab dulu (shortcut BAB), lalu ulangi."
         Exit Sub
     End If
-    For i = 1 To n
-        EnsureSectionStart doc, ChapterParagraphs(doc)(i)
-        Set para = ChapterParagraphs(doc)(i)
-        para.PageBreakBefore = False
-    Next i
-    bodyPos = PStr(p, "pageNumbers.body.position", "topRight")
-    firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
-    For i = 1 To n
-        Set sec = ChapterParagraphs(doc)(i).Range.Sections(1)
-        UnlinkSection sec
-        If firstPos <> bodyPos Then
-            sec.PageSetup.DifferentFirstPageHeaderFooter = True
-            PutPageNumber sec, HF_FIRST, firstPos
-        Else
-            sec.PageSetup.DifferentFirstPageHeaderFooter = False
-        End If
-        PutPageNumber sec, HF_PRIMARY, bodyPos
-        SetNumbering sec, "arabic", (i = 1)
+    EnsureStarts doc, chapters
+    Set chapters = ChapterParagraphs(doc)
+    ClearPageBreakBefore chapters
+    For i = 1 To chapters.Count
+        FormatBodySection chapters(i).Range.Sections(1), p, (i = 1)
     Next i
 End Sub
 
 ' ---------- generator ----------
 
 Private Function PrimaryPosition(ByVal sec As Section) As String
-    If HasPageField(sec.Headers(HF_PRIMARY).Range) Then
-        PrimaryPosition = "topRight"
-    ElseIf HasPageField(sec.Footers(HF_PRIMARY).Range) Then
-        If sec.Footers(HF_PRIMARY).Range.ParagraphFormat.Alignment = wdAlignParagraphRight Then
-            PrimaryPosition = "bottomRight"
-        Else
-            PrimaryPosition = "bottomCenter"
-        End If
-    Else
-        PrimaryPosition = "none"
+    Dim para As Paragraph
+    Set para = FieldPara(sec.Headers(HF_PRIMARY).Range)
+    If Not para Is Nothing Then
+        Select Case para.Alignment
+            Case wdAlignParagraphLeft: PrimaryPosition = "topLeft"
+            Case wdAlignParagraphCenter: PrimaryPosition = "topCenter"
+            Case Else: PrimaryPosition = "topRight"
+        End Select
+        Exit Function
     End If
+    Set para = FieldPara(sec.Footers(HF_PRIMARY).Range)
+    If Not para Is Nothing Then
+        Select Case para.Alignment
+            Case wdAlignParagraphLeft: PrimaryPosition = "bottomLeft"
+            Case wdAlignParagraphRight: PrimaryPosition = "bottomRight"
+            Case Else: PrimaryPosition = "bottomCenter"
+        End Select
+        Exit Function
+    End If
+    PrimaryPosition = "none"
 End Function
 
 Private Function MirrorPosition(ByVal pos As String) As String
     Select Case pos
         Case "topRight": MirrorPosition = "topLeft"
+        Case "topLeft": MirrorPosition = "topRight"
         Case "bottomRight": MirrorPosition = "bottomLeft"
+        Case "bottomLeft": MirrorPosition = "bottomRight"
         Case Else: MirrorPosition = pos
     End Select
 End Function
 
+' First non-chapter title that comes after the last chapter heading (the bibliography), or Nothing.
+Private Function FindBiblioPara(ByVal doc As Document) As Paragraph
+    Dim chapters As Collection, lastStart As Long, para As Variant
+    Set chapters = ChapterParagraphs(doc)
+    If chapters.Count = 0 Then Exit Function
+    lastStart = chapters(chapters.Count).Range.Start
+    For Each para In TitleParagraphs(doc)
+        If ParaStyleName(para) = ST_NONCHAPTER And para.Range.Start > lastStart Then
+            Set FindBiblioPara = para
+            Exit Function
+        End If
+    Next para
+End Function
+
 Public Sub PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
                    ByVal oddEven As Boolean)
-    Dim doc As Document, p As Object, spec As Object, presets As Object
-    Dim titles As Collection, chapters As Collection, startPara As Paragraph, para As Variant
-    Dim romanIdx As Long, chapIdx As Long, biblioPara As Paragraph, sec As Section, lastChapStart As Long
+    Dim doc As Document, p As Object, spec As Object
+    Dim titles As Collection, chapters As Collection, startPara As Paragraph, biblioPara As Paragraph
+    Dim romanIdx As Long, chapIdx As Long, biblioIdx As Long, sec As Section, firstPos As String
     Set doc = ActiveDocument
 
-    Set spec = GetDocSpec(doc)
-    spec("presets")("pagenum") = layout
-    SetDocSpec doc, spec
-    Set p = GetDocProfile(doc)
-
-    Set titles = TitleParagraphs(doc)
+    ' validate first: a rejected request must not change the saved layout
     Set chapters = ChapterParagraphs(doc)
     If chapters.Count = 0 Then
         Notify "Belum ada BAB di dokumen ini. Tandai judul bab dulu, lalu jalankan generator lagi."
         Exit Sub
     End If
+    Set titles = TitleParagraphs(doc)
     If startIndex < 1 Or startIndex > titles.Count Then
         Notify "Pilih judul tempat nomor Romawi dimulai."
         Exit Sub
@@ -286,49 +350,50 @@ Public Sub PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal bibli
         Exit Sub
     End If
 
-    EnsureSectionStart doc, startPara
-    lastChapStart = ChapterParagraphs(doc)(chapters.Count).Range.Start
-    If biblioBottom Then
-        For Each para In TitleParagraphs(doc)
-            If ParaStyleName(para) = ST_NONCHAPTER And para.Range.Start > lastChapStart Then
-                EnsureSectionStart doc, para
-                Exit For
-            End If
-        Next para
-    End If
+    Set spec = GetDocSpec(doc)
+    spec("presets")("pagenum") = layout
+    SetDocSpec doc, spec
+    Set p = GetDocProfile(doc)
 
-    AutoChapter doc, p
+    ' section starts, applied from the end of the document to the start
+    If biblioBottom Then
+        Set biblioPara = FindBiblioPara(doc)
+        If Not biblioPara Is Nothing Then EnsureSectionStart doc, biblioPara
+    End If
+    EnsureStarts doc, chapters
+    EnsureSectionStart doc, startPara
 
     Set titles = TitleParagraphs(doc)
+    Set chapters = ChapterParagraphs(doc)
+    ClearPageBreakBefore chapters
     romanIdx = titles(startIndex).Range.Sections(1).Index
-    chapIdx = ChapterParagraphs(doc)(1).Range.Sections(1).Index
+    chapIdx = chapters(1).Range.Sections(1).Index
+    biblioIdx = 0
+    If biblioBottom Then
+        Set biblioPara = FindBiblioPara(doc)
+        If Not biblioPara Is Nothing Then biblioIdx = biblioPara.Range.Sections(1).Index
+    End If
+    firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
+
     For Each sec In doc.Sections
         If sec.Index < romanIdx Then
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
+            SetNumbering sec, "arabic", False
         ElseIf sec.Index < chapIdx Then
-            UnlinkSection sec
-            sec.PageSetup.DifferentFirstPageHeaderFooter = False
             ClearSectionNumbers sec
+            sec.PageSetup.DifferentFirstPageHeaderFooter = False
             PutPageNumber sec, HF_PRIMARY, PStr(p, "pageNumbers.front.position", "bottomCenter")
             SetNumbering sec, "lowerRoman", (sec.Index = romanIdx)
+        ElseIf sec.Index = biblioIdx Then
+            ClearSectionNumbers sec
+            sec.PageSetup.DifferentFirstPageHeaderFooter = False
+            PutPageNumber sec, HF_PRIMARY, firstPos
+            SetNumbering sec, "arabic", False
+        Else
+            FormatBodySection sec, p, (sec.Index = chapIdx)
         End If
     Next sec
-
-    If biblioBottom Then
-        lastChapStart = ChapterParagraphs(doc)(chapters.Count).Range.Start
-        For Each para In TitleParagraphs(doc)
-            If ParaStyleName(para) = ST_NONCHAPTER And para.Range.Start > lastChapStart Then
-                Set sec = para.Range.Sections(1)
-                UnlinkSection sec
-                sec.PageSetup.DifferentFirstPageHeaderFooter = False
-                ClearSectionNumbers sec
-                PutPageNumber sec, HF_PRIMARY, "bottomCenter"
-                SetNumbering sec, "arabic", False
-                Exit For
-            End If
-        Next para
-    End If
 
     For Each sec In doc.Sections
         sec.PageSetup.OddAndEvenPagesHeaderFooter = oddEven
@@ -340,7 +405,25 @@ End Sub
 
 Public Sub SK_PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
                       ByVal oddEven As Boolean)
+    Dim undoOpen As Boolean, screenWas As Boolean
+    Dim lErrNum As Long, sErrDesc As String
+    On Error GoTo Fail
+    screenWas = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    undoOpen = BeginUndo("pagegen")
     PageGen startIndex, layout, biblioBottom, oddEven
+Done:
+    On Error Resume Next
+    If undoOpen Then EndUndo
+    Application.ScreenUpdating = screenWas
+    Exit Sub
+Fail:
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    WriteLog "ERROR action=pagegen word=" & Application.Version & " err=" & lErrNum & " " & sErrDesc
+    Notify "Maaf, pembuatan nomor halaman gagal." & vbCr & "Rincian: " & sErrDesc & vbCr & _
+           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    Resume Done
 End Sub
 
 Public Sub PageReset(ByVal doc As Document)
@@ -349,9 +432,12 @@ Public Sub PageReset(ByVal doc As Document)
         ClearSectionNumbers sec
         sec.PageSetup.DifferentFirstPageHeaderFooter = False
         sec.PageSetup.OddAndEvenPagesHeaderFooter = False
+        SetNumbering sec, "arabic", False
     Next sec
 End Sub
 
 Public Sub SK_PageReset()
     PageReset ActiveDocument
+    Notify "Nomor halaman dihapus dari semua bagian. Pemisah bagian (section break) tetap ada; " & _
+           "hapus manual bila tidak diperlukan."
 End Sub
