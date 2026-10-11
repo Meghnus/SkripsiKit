@@ -254,3 +254,54 @@ def test_caption_chapter_fields_without_marker_do_not_count_as_chapter(word, new
     msg = caption(word, doc, 2)
     assert "Belum ada BAB" in msg
     assert text(doc, 2).startswith("Gambar 1 Struktur")
+
+
+def test_appendix_captions_count_1_2_3_whatever_the_chapter(word, new_doc):
+    """R35/B10: Lampiran 1, 2 even after BAB IV with per-chapter captions."""
+    doc = chapters_doc(word, new_doc)
+    caption(word, doc, 8, "caption.appendix")
+    caption(word, doc, 11, "caption.appendix")
+    assert text(doc, 8).startswith("Lampiran 1 "), text(doc, 8)
+    assert text(doc, 11).startswith("Lampiran 2 "), text(doc, 11)
+    caption(word, doc, 9)                                   # figures still count per chapter
+    assert text(doc, 9).startswith("Gambar 4.1")
+
+
+def test_picture_paragraph_is_centred_without_indent(word, new_doc, tmp_path):
+    """B12: the paragraph holding a captioned picture does not inherit the body first-line indent."""
+    doc = new_doc(["Bab 1", "isi", ""])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    cursor_in_para(doc, 3)
+    run(word, "body.1")                                    # an indented body paragraph holds the picture
+    doc.InlineShapes.AddPicture(str(write_png(tmp_path)), False, True, doc.Paragraphs(3).Range)
+    assert doc.Paragraphs(3).FirstLineIndent > 0
+    cursor_in_para(doc, 3)
+    run(word, "caption.figure")
+    pic = doc.Paragraphs(3)
+    assert pic.Range.InlineShapes.Count == 1
+    assert pic.Alignment == 1 and pic.FirstLineIndent == 0 and pic.LeftIndent == 0
+
+
+def test_table_caption_formats_cells_as_table_text(word, new_doc):
+    """B12: cells still in body text styling become single-spaced, left aligned, no first-line indent."""
+    doc = new_doc(["Bab 1", "sebelum", ""])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    for i in (2, 3):
+        cursor_in_para(doc, i)
+        run(word, "body.1")
+    tbl = doc.Tables.Add(doc.Paragraphs(3).Range, 2, 2)
+    for r in (1, 2):
+        for c in (1, 2):
+            tbl.Cell(r, c).Range.Text = "sel"
+            tbl.Cell(r, c).Range.Style = doc.Styles("SK Isi 1")
+    tbl.Cell(2, 2).Range.Style = doc.Styles("SK Poin 1")    # a deliberate other style stays
+    tbl.Cell(1, 1).Range.Select()
+    run(word, "caption.table")
+    cell = doc.Tables(1).Cell(1, 1).Range.Paragraphs(1)
+    assert cell.Style.NameLocal == "SK Isi Tabel"
+    assert cell.FirstLineIndent == 0 and cell.Alignment == 0 and cell.LineSpacingRule == 0
+    assert doc.Tables(1).Cell(2, 2).Range.Paragraphs(1).Style.NameLocal == "SK Poin 1"

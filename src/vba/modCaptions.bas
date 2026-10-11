@@ -77,12 +77,18 @@ Private Function PrepareCaptionParagraph(ByVal doc As Document, ByVal kind As St
         Selection.SplitTable                       ' inserts an empty paragraph above the table
         Set cur = doc.Range(start, start).Paragraphs(1)
         keepNext = True
+        If kind = "table" Then FormatTableCells tbl
         Set PrepareCaptionParagraph = cur
         Exit Function
     End If
     Set cur = Selection.Paragraphs(1)
     hasPicture = ParaHasPicture(cur)
     If hasPicture Then
+        With cur                                   ' a picture sits centred under/over its caption, B12
+            .Alignment = wdAlignParagraphCenter
+            .FirstLineIndent = 0
+            .LeftIndent = 0
+        End With
         If kind = "figure" And PStr(p, "captions.figurePosition", "below") = "above" Then
             Set cur = NewParagraphBefore(doc, cur.Range.Start)
             keepNext = True
@@ -96,6 +102,19 @@ Private Function PrepareCaptionParagraph(ByVal doc As Document, ByVal kind As St
     End If
     Set PrepareCaptionParagraph = cur
 End Function
+
+' Cells that still hold body text styling (Normal / SK Isi n) get the table text style: left, single
+' spacing, no first-line indent (B12). Cells with another deliberate style are left alone.
+Private Sub FormatTableCells(ByVal tbl As Table)
+    Dim para As Paragraph, nm As String
+    On Error Resume Next
+    For Each para In tbl.Range.Paragraphs
+        nm = ParaStyleName(para)
+        If nm = ActiveDocument.Styles(wdStyleNormal).NameLocal Or nm Like ST_BODY_PREFIX & "[1-9]" Then
+            para.Style = ActiveDocument.Styles(ST_TABLE)
+        End If
+    Next para
+End Sub
 
 Private Sub ReplacePlaceholder(ByVal doc As Document, ByVal startPos As Long, ByVal endPos As Long, _
                                ByVal placeholder As String, ByVal code As String)
@@ -182,6 +201,8 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     If kind = "custom" Then label = customLabel Else label = CaptionLabel(p, kind)
     If Len(label) = 0 Then Exit Sub
     mode = PStr(p, "captions.numbering", "perChapter")
+    ' appendices are Lampiran 1, 2, 3 whatever the chapter mode, unless a profile asks otherwise (R35)
+    If kind = "appendix" And PStr(p, "captions.appendixNumbering", "sequential") <> "perChapter" Then mode = "sequential"
     chapFmt = IIf(PStr(p, "captions.chapterFormat", "arabic") = "roman", "ROMAN", "ARABIC")
     apa = (PStr(p, "captions.style", "plain") = "apa")
     id = SeqId(label)
