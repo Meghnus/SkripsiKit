@@ -197,7 +197,9 @@ End Function
 Public Function SK_TitleListText() As String
     Dim codesHidden As Boolean
     Dim c As Collection, i As Long, para As Paragraph, kind As String, t As String, out As String
+    On Error GoTo Fail
     codesHidden = HideFieldCodes()
+    FailPoint "titlelist"
     Set c = TitleParagraphs(ActiveDocument)
     For i = 1 To c.Count
         Set para = c(i)
@@ -207,14 +209,20 @@ Public Function SK_TitleListText() As String
         If kind = "BAB" Then
             On Error Resume Next
             If Len(para.Range.ListFormat.ListString) > 0 Then t = para.Range.ListFormat.ListString & " " & t
-            On Error GoTo 0
+            On Error GoTo Fail
         End If
         t = Left$(t, 70)
         If Len(out) > 0 Then out = out & vbLf
         out = out & i & "|" & kind & "|" & t
     Next i
-    RestoreFieldCodes codesHidden
     SK_TitleListText = out
+Done:
+    RestoreFieldCodes codesHidden
+    Exit Function
+Fail:
+    WriteLog "ERROR SK_TitleListText err=" & Err.Number & " " & Err.Description
+    SK_TitleListText = ""
+    Resume Done
 End Function
 
 ' A paragraph holding only blanks and manual page breaks (Ctrl+Enter), no field, picture or shape.
@@ -531,10 +539,19 @@ Public Sub PageReset(ByVal doc As Document)
 End Sub
 
 Public Sub SK_PageReset()
-    Dim codesHidden As Boolean
+    Dim codesHidden As Boolean, ok As Boolean
+    On Error GoTo Fail
     codesHidden = HideFieldCodes()
+    FailPoint "pagereset"
     PageReset ActiveDocument
+    ok = True
+Done:
     RestoreFieldCodes codesHidden
-    Notify "Nomor halaman dihapus dari semua bagian. Pemisah bagian (section break) tetap ada; " & _
+    If ok Then Notify "Nomor halaman dihapus dari semua bagian. Pemisah bagian (section break) tetap ada; " & _
            "hapus manual bila tidak diperlukan."
+    Exit Sub
+Fail:
+    WriteLog "ERROR SK_PageReset err=" & Err.Number & " " & Err.Description
+    Notify "Maaf, nomor halaman gagal dihapus." & vbCr & "Rincian: " & Err.Description, True
+    Resume Done
 End Sub

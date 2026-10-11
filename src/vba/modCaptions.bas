@@ -84,11 +84,13 @@ Private Function PrepareCaptionParagraph(ByVal doc As Document, ByVal kind As St
     Set cur = Selection.Paragraphs(1)
     hasPicture = ParaHasPicture(cur)
     If hasPicture Then
-        With cur                                   ' a picture sits centred under/over its caption, B12
-            .Alignment = wdAlignParagraphCenter
-            .FirstLineIndent = 0
-            .LeftIndent = 0
-        End With
+        If PictureOnly(cur) Then                   ' a picture sits centred under/over its caption, B12
+            With cur                               ' (not a text paragraph with a small inline icon, M3)
+                .Alignment = wdAlignParagraphCenter
+                .FirstLineIndent = 0
+                .LeftIndent = 0
+            End With
+        End If
         If kind = "figure" And PStr(p, "captions.figurePosition", "below") = "above" Then
             Set cur = NewParagraphBefore(doc, cur.Range.Start)
             keepNext = True
@@ -132,6 +134,24 @@ Private Function ParaHasPicture(ByVal para As Paragraph) As Boolean
         ParaHasPicture = (para.Range.ShapeRange.Count > 0)
         On Error GoTo 0
     End If
+End Function
+
+' True when the paragraph holds nothing but the picture (and blanks).
+Private Function PictureOnly(ByVal para As Paragraph) As Boolean
+    ' Range.Text stands in one character per inline picture (Chr(1), or another placeholder
+    ' character depending on the field view); those characters do not count as text.
+    Dim t As String, shapes As Long, marks As Long
+    t = para.Range.Text
+    shapes = para.Range.InlineShapes.Count
+    marks = Len(t) - Len(Replace(t, Chr$(1), ""))
+    t = Replace(t, Chr$(1), "")
+    t = Replace(t, vbCr, "")
+    t = Replace(t, " ", "")
+    t = Replace(t, vbTab, "")
+    t = Replace(t, ChrW$(160), "")
+    shapes = shapes - marks
+    If shapes < 0 Then shapes = 0
+    PictureOnly = (Len(t) <= shapes)
 End Function
 
 Private Function HasSeq(ByVal rng As Range, ByVal id As String) As Boolean
@@ -307,7 +327,7 @@ Private Function HasCaptionOf(ByVal doc As Document, ByVal id As String) As Bool
     Dim fl As Field
     For Each fl In doc.Fields
         If fl.Type = wdFieldSequence Then
-            If HasSeq(fl.Code, id) Or Left$(UCase$(Trim$(fl.Code.Text)), Len(id) + 4) = "SEQ " & UCase$(id) Then
+            If Left$(UCase$(Trim$(fl.Code.Text)), Len(id) + 4) = "SEQ " & UCase$(id) Then
                 HasCaptionOf = True
                 Exit Function
             End If

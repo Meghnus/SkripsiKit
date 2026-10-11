@@ -69,8 +69,21 @@ Public Function SK_FormProbe(ByVal which As String) As String
             Unload frmSetup
         Case "welcome"
             Load frmWelcome
-            s = frmWelcome.cboProfile.Text & "|" & ComboChoiceId(frmWelcome.cboProfile)
+            s = frmWelcome.cboProfile.Text & "|" & ComboChoiceId(frmWelcome.cboProfile) & "|" & _
+                (frmWelcome.lblIntro.Top + frmWelcome.lblIntro.Height) & "|" & frmWelcome.optCtrl.Top & "|" & _
+                frmWelcome.btnOk.Top & "|" & frmWelcome.Height
             Unload frmWelcome
+        Case "remap"
+            Dim ticked As Long, sel As Long
+            Load frmRemap
+            frmRemap.FitLayout                                ' what UserForm_Activate does when shown
+            For i = 0 To frmRemap.lstItems.ListCount - 1
+                If Left$(frmRemap.lstItems.List(i), 3) = "[x]" Then ticked = ticked + 1
+                If frmRemap.lstItems.Selected(i) Then sel = sel + 1
+            Next i
+            s = frmRemap.lstItems.ListCount & "|" & ticked & "|" & sel & "|" & frmRemap.lstItems.Top & "|" & _
+                frmRemap.lstItems.Height & "|" & frmRemap.btnApply.Top & "|" & frmRemap.Height
+            Unload frmRemap
         Case "pagegen"
             Load frmPageGen
             s = frmPageGen.cboLayout.Text & "|" & ComboChoiceId(frmPageGen.cboLayout)

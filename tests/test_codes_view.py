@@ -78,21 +78,52 @@ def codes_on(doc):
     doc.ActiveWindow.View.ShowFieldCodes = True
 
 
-def test_every_action_family_survives_codes_on(word, new_doc, tmp_path):
-    """TOC, fields.update, numbering.update, caption, remap and the page generator all finish with
-    field codes ON and leave the view ON (R36)."""
+@pytest.mark.parametrize("action", ["toc.insert", "fields.update", "numbering.update", "remap.headings"])
+def test_action_survives_codes_on_and_restores_view(word, new_doc, tmp_path, action):
+    """R36: each action finishes with field codes ON and leaves the view ON."""
     doc = front_matter_doc(word, new_doc, tmp_path)
     blank_after_title(word, doc, "DAFTAR TABEL")
     codes_on(doc)
     try:
-        for action in ("toc.insert", "fields.update", "numbering.update", "remap.headings"):
-            with_watchdog(60, lambda a=action: run(word, a))
-            assert doc.ActiveWindow.View.ShowFieldCodes, action
-        assert doc.TablesOfContents.Count == 1
+        with_watchdog(60, lambda: run(word, action))
+        assert doc.ActiveWindow.View.ShowFieldCodes, action
+        if action == "toc.insert":
+            assert doc.TablesOfContents.Count == 1
+    finally:
+        doc.ActiveWindow.View.ShowFieldCodes = False
+
+
+def test_page_generator_survives_codes_on(word, new_doc, tmp_path):
+    doc = front_matter_doc(word, new_doc, tmp_path)
+    blank_after_title(word, doc, "DAFTAR TABEL")
+    codes_on(doc)
+    try:
         assert with_watchdog(60, lambda: word.Run("SK_PageGen", 1, "kananAtas", True, False)) is True
         assert doc.ActiveWindow.View.ShowFieldCodes
         assert doc.Sections.Count >= 2
     finally:
+        doc.ActiveWindow.View.ShowFieldCodes = False
+
+
+@pytest.mark.parametrize("point, macro", [("titlelist", "SK_TitleListText"), ("pagereset", "SK_PageReset"),
+                                          ("remapapplyall", "SK_RemapApplyAll"), ("remapcommit", "SK_RemapCommitAll")])
+def test_guarded_procedure_error_restores_view_and_guard(word, new_doc, point, macro):
+    """I1: an error inside a procedure that holds the view guard (outside SK_Run) must put the user's
+    field-code view back and release the guard, so the next action is guarded again."""
+    doc = new_doc(["BAB I PENDAHULUAN", "isi"])
+    setup(word)
+    codes_on(doc)
+    try:
+        word.Run("SK_SetFailPoint", point)
+        result = word.Run(macro)
+        if macro == "SK_RemapCommitAll":
+            assert result == "ERR:5", result         # RemapCommit still re-raises to its caller
+        assert doc.ActiveWindow.View.ShowFieldCodes, f"{macro}: view not restored"
+        assert word.Run("SK_CodesGuardHeld") is False, f"{macro}: guard stuck"
+        got, during, after = word.Run("SK_ProbeGuard").split("|")
+        assert (got, during, after) == ("1", "0", "1"), "a later action must still get the guard"
+    finally:
+        word.Run("SK_SetFailPoint", "")
         doc.ActiveWindow.View.ShowFieldCodes = False
 
 
@@ -135,7 +166,7 @@ def test_list_goes_into_a_plain_paragraph_without_blank_leftovers(word, new_doc,
     non_bab = [p for p in doc.Paragraphs if p.Style.NameLocal == "SK Judul Non-Bab"]
     assert [p.Range.Text.strip() for p in non_bab] == ["DAFTAR GAMBAR", "DAFTAR TABEL"]
     tof = doc.TablesOfFigures(1).Range
-    assert tof.Paragraphs(1).PageBreakBefore is False or not tof.Paragraphs(1).PageBreakBefore
+    assert not tof.Paragraphs(1).PageBreakBefore
     title_page = doc.Paragraphs(title_row).Range.Information(3)
     assert tof.Information(3) == title_page, "the list must start on the page of its title"
     assert not any(p.Range.Text.strip() == "" and p.PageBreakBefore for p in doc.Paragraphs)

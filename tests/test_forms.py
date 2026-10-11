@@ -76,6 +76,26 @@ def test_welcome_and_pagegen_combos_show_names(word, new_doc):
     assert g[1] == "kananAtas" and g[0].startswith("Kanan atas") and "kananAtas" not in g[0]
 
 
+def test_welcome_has_no_empty_band_between_text_and_radios(word, new_doc):
+    """P1: the radios sit right under the intro text; the form is no taller than its content."""
+    new_doc(["x"])
+    w = word.Run("SK_FormProbe", "welcome").split("|")
+    intro_bottom, radio_top, btn_top, height = (float(v.replace(",", ".")) for v in w[2:6])
+    assert radio_top - intro_bottom <= 12
+    assert height - (btn_top + 24) <= 60
+
+
+def test_remap_rows_ticked_without_full_row_highlight(word, new_doc):
+    """P2: rows show a tick, none is drawn as a selected (blue) row, and the list is sized to its rows."""
+    new_doc(["BAB I PENDAHULUAN", "isi", "1.1 Latar Belakang", "isi"])
+    n, ticked, selected, lst_top, lst_h, btn_top, form_h = (float(v.replace(",", ".")) for v in
+                                                           word.Run("SK_FormProbe", "remap").split("|"))
+    assert n >= 2 and ticked == n, "every found heading starts ticked"
+    assert selected == 0, "ticked rows must not be selected (blue)"
+    assert lst_h < 150, "no big empty area under the list"
+    assert btn_top - (lst_top + lst_h) <= 12 and form_h - (btn_top + 24) <= 60
+
+
 def test_shortcut_list_is_two_aligned_columns_with_drive_note(word):
     text = word.Run("SK_FormProbe", "shortcuts")
     rows = [r for r in text.split("\n") if "=" in r]

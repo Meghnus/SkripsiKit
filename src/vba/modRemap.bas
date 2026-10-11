@@ -240,20 +240,28 @@ End Function
 
 Public Sub SK_RemapApplyAll()
     Dim codesHidden As Boolean
+    On Error GoTo Fail
     codesHidden = HideFieldCodes()
+    FailPoint "remapapplyall"
     RemapApply ActiveDocument, RemapPreview(ActiveDocument)
+Done:
     RestoreFieldCodes codesHidden
+    Exit Sub
+Fail:
+    WriteLog "ERROR SK_RemapApplyAll err=" & Err.Number & " " & Err.Description
+    Resume Done
 End Sub
 
 ' Apply the chosen preview items: first-styling consent and style setup, then one undo record
 ' around the remap (Rulings R9, R25). Returns False when the user declined the styling.
 Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As Boolean
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, sErrSrc As String, codesHidden As Boolean
+    On Error GoTo Fail
     If Not StyleConsent(doc) Then Exit Function
     codesHidden = HideFieldCodes()
+    FailPoint "remapcommit"
     EnsureStyles doc
     undoOpen = BeginUndo("remap.headings")
-    On Error GoTo Fail
     RemapApply doc, items
     If undoOpen Then EndUndo
     RestoreFieldCodes codesHidden
@@ -266,6 +274,15 @@ Fail:
     If undoOpen Then EndUndo
     RestoreFieldCodes codesHidden
     Err.Raise lErrNum, sErrSrc, sErrDesc
+End Function
+
+' test hook: commit every preview item; a RemapCommit error is returned as text "ERR:<number>"
+Public Function SK_RemapCommitAll() As String
+    On Error GoTo Fail
+    SK_RemapCommitAll = IIf(RemapCommit(ActiveDocument, RemapPreview(ActiveDocument)), "ok", "declined")
+    Exit Function
+Fail:
+    SK_RemapCommitAll = "ERR:" & Err.Number
 End Function
 
 Public Sub DoRemap()

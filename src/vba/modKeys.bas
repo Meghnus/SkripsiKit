@@ -282,7 +282,7 @@ End Function
 ' desktop's global "search" hotkey on many PCs; Word never receives it (QA B3, Ruling R32).
 Public Function SK_ShortcutNote() As String
     SK_ShortcutNote = "Catatan: bila Google Drive untuk desktop terpasang, Ctrl+Alt+G dipakai Drive (pencarian) " & _
-        "dan tidak sampai ke Word. Pakai tombol Gambar di tab SkripsiKit, pilih Gaya Alt (Alt+G), " & _
+        "dan tidak sampai ke Word. Pakai tombol Gambar di tab SkripsiKit, atau pilih Gaya Alt (Alt+G) di menu Pengaturan, " & _
         "atau matikan hotkey itu di pengaturan Google Drive."
 End Function
 

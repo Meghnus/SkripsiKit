@@ -49,6 +49,18 @@ def test_limitations_and_safety_notes_documented():
         assert needle in remove, needle
 
 
+def test_settings_controls_are_located_where_they_really_are():
+    """M5: Gaya Ctrl/Alt, Reset ke Default and Petakan Ulang live in menus, not loose in the tab."""
+    guide, remove = _guide(), (PANDUAN / "cara-menghapus.html").read_text(encoding="utf-8")
+    assert "menu <strong>Pengaturan</strong>" in remove
+    assert "tab SkripsiKit, menu <strong>Pengaturan</strong>" in guide
+    assert "menu <strong>Lainnya</strong>" in guide
+    for stale in ("Klik <strong>Gaya Ctrl</strong> atau <strong>Gaya Alt</strong> di tab SkripsiKit",
+                  "<strong>Reset ke Default</strong> di tab SkripsiKit",
+                  "Ganti gaya lewat tab SkripsiKit: "):
+        assert stale not in guide and stale not in remove, stale
+
+
 def test_pages_are_self_contained():
     for name in ("cara-pakai.html", "cara-menghapus.html"):
         text = (PANDUAN / name).read_text(encoding="utf-8")

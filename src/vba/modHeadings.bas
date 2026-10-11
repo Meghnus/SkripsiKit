@@ -52,18 +52,34 @@ End Function
 ' Fields.Add returned is silently ignored in that state; a Field fetched again from the document
 ' honours it. So the field is looked up again by the start of its code.
 Public Sub ShowFieldResult(ByVal fld As Field)
-    Dim codeStart As Long, f As Field, par As Range
+    Dim codeStart As Long, f As Field, par As Range, found As Boolean
     On Error Resume Next
     codeStart = fld.Code.Start
     Set par = fld.Code.Paragraphs(1).Range
+    If Err.Number <> 0 Or par Is Nothing Then        ' a failed lookup must not run the loop body (Resume Next)
+        WriteLog "WARN ShowFieldResult: field could not be located again (err=" & Err.Number & ")"
+        Err.Clear
+        fld.ShowCodes = False
+        Exit Sub
+    End If
     For Each f In par.Fields
         If f.Code.Start = codeStart Then
             f.ShowCodes = True
             f.ShowCodes = False
+            found = True
             Exit For
         End If
     Next f
     fld.ShowCodes = False
+    If Not found Then WriteLog "WARN ShowFieldResult: field at " & codeStart & " not found again (err=" & Err.Number & ")"
+End Sub
+
+' test hook: ShowFieldResult on a field that no longer exists must leave a log line
+Public Sub SK_ProbeShowFieldGone()
+    Dim f As Field
+    Set f = ActiveDocument.Fields.Add(ActiveDocument.Range(0, 0), wdFieldEmpty, "SEQ SKProbe", False)
+    f.Delete
+    ShowFieldResult f
 End Sub
 
 Public Sub ApplyHeading(ByVal para As Paragraph, ByVal level As Long, ByVal p As Object)

@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 from conftest import cursor_in_para, para_text, run, write_png
 
@@ -282,6 +283,37 @@ def test_picture_paragraph_is_centred_without_indent(word, new_doc, tmp_path):
     pic = doc.Paragraphs(3)
     assert pic.Range.InlineShapes.Count == 1
     assert pic.Alignment == 1 and pic.FirstLineIndent == 0 and pic.LeftIndent == 0
+
+
+def test_text_paragraph_with_inline_icon_is_not_centred(word, new_doc, tmp_path):
+    """M3: only a paragraph that is just the picture is centred; a text paragraph with a small inline
+    icon keeps its alignment and indent."""
+    doc = new_doc(["Bab 1", "isi", "teks dengan ikon: "])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    cursor_in_para(doc, 3)
+    run(word, "body.1")
+    rng = doc.Paragraphs(3).Range
+    rng.MoveEnd(1, -1)
+    rng.Collapse(0)
+    doc.InlineShapes.AddPicture(str(write_png(tmp_path)), False, True, rng)
+    before = (doc.Paragraphs(3).Alignment, doc.Paragraphs(3).FirstLineIndent)
+    cursor_in_para(doc, 3)
+    run(word, "caption.figure")
+    p = doc.Paragraphs(3)
+    assert p.Range.InlineShapes.Count == 1 and "teks dengan ikon" in p.Range.Text
+    assert (p.Alignment, p.FirstLineIndent) == before and p.FirstLineIndent > 0
+
+
+def test_showfieldresult_logs_when_field_is_gone(word, new_doc):
+    """M2: no silent no-op when the re-fetched field cannot be found."""
+    new_doc(["x"])
+    log = Path(word.Run("SK_HomeDir")) / "log.txt"
+    before = log.read_text(encoding="utf-8", errors="replace") if log.exists() else ""
+    word.Run("SK_ProbeShowFieldGone")
+    after = log.read_text(encoding="utf-8", errors="replace")
+    assert "ShowFieldResult" in after[len(before):]
 
 
 def test_table_caption_formats_cells_as_table_text(word, new_doc):
