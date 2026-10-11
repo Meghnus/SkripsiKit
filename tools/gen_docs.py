@@ -12,7 +12,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "panduan" / "cara-pakai.html"
 TEMPLATE_FILE = ROOT / "docs" / "src" / "cara-pakai.template.html"
-TOGGLE_KEYS = "Alt+Shift+0"
+
+
+
+def _toggle_keys() -> str:
+    src = (ROOT / "src" / "vba" / "modKeys.bas").read_text(encoding="ascii")
+    return re.search(r'Public Const TOGGLE_KEYS As String = "([^"]+)"', src).group(1)
+
+
+TOGGLE_KEYS = _toggle_keys()
 
 
 def vba_labels() -> dict[str, str]:

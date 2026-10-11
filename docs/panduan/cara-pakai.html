@@ -26,11 +26,18 @@ caption, daftar isi, dan nomor halaman, cukup dengan satu shortcut. Hasilnya tet
 <li><strong>Pasang</strong> SkripsiKit (jalankan <code>SkripsiKit-Setup.exe</code>, atau ekstrak ZIP lalu klik dua kali <code>install.bat</code>). Tidak perlu hak administrator.</li>
 <li><strong>Buka Word.</strong> Bila Word sudah terbuka saat memasang, tutup lalu buka lagi.</li>
 <li>Cari tab <strong>SkripsiKit</strong> di pita (ribbon) Word.</li>
-<li>Klik <strong>Setup Dokumen</strong> (grup Dokumen), pilih pedoman (Umum atau kampus Anda), lalu OK.</li>
+<li>Klik <strong>Setup Dokumen</strong> (grup Dokumen), pilih pedoman (Umum atau kampus Anda), lalu klik
+<strong>Terapkan</strong>. Pilihan lain yang bertuliskan &ldquo;(ikuti profil)&rdquo; memakai nilai pedoman itu;
+ubah hanya bila prodi Anda berbeda.</li>
 <li>Letakkan kursor di baris judul bab, misalnya <em>PENDAHULUAN</em>, lalu tekan shortcut <strong>BAB</strong>
 (<kbd>Ctrl+1</kbd> pada Gaya Ctrl, <kbd>Alt+1</kbd> pada Gaya Alt). Baris itu menjadi
 &ldquo;BAB I PENDAHULUAN&rdquo; dengan format yang benar.</li>
 </ol>
+<div class="note"><strong>Pertama kali di sebuah dokumen.</strong> Perintah SkripsiKit pertama pada dokumen yang
+sudah berisi teks menerapkan format skripsi ke <em>seluruh</em> dokumen (gaya teks biasa, judul, caption, catatan
+kaki, daftar isi). SkripsiKit bertanya dulu; pilih <strong>No</strong> bila dokumen itu tidak ingin diubah (misalnya
+surat atau dokumen lain). Pedoman yang dipakai saat itu disimpan di dalam dokumen, jadi dokumen tidak berubah
+format walaupun pedoman bawaan diganti, pengaturan di-reset, atau dokumen dibuka di komputer lain.</div>
 <div class="note"><strong>Izin makro.</strong> SkripsiKit berisi makro. Pemasang menaruhnya di folder STARTUP Word,
 yang secara bawaan sudah dipercaya Word, jadi biasanya tidak ada peringatan. Anda <em>tidak</em> perlu menurunkan
 keamanan makro Word secara global dan tidak perlu memilih &ldquo;Enable all macros&rdquo;. Bila muncul bilah
@@ -164,7 +171,9 @@ setelah isi dan struktur selesai, karena generator membagi dokumen menjadi secti
 <h2 id="dokumen-lama">4. Dokumen lama</h2>
 <p>Skripsi sudah ditulis tetapi formatnya berantakan? Klik <strong>Petakan Ulang</strong> (<kbd>Alt+P</kbd>).
 SkripsiKit mencari baris yang tampak seperti judul (misalnya &ldquo;BAB I PENDAHULUAN&rdquo;, &ldquo;1.1 Latar Belakang&rdquo;)
-dan menampilkan pratinjau sebelum mengubah apa pun.</p>
+dan menampilkan pratinjau sebelum mengubah apa pun. Judul yang sudah memakai gaya Heading tetapi nomornya diketik
+sendiri juga ikut ditampilkan (&ldquo;hapus nomor ketikan&rdquo;), supaya nomornya tidak dobel, begitu juga
+Kata Pengantar atau Daftar Isi yang terlanjur memakai Heading 1.</p>
 <div class="note">Pemetaan ini sengaja hati-hati. Judul yang diawali huruf kecil atau yang berbentuk kalimat
 <em>tidak</em> dikenali otomatis. <strong>Selalu periksa pratinjau</strong>, lalu beri format manual pada judul yang terlewat.</div>
 
@@ -209,11 +218,18 @@ macet. Buka <em>File &rarr; Options &rarr; Add-ins</em>, pada kotak <em>Manage</
 saat mencetak, entri bab di Daftar Isi kadang tampil di dua baris (&ldquo;BAB I&rdquo; lalu judulnya).
 Klik <strong>Perbarui Semua</strong> (<kbd>Alt+U</kbd>) di pita SkripsiKit; ini memperbarui Daftar Isi dan merapikan kembali entri bab menjadi satu baris.</li>
 <li><strong>Bahasa Pemeriksa Ejaan.</strong> Bila tidak ada teks yang dipilih, perintah ini mengatur <em>seluruh
-dokumen</em> (termasuk catatan kaki dan header/footer) ke bahasa Indonesia. Untuk menandai abstrak bahasa Inggris,
-blok dulu abstraknya, lalu pilih English.</li>
+dokumen</em> (termasuk catatan kaki dan header/footer) ke bahasa Indonesia, kecuali bagian di bawah judul
+<strong>ABSTRACT</strong> (judul non-bab), yang diatur ke bahasa Inggris. Bila ada teks yang dipilih, hanya teks
+itu yang diatur, dengan aturan yang sama (teks di bawah judul ABSTRACT = Inggris).</li>
 <li><strong>Ekspor PDF tidak menimpa.</strong> Bila <code>Nama.pdf</code> sudah ada, SkripsiKit membuat
-<code>Nama-2.pdf</code>, <code>Nama-3.pdf</code>, dan seterusnya, sehingga PDF lama aman.</li>
-<li><strong>Undo.</strong> Satu kali <kbd>Ctrl+Z</kbd> membatalkan satu aksi SkripsiKit utuh (Word 2010 ke atas).</li>
+<code>Nama-2.pdf</code>, <code>Nama-3.pdf</code>, dan seterusnya, sehingga PDF lama aman. Dokumen yang tersimpan di
+OneDrive/SharePoint diekspor ke folder Documents Anda.</li>
+<li><strong>Perbarui Semua dan Ekspor PDF</strong> hanya memperbarui isian milik SkripsiKit (nomor caption, bab,
+halaman, daftar isi, rujukan silang). Gambar atau tabel tertaut (INCLUDEPICTURE, LINK, dst.) dan sitasi Mendeley/Zotero
+tidak disentuh.</li>
+<li><strong>Undo.</strong> Satu kali <kbd>Ctrl+Z</kbd> membatalkan satu aksi SkripsiKit utuh (Word 2010 ke atas).
+Pengecualian: pada perintah pertama di sebuah dokumen, penerapan format ke seluruh dokumen adalah langkah
+tersendiri; satu <kbd>Ctrl+Z</kbd> hanya membatalkan perintahnya, bukan format dokumennya.</li>
 </ul>
 
 <h2 id="hapus">8. Menghapus</h2>
