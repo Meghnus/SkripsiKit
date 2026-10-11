@@ -191,9 +191,11 @@ def _user_word_running(start_pids=()) -> bool:
     """True when a Word that the harness did not start (the owner's own Word) is running, or one
     that was running when the session started is still alive. Its AutoRecover saves look exactly
     like a crashed harness Word's leftovers (final review M18)."""
-    if any(_alive(pid) for pid in start_pids if pid not in STARTED):
+    procs = _word_processes()
+    live = {p["pid"] for p in procs}          # a recorded pid may have been reused by another program
+    if any(pid in live and pid not in STARTED for pid in start_pids):
         return True
-    for p in _word_processes():
+    for p in procs:
         cmd = (p.get("cmd") or "").lower()
         if p["pid"] not in STARTED and "/automation" not in cmd and "/restore" not in cmd:
             return True
