@@ -38,6 +38,7 @@ Public Function ChapterLabelError(ByVal chapterLabel As String) As String
     End If
     For i = 1 To Len(chapterLabel)
         c = AscW(Mid$(chapterLabel, i, 1))
+        If c < 0 Then c = c + 65536            ' AscW is negative from U+8000
         If c < 32 Or c = 37 Or c = 34 Or c = 39 Or c = 96 Then
             ChapterLabelError = "Label bab tidak boleh memuat tanda % atau tanda kutip."
             Exit Function

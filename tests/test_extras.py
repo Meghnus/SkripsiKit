@@ -172,3 +172,19 @@ def test_two_documents_own_profiles(word, new_doc):
     a.Activate()
     run(word, "body.1")
     assert a.Paragraphs(1).LineSpacingRule == 5 or a.Paragraphs(1).Range.ParagraphFormat.LineSpacing > 0
+
+
+def test_export_folder_for_onedrive_documents(word, tmp_path):
+    """I7: an https:// document path (OneDrive/SharePoint AutoSave) never becomes the PDF folder."""
+    docs = word.Run("SK_ExportFolder", "", "")
+    assert docs and not docs.lower().startswith("http") and Path(docs).is_absolute()
+    for cloud in ("https://d.docs.live.net/abc123/Documents", "HTTPS://kampus.sharepoint.com/sites/x/Shared"):
+        assert word.Run("SK_ExportFolder", cloud, "") == docs
+        assert word.Run("SK_ExportFolder", cloud, str(tmp_path)) == str(tmp_path)
+    assert word.Run("SK_ExportFolder", r"D:\Skripsi", "") == r"D:\Skripsi"
+    assert word.Run("SK_ExportFolder", r"D:\Skripsi", str(tmp_path)) == str(tmp_path)
+
+
+def test_chapter_label_accepts_high_unicode(word):
+    assert word.Run("SK_ChapterLabelError", "\uac00\ubc95") == ""          # AscW < 0 for >= U+8000
+    assert word.Run("SK_ChapterLabelError", "BA%B")

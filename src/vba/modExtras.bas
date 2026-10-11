@@ -5,10 +5,7 @@ Public Function ExportPdf() As String
     Dim doc As Document, d As Object, folder As String, base As String, out As String, n As Long
     Set doc = ActiveDocument
     UpdateAllFields doc
-    folder = CStr(SK_GetSetting("exportDir"))
-    If Len(folder) = 0 Then
-        If Len(doc.Path) > 0 Then folder = doc.Path Else folder = Environ$("USERPROFILE") & "\Documents"
-    End If
+    folder = ExportFolder(doc.Path, CStr(SK_GetSetting("exportDir")))
     base = doc.Name
     If InStrRev(base, ".") > 0 Then base = Left$(base, InStrRev(base, ".") - 1)
     If Len(base) = 0 Then base = "Dokumen"
@@ -16,6 +13,7 @@ Public Function ExportPdf() As String
     out = folder & "\" & base & ".pdf"
     n = 2
     Do While FileExists(out)
+        If n > 999 Then Err.Raise 58, "ExportPdf", "Terlalu banyak PDF bernama sama di " & folder
         out = folder & "\" & base & "-" & n & ".pdf"
         n = n + 1
     Loop
@@ -24,6 +22,31 @@ Public Function ExportPdf() As String
                           OptimizeFor:=0, CreateBookmarks:=1
     Notify "PDF tersimpan: " & out
     ExportPdf = out
+End Function
+
+' I7: where the PDF goes. A document in OneDrive/SharePoint has an https:// Path that local file
+' functions cannot use: the PDF then goes to exportDir or the user's Documents folder.
+Public Function ExportFolder(ByVal docPath As String, ByVal exportDir As String) As String
+    If Len(exportDir) > 0 Then
+        ExportFolder = exportDir
+    ElseIf Len(docPath) = 0 Or LCase$(Left$(docPath, 4)) = "http" Or Left$(docPath, 2) = "//" Then
+        ExportFolder = DocumentsFolder()
+    Else
+        ExportFolder = docPath
+    End If
+End Function
+
+Public Function SK_ExportFolder(ByVal docPath As String, ByVal exportDir As String) As String
+    SK_ExportFolder = ExportFolder(docPath, exportDir)
+End Function
+
+Private Function DocumentsFolder() As String
+    Dim s As String
+    On Error Resume Next
+    s = CreateObject("WScript.Shell").SpecialFolders("MyDocuments")
+    On Error GoTo 0
+    If Len(s) = 0 Then s = Environ$("USERPROFILE") & "\Documents"
+    DocumentsFolder = s
 End Function
 
 Public Sub SetProofingLanguage()
