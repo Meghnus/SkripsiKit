@@ -6,6 +6,7 @@
           <button id="bSetup" label="Setup Dokumen" size="large" imageMso="PageSetupPageDialog" onAction="SK_OnAction" tag="setup.open" screentip="Atur format skripsi untuk seluruh dokumen (mulai dari sini)"/>
           <button id="bPdf" label="Ekspor PDF" size="large" imageMso="FileSaveAsPdfOrXps" onAction="SK_OnAction" tag="export.pdf"/>
           <menu id="mDokLain" label="Lainnya" size="large" imageMso="AddInManager">
+            <button id="bRemap" label="Petakan Ulang" imageMso="OutlinePromote" onAction="SK_OnAction" tag="remap.headings" screentip="Rapikan judul dokumen lama yang diketik manual"/>
             <button id="bChap" label="Ubah Format Bab" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="chapter.format"/>
             <button id="bLang" label="Bahasa Pemeriksa Ejaan" imageMso="SetLanguage" onAction="SK_OnAction" tag="proofing.language"/>
           </menu>
@@ -22,7 +23,6 @@
           <button id="bNonBab" label="Judul Non-Bab" imageMso="QuickStylesGallery" onAction="SK_OnAction" tag="title.nonchapter"/>
           <button id="bSub" label="Subjudul" imageMso="ChangeCase" onAction="SK_OnAction" tag="title.subtitle"/>
           <button id="bNormal" label="Teks Biasa" imageMso="ClearFormatting" onAction="SK_OnAction" tag="style.normal"/>
-          <button id="bRemap" label="Petakan Ulang" imageMso="OutlinePromote" onAction="SK_OnAction" tag="remap.headings" screentip="Rapikan judul dokumen lama yang diketik manual"/>
         </group>
         <group id="grpIsi" label="Isi">
           <menu id="mBody" label="Paragraf Isi" size="large" imageMso="ParagraphIndentLeft">
@@ -40,7 +40,7 @@
         <group id="grpCaption" label="Caption &amp;&amp; Daftar">
           <button id="bCapG" label="Gambar" size="large" imageMso="CaptionInsert" onAction="SK_OnAction" tag="caption.figure"/>
           <button id="bCapT" label="Tabel" imageMso="TableInsertGallery" onAction="SK_OnAction" tag="caption.table"/>
-          <button id="bCapL" label="Lampiran" imageMso="PageBreakInsert" onAction="SK_OnAction" tag="caption.appendix"/>
+          <button id="bCapL" label="Lampiran" imageMso="HyperlinkInsert" onAction="SK_OnAction" tag="caption.appendix"/>
           <button id="bCapC" label="Kustom..." imageMso="TextBoxInsert" onAction="SK_OnAction" tag="caption.custom"/>
           <button id="bToc" label="Daftar Isi" size="large" imageMso="TableOfContentsGallery" onAction="SK_OnAction" tag="toc.insert"/>
           <menu id="mLists" label="Daftar Lain" size="large" imageMso="TableOfFiguresInsert">
@@ -64,12 +64,11 @@
         </group>
         <group id="grpSk" label="SkripsiKit">
           <toggleButton id="tEnabled" label="SkripsiKit Aktif" size="large" imageMso="AcceptInvitation" onAction="SK_OnToggle" getPressed="SK_GetEnabledPressed" screentip="Matikan sementara: shortcut asli Word aktif kembali"/>
-          <menu id="mStyleKeys" label="Gaya Shortcut" size="large" imageMso="FormatPainter">
+          <button id="bKeys" label="Daftar Shortcut" size="large" imageMso="Help" onAction="SK_OnAction" tag="help.shortcuts"/>
+          <menu id="mSettings" label="Pengaturan" size="large" imageMso="FormatPainter">
             <toggleButton id="tCtrl" label="Gaya Ctrl" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysCtrl"/>
             <toggleButton id="tAlt" label="Gaya Alt" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysAlt"/>
-          </menu>
-          <button id="bKeys" label="Daftar Shortcut" size="large" imageMso="Help" onAction="SK_OnAction" tag="help.shortcuts"/>
-          <menu id="mHelp" label="Bantuan" size="large" imageMso="Info">
+            <menuSeparator id="sepSettings"/>
             <button id="bTut" label="Tutorial" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
             <button id="bReset" label="Reset ke Default" imageMso="ClearFormatting" onAction="SK_OnAction" tag="settings.reset"/>
           </menu>
