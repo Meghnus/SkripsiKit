@@ -103,8 +103,47 @@ def ensure_refs(project) -> None:
         project.References.AddFromGuid(OFFICE_GUID, 2, 0)
 
 
+PROGID = {
+    "Label": "Forms.Label.1", "TextBox": "Forms.TextBox.1", "ComboBox": "Forms.ComboBox.1",
+    "ListBox": "Forms.ListBox.1", "CommandButton": "Forms.CommandButton.1",
+    "CheckBox": "Forms.CheckBox.1", "OptionButton": "Forms.OptionButton.1",
+}
+VBEXT_CT_MSFORM = 3
+
+
+def _set_prop(obj, key, value) -> None:
+    try:
+        setattr(obj, key, value)
+    except Exception:
+        if isinstance(value, bool):
+            setattr(obj, key, int(value))
+        else:
+            raise
+
+
 def build_form(project, layout_path: Path) -> None:
-    raise NotImplementedError(f"forms arrive in Task 12: {layout_path}")
+    spec = json.loads(layout_path.read_text(encoding="utf-8"))
+    code_file = layout_path.with_suffix(".vba")
+    raw = code_file.read_bytes()
+    try:
+        code = raw.decode("ascii")
+    except UnicodeDecodeError as exc:
+        raise SystemExit(f"{code_file}: form code must be ASCII ({exc})")
+    comp = project.VBComponents.Add(VBEXT_CT_MSFORM)
+    comp.Name = spec["name"]
+    comp.Properties("Caption").Value = spec["caption"]
+    comp.Properties("Width").Value = spec["width"]
+    comp.Properties("Height").Value = spec["height"]
+    for c in spec["controls"]:
+        ctl = comp.Designer.Controls.Add(PROGID[c["type"]], c["name"], True)
+        ctl.Left, ctl.Top, ctl.Width, ctl.Height = c["left"], c["top"], c["width"], c["height"]
+        for key, value in c.get("props", {}).items():
+            _set_prop(ctl, key, value)
+    code = code.replace("\r\n", "\n").replace("\n", "\r\n")
+    module = comp.CodeModule
+    if module.CountOfLines:
+        module.DeleteLines(1, module.CountOfLines)
+    module.AddFromString(code)
 
 
 def inject_ribbon(dotm: Path, xml_path: Path) -> None:

@@ -1,0 +1,6 @@
+{ "name": "frmShortcuts", "caption": "Daftar Shortcut SkripsiKit", "width": 440, "height": 380,
+  "controls": [
+    { "type": "TextBox", "name": "txtList", "left": 6, "top": 6, "width": 420, "height": 310,
+      "props": { "MultiLine": true, "ScrollBars": 2, "Locked": true } },
+    { "type": "CommandButton", "name": "btnClose", "left": 340, "top": 322, "width": 86, "height": 24,
+      "props": { "Caption": "Tutup", "Cancel": true } } ] }

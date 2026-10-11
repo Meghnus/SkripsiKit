@@ -36,7 +36,9 @@ Public Function ChooseCustomLabel(ByVal p As Object) As String
     If SK_IsQuiet() Then
         ChooseCustomLabel = dflt
     Else
-        ChooseCustomLabel = Trim$(InputBox("Label caption (mis. Bagan, Rumus, Kode, Peta):", "SkripsiKit", dflt))
+        frmCaptionLabel.Show
+        ChooseCustomLabel = frmCaptionLabel.Chosen
+        Unload frmCaptionLabel
     End If
     If Len(ChooseCustomLabel) > 0 Then SK_SetSetting "lastCustomLabel", ChooseCustomLabel
 End Function

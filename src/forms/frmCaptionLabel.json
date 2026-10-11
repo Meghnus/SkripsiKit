@@ -1,0 +1,9 @@
+{ "name": "frmCaptionLabel", "caption": "Caption Kustom", "width": 260, "height": 125,
+  "controls": [
+    { "type": "Label", "name": "lblInfo", "left": 6, "top": 6, "width": 240, "height": 18,
+      "props": { "Caption": "Pilih atau ketik label caption:" } },
+    { "type": "ComboBox", "name": "cboLabel", "left": 6, "top": 28, "width": 240, "height": 20, "props": {} },
+    { "type": "CommandButton", "name": "btnOk", "left": 90, "top": 60, "width": 75, "height": 24,
+      "props": { "Caption": "OK", "Default": true } },
+    { "type": "CommandButton", "name": "btnCancel", "left": 171, "top": 60, "width": 75, "height": 24,
+      "props": { "Caption": "Batal", "Cancel": true } } ] }

@@ -194,12 +194,11 @@ Public Sub SetDocSpec(ByVal doc As Document, ByVal spec As Object)
     SetDocVar doc, DOCVAR_SPEC, JsonConverter.ConvertToJson(spec)
 End Sub
 
-Public Function GetDocProfile(ByVal doc As Document) As Object
-    Dim spec As Object, p As Object, presets As Object, group As Variant, choice As String
-    Set spec = GetDocSpec(doc)
+Public Function ProfileFromSpec(ByVal spec As Object) As Object
+    Dim p As Object, presets As Object, group As Variant, choice As String
     Set p = ResolveFormatProfile(CStr(spec("base")))
     Set presets = LoadJsonResource("presets")
-    If Not presets Is Nothing Then
+    If Not presets Is Nothing And spec.Exists("presets") Then
         For Each group In spec("presets").Keys
             choice = CStr(spec("presets")(group))
             If presets.Exists(group) Then
@@ -207,8 +206,46 @@ Public Function GetDocProfile(ByVal doc As Document) As Object
             End If
         Next group
     End If
-    DeepMerge p, spec("overrides")
-    Set GetDocProfile = p
+    If spec.Exists("overrides") Then DeepMerge p, spec("overrides")
+    Set ProfileFromSpec = p
+End Function
+
+Public Function GetDocProfile(ByVal doc As Document) As Object
+    Set GetDocProfile = ProfileFromSpec(GetDocSpec(doc))
+End Function
+
+Public Function Slug(ByVal s As String) As String
+    Dim i As Long, c As String, out As String
+    s = LCase$(Trim$(s))
+    For i = 1 To Len(s)
+        c = Mid$(s, i, 1)
+        If c Like "[a-z0-9]" Then
+            out = out & c
+        ElseIf Right$(out, 1) <> "-" And Len(out) > 0 Then
+            out = out & "-"
+        End If
+    Next i
+    If Right$(out, 1) = "-" Then out = Left$(out, Len(out) - 1)
+    If Len(out) = 0 Then out = "profil"
+    Slug = out
+End Function
+
+Public Function SaveCustomProfile(ByVal displayName As String, ByVal specJson As String) As String
+    Dim spec As Object, p As Object, id As String
+    Set spec = ParseJsonObject(specJson)
+    If spec Is Nothing Then Err.Raise 5, "SaveCustomProfile", "spec JSON tidak valid"
+    Set p = ProfileFromSpec(spec)
+    id = "custom-" & Slug(displayName)
+    p("id") = id
+    p("name") = displayName
+    p("source") = "Profil buatan pengguna (" & Format$(Date, "yyyy-mm-dd") & ")"
+    EnsureFolder UserProfileDir() & "\format"
+    WriteTextUtf8 UserProfileDir() & "\format\" & id & ".json", JsonConverter.ConvertToJson(p, 2)
+    SaveCustomProfile = id
+End Function
+
+Public Function SK_SaveCustomProfile(ByVal displayName As String, ByVal specJson As String) As String
+    SK_SaveCustomProfile = SaveCustomProfile(displayName, specJson)
 End Function
 
 Public Sub SK_SetDocSpec(ByVal json As String)

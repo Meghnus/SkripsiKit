@@ -8,7 +8,8 @@ Public Sub SK_Run(ByVal actionId As String)
     SK_ClearLastMessage
     If Not PreCheck(actionId) Then Exit Sub
     If NeedsStyles(actionId) Then EnsureStyles ActiveDocument
-    undoOpen = BeginUndo(actionId)
+    ' dialog openers hold no undo record while the modal form is up; the form apply step opens its own
+    If actionId <> "setup.open" And actionId <> "pagegen.open" Then undoOpen = BeginUndo(actionId)
     Route actionId
 Done:
     If undoOpen Then EndUndo
@@ -66,6 +67,10 @@ Private Sub Route(ByVal actionId As String)
         Case "settings.keysCtrl": SwitchKeysProfile "ctrl"
         Case "settings.keysAlt": SwitchKeysProfile "alt"
         Case "help.shortcuts": ShowShortcuts
+        Case "setup.open"
+            If SK_IsQuiet() Then Notify "Setup Dokumen dibuka lewat tab SkripsiKit." Else frmSetup.Show
+        Case "pagegen.open"
+            If SK_IsQuiet() Then Notify "Generator nomor halaman dibuka lewat tab SkripsiKit." Else frmPageGen.Show
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select
@@ -141,6 +146,31 @@ Private Function CheckOldFormat(ByVal doc As Document) As Boolean
             End If
         End If
     End If
+End Function
+
+' Used by frmSetup: same ordering as SK_Run (styles first, then one undo record), errors reported via Notify.
+Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
+    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String
+    Dim spec As Object
+    On Error GoTo Fail
+    Set spec = ParseJsonObject(specJson)
+    If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
+    SetDocSpec ActiveDocument, spec
+    EnsureStyles ActiveDocument, True
+    undoOpen = BeginUndo("setup.open")
+    ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
+    SK_ApplySetupSafe = True
+Done:
+    On Error Resume Next
+    If undoOpen Then EndUndo
+    Exit Function
+Fail:
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    WriteLog "ERROR action=setup.open word=" & Application.Version & " err=" & lErrNum & " " & sErrDesc
+    Notify "Maaf, setup dokumen gagal diterapkan." & vbCr & "Rincian: " & sErrDesc & vbCr & _
+           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    Resume Done
 End Function
 
 Public Function BeginUndo(ByVal actionId As String) As Boolean

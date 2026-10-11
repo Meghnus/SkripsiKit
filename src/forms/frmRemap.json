@@ -1,0 +1,9 @@
+{ "name": "frmRemap", "caption": "Petakan Ulang Judul", "width": 460, "height": 380,
+  "controls": [
+    { "type": "Label", "name": "lblInfo", "left": 6, "top": 6, "width": 440, "height": 30, "props": { "WordWrap": true } },
+    { "type": "ListBox", "name": "lstItems", "left": 6, "top": 40, "width": 440, "height": 270,
+      "props": { "MultiSelect": 1, "ListStyle": 1 } },
+    { "type": "CommandButton", "name": "btnApply", "left": 270, "top": 318, "width": 85, "height": 24,
+      "props": { "Caption": "Terapkan", "Default": true } },
+    { "type": "CommandButton", "name": "btnCancel", "left": 361, "top": 318, "width": 85, "height": 24,
+      "props": { "Caption": "Batal", "Cancel": true } } ] }

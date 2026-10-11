@@ -180,5 +180,9 @@ Public Function SK_ShortcutListText() As String
 End Function
 
 Public Sub ShowShortcuts()
-    Notify "Shortcut SkripsiKit (" & CStr(SK_GetSetting("keysProfile")) & "):" & vbCr & SK_ShortcutListText()
+    If SK_IsQuiet() Then
+        Notify "Shortcut SkripsiKit (" & CStr(SK_GetSetting("keysProfile")) & "):" & vbCr & SK_ShortcutListText()
+    Else
+        frmShortcuts.Show
+    End If
 End Sub

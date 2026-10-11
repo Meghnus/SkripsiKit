@@ -191,8 +191,12 @@ Public Sub DoRemap()
         Notify "Tidak ditemukan judul bertulisan manual (BAB I, 1.1, A., dst.) yang bisa dipetakan."
         Exit Sub
     End If
-    If Ask("Ditemukan " & c.Count & " judul yang bisa dirapikan otomatis. Terapkan sekarang?") Then
-        RemapApply ActiveDocument, c
-        Notify c.Count & " judul sudah dirapikan. Periksa sekilas hasilnya; Ctrl+Z membatalkan."
+    If SK_IsQuiet() Then
+        If Ask("Ditemukan " & c.Count & " judul yang bisa dirapikan otomatis. Terapkan sekarang?") Then
+            RemapApply ActiveDocument, c
+            Notify c.Count & " judul sudah dirapikan. Periksa sekilas hasilnya; Ctrl+Z membatalkan."
+        End If
+    Else
+        frmRemap.Show
     End If
 End Sub

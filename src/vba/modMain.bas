@@ -40,6 +40,21 @@ Fail:
     WriteLog "ERROR startup " & Err.Number & " " & Err.Description
 End Sub
 
+Public Sub SK_ShowWelcome()
+    If SK_IsQuiet() Then Exit Sub
+    frmWelcome.Show
+End Sub
+
+Public Function SK_FormSmokeTest() As String
+    Load frmShortcuts: Unload frmShortcuts
+    Load frmCaptionLabel: Unload frmCaptionLabel
+    Load frmRemap: Unload frmRemap
+    Load frmPageGen: Unload frmPageGen
+    Load frmSetup: Unload frmSetup
+    Load frmWelcome: Unload frmWelcome
+    SK_FormSmokeTest = "ok"
+End Function
+
 Public Sub SK_ResetStartedFlag()
     mStarted = False
 End Sub

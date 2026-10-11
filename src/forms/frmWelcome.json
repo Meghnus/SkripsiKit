@@ -1,0 +1,12 @@
+{ "name": "frmWelcome", "caption": "Selamat datang di SkripsiKit", "width": 380, "height": 245,
+  "controls": [
+    { "type": "Label", "name": "lblIntro", "left": 6, "top": 6, "width": 360, "height": 48, "props": { "WordWrap": true } },
+    { "type": "OptionButton", "name": "optCtrl", "left": 12, "top": 60, "width": 350, "height": 20,
+      "props": { "Caption": "Gaya Ctrl: Ctrl+1 = BAB" } },
+    { "type": "OptionButton", "name": "optAlt", "left": 12, "top": 84, "width": 350, "height": 20,
+      "props": { "Caption": "Gaya Alt: Alt+1 = BAB" } },
+    { "type": "Label", "name": "lblProfile", "left": 6, "top": 116, "width": 360, "height": 18,
+      "props": { "Caption": "Pedoman format bawaan untuk dokumen baru:" } },
+    { "type": "ComboBox", "name": "cboProfile", "left": 6, "top": 136, "width": 360, "height": 20, "props": { "Style": 2 } },
+    { "type": "CommandButton", "name": "btnOk", "left": 281, "top": 176, "width": 85, "height": 24,
+      "props": { "Caption": "Mulai", "Default": true } } ] }
