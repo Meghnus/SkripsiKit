@@ -2,6 +2,39 @@ Attribute VB_Name = "modUtil"
 Option Explicit
 
 Private mHome As String
+Private mCodesWin As Object      ' window whose field-code view HideFieldCodes switched off
+
+' R36: Range.Text, Find/Replace and TOC updates behave badly (and Word can spin forever) while the
+' window shows field codes (the owner's Alt+F9). An action switches the view to results for its
+' duration and puts it back afterwards. Returns True when this call switched it off; that caller
+' (and only that caller) must pass the value to RestoreFieldCodes, also on its error path.
+Public Function HideFieldCodes() As Boolean
+    Dim w As Object
+    If Not mCodesWin Is Nothing Then Exit Function          ' an outer caller already holds it
+    On Error Resume Next
+    If Documents.Count = 0 Then Exit Function
+    Set w = ActiveDocument.ActiveWindow
+    If Err.Number <> 0 Then Exit Function
+    If w.View.ShowFieldCodes Then
+        w.View.ShowFieldCodes = False
+        If Err.Number = 0 Then
+            Set mCodesWin = w
+            HideFieldCodes = True
+        End If
+    End If
+End Function
+
+Public Sub RestoreFieldCodes(ByVal wasHidden As Boolean)
+    If Not wasHidden Then Exit Sub
+    On Error Resume Next
+    mCodesWin.View.ShowFieldCodes = True
+    Set mCodesWin = Nothing
+End Sub
+
+' test hook: True while an action holds the view guard
+Public Function SK_CodesGuardHeld() As Boolean
+    SK_CodesGuardHeld = Not (mCodesWin Is Nothing)
+End Function
 
 Public Sub SK_SetHome(ByVal path As String)
     mHome = path

@@ -7,11 +7,12 @@ Private mOldFormatNo As Object
 Private mTrackAnswer As Object
 
 Public Sub SK_Run(ByVal actionId As String)
-    Dim undoOpen As Boolean, trackDoc As Document
+    Dim undoOpen As Boolean, trackDoc As Document, codesHidden As Boolean
     Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     On Error GoTo Fail
     SK_ClearLastMessage
     If Not PreCheck(actionId) Then Exit Sub
+    If NeedsDocument(actionId) Then codesHidden = HideFieldCodes()      ' R36
     If NeedsDocument(actionId) Then
         If PauseTracking(ActiveDocument) Then Set trackDoc = ActiveDocument
     End If
@@ -29,6 +30,7 @@ Public Sub SK_Run(ByVal actionId As String)
 Done:
     If undoOpen Then EndUndo
     If Not trackDoc Is Nothing Then ResumeTracking trackDoc
+    RestoreFieldCodes codesHidden
     Exit Sub
 Fail:
     lErrNum = Err.Number
@@ -213,9 +215,10 @@ End Sub
 
 ' Used by frmSetup: same ordering as SK_Run (styles first, then one undo record), errors reported via Notify.
 Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
-    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String
+    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, codesHidden As Boolean
     Dim spec As Object
     On Error GoTo Fail
+    codesHidden = HideFieldCodes()
     Set spec = ParseJsonObject(specJson)
     If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
     SetDocSpec ActiveDocument, spec
@@ -226,6 +229,7 @@ Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
 Done:
     On Error Resume Next
     If undoOpen Then EndUndo
+    RestoreFieldCodes codesHidden
     Exit Function
 Fail:
     lErrNum = Err.Number

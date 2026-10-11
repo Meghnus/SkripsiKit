@@ -191,7 +191,9 @@ Public Function TitleParagraphs(ByVal doc As Document) As Collection
 End Function
 
 Public Function SK_TitleListText() As String
+    Dim codesHidden As Boolean
     Dim c As Collection, i As Long, para As Paragraph, kind As String, t As String, out As String
+    codesHidden = HideFieldCodes()
     Set c = TitleParagraphs(ActiveDocument)
     For i = 1 To c.Count
         Set para = c(i)
@@ -201,6 +203,7 @@ Public Function SK_TitleListText() As String
         If Len(out) > 0 Then out = out & vbLf
         out = out & i & "|" & kind & "|" & t
     Next i
+    RestoreFieldCodes codesHidden
     SK_TitleListText = out
 End Function
 
@@ -484,9 +487,10 @@ End Function
 
 Public Function SK_PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
                            ByVal oddEven As Boolean) As Boolean
-    Dim undoOpen As Boolean, screenWas As Boolean
+    Dim undoOpen As Boolean, screenWas As Boolean, codesHidden As Boolean
     Dim lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
+    codesHidden = HideFieldCodes()
     screenWas = Application.ScreenUpdating
     Application.ScreenUpdating = False
     undoOpen = BeginUndo("pagegen")
@@ -495,6 +499,7 @@ Done:
     On Error Resume Next
     If undoOpen Then EndUndo
     Application.ScreenUpdating = screenWas
+    RestoreFieldCodes codesHidden
     Exit Function
 Fail:
     lErrNum = Err.Number
@@ -516,7 +521,10 @@ Public Sub PageReset(ByVal doc As Document)
 End Sub
 
 Public Sub SK_PageReset()
+    Dim codesHidden As Boolean
+    codesHidden = HideFieldCodes()
     PageReset ActiveDocument
+    RestoreFieldCodes codesHidden
     Notify "Nomor halaman dihapus dari semua bagian. Pemisah bagian (section break) tetap ada; " & _
            "hapus manual bila tidak diperlukan."
 End Sub

@@ -239,19 +239,24 @@ Public Function SK_RemapPreviewText() As String
 End Function
 
 Public Sub SK_RemapApplyAll()
+    Dim codesHidden As Boolean
+    codesHidden = HideFieldCodes()
     RemapApply ActiveDocument, RemapPreview(ActiveDocument)
+    RestoreFieldCodes codesHidden
 End Sub
 
 ' Apply the chosen preview items: first-styling consent and style setup, then one undo record
 ' around the remap (Rulings R9, R25). Returns False when the user declined the styling.
 Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As Boolean
-    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, sErrSrc As String
+    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, sErrSrc As String, codesHidden As Boolean
     If Not StyleConsent(doc) Then Exit Function
+    codesHidden = HideFieldCodes()
     EnsureStyles doc
     undoOpen = BeginUndo("remap.headings")
     On Error GoTo Fail
     RemapApply doc, items
     If undoOpen Then EndUndo
+    RestoreFieldCodes codesHidden
     RemapCommit = True
     Exit Function
 Fail:
@@ -259,6 +264,7 @@ Fail:
     sErrDesc = Err.Description
     sErrSrc = Err.Source
     If undoOpen Then EndUndo
+    RestoreFieldCodes codesHidden
     Err.Raise lErrNum, sErrSrc, sErrDesc
 End Function
 
