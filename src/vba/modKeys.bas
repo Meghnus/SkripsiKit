@@ -69,7 +69,10 @@ Private Function OpenKeyHost(ByVal useHost As Boolean) As Document
     Next d
     mHostUpdating = Application.ScreenUpdating
     Application.ScreenUpdating = False
+    On Error Resume Next                          ' no host: rebind anyway, never leave the screen frozen
     Set OpenKeyHost = Documents.Add
+    If OpenKeyHost Is Nothing Then Application.ScreenUpdating = mHostUpdating
+    On Error GoTo 0
 End Function
 
 Private Sub CloseKeyHost(ByVal host As Document)
