@@ -204,16 +204,70 @@ Public Function SK_TitleListText() As String
     SK_TitleListText = out
 End Function
 
+' A paragraph holding only blanks and manual page breaks (Ctrl+Enter), no field, picture or shape.
+Private Function IsBreakFiller(ByVal para As Paragraph) As Boolean
+    Dim n As Long
+    If para.Range.Information(wdWithInTable) Then Exit Function
+    If Not IsBlankText(Replace(para.Range.Text, Chr$(12), "")) Then Exit Function
+    If para.Range.Fields.Count > 0 Or para.Range.InlineShapes.Count > 0 Then Exit Function
+    n = 1
+    On Error Resume Next
+    n = para.Range.ShapeRange.Count                 ' floating shapes anchored here must survive
+    On Error GoTo 0
+    IsBreakFiller = (n = 0)
+End Function
+
+' Old Word (2007/2010) keeps a Ctrl+Enter page break at the start of the next paragraph.
+Private Sub StripLeadingPageBreaks(ByVal para As Paragraph)
+    Do While Len(para.Range.Text) > 1
+        If para.Range.Characters(1).Text <> Chr$(12) Then Exit Do
+        para.Range.Characters(1).Delete
+    Loop
+End Sub
+
+' Page break(s) typed at the very end of a text paragraph, just before its mark.
+Private Sub StripTrailingPageBreaks(ByVal doc As Document, ByVal para As Paragraph)
+    Dim e As Long
+    Do
+        e = para.Range.End
+        If e - para.Range.Start < 2 Then Exit Do
+        If doc.Range(e - 2, e - 1).Text <> Chr$(12) Then Exit Do
+        doc.Range(e - 2, e - 1).Delete
+    Loop
+End Sub
+
 ' Put para at the start of a section without splitting it: the break goes just before the
 ' previous paragraph's mark and the then-empty paragraph mark is removed, so paragraph and
 ' chapter counts do not change and no empty numbered heading appears.
+' I4: blank lines and manual page breaks (Ctrl+Enter) right before para are removed first: the
+' section break replaces them, and an existing section break before them is reused, so no page
+' holding only a break (a printed blank page) is left behind.
 Private Sub EnsureSectionStart(ByVal doc As Document, ByVal para As Paragraph)
-    Dim start As Long, prev As Paragraph, r As Range, e As Paragraph
+    Dim start As Long, secStart As Long, runStart As Long, prev As Paragraph, q As Paragraph
+    Dim r As Range, e As Paragraph
+    StripLeadingPageBreaks para
     start = para.Range.Start
-    If para.Range.Sections(1).Range.Start = start Then Exit Sub
+    secStart = para.Range.Sections(1).Range.Start
+    If secStart = start Then Exit Sub
+    runStart = start
+    Set q = para.Previous
+    Do While Not q Is Nothing
+        If q.Range.Start < secStart Then Exit Do       ' ends with the previous section's break
+        If Not IsBreakFiller(q) Then Exit Do
+        runStart = q.Range.Start
+        Set q = q.Previous
+    Loop
+    If runStart < start Then
+        doc.Range(runStart, start).Delete
+        Set para = doc.Range(runStart, runStart).Paragraphs(1)
+        start = para.Range.Start
+        If para.Range.Sections(1).Range.Start = start Then Exit Sub   ' existing break (or document start)
+    End If
     Set prev = para.Previous
     If Not prev Is Nothing Then
         If Not prev.Range.Information(wdWithInTable) Then
+            StripTrailingPageBreaks doc, prev
+            start = para.Range.Start
             doc.Range(start - 1, start - 1).InsertBreak wdSectionBreakNextPage
             Set r = doc.Range(start, start + 1)          ' prev's old paragraph mark, now an empty paragraph
             If r.Text = vbCr Then r.Delete               ' merged paragraph keeps the heading's own mark
@@ -245,6 +299,22 @@ Private Sub FormatBodySection(ByVal sec As Section, ByVal p As Object, ByVal res
     PutPageNumber sec, HF_PRIMARY, bodyPos
     SetNumbering sec, "arabic", restart
 End Sub
+
+' I5: a body section that does not open a chapter (e.g. a landscape table section inside BAB IV):
+' the ordinary page position, no different first page, numbering continues.
+Private Sub FormatContinuationSection(ByVal sec As Section, ByVal p As Object)
+    ClearSectionNumbers sec
+    sec.PageSetup.DifferentFirstPageHeaderFooter = False
+    PutPageNumber sec, HF_PRIMARY, PStr(p, "pageNumbers.body.position", "topRight")
+    SetNumbering sec, "arabic", False
+End Sub
+
+' True when the section's first paragraph is a chapter heading or a non-chapter title.
+Private Function OpensWithTitle(ByVal doc As Document, ByVal sec As Section) As Boolean
+    Dim nm As String
+    nm = ParaStyleName(sec.Range.Paragraphs(1))
+    OpensWithTitle = (nm = doc.Styles(wdStyleHeading1).NameLocal Or nm = ST_NONCHAPTER)
+End Function
 
 ' Break before every paragraph in c (last to first, so earlier positions stay valid).
 Private Sub EnsureStarts(ByVal doc As Document, ByVal c As Collection)
@@ -386,13 +456,15 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
             PutPageNumber sec, HF_PRIMARY, PStr(p, "pageNumbers.front.position", "bottomCenter")
             SetNumbering sec, "lowerRoman", (sec.Index = romanIdx)
-        ElseIf sec.Index = biblioIdx Then
+        ElseIf biblioIdx > 0 And sec.Index >= biblioIdx Then    ' Daftar Pustaka and every section after it (M12)
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
             PutPageNumber sec, HF_PRIMARY, firstPos
             SetNumbering sec, "arabic", False
-        Else
+        ElseIf OpensWithTitle(doc, sec) Then
             FormatBodySection sec, p, (sec.Index = chapIdx)
+        Else
+            FormatContinuationSection sec, p
         End If
     Next sec
 

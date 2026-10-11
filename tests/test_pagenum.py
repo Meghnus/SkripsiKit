@@ -384,3 +384,124 @@ def test_page_generator_returns_success_flag(word, new_doc):
     assert word.Run("SK_PageGen", 3, "kananAtas", False, False) is False
     assert word.Run("SK_PageGen", 99, "kananAtas", False, False) is False
     assert word.Run("SK_PageGen", 1, "kananAtas", True, False) is True
+
+
+# ---------------- final fix wave: no blank pages (I4), non-chapter sections (I5), M12, M15 ----------------
+
+def break_only_sections(doc):
+    """Indexes of sections whose text is nothing but breaks/blanks (they print as blank pages)."""
+    out = []
+    for s in doc.Sections:
+        t = s.Range.Text
+        for ch in ("\x0c", "\r", "\x0b", " ", "\t"):
+            t = t.replace(ch, "")
+        if not t:
+            out.append(s.Index)
+    return out
+
+
+def para_index(doc, text):
+    return [i for i in range(1, doc.Paragraphs.Count + 1)
+            if doc.Paragraphs(i).Range.Text.lstrip("\x0b").upper().startswith(text.upper())][0]
+
+
+def ctrl_enter_after(doc, text):
+    """Insert a manual page break (Ctrl+Enter: its own paragraph in Word 2013+) after paragraph `text`.
+    (A raw Chr(12) in Range.Text makes a malformed break that hangs Word; never build fixtures that way.)"""
+    r = doc.Paragraphs(para_index(doc, text)).Range
+    r.Collapse(0)
+    r.InsertBreak(7)                                              # wdPageBreak
+
+
+def test_auto_chapter_reuses_manual_page_break(word, new_doc):
+    doc = new_doc(["Pendahuluan", "isi satu", "Tinjauan", "isi dua"])
+    setup(word)
+    ctrl_enter_after(doc, "isi satu")
+    assert doc.Paragraphs(3).Range.Text == "\x0c\r"
+    apply(word, doc, [(1, "heading.1"), (para_index(doc, "Tinjauan"), "heading.1")])
+    apply(word, doc, [(1, "page.autoChapter")])
+    assert doc.Sections.Count == 2
+    assert break_only_sections(doc) == []
+    assert "\x0c" not in doc.Sections(1).Range.Text[:-1]           # Ctrl+Enter replaced by the break
+    assert pages(doc) == 2
+
+
+def test_auto_chapter_after_existing_break_and_blank_line(word, new_doc):
+    doc = new_doc(["Pendahuluan", "isi satu", "", "Tinjauan", "isi dua"])
+    setup(word)
+    r = doc.Paragraphs(2).Range
+    doc.Range(r.End - 1, r.End - 1).InsertBreak(2)                 # user's own section break
+    assert doc.Sections.Count == 2
+    apply(word, doc, [(1, "heading.1"), (para_index(doc, "Tinjauan"), "heading.1")])
+    apply(word, doc, [(1, "page.autoChapter")])
+    assert doc.Sections.Count == 2
+    assert break_only_sections(doc) == []
+    assert doc.Sections(2).Range.Paragraphs(1).Range.Text.lstrip("\x0b").upper().startswith("TINJAUAN")
+    assert pages(doc) == 2
+
+
+def test_generator_no_blank_page_with_ctrl_enter(word, new_doc):
+    doc = new_doc(["Sampul", "Kata Pengantar", "x", "Pendahuluan", "a", "Tinjauan", "b"])
+    setup(word)
+    for text in ("a", "x", "Sampul"):
+        ctrl_enter_after(doc, text)
+    assert doc.Paragraphs.Count == 10
+    apply(word, doc, [(para_index(doc, "Kata Pengantar"), "title.nonchapter"),
+                      (para_index(doc, "Pendahuluan"), "heading.1"),
+                      (para_index(doc, "Tinjauan"), "heading.1")])
+    assert word.Run("SK_PageGen", 1, "kananAtas", False, False)
+    assert break_only_sections(doc) == []
+    for s in doc.Sections:                                 # no Ctrl+Enter left in front of a section break
+        assert "\x0c" not in s.Range.Text[:-1], s.Index
+    assert pages(doc) == doc.Sections.Count == 4
+
+
+def test_generator_landscape_section_is_not_a_chapter(word, new_doc):
+    doc = new_doc(["Sampul", "Kata Pengantar", "x", "Pendahuluan", "a", "Tabel lebar", "b", "Tinjauan", "c"])
+    setup(word)
+    apply(word, doc, [(2, "title.nonchapter"), (4, "heading.1"), (8, "heading.1")])
+    for text in ("Tabel lebar", "a"):                     # landscape section around the wide table
+        r = doc.Paragraphs(para_index(doc, text)).Range
+        doc.Range(r.End - 1, r.End - 1).InsertBreak(2)
+    land = doc.Paragraphs(para_index(doc, "Tabel lebar")).Range.Sections(1)
+    land.PageSetup.Orientation = 1
+    assert word.Run("SK_PageGen", 1, "kananAtas", False, False)
+    chap = doc.Paragraphs(para_index(doc, "Pendahuluan")).Range.Sections(1)
+    land = doc.Paragraphs(para_index(doc, "Tabel lebar")).Range.Sections(1)
+    after = doc.Paragraphs(para_index(doc, "b")).Range.Sections(1)
+    assert chap.PageSetup.DifferentFirstPageHeaderFooter
+    for sec in (land, after):
+        assert sec.Index > chap.Index
+        assert not sec.PageSetup.DifferentFirstPageHeaderFooter
+        assert page_fields(sec.Headers(1).Range) == 1 and page_fields(sec.Footers(1).Range) == 0
+        assert field_para_alignment(sec.Headers(1).Range) == 2
+        assert not sec.Headers(1).PageNumbers.RestartNumberingAtSection
+    nxt = doc.Paragraphs(para_index(doc, "Tinjauan")).Range.Sections(1)
+    nums = [n for s, n in rendered(doc) if chap.Index <= s < nxt.Index]
+    assert nums == list(range(1, len(nums) + 1))           # BAB I numbering continues through the table
+
+
+def test_generator_appendix_after_bibliography(word, new_doc):
+    """M12: 'Daftar Pustaka dan sesudahnya' also covers the appendix section after the bibliography."""
+    doc = new_doc(GEN + ["Lampiran", "isi lampiran"])
+    setup(word)
+    apply(word, doc, [(2, "title.nonchapter"), (4, "title.nonchapter"), (10, "title.nonchapter"),
+                      (12, "title.nonchapter"), (6, "heading.1"), (8, "heading.1")])
+    r = doc.Paragraphs(11).Range
+    doc.Range(r.End - 1, r.End - 1).InsertBreak(2)          # appendix in its own section
+    assert word.Run("SK_PageGen", 1, "kananAtas", True, False)
+    app = doc.Paragraphs(para_index(doc, "Lampiran")).Range.Sections(1)
+    biblio = doc.Paragraphs(para_index(doc, "Daftar Pustaka")).Range.Sections(1)
+    assert app.Index > biblio.Index
+    for sec in (biblio, app):
+        assert not sec.PageSetup.DifferentFirstPageHeaderFooter
+        assert page_fields(sec.Footers(1).Range) == 1 and page_fields(sec.Headers(1).Range) == 0
+
+
+def test_section_break_refused_outside_body(word, new_doc):
+    doc = new_doc(["a"])
+    setup(word)
+    doc.Footnotes.Add(doc.Paragraphs(1).Range.Characters(1), Text="catatan")
+    doc.Footnotes(1).Range.Select()
+    assert "isi dokumen" in run(word, "section.break")
+    assert doc.Sections.Count == 1

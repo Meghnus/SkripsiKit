@@ -112,7 +112,7 @@ Private Function NeedsBodyStory(ByVal actionId As String) As Boolean
         Case "heading", "title", "style", "body", "list", "caption", "toc", "remap"
             NeedsBodyStory = True
         Case Else
-            NeedsBodyStory = (actionId = "sk.bodyping")
+            NeedsBodyStory = (actionId = "sk.bodyping" Or actionId = "section.break")   ' M15
     End Select
 End Function
 
