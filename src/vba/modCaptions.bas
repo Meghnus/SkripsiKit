@@ -255,6 +255,7 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
         If f.Type = wdFieldTOC Then
             If InStr(1, f.Code.Text, "\c """ & SeqId(label) & """", vbTextCompare) > 0 Then
                 f.Update
+                FixTocBreaks doc
                 Notify "Daftar " & label & " sudah ada, jadi hanya diperbarui."
                 Exit Sub
             End If
@@ -268,4 +269,5 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
     r.Collapse wdCollapseStart
     Set f = doc.Fields.Add(r, wdFieldEmpty, "TOC \h \z \c """ & SeqId(label) & """", False)
     f.Update
+    FixTocBreaks doc                  ' APA captions: one line per entry (M4)
 End Sub

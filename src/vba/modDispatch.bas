@@ -59,7 +59,9 @@ Private Sub Route(ByVal actionId As String)
         Case "list.custom": InsertCaptionList "custom", ChooseCustomLabel(GetDocProfile(ActiveDocument))
         Case "toc.insert": InsertToc
         Case "fields.update": UpdateAllFields ActiveDocument
-        Case "numbering.update": EnsureStyles ActiveDocument, True
+        Case "numbering.update"
+            EnsureStyles ActiveDocument, True
+            RepairChapterFields ActiveDocument
         Case "section.break": DoSectionBreak
         Case "page.roman": DoPageRoman
         Case "page.arabicBottom": DoPageArabic "bottomCenter"

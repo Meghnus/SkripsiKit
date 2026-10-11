@@ -140,3 +140,109 @@ def test_update_fields_skips_locked_and_reports(word, new_doc):
     msg = run(word, "fields.update")
     assert "terkunci" in msg
 
+
+
+# ---------------- final fix wave: field whitelist (I6), APA lists (M4), chapter SEQ repair (M6) ----------------
+
+WD_FIELD_EMPTY = -1
+
+
+def _field_path(p):
+    return str(p).replace("\\", "\\\\")
+
+
+def _linked_doc(word, new_doc, tmp_path):
+    """A thesis with a pasted web picture (INCLUDEPICTURE) and an included text (INCLUDETEXT)."""
+    from conftest import write_png
+    png = write_png(tmp_path)
+    src = tmp_path / "sumber.docx"
+    other = word.Documents.Add()
+    other.Content.Text = "teks sumber asli"
+    other.SaveAs2(str(src), 16)
+    other.Close(0)
+    doc = new_doc(["Bab", "Struktur", "gambar", "teks"])
+    doc.Activate()
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    cursor_in_para(doc, 2)
+    run(word, "caption.figure")
+    r = doc.Paragraphs(3).Range
+    r.Collapse(1)
+    pic = doc.Fields.Add(r, WD_FIELD_EMPTY, f'INCLUDEPICTURE "{_field_path(png)}"', False)
+    pic.Update()
+    r = doc.Paragraphs(4).Range
+    r.Collapse(1)
+    inc = doc.Fields.Add(r, WD_FIELD_EMPTY, f'INCLUDETEXT "{_field_path(src)}"', False)
+    inc.Update()
+    assert pic.Result.InlineShapes.Count == 1
+    assert "teks sumber asli" in inc.Result.Text
+    png.unlink()                                  # the sources disappear (web page gone, file moved)
+    src.unlink()
+    return doc, pic, inc
+
+
+def _check_linked(pic, inc):
+    assert pic.Result.InlineShapes.Count == 1
+    assert "teks sumber asli" in inc.Result.Text
+    assert "Error" not in pic.Result.Text and "Error" not in inc.Result.Text
+
+
+def test_update_all_keeps_linked_results(word, new_doc, tmp_path):
+    doc, pic, inc = _linked_doc(word, new_doc, tmp_path)
+    cursor_in_para(doc, 1)
+    run(word, "fields.update")
+    _check_linked(pic, inc)
+    assert para_text(doc, 2).startswith("Gambar 1.1")          # SkripsiKit's own fields still update
+
+
+def test_export_pdf_keeps_linked_results(word, new_doc, tmp_path):
+    doc, pic, inc = _linked_doc(word, new_doc, tmp_path)
+    word.Run("SK_SetSetting", "exportDir", str(tmp_path / "pdf"))
+    try:
+        cursor_in_para(doc, 1)
+        assert "PDF tersimpan" in run(word, "export.pdf")
+    finally:
+        word.Run("SK_SetSetting", "exportDir", "")
+    _check_linked(pic, inc)
+
+
+def test_field_whitelist(word):
+    ok = {12: "SEQ", 33: "PAGE", 26: "NUMPAGES", 66: "SECTIONPAGES", 3: "REF", 37: "PAGEREF", 10: "STYLEREF"}
+    never = {67: "INCLUDEPICTURE", 68: "INCLUDETEXT", 56: "LINK", 45: "DDE", 46: "DDEAUTO", 81: "ADDIN",
+             39: "FILLIN", 38: "ASK", 59: "MERGEFIELD", 31: "DATE"}
+    for t, name in ok.items():
+        assert word.Run("SK_UpdatableField", t), name
+    for t, name in never.items():
+        assert not word.Run("SK_UpdatableField", t), name
+
+
+def test_apa_figure_list_one_line(word, new_doc):
+    doc = new_doc(["Bab 1", "Judul tabel", "daftar"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {"caption": "apa"}, "overrides": {}}))
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    cursor_in_para(doc, 2)
+    run(word, "caption.table")
+    cursor_in_para(doc, 3)
+    run(word, "list.tables")
+    body = doc.TablesOfFigures(1).Range.Text
+    assert "Tabel 1.1" in body and "\x0b" not in body
+    run(word, "fields.update")
+    body = doc.TablesOfFigures(1).Range.Text
+    assert "Tabel 1.1" in body and "\x0b" not in body
+
+
+def test_numbering_update_adds_missing_chapter_field(word, new_doc):
+    doc = new_doc(["Bab Satu", "Bab Dua", "Struktur"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    doc.Paragraphs(2).Style = doc.Styles(-2)              # Heading 1 from Word's style gallery
+    assert doc.Paragraphs(2).Range.Fields.Count == 0
+    cursor_in_para(doc, 2)
+    run(word, "numbering.update")
+    assert any("SKBAB" in f.Code.Text.upper() for f in doc.Paragraphs(2).Range.Fields)
+    cursor_in_para(doc, 3)
+    run(word, "caption.figure")
+    assert para_text(doc, 3).startswith("Gambar 2.1")
