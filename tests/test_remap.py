@@ -63,3 +63,78 @@ def test_long_paragraph_not_remapped(word, new_doc):
     cursor_in_para(doc, 1)
     run(word, "remap.headings")
     assert doc.Paragraphs(1).Style.NameLocal == doc.Styles(-1).NameLocal
+
+
+def test_body_text_unchanged(word, new_doc):
+    src = ["BAB I", "PENDAHULUAN", "1.1 Latar Belakang", "Paragraf isi biasa yang cukup panjang.",
+           "1.500 responden menjawab.", "Bab I membahas latar belakang.", "10.30 WIB peserta hadir.",
+           "2.5 persen sampel dipilih."]
+    doc = new_doc(src)
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    texts = [para_text(doc, i) for i in range(1, doc.Paragraphs.Count + 1)]
+    for body in src[3:]:
+        assert body in texts
+        idx = texts.index(body) + 1
+        assert doc.Paragraphs(idx).Style.NameLocal == doc.Styles(-1).NameLocal
+
+
+def test_false_positives_not_in_preview(word, new_doc):
+    new_doc(["1.500 responden menjawab.", "Bab I membahas latar belakang.", "10.30 WIB peserta hadir.",
+             "2.5 persen sampel dipilih."])
+    setup(word)
+    assert word.Run("SK_RemapPreviewText") == ""
+
+
+def test_huruf_body_list_not_remapped(word, new_doc):
+    doc = new_doc(["BAB I PENDAHULUAN", "1. Responden menjawab setuju.", "a. Kuesioner disebarkan."])
+    setup(word, "huruf")
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    assert para_text(doc, 2) == "1. Responden menjawab setuju."
+    assert para_text(doc, 3) == "a. Kuesioner disebarkan."
+
+
+def test_huruf_before_chapter_ignored(word, new_doc):
+    new_doc(["A. Latar Belakang"])
+    setup(word, "huruf")
+    assert word.Run("SK_RemapPreviewText") == ""
+
+
+def test_table_cell_not_remapped(word, new_doc):
+    doc = new_doc(["Pengantar tabel", "x"])
+    setup(word)
+    doc.Paragraphs(2).Range.Text = ""
+    t = doc.Tables.Add(doc.Paragraphs(2).Range, 1, 1)
+    t.Cell(1, 1).Range.Text = "1.1 Latar Belakang"
+    assert "Latar" not in word.Run("SK_RemapPreviewText")
+
+
+def test_bab_followed_by_blank(word, new_doc):
+    new_doc(["BAB I", "", "PENDAHULUAN"])
+    setup(word)
+    assert word.Run("SK_RemapPreviewText") == ""
+
+
+def test_bab_followed_by_body_sentence(word, new_doc):
+    new_doc(["BAB I", "Ini adalah kalimat isi yang panjang."])
+    setup(word)
+    assert word.Run("SK_RemapPreviewText") == ""
+
+
+def test_bab_followed_by_candidate(word, new_doc):
+    new_doc(["BAB II", "2.1 Teori"])
+    setup(word)
+    kinds = [l.split("|")[2] for l in word.Run("SK_RemapPreviewText").split("\n")]
+    assert kinds == ["DEC"]
+
+
+def test_remap_single_undo(word, new_doc):
+    doc = new_doc(OLD)
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    assert doc.Paragraphs.Count == len(OLD) - 1
+    doc.Undo(1)
+    assert [para_text(doc, i) for i in range(1, doc.Paragraphs.Count + 1)] == OLD

@@ -25,7 +25,51 @@ Private Function ShouldSkip(ByVal doc As Document, ByVal para As Paragraph) As B
     For i = 1 To 9
         If nm = doc.Styles(-19 - i).NameLocal Then ShouldSkip = True: Exit Function
     Next i
-    If para.Range.Information(wdWithInTable) Then ShouldSkip = True
+    If para.Range.Information(wdWithInTable) Then ShouldSkip = True: Exit Function
+    If para.Range.Fields.Count > 0 Then ShouldSkip = True
+End Function
+
+Private Function BlankText(ByVal t As String) As Boolean
+    t = Replace(t, vbCr, "")
+    t = Replace(t, Chr$(7), "")
+    t = Replace(t, Chr$(11), "")
+    t = Replace(t, Chr$(160), "")
+    t = Replace(t, " ", "")
+    t = Replace(t, vbTab, "")
+    BlankText = (Len(t) = 0)
+End Function
+
+' Conservative "looks like a heading title" guard (Ruling R16).
+Private Function TitleOk(ByVal t As String) As Boolean
+    Dim c As String, i As Long
+    t = Trim$(Replace(t, Chr$(11), " "))
+    If Len(t) = 0 Or Len(t) > 100 Then Exit Function
+    c = Left$(t, 1)
+    If Not (c Like "[A-Z]") Then Exit Function
+    c = Right$(t, 1)
+    If c = "." Or c = "!" Or c = "?" Or c = ";" Or c = "," Then Exit Function
+    For i = 1 To Len(t) - 2
+        If Mid$(t, i, 2) = ". " Then
+            If Mid$(t, i + 2, 1) Like "[A-Z]" Then Exit Function
+        End If
+    Next i
+    TitleOk = True
+End Function
+
+Private Function MarkerOk(ByVal marker As String) As Boolean
+    Dim segs() As String, k As Long
+    marker = Trim$(marker)
+    If Right$(marker, 1) = "." Then marker = Left$(marker, Len(marker) - 1)
+    segs = Split(marker, ".")
+    For k = 0 To UBound(segs)
+        If Len(segs(k)) < 1 Or Len(segs(k)) > 2 Then Exit Function
+    Next k
+    MarkerOk = True
+End Function
+
+Private Function IsTimeUnit(ByVal title As String) As Boolean
+    title = UCase$(Trim$(title))
+    IsTimeUnit = (Left$(title, 3) = "WIB" Or Left$(title, 4) = "WITA" Or Left$(title, 3) = "WIT")
 End Function
 
 Private Function LetterLevel(ByVal kind As String) As Long
@@ -38,29 +82,61 @@ Private Function LetterLevel(ByVal kind As String) As Long
     End Select
 End Function
 
+Private Function NextIsMergeable(ByVal doc As Document, ByVal idx As Long) As Boolean
+    Dim nx As Paragraph, t As String
+    If idx >= doc.Paragraphs.Count Then Exit Function
+    Set nx = doc.Paragraphs(idx + 1)
+    t = nx.Range.Text
+    If BlankText(t) Then Exit Function
+    If ShouldSkip(doc, nx) Then Exit Function
+    t = Replace(Replace(t, vbCr, ""), Chr$(11), " ")
+    If Len(t) >= MAX_LEN Then Exit Function
+    If Split(ParseManualNumber(t), "|")(0) <> "NONE" Then Exit Function
+    If IsNonChapterTitle(t) Then Exit Function
+    NextIsMergeable = TitleOk(t)
+End Function
+
 Public Function RemapPreview(ByVal doc As Document) As Collection
     Dim c As New Collection, para As Paragraph, i As Long, t As String, info() As String
-    Dim preset As String, depth As Long, rest As String
+    Dim preset As String, depth As Long, rest As String, marker As String, seenChapter As Boolean
+    Dim h1 As String
     preset = PStr(GetDocProfile(doc), "numbering.preset", "desimal")
+    h1 = doc.Styles(-2).NameLocal
     For Each para In doc.Paragraphs
         i = i + 1
-        If ShouldSkip(doc, para) Then GoTo NextPara
+        If ShouldSkip(doc, para) Then
+            If ParaStyleName(para) = h1 Then seenChapter = True
+            GoTo NextPara
+        End If
         t = Replace(Replace(para.Range.Text, vbCr, ""), Chr$(11), " ")
-        If Len(Trim$(t)) = 0 Or Len(t) >= MAX_LEN Then GoTo NextPara
+        If BlankText(t) Or Len(t) >= MAX_LEN Then GoTo NextPara
         info = Split(ParseManualNumber(t), "|")
+        If info(0) <> "NONE" Then
+            marker = Left$(t, CLng(info(1)))
+            rest = Trim$(Mid$(t, CLng(info(1)) + 1))
+        End If
         Select Case info(0)
             Case "BAB"
-                rest = Trim$(Mid$(t, CLng(info(1)) + 1))
                 If Len(rest) = 0 Then
-                    c.Add i & "|1|BABMERGE|" & Trim$(t)
-                Else
+                    If NextIsMergeable(doc, i) Then
+                        c.Add i & "|1|BABMERGE|" & Trim$(t)
+                        seenChapter = True
+                    End If
+                ElseIf TitleOk(rest) Then
                     c.Add i & "|1|BAB|" & Trim$(t)
+                    seenChapter = True
                 End If
             Case "DEC"
                 depth = CLng(info(2))
-                If depth >= 2 And depth <= 4 Then c.Add i & "|" & depth & "|DEC|" & Trim$(t)
+                If depth >= 2 And depth <= 4 And MarkerOk(marker) And TitleOk(rest) Then
+                    If Not IsTimeUnit(rest) Then c.Add i & "|" & depth & "|DEC|" & Trim$(t)
+                End If
             Case "UPLETTER", "NUMDOT", "LOWLETTER", "NUMPAREN", "LETPAREN"
-                If preset = "huruf" Then c.Add i & "|" & LetterLevel(info(0)) & "|LETTER|" & Trim$(t)
+                If preset = "huruf" And seenChapter Then
+                    If para.Range.ListFormat.ListType = 0 And TitleOk(rest) Then
+                        c.Add i & "|" & LetterLevel(info(0)) & "|LETTER|" & Trim$(t)
+                    End If
+                End If
             Case "NONE"
                 If IsNonChapterTitle(t) Then c.Add i & "|0|NONBAB|" & Trim$(t)
         End Select
@@ -80,7 +156,7 @@ Public Sub RemapApply(ByVal doc As Document, ByVal items As Collection)
         Select Case parts(2)
             Case "BABMERGE"
                 If idx < doc.Paragraphs.Count Then
-                    If Len(Trim$(Replace(doc.Paragraphs(idx + 1).Range.Text, vbCr, ""))) > 0 Then
+                    If Not BlankText(doc.Paragraphs(idx + 1).Range.Text) Then
                         para.Range.Delete
                         Set para = doc.Paragraphs(idx)
                     End If
