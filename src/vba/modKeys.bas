@@ -151,7 +151,8 @@ Public Sub ToggleAddin()
     If CBool(SK_GetSetting("enabled")) Then
         SK_SetSetting "enabled", False
         BindToggleOnly
-        Notify "SkripsiKit dimatikan. Shortcut Word kembali seperti semula." & vbCr & _
+        Notify "SkripsiKit dimatikan. Shortcut asli Word aktif kembali" & vbCr & _
+               "(mis. Alt+1 = tombol Quick Access Toolbar, bukan judul BAB)." & vbCr & _
                "Tekan Alt+Shift+0 atau tombol di tab SkripsiKit untuk menyalakan lagi."
     Else
         SK_SetSetting "enabled", True
@@ -166,12 +167,12 @@ Fail:
     Err.Raise lErrNum, sErrSrc, sErrDesc
 End Sub
 
-Public Sub SwitchKeysProfile(ByVal id As String)
+Public Sub SwitchKeysProfile(ByVal id As String, Optional ByVal silent As Boolean = False)
     Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     On Error GoTo Fail
     SK_SetSetting "keysProfile", id
     If CBool(SK_GetSetting("enabled")) Then BindProfile id
-    Notify "Profil shortcut sekarang: " & CStr(KeysProfile(id)("name"))
+    If Not silent Then Notify "Profil shortcut sekarang: " & CStr(KeysProfile(id)("name"))
     InvalidateRibbonSafe
     Exit Sub
 Fail:
@@ -277,9 +278,18 @@ Public Function SK_ShortcutListText() As String
     SK_ShortcutListText = out
 End Function
 
+' Shown under the shortcut list (form and quiet-mode message). Ctrl+Alt+G is Google Drive for
+' desktop's global "search" hotkey on many PCs; Word never receives it (QA B3, Ruling R32).
+Public Function SK_ShortcutNote() As String
+    SK_ShortcutNote = "Catatan: bila Google Drive untuk desktop terpasang, Ctrl+Alt+G dipakai Drive (pencarian) " & _
+        "dan tidak sampai ke Word. Pakai tombol Gambar di tab SkripsiKit, pilih Gaya Alt (Alt+G), " & _
+        "atau matikan hotkey itu di pengaturan Google Drive."
+End Function
+
 Public Sub ShowShortcuts()
     If SK_IsQuiet() Then
-        Notify "Shortcut SkripsiKit (" & CStr(SK_GetSetting("keysProfile")) & "):" & vbCr & SK_ShortcutListText()
+        Notify "Shortcut SkripsiKit (" & CStr(SK_GetSetting("keysProfile")) & "):" & vbCr & SK_ShortcutListText() & _
+               vbCr & SK_ShortcutNote()
     Else
         frmShortcuts.Show
     End If

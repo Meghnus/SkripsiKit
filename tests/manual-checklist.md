@@ -9,7 +9,7 @@ For each version:
 - [ ] Welcome dialog shows once; choosing Gaya Alt binds Alt+1.
 - [ ] Ctrl profile: Ctrl+1 BAB, Ctrl+2 1.1, Ctrl+Alt+G caption, Ctrl+D TOC, Alt+R Roman page, Alt+N section, Alt+P remap work.
 - [ ] Alt profile: Alt+1, Alt+G, Alt+D, Alt+K, Alt+Q/W work (record any Alt+letter that opens the ribbon KeyTips instead: R, Q, T, N, P, G, W, D, K, C, L, U).
-- [ ] Alt+digit does not trigger Quick Access Toolbar commands.
+- [ ] While SkripsiKit is ON, Alt+digit does not trigger Quick Access Toolbar commands; while OFF it does (native Word, R33) and the toggle message and guide say so.
 - [ ] Ctrl+L, Ctrl+T, Ctrl+G, Ctrl+Alt+F, Ctrl+Shift+8, Alt+Left/Right still do their native jobs in both profiles.
 - [ ] Microsoft 365: Alt+I (Copilot) unaffected / noted.
 - [ ] One Ctrl+Z undoes a whole SkripsiKit action (Word 2010+); Word 2007: action works, undo may need several steps.

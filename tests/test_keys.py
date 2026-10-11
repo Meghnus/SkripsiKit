@@ -170,3 +170,13 @@ def test_failed_toggle_resyncs_ribbon(word, new_doc):
     assert word.Run("SK_GetSetting", "enabled") is True
     assert word.Run("SK_RibbonInvalidations") >= n + 2
     assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")
+
+
+def test_toggle_off_message_names_native_shortcuts(word):
+    """R33/B6: switched off, Alt+1 is Word's own Quick Access Toolbar button; say so."""
+    msg = run(word, "addin.toggle")
+    try:
+        assert "Quick Access Toolbar" in msg and "Alt+1" in msg
+    finally:
+        run(word, "addin.toggle")
+        assert word.Run("SK_GetSetting", "enabled") is True

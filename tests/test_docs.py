@@ -54,3 +54,11 @@ def test_pages_are_self_contained():
         text = (PANDUAN / name).read_text(encoding="utf-8")
         assert text.startswith("<!doctype html>") and 'charset="utf-8"' in text
         assert "http://" not in text and "https://" not in text and "<script" not in text
+
+
+def test_drive_hotkey_and_native_shortcut_notes():
+    """R32: Ctrl+Alt+G is taken by Google Drive on many PCs; R33: switched off, Alt+digit is Word's QAT."""
+    guide, remove = _guide(), (PANDUAN / "cara-menghapus.html").read_text(encoding="utf-8")
+    for needle in ("Google Drive", "Ctrl+Alt+G", "Alt+G", "Quick Access Toolbar"):
+        assert needle in guide, needle
+    assert "Quick Access Toolbar" in remove
