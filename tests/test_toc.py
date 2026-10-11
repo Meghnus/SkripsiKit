@@ -208,13 +208,40 @@ def test_export_pdf_keeps_linked_results(word, new_doc, tmp_path):
 
 
 def test_field_whitelist(word):
-    ok = {12: "SEQ", 33: "PAGE", 26: "NUMPAGES", 66: "SECTIONPAGES", 3: "REF", 37: "PAGEREF", 10: "STYLEREF"}
+    ok = {12: "SEQ", 33: "PAGE", 26: "NUMPAGES", 66: "SECTIONPAGES", 3: "REF", 37: "PAGEREF", 10: "STYLEREF",
+          72: "NOTEREF", 96: "CITATION", 97: "BIBLIOGRAPHY"}
     never = {67: "INCLUDEPICTURE", 68: "INCLUDETEXT", 56: "LINK", 45: "DDE", 46: "DDEAUTO", 81: "ADDIN",
              39: "FILLIN", 38: "ASK", 59: "MERGEFIELD", 31: "DATE"}
     for t, name in ok.items():
         assert word.Run("SK_UpdatableField", t), name
     for t, name in never.items():
         assert not word.Run("SK_UpdatableField", t), name
+
+
+def test_update_all_refreshes_noteref(word, new_doc):
+    """m2: a NOTEREF cross-reference to a footnote follows the footnote's new number."""
+    doc = new_doc(["Pendahuluan", "kalimat satu", "kalimat dua", "lihat catatan"])
+    r = doc.Paragraphs(3).Range
+    r.MoveEnd(1, -1)
+    r.Collapse(0)
+    fn = doc.Footnotes.Add(r)
+    fn.Range.Text = "catatan kedua"
+    doc.Bookmarks.Add("skNote", fn.Reference)
+    r = doc.Paragraphs(4).Range
+    r.MoveEnd(1, -1)
+    r.Collapse(0)
+    ref = doc.Fields.Add(r, WD_FIELD_EMPTY, "NOTEREF skNote", False)
+    ref.Update()
+    assert ref.Result.Text == "1"
+    r = doc.Paragraphs(2).Range
+    r.MoveEnd(1, -1)
+    r.Collapse(0)
+    doc.Footnotes.Add(r).Range.Text = "catatan pertama"       # the bookmarked note is now note 2
+    assert ref.Result.Text == "1"
+    cursor_in_para(doc, 1)
+    run(word, "fields.update")
+    noteref = [f for f in doc.Fields if f.Type == 72]
+    assert len(noteref) == 1 and noteref[0].Result.Text == "2"
 
 
 def test_apa_figure_list_one_line(word, new_doc):

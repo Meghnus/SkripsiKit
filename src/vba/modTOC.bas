@@ -97,11 +97,13 @@ End Sub
 ' I6: only the field types SkripsiKit relies on are updated. INCLUDEPICTURE, INCLUDETEXT, LINK, DDE,
 ' DDEAUTO, ADDIN (Mendeley/Zotero), FILLIN, ASK, MERGEFIELD and every other type keep their result:
 ' re-reading a missing source would replace a pasted picture or table by an error text.
-' TOC fields are refreshed through TablesOfContents / TablesOfFigures below.
+' TOC fields are refreshed through TablesOfContents / TablesOfFigures below. CITATION, BIBLIOGRAPHY
+' (Word's own References > Insert Citation) and NOTEREF read only the document's own sources and
+' notes, so they are safe to refresh (m2).
 Public Function UpdatableField(ByVal fieldType As Long) As Boolean
     Select Case fieldType
         Case wdFieldSequence, wdFieldPage, wdFieldNumPages, wdFieldSectionPages, wdFieldRef, _
-             wdFieldPageRef, wdFieldStyleRef
+             wdFieldPageRef, wdFieldStyleRef, wdFieldNoteRef, wdFieldCitation, wdFieldBibliography
             UpdatableField = True
     End Select
 End Function
@@ -124,7 +126,7 @@ End Function
 
 Public Sub UpdateAllFields(ByVal doc As Document)
     Dim story As Range, cur As Range, f As Field, toc As Object
-    Dim skipped As Long, failed As Long, wasUpd As Boolean
+    Dim skipped As Long, failed As Long, wasUpd As Boolean, ok As Boolean
     wasUpd = Application.ScreenUpdating
     Application.ScreenUpdating = False
     On Error GoTo Cleanup
@@ -136,8 +138,10 @@ Public Sub UpdateAllFields(ByVal doc As Document)
                 If f.Locked Then
                     skipped = skipped + 1
                 ElseIf UpdatableField(f.Type) Then
-                    If Not f.Update Then failed = failed + 1
-                    If Err.Number <> 0 Then failed = failed + 1: Err.Clear
+                    ok = False
+                    ok = f.Update                         ' m3: one failure counts once
+                    If Err.Number <> 0 Or Not ok Then failed = failed + 1
+                    Err.Clear
                 End If
             Next f
             Set cur = cur.NextStoryRange
