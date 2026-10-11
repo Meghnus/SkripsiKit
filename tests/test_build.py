@@ -7,10 +7,9 @@ import zipfile
 import pytest
 
 import pythoncom
-import win32com.client
 
 from conftest import DOTM, ROOT, _restore_vbom, _vbom_value
-from vbom import started_pids, word_pids
+from wordsession import start_word
 
 sys.path.insert(0, str(ROOT / "tools"))
 import build  # noqa: E402
@@ -50,9 +49,7 @@ def test_version_macro(word):
 def test_build_does_not_touch_running_word(tmp_path, no_session_word):
     pythoncom.CoInitialize()
     vbom_before = _vbom_value()
-    before = word_pids()
-    other = win32com.client.DispatchEx("Word.Application")
-    other_pids = started_pids(other, before)
+    other, other_pids, guard = start_word()
     try:
         other.Visible = False
         doc = other.Documents.Add()
@@ -70,3 +67,5 @@ def test_build_does_not_touch_running_word(tmp_path, no_session_word):
         other = doc = None
         gc.collect()
         _restore_vbom(vbom_before, other_pids)  # waits for that exact pid, never kills foreign Word
+        if guard is not None:
+            guard.stop()

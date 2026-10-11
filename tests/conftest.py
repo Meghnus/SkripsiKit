@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 import pythoncom
-import win32com.client
 import winreg
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,11 +17,28 @@ PNG_1PX = base64.b64decode(
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
 from killauto import kill_automation_word  # noqa: E402
-from vbom import BACKUP, ensure_exited, started_pids, word_pids  # noqa: E402
+from vbom import BACKUP, ensure_exited  # noqa: E402
 from vbadialog import DialogWatchdog  # noqa: E402
+from wordsession import LeftoverGuard, _alive, note_crash, start_word  # noqa: E402
 
 _DOG = None
 SESSION_WORD_STARTED = False
+
+
+_LEFTOVERS = None
+
+
+def pytest_sessionstart(session):
+    """Remember what exists now; at the end remove only what this session left behind (recovery
+    files/registry entries of a crashed Word, WER restarts) - see tools/wordsession.py."""
+    global _LEFTOVERS
+    _LEFTOVERS = LeftoverGuard("pytest").__enter__()
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    if _LEFTOVERS is not None:
+        _LEFTOVERS.cleanup()
 
 
 def pytest_configure(config):
@@ -117,11 +133,13 @@ def _unload_third_party(w):
 
 def _forget_addin(w, path):
     """AddIns.Add persists a registration per call; without this the list grew by one stale
-    entry per test session (260 found)."""
+    entry per test session (260 found). Also drops entries of earlier harness Words that crashed
+    before their own teardown (same name, inside the pytest-of-<user> temp root)."""
+    root = str(Path(path).parents[2]).lower()
     try:
         for i in range(w.AddIns.Count, 0, -1):
             ad = w.AddIns(i)
-            if str(ad.Path).lower() == str(Path(path).parent).lower() and ad.Name == Path(path).name:
+            if ad.Name == Path(path).name and str(ad.Path).lower().startswith(root):
                 ad.Delete()
     except Exception:
         pass
@@ -135,60 +153,160 @@ def _unquiet_word(w):
             pass
 
 
+RPC_DEAD = (-2147023174, -2147023170, -2147417848)  # RPC unavailable / call failed / disconnected
+
+
+class _Session:
+    """The one hidden session Word. Restarted (at most MAX_RESTARTS times) when it dies, so a
+    crash fails the test that was running instead of every later test."""
+    MAX_RESTARTS = 2
+
+    def __init__(self, tmp_path_factory):
+        self.tmp = tmp_path_factory
+        self.app = None
+        self.pids = set()
+        self.guard = None
+        self.vbom_before = None
+        self.addin = None
+        self.restarts = 0
+        self.crashes = []
+
+    def launch(self):
+        global _DOG
+        self.addin = self.tmp.mktemp("addin") / "SkripsiKit.dotm"
+        shutil.copy2(DOTM, self.addin)          # never lock dist/SkripsiKit.dotm
+        pythoncom.CoInitialize()
+        self.vbom_before = _vbom_value()
+        self.app, self.pids, self.guard = start_word()
+        _DOG = DialogWatchdog(self.pids).start()
+        w = self.app
+        try:
+            w.Visible = False
+            w.DisplayAlerts = 0
+            _quiet_word(w)
+            _unload_third_party(w)
+            home = self.tmp.mktemp("skhome")
+            w.AddIns.Add(str(self.addin), True)
+            _try_run(w, "SK_SetTestMode", True)
+            _try_run(w, "SK_SetHome", str(home))
+            w.Run("SK_ResetStartedFlag")
+            w.Run("SK_Startup")
+        except BaseException:
+            _DOG.stop()
+            raise
+
+    def dead(self):
+        if self.app is None:
+            return False
+        if self.guard is not None and (self.guard.crash or self.guard.exited.is_set()):
+            return True
+        if not all(_alive(p) for p in self.pids):
+            return True
+        if self.guard is None:  # unguarded: a crashed Word may linger in WER; ask it over COM
+            try:
+                self.app.Name
+            except pythoncom.com_error as exc:
+                return exc.hresult in RPC_DEAD
+        return False
+
+    def crash_text(self):
+        if self.guard is not None and self.guard.crash:
+            return self.guard.crash
+        return f"Word {sorted(self.pids)} exited unexpectedly"
+
+    def restart_after_crash(self):
+        desc = self.crash_text()
+        self.crashes.append(desc)
+        note_crash(desc)
+        self.close(dead=True)
+        if self.restarts >= self.MAX_RESTARTS:
+            pytest.exit(f"session Word crashed {len(self.crashes)} times: " + " || ".join(self.crashes),
+                        returncode=3)
+        self.restarts += 1
+        self.launch()
+
+    def close(self, dead=False):
+        if _DOG is not None:
+            _DOG.stop()
+        w, self.app = self.app, None
+        try:
+            if not dead:
+                _unquiet_word(w)
+                _forget_addin(w, self.addin)
+                for d in list(w.Documents):
+                    d.Close(WD_DO_NOT_SAVE)
+                try:
+                    w.NormalTemplate.Saved = True
+                finally:
+                    w.Quit(WD_DO_NOT_SAVE)
+        finally:
+            w = None
+            gc.collect()
+            _restore_vbom(self.vbom_before, self.pids)
+            if self.guard is not None:
+                self.guard.stop()
+
+
+class WordProxy:
+    """Stands in for the Word.Application of the session; follows it across a crash restart."""
+
+    def __init__(self, session):
+        object.__setattr__(self, "_session", session)
+
+    def __getattr__(self, name):
+        return getattr(self._session.app, name)
+
+    def __setattr__(self, name, value):
+        setattr(self._session.app, name, value)
+
+
+_SESSION = None
+
+
 @pytest.fixture(scope="session")
 def word(tmp_path_factory):
+    global SESSION_WORD_STARTED, _SESSION
     if not DOTM.exists():
         pytest.exit("dist/SkripsiKit.dotm missing - run: python tools/build.py")
     kill_automation_word()
-    global SESSION_WORD_STARTED
     SESSION_WORD_STARTED = True
-    addin = tmp_path_factory.mktemp("addin") / "SkripsiKit.dotm"
-    shutil.copy2(DOTM, addin)          # never lock dist/SkripsiKit.dotm
-    pythoncom.CoInitialize()
-    vbom_before = _vbom_value()
-    before = word_pids()
-    w = win32com.client.DispatchEx("Word.Application")
-    pids = started_pids(w, before)
-    global _DOG
-    _DOG = DialogWatchdog(pids).start()
-    try:
-        w.Visible = False
-        w.DisplayAlerts = 0
-        _quiet_word(w)
-        _unload_third_party(w)
-        home = tmp_path_factory.mktemp("skhome")
-        w.AddIns.Add(str(addin), True)
-        _try_run(w, "SK_SetTestMode", True)
-        _try_run(w, "SK_SetHome", str(home))
-        w.Run("SK_ResetStartedFlag")
-        w.Run("SK_Startup")
-    except BaseException:
-        _DOG.stop()
-        raise
-    yield w
-    _DOG.stop()
-    try:
-        _unquiet_word(w)
-        _forget_addin(w, addin)
-        for d in list(w.Documents):
-            d.Close(WD_DO_NOT_SAVE)
-        try:
-            w.NormalTemplate.Saved = True
-        finally:
-            w.Quit(WD_DO_NOT_SAVE)
-    finally:
-        w = None
-        gc.collect()
-        _restore_vbom(vbom_before, pids)
+    _SESSION = _Session(tmp_path_factory)
+    _SESSION.launch()
+    yield WordProxy(_SESSION)
+    sess, _SESSION = _SESSION, None
+    sess.close(dead=sess.dead())
     if _DOG.messages:
         pytest.exit("VBA dialog: " + " || ".join(_DOG.messages), returncode=3)
 
 
 @pytest.fixture(autouse=True)
 def _no_vba_dialog():
+    if _SESSION is not None and _SESSION.dead():   # crashed during an earlier test: fresh Word
+        _SESSION.restart_after_crash()
     yield
     if _DOG is not None and _DOG.messages:
         pytest.exit("VBA dialog: " + " || ".join(_DOG.messages), returncode=3)
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    rep = outcome.get_result()
+    if call.when == "call" and _SESSION is not None and _SESSION.dead():
+        msg = ("SESSION WORD CRASHED during this test: " + _SESSION.crash_text() +
+               " (the next test gets a fresh Word)")
+        if rep.passed:
+            rep.outcome = "failed"
+            rep.longrepr = msg
+        else:
+            rep.sections.append(("SkripsiKit harness", msg))
+
+
+def pytest_terminal_summary(terminalreporter):
+    from wordsession import REPAIRS, CRASHED
+    if REPAIRS or CRASHED:
+        terminalreporter.write_line(f"word harness: {len(REPAIRS)} VBE7 DEP fault(s) repaired, "
+                                    f"{len(CRASHED)} Word crash(es); details in build/word-harness.log")
 
 
 @pytest.fixture

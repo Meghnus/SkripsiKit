@@ -1,0 +1,234 @@
+"""Debugger guard for a hidden automation Word started by the build or the test harness.
+
+Why (see .superpowers/sdd/2026-10-11-skripsikit-core/harness-crash-report-2.md):
+* VBE7 (64-bit VBA) writes small native call thunks into ordinary heap blocks and VirtualProtects
+  them to PAGE_EXECUTE_READWRITE, which changes the whole 4 KB heap page shared with other heap
+  data. On this machine such a page intermittently drops back to PAGE_READWRITE while the thunk
+  is still live (content unchanged), and the next VBA call through it dies with a DEP fault
+  (0xc0000005, ExceptionInformation[0] == 8, faulting module "unknown"). All 10 crash dumps from
+  2026-10-11 show exactly that; it is timing dependent (an Office/Windows race, not our VBA).
+* A crashed automation Word is restarted by Windows Error Reporting as a VISIBLE
+  `WINWORD.EXE /restore` (Word registers that restart command line even when automated), which
+  then opens "Recovered" documents.
+
+Attaching as a debugger fixes both, for the guarded process only:
+* a first-chance DEP fault whose target is a VBE7 thunk in a private, committed, non-executable
+  page is repaired (page made executable again) and execution continues;
+* any other unhandled (second-chance) exception terminates the process: the debugger sees it
+  before WER, so there is no restart, no dump and no recovery prompt;
+* kill-on-exit: if the Python process dies, Windows kills the guarded Word with it, so no orphan
+  automation Word survives a killed harness.
+Nothing global is changed. Only a process this Python started is ever attached.
+"""
+from __future__ import annotations
+
+import ctypes
+import os
+import threading
+import time
+from ctypes import wintypes
+
+k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+
+DEBUG_EVENT_EXCEPTION = 1
+CREATE_PROCESS_DEBUG_EVENT = 3
+EXIT_PROCESS_DEBUG_EVENT = 5
+LOAD_DLL_DEBUG_EVENT = 6
+DBG_CONTINUE = 0x00010002
+DBG_EXCEPTION_NOT_HANDLED = 0x80010001
+STATUS_BREAKPOINT = 0x80000003
+STATUS_ACCESS_VIOLATION = 0xC0000005
+MEM_COMMIT = 0x1000
+MEM_PRIVATE = 0x20000
+EXEC_PROTECT = {0x10, 0x20, 0x40, 0x80}
+PAGE_EXECUTE_READWRITE = 0x40
+PROCESS_ALL_NEEDED = 0x0001 | 0x0008 | 0x0010 | 0x0020 | 0x0400 | 0x00100000
+THUNK_PROLOGUE = bytes.fromhex("55488bec")  # push rbp; mov rbp, rsp  (VBE7 call thunk)
+
+
+class EXCEPTION_RECORD(ctypes.Structure):
+    _fields_ = [("ExceptionCode", wintypes.DWORD), ("ExceptionFlags", wintypes.DWORD),
+                ("ExceptionRecord", ctypes.c_void_p), ("ExceptionAddress", ctypes.c_void_p),
+                ("NumberParameters", wintypes.DWORD),
+                ("ExceptionInformation", ctypes.c_uint64 * 15)]
+
+
+class EXCEPTION_DEBUG_INFO(ctypes.Structure):
+    _fields_ = [("ExceptionRecord", EXCEPTION_RECORD), ("dwFirstChance", wintypes.DWORD)]
+
+
+class CREATE_PROCESS_DEBUG_INFO(ctypes.Structure):
+    _fields_ = [("hFile", wintypes.HANDLE), ("hProcess", wintypes.HANDLE), ("hThread", wintypes.HANDLE),
+                ("lpBaseOfImage", ctypes.c_void_p), ("dwDebugInfoFileOffset", wintypes.DWORD),
+                ("nDebugInfoSize", wintypes.DWORD), ("lpThreadLocalBase", ctypes.c_void_p),
+                ("lpStartAddress", ctypes.c_void_p), ("lpImageName", ctypes.c_void_p),
+                ("fUnicode", wintypes.WORD)]
+
+
+class LOAD_DLL_DEBUG_INFO(ctypes.Structure):
+    _fields_ = [("hFile", wintypes.HANDLE), ("lpBaseOfDll", ctypes.c_void_p),
+                ("dwDebugInfoFileOffset", wintypes.DWORD), ("nDebugInfoSize", wintypes.DWORD),
+                ("lpImageName", ctypes.c_void_p), ("fUnicode", wintypes.WORD)]
+
+
+class _U(ctypes.Union):
+    _fields_ = [("Exception", EXCEPTION_DEBUG_INFO), ("CreateProcessInfo", CREATE_PROCESS_DEBUG_INFO),
+                ("LoadDll", LOAD_DLL_DEBUG_INFO), ("raw", ctypes.c_byte * 160)]
+
+
+class DEBUG_EVENT(ctypes.Structure):
+    _fields_ = [("dwDebugEventCode", wintypes.DWORD), ("dwProcessId", wintypes.DWORD),
+                ("dwThreadId", wintypes.DWORD), ("u", _U)]
+
+
+class MBI(ctypes.Structure):
+    _fields_ = [("BaseAddress", ctypes.c_void_p), ("AllocationBase", ctypes.c_void_p),
+                ("AllocationProtect", wintypes.DWORD), ("PartitionId", wintypes.WORD),
+                ("RegionSize", ctypes.c_size_t), ("State", wintypes.DWORD), ("Protect", wintypes.DWORD),
+                ("Type", wintypes.DWORD)]
+
+
+k32.OpenProcess.restype = wintypes.HANDLE
+k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+k32.WaitForDebugEvent.argtypes = [ctypes.POINTER(DEBUG_EVENT), wintypes.DWORD]
+k32.ContinueDebugEvent.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.DWORD]
+k32.VirtualQueryEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.POINTER(MBI), ctypes.c_size_t]
+k32.VirtualQueryEx.restype = ctypes.c_size_t
+k32.VirtualProtectEx.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t, wintypes.DWORD,
+                                 ctypes.POINTER(wintypes.DWORD)]
+k32.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t,
+                                  ctypes.POINTER(ctypes.c_size_t)]
+k32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+k32.CloseHandle.argtypes = [wintypes.HANDLE]
+k32.FlushInstructionCache.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t]
+
+
+class CrashGuard:
+    """Attach to one automation Word pid. `repairs` lists repaired DEP faults, `crash` holds the
+    description of a fatal exception (the process was then terminated)."""
+
+    def __init__(self, pid: int, log=None):
+        self.pid = pid
+        self.log = log or (lambda msg: None)
+        self.repairs: list[str] = []
+        self.crash: str | None = None
+        self.attached = threading.Event()
+        self.attach_error: int | None = None
+        self.exited = threading.Event()
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._initial_bp_seen = False
+        self.events: dict[str, int] = {}
+        self.poll_ms = 100
+
+    # ---- lifecycle ---------------------------------------------------------------
+    def start(self, timeout: float = 15.0) -> "CrashGuard":
+        self._thread = threading.Thread(target=self._run, name=f"crashguard-{self.pid}", daemon=True)
+        self._thread.start()
+        if not self.attached.wait(timeout):
+            raise RuntimeError(f"crashguard: attach to {self.pid} timed out")
+        if self.attach_error is not None:
+            raise RuntimeError(f"crashguard: DebugActiveProcess({self.pid}) failed, error {self.attach_error}")
+        return self
+
+    def stop(self, timeout: float = 15.0) -> None:
+        """Detach (if Word is still alive) and end the debug thread."""
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout)
+        if os.environ.get("SK_CRASHGUARD_STATS"):
+            self.log(f"crashguard: pid {self.pid} debug events {sorted(self.events.items())}")
+
+    # ---- debug loop (must run on the attaching thread) -------------------------------
+    def _run(self) -> None:
+        if not k32.DebugActiveProcess(self.pid):
+            self.attach_error = ctypes.get_last_error()
+            self.attached.set()
+            return
+        k32.DebugSetProcessKillOnExit(True)
+        self._h = k32.OpenProcess(PROCESS_ALL_NEEDED, False, self.pid)
+        self.attached.set()
+        ev = DEBUG_EVENT()
+        try:
+            while True:
+                if self._stop.is_set():
+                    k32.DebugActiveProcessStop(self.pid)
+                    return
+                if not k32.WaitForDebugEvent(ctypes.byref(ev), self.poll_ms):
+                    self._idle()
+                    continue
+                try:
+                    status = self._handle(ev)
+                except Exception as exc:  # noqa: BLE001 - never leave Word frozen in a debug event
+                    self.log(f"crashguard: internal error {exc!r}")
+                    status = DBG_EXCEPTION_NOT_HANDLED if ev.dwDebugEventCode == DEBUG_EVENT_EXCEPTION \
+                        else DBG_CONTINUE
+                k32.ContinueDebugEvent(ev.dwProcessId, ev.dwThreadId, status)
+                if ev.dwDebugEventCode == EXIT_PROCESS_DEBUG_EVENT:
+                    self.exited.set()
+                    return
+        finally:
+            if self._h:
+                k32.CloseHandle(self._h)
+
+    def _idle(self) -> None:
+        """Hook for diagnostics (called when no debug event arrived within poll_ms)."""
+
+    def _handle(self, ev: DEBUG_EVENT) -> int:
+        code = ev.dwDebugEventCode
+        if code == DEBUG_EVENT_EXCEPTION:
+            key = f"exc {ev.u.Exception.ExceptionRecord.ExceptionCode & 0xFFFFFFFF:#x}"
+        else:
+            key = str(code)
+        self.events[key] = self.events.get(key, 0) + 1
+        if code == CREATE_PROCESS_DEBUG_EVENT:
+            if ev.u.CreateProcessInfo.hFile:
+                k32.CloseHandle(ev.u.CreateProcessInfo.hFile)
+            return DBG_CONTINUE
+        if code == LOAD_DLL_DEBUG_EVENT:
+            if ev.u.LoadDll.hFile:
+                k32.CloseHandle(ev.u.LoadDll.hFile)
+            return DBG_CONTINUE
+        if code != DEBUG_EVENT_EXCEPTION:
+            return DBG_CONTINUE
+        info = ev.u.Exception
+        rec = info.ExceptionRecord
+        exc = rec.ExceptionCode & 0xFFFFFFFF
+        if exc == STATUS_BREAKPOINT and not self._initial_bp_seen:
+            self._initial_bp_seen = True  # the attach breakpoint injected by DebugActiveProcess
+            return DBG_CONTINUE
+        if info.dwFirstChance:
+            if exc == STATUS_ACCESS_VIOLATION and rec.NumberParameters >= 2 \
+                    and rec.ExceptionInformation[0] == 8 and self._repair(rec.ExceptionInformation[1]):
+                return DBG_CONTINUE
+            return DBG_EXCEPTION_NOT_HANDLED
+        # second chance: Word would crash now -> describe and terminate before WER sees it
+        self.crash = (f"unhandled exception {exc:#010x} at {rec.ExceptionAddress or 0:#x} "
+                      f"params={[hex(rec.ExceptionInformation[i]) for i in range(min(rec.NumberParameters, 3))]}"
+                      f" tid={ev.dwThreadId}")
+        self.log("crashguard: " + self.crash + " -> terminating automation Word " + str(self.pid))
+        k32.TerminateProcess(self._h, 0xDEAD)
+        return DBG_CONTINUE
+
+    def _repair(self, addr: int) -> bool:
+        mbi = MBI()
+        if not k32.VirtualQueryEx(self._h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
+            return False
+        if mbi.State != MEM_COMMIT or mbi.Type != MEM_PRIVATE or mbi.Protect in EXEC_PROTECT:
+            return False
+        buf = ctypes.create_string_buffer(len(THUNK_PROLOGUE))
+        n = ctypes.c_size_t()
+        if not k32.ReadProcessMemory(self._h, ctypes.c_void_p(addr), buf, len(buf), ctypes.byref(n)) \
+                or buf.raw != THUNK_PROLOGUE:
+            return False
+        page = addr & ~0xFFF
+        old = wintypes.DWORD()
+        if not k32.VirtualProtectEx(self._h, ctypes.c_void_p(page), 0x1000, PAGE_EXECUTE_READWRITE,
+                                    ctypes.byref(old)):
+            return False
+        k32.FlushInstructionCache(self._h, ctypes.c_void_p(page), 0x1000)
+        msg = (f"{time.strftime('%H:%M:%S')} repaired DEP fault at {addr:#x} (page protect {old.value:#x}, "
+               f"alloc protect {mbi.AllocationProtect:#x}, alloc base {mbi.AllocationBase or 0:#x})")
+        self.repairs.append(msg)
+        self.log("crashguard: " + msg)
+        return True

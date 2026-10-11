@@ -6,3 +6,5 @@ __pycache__/
 *.tmp
 ~$*
 .vs/
+build/word-harness.log
+build/.word-session

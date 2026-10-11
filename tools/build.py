@@ -10,11 +10,11 @@ import zipfile
 from pathlib import Path
 
 import pythoncom
-import win32com.client
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from killauto import kill_automation_word  # noqa: E402
-from vbom import started_pids, vbom_enabled, word_pids  # noqa: E402
+from vbom import vbom_enabled  # noqa: E402
+from wordsession import LeftoverGuard, note_crash, start_word  # noqa: E402
 from vbadialog import DialogWatchdog  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -161,6 +161,58 @@ def inject_ribbon(dotm: Path, xml_path: Path) -> None:
     tmp.replace(dotm)
 
 
+class WordCrashed(RuntimeError):
+    pass
+
+
+def _build_in_word(modules, layouts, out: Path) -> None:
+    with vbom_enabled() as guard_pids:
+        doc = project = None
+        word, pids, guard = start_word()
+        guard_pids.extend(pids)
+        dog = DialogWatchdog(guard_pids).start()
+        try:
+            word.Visible = False
+            word.DisplayAlerts = 0
+            doc = word.Documents.Add()
+            project = doc.VBProject
+            ensure_refs(project)
+            for m in modules:
+                project.VBComponents.Import(str(m))
+            for layout in layouts:
+                build_form(project, layout)
+            doc.SaveAs2(str(out), WD_FORMAT_XML_TEMPLATE_MACRO)
+            doc.Close(WD_DO_NOT_SAVE)
+        except Exception as exc:
+            dog.stop()
+            dog.raise_if_any()
+            if guard is not None and (guard.crash or guard.exited.is_set()):
+                guard.stop()
+                note_crash(guard.crash or "Word exited")
+                raise WordCrashed(guard.crash or f"Word exited during the build: {exc}") from exc
+            raise exc
+        finally:
+            try:
+                word.NormalTemplate.Saved = True
+            except Exception:
+                pass
+            finally:
+                try:
+                    word.Quit(WD_DO_NOT_SAVE)
+                except Exception:
+                    pass
+                doc = project = None  # release COM refs so Word can exit
+                del word
+                gc.collect()
+                dog.stop()
+        dog.raise_if_any()
+    if guard is not None:
+        guard.stop()
+        if guard.crash:
+            note_crash(guard.crash)
+            raise WordCrashed(guard.crash)
+
+
 def build() -> Path:
     actions = read_actions()
     if GEN.exists():
@@ -181,46 +233,21 @@ def build() -> Path:
     if not os.environ.get("SK_NO_KILL"):
         kill_automation_word()
     pythoncom.CoInitialize()
-    with vbom_enabled() as guard_pids:
-        before = word_pids()
-        doc = project = None
-        word = win32com.client.DispatchEx("Word.Application")
-        guard_pids.extend(started_pids(word, before))
-        dog = DialogWatchdog(guard_pids).start()
+    for attempt in (1, 2):
         try:
-            word.Visible = False
-            word.DisplayAlerts = 0
-            doc = word.Documents.Add()
-            project = doc.VBProject
-            ensure_refs(project)
-            for m in modules:
-                project.VBComponents.Import(str(m))
-            for layout in layouts:
-                build_form(project, layout)
-            doc.SaveAs2(str(out), WD_FORMAT_XML_TEMPLATE_MACRO)
-            doc.Close(WD_DO_NOT_SAVE)
-        except Exception as exc:
-            dog.stop()
-            dog.raise_if_any()
-            raise exc
-        finally:
-            try:
-                word.NormalTemplate.Saved = True
-            except Exception:
-                pass
-            finally:
-                try:
-                    word.Quit(WD_DO_NOT_SAVE)
-                except Exception:
-                    pass
-                doc = project = None  # release COM refs so Word can exit
-                del word
-                gc.collect()
-                dog.stop()
-        dog.raise_if_any()
+            _build_in_word(modules, layouts, out)
+            break
+        except WordCrashed as exc:
+            if attempt == 2:
+                raise SystemExit(f"build failed: automation Word crashed twice ({exc})")
+            print(f"WARNING: automation Word crashed during the build ({exc}); retrying once",
+                  file=sys.stderr)
+            if out.exists():
+                out.unlink()
     inject_ribbon(out, SRC / "ribbon" / "customUI.xml")
     return out
 
 
 if __name__ == "__main__":
-    print(build())
+    with LeftoverGuard("build"):
+        print(build())
