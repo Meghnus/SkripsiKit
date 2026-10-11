@@ -20,7 +20,10 @@ Private Sub Toggle(ByVal i As Long)
 End Sub
 
 Private Sub lstItems_MouseUp(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
-    If mReady And Button = 1 Then Toggle lstItems.ListIndex
+    If mReady And Button = 1 Then
+        Toggle lstItems.ListIndex
+        lstItems.ListIndex = -1         ' a later click on the empty area must not toggle this row again
+    End If
 End Sub
 
 Private Sub lstItems_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
