@@ -1,4 +1,6 @@
 import re
+
+import pythoncom
 import xml.etree.ElementTree as ET
 import zipfile
 
@@ -40,7 +42,7 @@ def test_every_action_is_routed():
 
 def test_ribbon_covers_core_groups():
     labels = {el.get("label") for el in ribbon_root().iter(NS + "group")}
-    assert {"Struktur", "Isi", "Caption & Daftar", "Nomor Halaman", "Dokumen", "SkripsiKit"} <= labels
+    assert {"Struktur", "Isi", "Caption && Daftar", "Nomor Halaman", "Dokumen", "SkripsiKit"} <= labels
 
 
 # Task 14 routes these; until then the ribbon shows a "tidak dikenal" notice for them.
@@ -54,3 +56,42 @@ def test_ribbon_tags_routed_except_pending_task14():
     tags = {el.get("tag") for el in ribbon_root().iter() if el.get("tag")}
     for t in tags - PENDING_TASK14:
         assert f'"{t}"' in route, f"tag {t} not routed"
+
+
+def controls():
+    return [el for el in ribbon_root().iter() if el.tag in (NS + "button", NS + "toggleButton", NS + "menu")]
+
+
+def test_ampersand_in_group_label_is_escaped_for_the_ribbon():
+    """B13: a single & in a ribbon label is swallowed as an accelerator marker; && shows one &."""
+    labels = [el.get("label") for el in ribbon_root().iter(NS + "group")]
+    assert "Caption && Daftar" in labels
+    assert not any("&" in (l or "").replace("&&", "") for l in labels)
+
+
+def test_setup_group_comes_first_and_is_large():
+    """B7: groups collapse from the right; the first thing a student needs must never be hidden."""
+    groups = list(ribbon_root().iter(NS + "group"))
+    assert groups[0].get("id") == "grpDok"
+    setup = [b for b in groups[0] if b.get("id") == "bSetup"][0]
+    assert setup.get("size") == "large"
+    for g in groups:
+        assert len([c for c in g if c.get("size") == "large"]) >= 2, g.get("id")
+
+
+def test_every_control_has_a_valid_imageMso(word):
+    """B7: a control without a valid imageMso gets the generic blue circle. GetImageMso answers
+    E_INVALIDARG for an unknown id and a marshaling failure (valid, no picture over COM) otherwise."""
+    missing, invalid = [], []
+    for el in controls():
+        name = el.get("imageMso")
+        if not name:
+            missing.append(el.get("id"))
+            continue
+        try:
+            word.CommandBars.GetImageMso(name, 16, 16)
+        except pythoncom.com_error as exc:
+            if exc.excepinfo and exc.excepinfo[5] == -2147024809:
+                invalid.append((el.get("id"), name))
+    assert not missing, missing
+    assert not invalid, invalid
