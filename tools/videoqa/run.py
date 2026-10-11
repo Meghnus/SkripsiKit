@@ -22,6 +22,8 @@ from vq import win_text  # noqa: E402
 WORK = ROOT / ".superpowers" / "sdd" / "2026-10-11-video-qa" / "work"
 PNG = WORK / "assets"
 
+REMAP_ROW_X, REMAP_ROW_Y, REMAP_ROW_H, REMAP_EMPTY_Y = 140, 138, 19, 243   # tuned from remap-probe
+
 TITLE = "PENGARUH MEDIA SOSIAL TERHADAP MINAT BACA MAHASISWA"
 
 
@@ -432,8 +434,8 @@ def st_pages(D, args):
     D.pause(1.0)
 
 
-def st_remap(D, args):
-    D.chapter("9. Petakan Ulang: dokumen lama dengan judul diketik manual")
+def remap_doc(D):
+    """New document with an old-style thesis typed as plain text (numbers typed by hand)."""
     D.com(lambda: D.app.Documents.Add())
     D.pause(1.5)
     # an old thesis has its numbers typed as plain text: switch Word's auto-numbered lists off while typing
@@ -450,16 +452,41 @@ def st_remap(D, args):
     for name, val in D.v.opt_saved.items():
         D.com(lambda n=name, v=val: setattr(D.app.Options, n, v))
     D.snap("remap-before")
+
+
+def st_remapprobe(D, args):
+    remap_doc(D)
+    D.key("alt+p", 2.0)
+    D.wait_modal(6)
+    D.snap("remap-probe", state=False)
+    D.log(f"remap rect {D.form_rect('')}")
+    D.key("esc", 1.0)
+
+
+def st_remap(D, args):
+    D.chapter("9. Petakan Ulang: dokumen lama dengan judul diketik manual")
+    remap_doc(D)
     D.key("alt+p", 2.0)
     D.wait_modal(6)
     D.snap("remap-preview", state=False)
     D.pause(1.5)
     D.log(f"remap rect {D.form_rect('')}")
+    D.chapter("Klik baris untuk mematikan tandanya; klik area kosong tidak mengubah apa pun")
+    D.form_click("Petakan", REMAP_ROW_X, REMAP_ROW_Y + 4 * REMAP_ROW_H, 1.2)   # untick row 5 (DAFTAR PUSTAKA)
+    D.snap("remap-row-off", state=False)
+    D.pause(1.5)
+    D.form_click("Petakan", REMAP_ROW_X, REMAP_EMPTY_Y, 1.0)                 # empty area: nothing changes
+    D.snap("remap-empty-click", state=False)
+    D.pause(1.5)
+    D.chapter("Terapkan: hanya baris bertanda [x] yang dirapikan")
     D.key("enter", 1.0)                          # Terapkan (default button)
     modal_step(D, "remap-consent")               # first styling of a document with text: Yes/No question
     modal_step(D, "remap-done")                  # "4 judul sudah dirapikan"
     D.pause(1.0)
     D.snap("remap-after")
+    sty = D.com(lambda: [(p.Range.Text.strip()[:25], p.Style.NameLocal) for p in D.app.ActiveDocument.Paragraphs
+                         if p.Range.Text.strip()[:3] in ("BAB", "1.1", "2.1", "DAF")], [])
+    D.log(f"REMAP RESULT {sty}")
 
 
 def st_pdf(D, args):
@@ -682,7 +709,7 @@ def st_sweep_ribbon(D, args):
 STAGES = {"boot": st_boot, "setup": st_setup, "front": st_front, "bab1": st_bab1, "bab23": st_bab23,
           "fig": st_fig, "toc": st_toc, "update": st_update, "lists": st_lists, "pages": st_pages, "remap": st_remap, "pdf": st_pdf,
           "toggle": st_toggle, "shortcuts": st_shortcuts, "sweepkeys": st_sweep_keys, "profiles": st_profiles, "extra": st_extra,
-          "sweepribbon": st_sweep_ribbon, "codesb1": st_codesb1, "b8b16": st_b8b16}
+          "sweepribbon": st_sweep_ribbon, "remapprobe": st_remapprobe, "codesb1": st_codesb1, "b8b16": st_b8b16}
 ORDER = list(STAGES)
 
 
@@ -703,7 +730,7 @@ def main():
         (WORK / sub).mkdir(exist_ok=True)
     make_images()
     D = Drv(WORK, record=args.record, pace=args.pace, tag=args.tag)
-    base = [n for n in ORDER if n not in ("sweepkeys", "sweepribbon", "profiles", "extra", "codesb1", "b8b16")]
+    base = [n for n in ORDER if n not in ("sweepkeys", "sweepribbon", "profiles", "extra", "codesb1", "b8b16", "remapprobe")]
     names = base if args.stages == "all" else [n for n in args.stages.split(",") if n in STAGES]
     status = "ok"
     try:
