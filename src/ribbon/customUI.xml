@@ -1,9 +1,70 @@
-<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui">
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="SK_RibbonOnLoad">
   <ribbon>
     <tabs>
       <tab id="skTab" label="SkripsiKit">
-        <group id="skGroupInfo" label="SkripsiKit">
-          <button id="skVersion" label="SkripsiKit" imageMso="Info" size="large"/>
+        <group id="grpStruktur" label="Struktur">
+          <button id="bBab" label="BAB" size="large" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="heading.1" screentip="Jadikan judul bab (BAB I, BAB II, ...)"/>
+          <menu id="mSub" label="Sub-bab" size="large" imageMso="OutlineDemote">
+            <button id="bH2" label="Sub-bab level 2 (1.1)" onAction="SK_OnAction" tag="heading.2"/>
+            <button id="bH3" label="Sub-bab level 3 (1.1.1)" onAction="SK_OnAction" tag="heading.3"/>
+            <button id="bH4" label="Sub-bab level 4" onAction="SK_OnAction" tag="heading.4"/>
+            <button id="bH5" label="Sub-bab level 5" onAction="SK_OnAction" tag="heading.5"/>
+            <button id="bH6" label="Sub-bab level 6" onAction="SK_OnAction" tag="heading.6"/>
+          </menu>
+          <button id="bNonBab" label="Judul Non-Bab" onAction="SK_OnAction" tag="title.nonchapter"/>
+          <button id="bSub" label="Subjudul" onAction="SK_OnAction" tag="title.subtitle"/>
+          <button id="bNormal" label="Teks Biasa" onAction="SK_OnAction" tag="style.normal"/>
+          <button id="bRemap" label="Petakan Ulang" onAction="SK_OnAction" tag="remap.headings" screentip="Rapikan judul dokumen lama yang diketik manual"/>
+        </group>
+        <group id="grpIsi" label="Isi">
+          <menu id="mBody" label="Paragraf Isi" size="large" imageMso="ParagraphIndentLeft">
+            <button id="bB1" label="Isi level 1" onAction="SK_OnAction" tag="body.1"/>
+            <button id="bB2" label="Isi level 2" onAction="SK_OnAction" tag="body.2"/>
+            <button id="bB3" label="Isi level 3" onAction="SK_OnAction" tag="body.3"/>
+            <button id="bB4" label="Isi level 4" onAction="SK_OnAction" tag="body.4"/>
+          </menu>
+          <menu id="mPoin" label="Poin Bernomor" size="large" imageMso="NumberingGallery">
+            <button id="bL1" label="Poin level 1 (1.)" onAction="SK_OnAction" tag="list.1"/>
+            <button id="bL2" label="Poin level 2 (a.)" onAction="SK_OnAction" tag="list.2"/>
+            <button id="bL3" label="Poin level 3 (1))" onAction="SK_OnAction" tag="list.3"/>
+          </menu>
+        </group>
+        <group id="grpCaption" label="Caption &amp; Daftar">
+          <button id="bCapG" label="Gambar" size="large" imageMso="CaptionInsert" onAction="SK_OnAction" tag="caption.figure"/>
+          <button id="bCapT" label="Tabel" onAction="SK_OnAction" tag="caption.table"/>
+          <button id="bCapL" label="Lampiran" onAction="SK_OnAction" tag="caption.appendix"/>
+          <button id="bCapC" label="Kustom..." onAction="SK_OnAction" tag="caption.custom"/>
+          <button id="bToc" label="Daftar Isi" size="large" imageMso="TableOfContentsGallery" onAction="SK_OnAction" tag="toc.insert"/>
+          <menu id="mLists" label="Daftar Lain" size="large" imageMso="TableOfFiguresInsert">
+            <button id="bLG" label="Daftar Gambar" onAction="SK_OnAction" tag="list.figures"/>
+            <button id="bLT" label="Daftar Tabel" onAction="SK_OnAction" tag="list.tables"/>
+            <button id="bLL" label="Daftar Lampiran" onAction="SK_OnAction" tag="list.appendices"/>
+            <button id="bLC" label="Daftar Kustom..." onAction="SK_OnAction" tag="list.custom"/>
+          </menu>
+          <button id="bUpd" label="Perbarui Semua" size="large" imageMso="Refresh" onAction="SK_OnAction" tag="fields.update"/>
+        </group>
+        <group id="grpPage" label="Nomor Halaman">
+          <button id="bGen" label="Generator" size="large" imageMso="HeaderFooterPageNumberInsertGallery" onAction="SK_OnAction" tag="pagegen.open"/>
+          <button id="bAuto" label="Otomatis per BAB" onAction="SK_OnAction" tag="page.autoChapter"/>
+          <button id="bSec" label="Section Baru" onAction="SK_OnAction" tag="section.break"/>
+          <button id="bRom" label="Romawi (i, ii)" onAction="SK_OnAction" tag="page.roman"/>
+          <button id="bArB" label="Angka Bawah" onAction="SK_OnAction" tag="page.arabicBottom"/>
+          <button id="bArT" label="Angka Kanan Atas" onAction="SK_OnAction" tag="page.arabicTopRight"/>
+          <button id="bClr" label="Hapus Nomor" onAction="SK_OnAction" tag="page.clear"/>
+        </group>
+        <group id="grpDok" label="Dokumen">
+          <button id="bSetup" label="Setup Dokumen" size="large" imageMso="PageSetupPageDialog" onAction="SK_OnAction" tag="setup.open"/>
+          <button id="bChap" label="Ubah Format Bab" onAction="SK_OnAction" tag="chapter.format"/>
+          <button id="bLang" label="Bahasa Pemeriksa Ejaan" onAction="SK_OnAction" tag="proofing.language"/>
+          <button id="bPdf" label="Ekspor PDF" size="large" imageMso="FileSaveAsPdfOrXps" onAction="SK_OnAction" tag="export.pdf"/>
+        </group>
+        <group id="grpSk" label="SkripsiKit">
+          <toggleButton id="tEnabled" label="SkripsiKit Aktif" size="large" imageMso="AcceptInvitation" onAction="SK_OnToggle" getPressed="SK_GetEnabledPressed" screentip="Matikan sementara: semua shortcut Word kembali seperti semula"/>
+          <toggleButton id="tCtrl" label="Gaya Ctrl" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysCtrl"/>
+          <toggleButton id="tAlt" label="Gaya Alt" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysAlt"/>
+          <button id="bKeys" label="Daftar Shortcut" onAction="SK_OnAction" tag="help.shortcuts"/>
+          <button id="bTut" label="Tutorial" onAction="SK_OnAction" tag="help.tutorial"/>
+          <button id="bReset" label="Reset ke Default" onAction="SK_OnAction" tag="settings.reset"/>
         </group>
       </tab>
     </tabs>
