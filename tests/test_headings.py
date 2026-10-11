@@ -245,3 +245,18 @@ def test_repaired_chapter_field_shows_result_not_code(word, new_doc):
     fields = list(doc.Paragraphs(1).Range.Fields)
     assert [f.Code.Text.strip() for f in fields] == ["SEQ SKBab \h"]
     assert not any(f.ShowCodes for f in fields)
+
+
+def test_heading_result_view_after_codes_were_shown(word, new_doc):
+    """B1: a Word that has shown field codes (owner's Alt+F9, ShowFieldValues=0) gives every new field
+    ShowCodes=True; setting False on such a field is a no-op, so the old fix did nothing there.
+    Toggling the window view reproduces that process state in a hidden Word."""
+    other = new_doc()
+    other.ActiveWindow.View.ShowFieldCodes = True
+    other.ActiveWindow.View.ShowFieldCodes = False
+    doc = new_doc(["PENDAHULUAN", "isi", "Tinjauan"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1"), (3, "heading.1")])
+    assert not doc.ActiveWindow.View.ShowFieldCodes
+    assert [f.Code.Text for f in doc.Fields if f.ShowCodes] == []
+    assert doc.Fields.Count == 2

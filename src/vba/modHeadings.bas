@@ -46,6 +46,26 @@ Private Function HasChapterNumber(ByVal p As Object) As Boolean
     HasChapterNumber = (PStr(p, "numbering.preset", "desimal") <> "tanpa-nomor")
 End Function
 
+' Show a field's result, not its code (QA finding B1). In a visible Word that has shown field codes
+' (the owner's Alt+F9 is persisted as ShowFieldValues) a new field reads ShowCodes=True, and
+' formatting its code range (Font.AllCaps) keeps it there. Assigning False to the Field object that
+' Fields.Add returned is silently ignored in that state; a Field fetched again from the document
+' honours it. So the field is looked up again by the start of its code.
+Public Sub ShowFieldResult(ByVal fld As Field)
+    Dim codeStart As Long, f As Field, par As Range
+    On Error Resume Next
+    codeStart = fld.Code.Start
+    Set par = fld.Code.Paragraphs(1).Range
+    For Each f In par.Fields
+        If f.Code.Start = codeStart Then
+            f.ShowCodes = True
+            f.ShowCodes = False
+            Exit For
+        End If
+    Next f
+    fld.ShowCodes = False
+End Sub
+
 Public Sub ApplyHeading(ByVal para As Paragraph, ByVal level As Long, ByVal p As Object)
     Dim r As Range, fld As Field
     CleanHeadingParagraph para
@@ -63,7 +83,7 @@ Public Sub ApplyHeading(ByVal para As Paragraph, ByVal level As Long, ByVal p As
         Set fld = ActiveDocument.Fields.Add(r, wdFieldEmpty, "SEQ " & SEQ_CHAPTER & " \h", False)
         ' Heading styles may be AllCaps; that would make the code text read back as "SKBAB".
         fld.Code.Font.AllCaps = False
-        fld.ShowCodes = False                 ' formatting the code range switches the field to code view
+        ShowFieldResult fld
     End If
 End Sub
 

@@ -103,7 +103,7 @@ Private Sub ReplacePlaceholder(ByVal doc As Document, ByVal startPos As Long, By
     pos = InStr(1, doc.Range(startPos, endPos).Text, placeholder, vbBinaryCompare)
     If pos = 0 Then Exit Sub
     Set r = doc.Range(startPos + pos - 1, startPos + pos - 1 + Len(placeholder))
-    doc.Fields.Add r, wdFieldEmpty, code, False
+    ShowFieldResult doc.Fields.Add(r, wdFieldEmpty, code, False)
 End Sub
 
 Private Function ParaHasPicture(ByVal para As Paragraph) As Boolean

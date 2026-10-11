@@ -200,7 +200,7 @@ Public Sub RepairChapterFields(ByVal doc As Document)
                 r.Collapse wdCollapseEnd
                 Set fld = doc.Fields.Add(r, wdFieldEmpty, "SEQ " & SEQ_CHAPTER & " \h", False)
                 fld.Code.Font.AllCaps = False
-                fld.ShowCodes = False                 ' formatting the code range switches the field to code view
+                ShowFieldResult fld
             End If
         End If
     Next para
