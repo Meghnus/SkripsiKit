@@ -516,3 +516,16 @@ def test_section_break_refused_outside_body(word, new_doc):
     doc.Footnotes(1).Range.Select()
     assert "isi dokumen" in run(word, "section.break")
     assert doc.Sections.Count == 1
+
+
+def test_title_list_skips_empty_titles_and_shows_bab_number(word, new_doc):
+    """B11: an empty SK Judul Non-Bab paragraph is no row; BAB rows start with their number."""
+    doc = gen_doc(word, new_doc)
+    doc.Paragraphs(2).Range.InsertParagraphAfter()          # empty paragraph right after the Kata Pengantar title
+    doc.Paragraphs(3).Style = doc.Styles("SK Judul Non-Bab")
+    lines = word.Run("SK_TitleListText").split("\n")
+    assert len(lines) == 5, lines
+    assert all(l.split("|", 2)[2].strip() for l in lines)
+    babs = [l for l in lines if "|bab|" in l.lower()]
+    assert babs[0].split("|", 2)[2].upper().startswith("BAB I "), babs
+    assert babs[1].split("|", 2)[2].upper().startswith("BAB II "), babs

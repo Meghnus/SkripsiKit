@@ -8,18 +8,19 @@ Private mLoading As Boolean
 
 Private Sub FillCombo(ByVal cbo As Object, ByVal items As Variant, ByVal current As String, _
                       ByVal withFollow As Boolean)
-    Dim i As Long
+    Dim i As Long, id As String
     cbo.Clear
-    If withFollow Then cbo.AddItem SETUP_FOLLOW
+    If withFollow Then AddIdItem cbo, "", SETUP_FOLLOW
     For i = 0 To UBound(items)
-        cbo.AddItem items(i)
-        If Len(current) > 0 And LCase$(Split(items(i), " - ")(0)) = LCase$(current) Then cbo.ListIndex = cbo.ListCount - 1
+        id = LabelId(CStr(items(i)))                                 ' "id - text": the combo shows only the text (B14)
+        AddIdItem cbo, id, Mid$(CStr(items(i)), Len(id) + 4)
+        If Len(current) > 0 And LCase$(id) = LCase$(current) Then cbo.ListIndex = cbo.ListCount - 1
     Next i
     If cbo.ListIndex < 0 Then cbo.ListIndex = 0
 End Sub
 
 Private Function ComboId(ByVal cbo As Object) As String
-    ComboId = LabelId(cbo.Text)
+    ComboId = ComboChoiceId(cbo)
 End Function
 
 Private Function PresetOf(ByVal spec As Object, ByVal group As String) As String
@@ -30,7 +31,7 @@ End Function
 
 Private Sub AddPreset(ByVal d As Object, ByVal group As String, ByVal cbo As Object)
     If cbo.ListIndex < 0 Then Exit Sub
-    If cbo.Text <> SETUP_FOLLOW Then d(group) = ComboId(cbo)
+    If Len(ComboId(cbo)) > 0 Then d(group) = ComboId(cbo)       ' "" = ikuti profil
 End Sub
 
 Private Function ChosenPresets() As Object
@@ -94,7 +95,7 @@ Private Sub UserForm_Initialize()
     Set p = GetDocProfile(ActiveDocument)
     Set ids = ListFormatProfiles()
     For i = 1 To ids.Count
-        cboProfile.AddItem ProfileLabel(ids(i))
+        AddIdItem cboProfile, CStr(ids(i)), ProfileName(CStr(ids(i)))
         If ids(i) = CStr(spec("base")) Then cboProfile.ListIndex = i - 1
     Next i
     If cboProfile.ListIndex < 0 And cboProfile.ListCount > 0 Then cboProfile.ListIndex = 0
@@ -174,9 +175,9 @@ Private Sub btnSaveProfile_Click()
     If Len(id) = 0 Then Exit Sub                       ' the user kept an existing profile of that name
     mLoading = True
     For i = cboProfile.ListCount - 1 To 0 Step -1
-        If LabelId(cboProfile.List(i)) = id Then cboProfile.RemoveItem i
+        If CStr(cboProfile.List(i, 0)) = id Then cboProfile.RemoveItem i
     Next i
-    cboProfile.AddItem ProfileLabel(id)
+    AddIdItem cboProfile, id, ProfileName(id)
     cboProfile.ListIndex = cboProfile.ListCount - 1
     ' the new profile already holds every choice: presets back to "ikuti profil"
     cboNumbering.ListIndex = 0

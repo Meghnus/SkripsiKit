@@ -397,6 +397,27 @@ Public Function ProfileLabel(ByVal id As String) As String
     ProfileLabel = id & " - " & PStr(ResolveFormatProfile(id), "name", id)
 End Function
 
+Public Function ProfileName(ByVal id As String) As String
+    ProfileName = PStr(ResolveFormatProfile(id), "name", id)
+End Function
+
+' Combo boxes show the human text and keep the id in a hidden first column (B14): AddIdItem fills,
+' ComboChoiceId reads the id of the chosen row ("" when nothing is chosen).
+Public Sub AddIdItem(ByVal cbo As Object, ByVal id As String, ByVal shown As String)
+    If cbo.ColumnCount <> 2 Then
+        cbo.ColumnCount = 2
+        cbo.ColumnWidths = "0 pt;" & CStr(CLng(cbo.Width) - 20) & " pt"
+        cbo.BoundColumn = 1
+        cbo.TextColumn = 2
+    End If
+    cbo.AddItem id
+    cbo.List(cbo.ListCount - 1, 1) = shown
+End Sub
+
+Public Function ComboChoiceId(ByVal cbo As Object) As String
+    If cbo.ListIndex >= 0 Then ComboChoiceId = CStr(cbo.List(cbo.ListIndex, 0))
+End Function
+
 Public Function SK_ProfileLabelOf(ByVal id As String) As String
     SK_ProfileLabelOf = ProfileLabel(id)
 End Function

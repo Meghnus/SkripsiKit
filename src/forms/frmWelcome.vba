@@ -7,7 +7,7 @@ Private Sub UserForm_Initialize()
     optCtrl.Value = True
     Set ids = ListFormatProfiles()
     For i = 1 To ids.Count
-        cboProfile.AddItem ProfileLabel(ids(i))
+        AddIdItem cboProfile, CStr(ids(i)), ProfileName(CStr(ids(i)))
         If ids(i) = "umum" Then cboProfile.ListIndex = i - 1
     Next i
 End Sub
@@ -15,9 +15,10 @@ End Sub
 Private Sub btnOk_Click()
     Dim lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
-    SK_SetSetting "formatProfile", LabelId(cboProfile.Text)
+    SK_SetSetting "formatProfile", ComboChoiceId(cboProfile)
     Me.Hide
-    If optAlt.Value Then SwitchKeysProfile "alt" Else SwitchKeysProfile "ctrl"
+    ' the form itself was the confirmation: no second message box (B9)
+    If optAlt.Value Then SwitchKeysProfile "alt", True Else SwitchKeysProfile "ctrl", True
     SK_SetSetting "welcomed", True          ' only after the choice really took effect
     Unload Me
     Exit Sub

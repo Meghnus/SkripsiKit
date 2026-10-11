@@ -185,7 +185,11 @@ Public Function TitleParagraphs(ByVal doc As Document) As Collection
     h1 = doc.Styles(wdStyleHeading1).NameLocal
     For Each para In doc.Paragraphs
         nm = ParaStyleName(para)
-        If nm = h1 Or nm = ST_NONCHAPTER Then c.Add para
+        If nm = h1 Then
+            c.Add para
+        ElseIf nm = ST_NONCHAPTER Then
+            If Not IsBlankPara(para) Then c.Add para         ' an empty title paragraph is not a title (B11)
+        End If
     Next para
     Set TitleParagraphs = c
 End Function
@@ -199,7 +203,13 @@ Public Function SK_TitleListText() As String
         Set para = c(i)
         If ParaStyleName(para) = ST_NONCHAPTER Then kind = "NONBAB" Else kind = "BAB"
         t = Replace(Replace(para.Range.Text, Chr$(11), " "), vbCr, "")
-        t = Trim$(Left$(t, 60))
+        t = Trim$(t)
+        If kind = "BAB" Then
+            On Error Resume Next
+            If Len(para.Range.ListFormat.ListString) > 0 Then t = para.Range.ListFormat.ListString & " " & t
+            On Error GoTo 0
+        End If
+        t = Left$(t, 70)
         If Len(out) > 0 Then out = out & vbLf
         out = out & i & "|" & kind & "|" & t
     Next i

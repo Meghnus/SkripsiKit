@@ -56,3 +56,39 @@ def test_pagegen_reports_rejection(word, new_doc):
     word.Run("SK_ClearLastMessage")
     assert word.Run("SK_PageGen", 1, "kananAtas", True, False) is False
     assert "Belum ada BAB" in word.Run("SK_LastMessage")
+
+
+def test_setup_combos_show_names_not_ids(word, new_doc):
+    """B14 + B15: combos show human text and keep the id in a hidden column; the form has no big empty block."""
+    new_doc(["x"])
+    shown = word.Run("SK_FormProbe", "setup").split("|")
+    assert shown[1] == "umum" and shown[0].startswith("Umum") and " - " not in shown[0]
+    assert shown[3] == "" and shown[2] == "(ikuti profil)"          # a preset combo starts on "follow profile"
+    assert shown[5] == "" and shown[6] == "(ikuti profil)"
+    assert float(shown[8]) + float(shown[9]) + 12 >= float(shown[7]) - 20     # note label sits right above the buttons
+
+
+def test_welcome_and_pagegen_combos_show_names(word, new_doc):
+    new_doc(["Kata Pengantar", "Pendahuluan", "isi"])
+    w = word.Run("SK_FormProbe", "welcome").split("|")
+    assert w[1] == "umum" and " - " not in w[0] and not w[0].startswith("umum")
+    g = word.Run("SK_FormProbe", "pagegen").split("|")
+    assert g[1] == "kananAtas" and g[0].startswith("Kanan atas") and "kananAtas" not in g[0]
+
+
+def test_shortcut_list_is_two_aligned_columns_with_drive_note(word):
+    text = word.Run("SK_FormProbe", "shortcuts")
+    rows = [r for r in text.split("\n") if "=" in r]
+    assert len(rows) >= 40 and all(r.index("=") > 0 for r in rows)
+    assert any(r.startswith("Alt+Shift+0=") for r in rows)
+    assert "Google Drive" in text.split("\n")[-1]
+
+
+def test_welcome_choice_makes_no_second_message(word, new_doc):
+    """B9: the Welcome form is the confirmation; its profile switch is silent (menu/ribbon switches still report)."""
+    new_doc(["x"])
+    word.Run("SK_ClearLastMessage")
+    word.Run("SwitchKeysProfile", "ctrl", True)
+    assert word.Run("SK_LastMessage") == ""
+    word.Run("SwitchKeysProfile", "ctrl")
+    assert "Profil shortcut sekarang" in word.Run("SK_LastMessage")

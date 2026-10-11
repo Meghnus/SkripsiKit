@@ -55,6 +55,40 @@ Public Function SK_FormSmokeTest() As String
     SK_FormSmokeTest = "ok"
 End Function
 
+' Test hook: what the forms show to the user ("|" separated). Loads and unloads the form.
+Public Function SK_FormProbe(ByVal which As String) As String
+    Dim s As String, i As Long
+    Select Case which
+        Case "setup"
+            Load frmSetup
+            s = frmSetup.cboProfile.Text & "|" & ComboChoiceId(frmSetup.cboProfile) & "|" & _
+                frmSetup.cboNumbering.Text & "|" & ComboChoiceId(frmSetup.cboNumbering) & "|" & _
+                frmSetup.cboMargin.Text & "|" & ComboChoiceId(frmSetup.cboMargin) & "|" & _
+                frmSetup.cboPage.Text & "|" & frmSetup.btnApply.Top & "|" & frmSetup.lblSource.Top & "|" & _
+                frmSetup.lblSource.Height
+            Unload frmSetup
+        Case "welcome"
+            Load frmWelcome
+            s = frmWelcome.cboProfile.Text & "|" & ComboChoiceId(frmWelcome.cboProfile)
+            Unload frmWelcome
+        Case "pagegen"
+            Load frmPageGen
+            s = frmPageGen.cboLayout.Text & "|" & ComboChoiceId(frmPageGen.cboLayout)
+            For i = 0 To frmPageGen.lstTitles.ListCount - 1
+                s = s & "|" & frmPageGen.lstTitles.List(i)
+            Next i
+            Unload frmPageGen
+        Case "shortcuts"
+            Load frmShortcuts
+            For i = 0 To frmShortcuts.lstKeys.ListCount - 1
+                s = s & frmShortcuts.lstKeys.List(i, 0) & "=" & frmShortcuts.lstKeys.List(i, 1) & vbLf
+            Next i
+            s = s & frmShortcuts.lblNote.Caption
+            Unload frmShortcuts
+    End Select
+    SK_FormProbe = s
+End Function
+
 Public Sub SK_ResetStartedFlag()
     mStarted = False
 End Sub
