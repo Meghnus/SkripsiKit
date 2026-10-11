@@ -69,3 +69,15 @@ def test_build_does_not_touch_running_word(tmp_path, no_session_word):
         _restore_vbom(vbom_before, other_pids)  # waits for that exact pid, never kills foreign Word
         if guard is not None:
             guard.stop()
+
+
+def test_project_references_are_version_stable():
+    """I8: only VBA, Word, stdole, Normal and MSForms; no early-bound Office/Scripting types."""
+    refs = (ROOT / "build" / "gen" / "references.txt").read_text(encoding="ascii").split()
+    assert refs and set(refs) <= build.ALLOWED_REFS, refs
+    assert {"VBA", "Word"} <= set(refs)
+    for src in list((ROOT / "src" / "vba").glob("*.bas")) + list((ROOT / "src" / "forms").glob("*.vba")):
+        code = src.read_text(encoding="ascii")
+        for bad in ("IRibbonUI", "IRibbonControl", "As Office.", "As Scripting.", "As Dictionary",
+                    "As FileDialog", "As CommandBar"):
+            assert bad not in code, f"{src.name}: early-bound {bad}"

@@ -4,6 +4,7 @@ Versions: Word 2007 / 2010 / 2013 / 2016 / 2019 / 2021 / 365, each 32- and 64-bi
 
 For each version:
 - [ ] Install via Setup.exe without admin; SmartScreen flow understood.
+- [ ] Word 2010 / 2013 (32- and 64-bit) especially: Alt+F11 > select project SkripsiKit > Tools > References shows no "MISSING:" entry and only Visual Basic For Applications, Microsoft Word xx Object Library, OLE Automation, Normal and Microsoft Forms 2.0 Object Library; Debug > Compile SkripsiKit gives no error (final review I8; build asserts the same list in build/gen/references.txt).
 - [ ] Word opens without macro warning; tab "SkripsiKit" visible; no add-in UI error (Options > Advanced > Show add-in UI errors ON).
 - [ ] Welcome dialog shows once; choosing Gaya Alt binds Alt+1.
 - [ ] Ctrl profile: Ctrl+1 BAB, Ctrl+2 1.1, Ctrl+Alt+G caption, Ctrl+D TOC, Alt+R Roman page, Alt+N section, Alt+P remap work.

@@ -24,8 +24,11 @@ DIST = ROOT / "dist"
 GEN = ROOT / "build" / "gen"
 WD_FORMAT_XML_TEMPLATE_MACRO = 15
 WD_DO_NOT_SAVE = 0
-SCRRUN_GUID = "{420B2830-E718-11CF-893D-00A0C9054228}"
-OFFICE_GUID = "{2DF8D04C-5BFA-101B-BDE5-00AA0044DE52}"
+# References the built project may carry (final review I8): every other library (Office, Scripting
+# Runtime) is late-bound in the code, and an early-bound reference built on Office 16 can show as
+# MISSING on Word 2007-2013, which stops the whole project from compiling.
+ALLOWED_REFS = {"VBA", "Word", "stdole", "Normal", "MSForms"}
+REFS_FILE = GEN / "references.txt"
 UI_REL = ('<Relationship Id="skCustomUI" '
           'Type="http://schemas.microsoft.com/office/2006/relationships/ui/extensibility" '
           'Target="customUI/customUI.xml"/>')
@@ -95,12 +98,20 @@ def normalize_module(src: Path, dest_dir: Path) -> Path:
     return dest
 
 
-def ensure_refs(project) -> None:
-    guids = {ref.GUID.upper() for ref in project.References}
-    if SCRRUN_GUID not in guids:
-        project.References.AddFromGuid(SCRRUN_GUID, 1, 0)
-    if OFFICE_GUID not in guids:
-        project.References.AddFromGuid(OFFICE_GUID, 2, 0)
+def prune_refs(project) -> list[str]:
+    """Drop references outside ALLOWED_REFS (Word adds the Office library to new projects) and
+    fail the build if one cannot be dropped. Returns the final reference names."""
+    for ref in list(project.References):
+        if ref.Name not in ALLOWED_REFS and not ref.BuiltIn:
+            try:
+                project.References.Remove(ref)
+            except Exception:  # noqa: BLE001 - reported by the check below
+                pass
+    names = [ref.Name for ref in project.References]
+    bad = [n for n in names if n not in ALLOWED_REFS]
+    if bad:
+        raise SystemExit(f"build: unexpected VBA project references {bad} (allowed: {sorted(ALLOWED_REFS)})")
+    return names
 
 
 PROGID = {
@@ -176,11 +187,11 @@ def _build_in_word(modules, layouts, out: Path) -> None:
             word.DisplayAlerts = 0
             doc = word.Documents.Add()
             project = doc.VBProject
-            ensure_refs(project)
             for m in modules:
                 project.VBComponents.Import(str(m))
             for layout in layouts:
                 build_form(project, layout)
+            REFS_FILE.write_text("\n".join(prune_refs(project)) + "\n", encoding="ascii")
             doc.SaveAs2(str(out), WD_FORMAT_XML_TEMPLATE_MACRO)
             doc.Close(WD_DO_NOT_SAVE)
         except Exception as exc:
