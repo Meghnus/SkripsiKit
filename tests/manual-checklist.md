@@ -17,6 +17,10 @@ For each version:
 - [ ] Captions in a Roman-chapter document export to PDF as "Gambar 4.1".
 - [ ] Page generator result correct in Print Preview (Roman front matter, Arabic from BAB I, chapter first page bottom centre).
 - [ ] Toggle off restores all native shortcuts; toggle on restores profile.
+- [ ] Setup Dokumen on a new document shows "(ikuti profil)"; picking kampus-its reloads the text boxes, and Terapkan gives ITS spacing (1) and margins 3/2.5/3/2.
+- [ ] First styling of a document with text asks the R25 question (wording plain, Indonesian); No changes nothing (styles, text, no SkripsiKit variables).
+- [ ] Petakan Ulang on a document with Heading-styled typed numbers lists the "(hapus nomor ketikan)" rows.
+- [ ] Close every document, then click Gaya Ctrl, Gaya Alt and the on/off toggle on the ribbon and press Alt+Shift+0: no SkripsiKit.dotm window or taskbar entry appears, the toggle shows the real state, and on a new document Ctrl+1 (or Alt+1) still works; Word does not ask to save SkripsiKit.dotm on exit.
 - [ ] Uninstall removes tab and shortcuts; reopening a formatted thesis keeps its formatting.
 - [ ] WPS: record what works (VBA, ribbon, KeyBindings) - informational only for v1.
 
