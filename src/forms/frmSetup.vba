@@ -1,29 +1,85 @@
 Option Explicit
 
+' Ruling R24: every preset combo starts with SETUP_FOLLOW ("ikuti profil", writes no preset); the text
+' boxes follow the chosen profile; BuildSetupSpec (modSettings) writes an override only for a value
+' that differs from the profile. The same functions back the SK_SetupSpecFor test hook.
+
 Private mLoading As Boolean
 
-Private Sub FillCombo(ByVal cbo As Object, ByVal items As Variant, ByVal current As String)
+Private Sub FillCombo(ByVal cbo As Object, ByVal items As Variant, ByVal current As String, _
+                      ByVal withFollow As Boolean)
     Dim i As Long
     cbo.Clear
+    If withFollow Then cbo.AddItem SETUP_FOLLOW
     For i = 0 To UBound(items)
         cbo.AddItem items(i)
-        If Len(current) > 0 And Split(items(i), " - ")(0) = current Then cbo.ListIndex = i
+        If Len(current) > 0 And LCase$(Split(items(i), " - ")(0)) = LCase$(current) Then cbo.ListIndex = cbo.ListCount - 1
     Next i
     If cbo.ListIndex < 0 Then cbo.ListIndex = 0
 End Sub
 
 Private Function ComboId(ByVal cbo As Object) As String
-    ComboId = Trim$(Split(cbo.Text, " - ")(0))
+    ComboId = LabelId(cbo.Text)
 End Function
 
 Private Function PresetOf(ByVal spec As Object, ByVal group As String) As String
     If Not spec.Exists("presets") Then Exit Function
+    If TypeName(spec("presets")) <> "Dictionary" Then Exit Function
     If spec("presets").Exists(group) Then PresetOf = CStr(spec("presets")(group))
+End Function
+
+Private Sub AddPreset(ByVal d As Object, ByVal group As String, ByVal cbo As Object)
+    If cbo.ListIndex < 0 Then Exit Sub
+    If cbo.Text <> SETUP_FOLLOW Then d(group) = ComboId(cbo)
+End Sub
+
+Private Function ChosenPresets() As Object
+    Dim d As Object
+    Set d = CreateObject("Scripting.Dictionary")
+    AddPreset d, "numbering", cboNumbering
+    AddPreset d, "spacing", cboSpacing
+    AddPreset d, "margin", cboMargin
+    AddPreset d, "caption", cboCaption
+    AddPreset d, "pagenum", cboPage
+    Set ChosenPresets = d
+End Function
+
+Private Function FieldValues() As Object
+    Dim d As Object
+    Set d = CreateObject("Scripting.Dictionary")
+    d("font") = txtFont.Text
+    d("size") = txtSize.Text
+    d("headSize") = txtHeadSize.Text
+    d("label") = txtChapterLabel.Text
+    d("paper") = ComboId(cboPaper)
+    Set FieldValues = d
+End Function
+
+' Reload the text boxes from the selected profile + presets. allFields=False reloads only what the
+' numbering preset changes (chapter label, chapter title size).
+Private Sub LoadFields(ByVal allFields As Boolean)
+    Dim f As Object, wasLoading As Boolean
+    If Len(ComboId(cboProfile)) = 0 Then Exit Sub
+    wasLoading = mLoading
+    mLoading = True
+    Set f = SetupFieldValues(ComboId(cboProfile), ChosenPresets())
+    If allFields Then
+        txtFont.Text = f("font")
+        txtSize.Text = f("size")
+        FillCombo cboPaper, PaperItems(), CStr(f("paper")), False
+    End If
+    txtHeadSize.Text = f("headSize")
+    txtChapterLabel.Text = f("label")
+    mLoading = wasLoading
+End Sub
+
+Private Function PaperItems() As Variant
+    PaperItems = Array("A4 - 21 x 29,7 cm", "Letter - 21,6 x 27,9 cm", "Legal - 21,6 x 35,6 cm")
 End Function
 
 Private Sub UpdateSource()
     Dim prof As Object, id As String
-    id = cboProfile.Text
+    id = ComboId(cboProfile)
     If Len(id) = 0 Then Exit Sub
     Set prof = ResolveFormatProfile(id)
     lblSource.Caption = "Sumber: " & PStr(prof, "source", "-")
@@ -38,23 +94,23 @@ Private Sub UserForm_Initialize()
     Set p = GetDocProfile(ActiveDocument)
     Set ids = ListFormatProfiles()
     For i = 1 To ids.Count
-        cboProfile.AddItem ids(i)
+        cboProfile.AddItem ProfileLabel(ids(i))
         If ids(i) = CStr(spec("base")) Then cboProfile.ListIndex = i - 1
     Next i
     If cboProfile.ListIndex < 0 And cboProfile.ListCount > 0 Then cboProfile.ListIndex = 0
     FillCombo cboNumbering, Array("desimal - BAB I / 1.1 / 1.1.1", "huruf - BAB I / A. / 1. / a.", _
         "bab-arab - BAB 1 / 1.1 / 1.1.1", "ipb - I JUDUL dalam satu baris", "tanpa-nomor - judul tanpa nomor", _
-        "chapter - CHAPTER I (skripsi berbahasa Inggris)"), PresetOf(spec, "numbering")
-    FillCombo cboSpacing, Array("1.5 - spasi 1,5", "2 - spasi 2", "1 - spasi 1"), PresetOf(spec, "spacing")
+        "chapter - CHAPTER I (skripsi berbahasa Inggris)"), PresetOf(spec, "numbering"), True
+    FillCombo cboSpacing, Array("1.5 - spasi 1,5", "2 - spasi 2", "1 - spasi 1"), PresetOf(spec, "spacing"), True
     FillCombo cboMargin, Array("4-3-4-3 - atas 4, bawah 3, kiri 4, kanan 3 cm", _
         "3-3-4-3 - atas 3, bawah 3, kiri 4, kanan 3 cm", "3-3-3-3 - semua 3 cm", _
-        "cermin - cetak bolak-balik (dalam 3, luar 2,5 cm)"), PresetOf(spec, "margin")
+        "cermin - cetak bolak-balik (dalam 3, luar 2,5 cm)"), PresetOf(spec, "margin"), True
     FillCombo cboCaption, Array("perChapter - Gambar 4.1", "sequential - Gambar 1, 2, 3", _
-        "romanChapter - Gambar IV.1", "apa - gaya APA (label tebal, judul miring)"), PresetOf(spec, "caption")
+        "romanChapter - Gambar IV.1", "apa - gaya APA (label tebal, judul miring)"), PresetOf(spec, "caption"), True
     FillCombo cboPage, Array("kananAtas - kanan atas, awal BAB bawah tengah", "bawahTengah - bawah tengah semua", _
-        "kananBawah - kanan bawah semua"), PresetOf(spec, "pagenum")
-    FillCombo cboPaper, Array("A4 - 21 x 29,7 cm", "Letter - 21,6 x 27,9 cm", "Legal - 21,6 x 35,6 cm"), _
-        PStr(p, "page.paper", "A4")
+        "kananBawah - kanan bawah semua"), PresetOf(spec, "pagenum"), True
+    FillCombo cboPaper, PaperItems(), PStr(p, "page.paper", "A4"), False
+    ' current document values (its own overrides included); unchanged values write no override
     txtFont.Text = PStr(p, "body.font", "Times New Roman")
     txtSize.Text = CStr(PNum(p, "body.size", 12))
     txtHeadSize.Text = CStr(PNum(p, "headings.1.size", 12))
@@ -64,49 +120,19 @@ Private Sub UserForm_Initialize()
 End Sub
 
 Private Sub cboProfile_Change()
-    If Not mLoading Then UpdateSource
+    If mLoading Then Exit Sub
+    UpdateSource
+    LoadFields True
 End Sub
 
 Private Sub cboNumbering_Change()
     If mLoading Then Exit Sub
-    Select Case ComboId(cboNumbering)
-        Case "chapter": txtChapterLabel.Text = "CHAPTER"
-        Case "ipb", "tanpa-nomor": txtChapterLabel.Text = ""
-        Case Else: txtChapterLabel.Text = "BAB"
-    End Select
+    LoadFields False
 End Sub
 
 Private Function BuildSpecJson() As String
-    Dim spec As Object, presets As Object, ov As Object, d As Object, h As Object
-    Set spec = CreateObject("Scripting.Dictionary")
-    Set presets = CreateObject("Scripting.Dictionary")
-    Set ov = CreateObject("Scripting.Dictionary")
-    spec("base") = cboProfile.Text
-    presets("numbering") = ComboId(cboNumbering)
-    presets("spacing") = ComboId(cboSpacing)
-    presets("margin") = ComboId(cboMargin)
-    presets("caption") = ComboId(cboCaption)
-    presets("pagenum") = ComboId(cboPage)
-    Set d = CreateObject("Scripting.Dictionary")
-    If Len(Trim$(txtFont.Text)) > 0 Then d("font") = Trim$(txtFont.Text)
-    If IsNumeric(txtSize.Text) Then d("size") = CDbl(txtSize.Text)
-    Set ov("body") = d
-    If IsNumeric(txtHeadSize.Text) Then
-        Set h = CreateObject("Scripting.Dictionary")
-        Set d = CreateObject("Scripting.Dictionary")
-        d("size") = CDbl(txtHeadSize.Text)
-        Set h("1") = d
-        Set ov("headings") = h
-    End If
-    Set d = CreateObject("Scripting.Dictionary")
-    d("paper") = ComboId(cboPaper)
-    Set ov("page") = d
-    Set d = CreateObject("Scripting.Dictionary")
-    d("chapterLabel") = Trim$(txtChapterLabel.Text)
-    Set ov("numbering") = d
-    Set spec("presets") = presets
-    Set spec("overrides") = ov
-    BuildSpecJson = JsonConverter.ConvertToJson(spec)
+    BuildSpecJson = JsonConverter.ConvertToJson( _
+        BuildSetupSpec(ActiveDocument, ComboId(cboProfile), ChosenPresets(), FieldValues()))
 End Function
 
 Private Sub btnApply_Click()
@@ -135,7 +161,7 @@ Fail:
 End Sub
 
 Private Sub btnSaveProfile_Click()
-    Dim profName As String, id As String, problem As String
+    Dim profName As String, id As String, problem As String, i As Long
     On Error GoTo Fail
     problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
     If Len(problem) > 0 Then
@@ -145,11 +171,26 @@ Private Sub btnSaveProfile_Click()
     profName = Trim$(InputBox("Nama profil Anda (mis. FEB Kampus Saya):", "SkripsiKit"))
     If Len(profName) = 0 Then Exit Sub
     id = SaveCustomProfile(profName, BuildSpecJson())
-    cboProfile.AddItem id
+    If Len(id) = 0 Then Exit Sub                       ' the user kept an existing profile of that name
+    mLoading = True
+    For i = cboProfile.ListCount - 1 To 0 Step -1
+        If LabelId(cboProfile.List(i)) = id Then cboProfile.RemoveItem i
+    Next i
+    cboProfile.AddItem ProfileLabel(id)
     cboProfile.ListIndex = cboProfile.ListCount - 1
+    ' the new profile already holds every choice: presets back to "ikuti profil"
+    cboNumbering.ListIndex = 0
+    cboSpacing.ListIndex = 0
+    cboMargin.ListIndex = 0
+    cboCaption.ListIndex = 0
+    cboPage.ListIndex = 0
+    mLoading = False
+    UpdateSource
+    LoadFields True
     Notify "Profil tersimpan: " & id
     Exit Sub
 Fail:
+    mLoading = False
     Notify "Maaf, profil gagal disimpan." & vbCr & "Rincian: " & Err.Description, True
 End Sub
 

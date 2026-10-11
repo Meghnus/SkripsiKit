@@ -17,7 +17,7 @@ Private Sub UserForm_Initialize()
     Set mItems = RemapPreview(ActiveDocument)
     For i = 1 To mItems.Count
         parts = Split(mItems(i), "|", 4)
-        lstItems.AddItem LevelText(parts(1), parts(2)) & "  " & parts(3)
+        lstItems.AddItem LevelText(parts(1), parts(2)) & IIf(parts(2) = "HNUM", " (hapus nomor ketikan)", "") & "  " & parts(3)
         lstItems.Selected(i - 1) = True
     Next i
     lblInfo.Caption = mItems.Count & " judul ditemukan. Hapus centang pada baris yang bukan judul, lalu klik Terapkan."
@@ -32,9 +32,10 @@ Private Sub btnApply_Click()
     Me.Hide
     If sel.Count > 0 Then
         On Error GoTo Fail
-        RemapApply ActiveDocument, sel
-        On Error GoTo 0
-        Notify sel.Count & " judul sudah dirapikan. Ctrl+Z membatalkan."
+        If RemapCommit(ActiveDocument, sel) Then
+            On Error GoTo 0
+            Notify sel.Count & " judul sudah dirapikan. Ctrl+Z membatalkan."
+        End If
     End If
     Unload Me
     Exit Sub

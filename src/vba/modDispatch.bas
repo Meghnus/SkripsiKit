@@ -7,9 +7,16 @@ Public Sub SK_Run(ByVal actionId As String)
     On Error GoTo Fail
     SK_ClearLastMessage
     If Not PreCheck(actionId) Then Exit Sub
-    If NeedsStyles(actionId) Then EnsureStyles ActiveDocument
-    ' dialog openers hold no undo record while the modal form is up; the form apply step opens its own
-    If actionId <> "setup.open" And actionId <> "pagegen.open" Then undoOpen = BeginUndo(actionId)
+    If NeedsStyles(actionId) Then
+        If Not StyleConsent(ActiveDocument) Then Exit Sub      ' Ruling R25
+        EnsureStyles ActiveDocument
+    End If
+    ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
+    ' apply step styles the document first and then opens its own record (Ruling R9 order)
+    Select Case actionId
+        Case "setup.open", "pagegen.open", "remap.headings"
+        Case Else: undoOpen = BeginUndo(actionId)
+    End Select
     Route actionId
 Done:
     If undoOpen Then EndUndo
@@ -95,8 +102,8 @@ End Function
 
 Private Function NeedsStyles(ByVal actionId As String) As Boolean
     Select Case Split(actionId, ".")(0)
-        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "numbering"
-            NeedsStyles = True
+        Case "heading", "title", "style", "body", "list", "caption", "toc", "numbering"
+            NeedsStyles = True            ' remap styles only when the user applies the preview (RemapCommit)
     End Select
 End Function
 

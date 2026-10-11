@@ -110,3 +110,37 @@ Public Sub SetDocVar(ByVal doc As Document, ByVal name As String, ByVal value As
         End If
     End If
 End Sub
+
+' Set d("a")("b")("c") = value for path "a.b.c", creating the nested Dictionaries on the way.
+Public Sub SetPath(ByVal d As Object, ByVal path As String, ByVal value As Variant)
+    Dim parts() As String, i As Long, cur As Object
+    parts = Split(path, ".")
+    Set cur = d
+    For i = 0 To UBound(parts) - 1
+        If Not cur.Exists(parts(i)) Then
+            Set cur(parts(i)) = CreateObject("Scripting.Dictionary")
+        ElseIf Not IsObject(cur(parts(i))) Then
+            Set cur(parts(i)) = CreateObject("Scripting.Dictionary")
+        End If
+        Set cur = cur(parts(i))
+    Next i
+    cur(parts(UBound(parts))) = value
+End Sub
+
+' Remove the leaf at path "a.b.c" and every parent Dictionary that becomes empty.
+Public Sub RemovePath(ByVal d As Object, ByVal path As String)
+    Dim parts() As String
+    parts = Split(path, ".")
+    RemovePathAt d, parts, 0
+End Sub
+
+Private Sub RemovePathAt(ByVal d As Object, ByRef parts() As String, ByVal i As Long)
+    If TypeName(d) <> "Dictionary" Then Exit Sub
+    If Not d.Exists(parts(i)) Then Exit Sub
+    If i = UBound(parts) Then d.Remove parts(i): Exit Sub
+    If Not IsObject(d(parts(i))) Then Exit Sub
+    RemovePathAt d(parts(i)), parts, i + 1
+    If TypeName(d(parts(i))) = "Dictionary" Then
+        If d(parts(i)).Count = 0 Then d.Remove parts(i)
+    End If
+End Sub

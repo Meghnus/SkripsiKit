@@ -2,10 +2,12 @@ Attribute VB_Name = "modSettings"
 Option Explicit
 
 Public Const DOCVAR_SPEC As String = "SkripsiKit.Profile"
+Public Const SETUP_FOLLOW As String = "(ikuti profil)"     ' Setup preset combos: no preset
 Private mSettings As Object
 ' Parse caches (Ruling R19). Cached objects are SHARED and must be treated as read-only.
 Private mResCache As Object
 Private mProfCache As Object
+Private mHashCache As Object
 
 ' ---------- settings.json ----------
 
@@ -67,6 +69,7 @@ End Sub
 Public Sub SK_InvalidateCaches()
     Set mResCache = Nothing
     Set mProfCache = Nothing
+    Set mHashCache = Nothing
 End Sub
 
 Public Function CloneObj(ByVal o As Object) As Object
@@ -220,7 +223,7 @@ End Sub
 
 Public Function ProfileFromSpec(ByVal spec As Object) As Object
     Dim p As Object, presets As Object, group As Variant, choice As String
-    Set p = CloneObj(ResolveFormatProfile(CStr(spec("base"))))
+    Set p = SpecBaseProfile(spec)
     Set presets = LoadJsonResource("presets")
     If Not presets Is Nothing And spec.Exists("presets") Then
         For Each group In spec("presets").Keys
@@ -234,9 +237,74 @@ Public Function ProfileFromSpec(ByVal spec As Object) As Object
     Set ProfileFromSpec = p
 End Function
 
+' Base profile of a spec (a clone). A custom-* base whose file is gone (other PC, Reset ke Default)
+' falls back to the copy stored in the document (Ruling R27).
+Private Function SpecBaseProfile(ByVal spec As Object) As Object
+    Dim base As String
+    base = CStr(spec("base"))
+    If Left$(base, 7) = "custom-" And spec.Exists("baseProfile") Then
+        If LoadJsonResource("format/" & base) Is Nothing Then
+            If TypeName(spec("baseProfile")) = "Dictionary" Then
+                Set SpecBaseProfile = CloneObj(spec("baseProfile"))
+                Exit Function
+            End If
+        End If
+    End If
+    Set SpecBaseProfile = CloneObj(ResolveFormatProfile(base))
+End Function
+
+' Ruling R27: the first styling freezes the document's spec (base taken from the current setting),
+' so a later change of the global default, Reset ke Default or another PC never restyles it.
+' A custom-* base also stores its resolved profile.
+Public Sub PersistDocSpec(ByVal doc As Document)
+    Dim spec As Object, changed As Boolean, base As String, rp As Object
+    Set spec = GetDocSpec(doc)
+    changed = (Len(DocVar(doc, DOCVAR_SPEC)) = 0)
+    base = CStr(spec("base"))
+    If Left$(base, 7) = "custom-" Then
+        If Not LoadJsonResource("format/" & base) Is Nothing Then
+            Set rp = ResolveFormatProfile(base)
+            If Not spec.Exists("baseProfile") Then
+                changed = True
+            ElseIf JsonConverter.ConvertToJson(spec("baseProfile")) <> JsonConverter.ConvertToJson(rp) Then
+                changed = True
+            End If
+            If changed Then Set spec("baseProfile") = CloneObj(rp)
+        End If
+    End If
+    If changed Then SetDocSpec doc, spec
+End Sub
+
+Private Function ProfileCacheKey(ByVal doc As Document) As String
+    ProfileCacheKey = doc.FullName & "|" & DocVar(doc, DOCVAR_SPEC) & "|" & CStr(SK_GetSetting("formatProfile"))
+End Function
+
+' Hash of the document's resolved profile, cached next to the profile (M16).
+Public Function DocProfileHash(ByVal doc As Document) As String
+    Dim ck As String
+    ck = ProfileCacheKey(doc)
+    If mHashCache Is Nothing Then Set mHashCache = CreateObject("Scripting.Dictionary")
+    If mHashCache.Exists(ck) Then
+        DocProfileHash = mHashCache(ck)
+        Exit Function
+    End If
+    If mHashCache.Count > 20 Then mHashCache.RemoveAll
+    DocProfileHash = TextHash(JsonConverter.ConvertToJson(GetDocProfile(doc)))
+    mHashCache(ck) = DocProfileHash
+End Function
+
+Public Function TextHash(ByVal s As String) As String
+    Dim h As Double, i As Long
+    For i = 1 To Len(s)
+        h = h * 31 + AscW(Mid$(s, i, 1))
+        h = h - Int(h / 2147483647#) * 2147483647#
+    Next i
+    TextHash = CStr(Len(s)) & "-" & CStr(h)
+End Function
+
 Public Function GetDocProfile(ByVal doc As Document) As Object
     Dim ck As String
-    ck = doc.FullName & "|" & DocVar(doc, DOCVAR_SPEC) & "|" & CStr(SK_GetSetting("formatProfile"))
+    ck = ProfileCacheKey(doc)
     If mProfCache Is Nothing Then Set mProfCache = CreateObject("Scripting.Dictionary")
     If mProfCache.Exists(ck) Then
         Set GetDocProfile = mProfCache(ck)
@@ -269,6 +337,9 @@ Public Function SaveCustomProfile(ByVal displayName As String, ByVal specJson As
     If spec Is Nothing Then Err.Raise 5, "SaveCustomProfile", "spec JSON tidak valid"
     Set p = ProfileFromSpec(spec)
     id = "custom-" & Slug(displayName)
+    If FileExists(UserProfileDir() & "\format\" & id & ".json") Then         ' M19: never overwrite silently
+        If Not Ask("Profil '" & id & "' sudah ada. Timpa dengan pengaturan sekarang?") Then Exit Function
+    End If
     p("id") = id
     p("name") = displayName
     p("source") = "Profil buatan pengguna (" & Format$(Date, "yyyy-mm-dd") & ")"
@@ -317,4 +388,84 @@ Public Function PList(ByVal p As Object, ByVal path As String) As Collection
             If TypeName(cur(last)) = "Collection" Then Set PList = cur(last)
         End If
     End If
+End Function
+
+' ---------- Setup dialog (shared by frmSetup and the SK_SetupSpecFor test hook, Ruling R24) ----------
+
+' "id - name" for profile pickers (M9); LabelId gives the id back.
+Public Function ProfileLabel(ByVal id As String) As String
+    ProfileLabel = id & " - " & PStr(ResolveFormatProfile(id), "name", id)
+End Function
+
+Public Function SK_ProfileLabelOf(ByVal id As String) As String
+    SK_ProfileLabelOf = ProfileLabel(id)
+End Function
+
+Public Function LabelId(ByVal text As String) As String
+    LabelId = Trim$(Split(text & " - ", " - ")(0))
+End Function
+
+Private Function NewSpec(ByVal base As String, ByVal presets As Object, ByVal ov As Object) As Object
+    Dim spec As Object
+    Set spec = CreateObject("Scripting.Dictionary")
+    spec("base") = base
+    If presets Is Nothing Then Set presets = CreateObject("Scripting.Dictionary")
+    If ov Is Nothing Then Set ov = CreateObject("Scripting.Dictionary")
+    Set spec("presets") = presets
+    Set spec("overrides") = ov
+    Set NewSpec = spec
+End Function
+
+' Text-box values the Setup dialog shows for a base profile plus the chosen presets.
+Public Function SetupFieldValues(ByVal base As String, ByVal presets As Object) As Object
+    Dim p As Object, d As Object
+    Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing))
+    Set d = CreateObject("Scripting.Dictionary")
+    d("font") = PStr(p, "body.font", "Times New Roman")
+    d("size") = CStr(PNum(p, "body.size", 12))
+    d("headSize") = CStr(PNum(p, "headings.1.size", 12))
+    d("label") = PStr(p, "numbering.chapterLabel", "BAB")
+    d("paper") = PStr(p, "page.paper", "A4")
+    Set SetupFieldValues = d
+End Function
+
+' The spec the Setup dialog applies. presets holds only the groups the user picked (not "ikuti
+' profil"); a field becomes an override only when it differs from base+presets. Overrides the
+' dialog does not show (e.g. chapterNumber from Ubah Format Bab) are kept while the base stays (M8).
+Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVal presets As Object, _
+                               ByVal fields As Object) As Object
+    Dim old As Object, ov As Object, p As Object, path As Variant, s As String
+    Set old = GetDocSpec(doc)
+    If CStr(old("base")) = base Then
+        If TypeName(old("overrides")) = "Dictionary" Then Set ov = CloneObj(old("overrides"))
+    End If
+    If ov Is Nothing Then Set ov = CreateObject("Scripting.Dictionary")
+    For Each path In Array("body.font", "body.size", "headings.1.size", "page.paper", "numbering.chapterLabel")
+        RemovePath ov, CStr(path)
+    Next path
+    If presets.Exists("numbering") Then RemovePath ov, "numbering.chapterNumber"
+    Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing))
+    s = Trim$(CStr(fields("font")))
+    If Len(s) > 0 And s <> PStr(p, "body.font", "Times New Roman") Then SetPath ov, "body.font", s
+    s = Trim$(CStr(fields("size")))
+    If IsNumeric(s) Then
+        If CDbl(s) <> PNum(p, "body.size", 12) Then SetPath ov, "body.size", CDbl(s)
+    End If
+    s = Trim$(CStr(fields("headSize")))
+    If IsNumeric(s) Then
+        If CDbl(s) <> PNum(p, "headings.1.size", 12) Then SetPath ov, "headings.1.size", CDbl(s)
+    End If
+    s = Trim$(CStr(fields("paper")))
+    If Len(s) > 0 And LCase$(s) <> LCase$(PStr(p, "page.paper", "A4")) Then SetPath ov, "page.paper", s
+    s = Trim$(CStr(fields("label")))
+    If s <> PStr(p, "numbering.chapterLabel", "BAB") Then SetPath ov, "numbering.chapterLabel", s
+    Set BuildSetupSpec = NewSpec(base, CloneObj(presets), ov)
+End Function
+
+' Test hook: the spec Setup Dokumen builds when the user picks profileId and touches nothing else.
+Public Function SK_SetupSpecFor(ByVal profileId As String) As String
+    Dim presets As Object
+    Set presets = CreateObject("Scripting.Dictionary")
+    SK_SetupSpecFor = JsonConverter.ConvertToJson( _
+        BuildSetupSpec(ActiveDocument, profileId, presets, SetupFieldValues(profileId, presets)))
 End Function

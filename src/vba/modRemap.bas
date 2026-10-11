@@ -68,8 +68,11 @@ Private Function MarkerOk(ByVal marker As String) As Boolean
 End Function
 
 Private Function IsTimeUnit(ByVal title As String) As Boolean
+    Dim w As String
     title = UCase$(Trim$(title))
-    IsTimeUnit = (Left$(title, 3) = "WIB" Or Left$(title, 4) = "WITA" Or Left$(title, 3) = "WIT")
+    w = Split(title & " ", " ")(0)            ' whole first word: "Wibawa Guru" is a title, "WIB peserta" is not
+    If Right$(w, 1) = "," Or Right$(w, 1) = "." Then w = Left$(w, Len(w) - 1)
+    IsTimeUnit = (w = "WIB" Or w = "WITA" Or w = "WIT")
 End Function
 
 Private Function LetterLevel(ByVal kind As String) As Long
@@ -96,14 +99,69 @@ Private Function NextIsMergeable(ByVal doc As Document, ByVal idx As Long) As Bo
     NextIsMergeable = TitleOk(t)
 End Function
 
+' Heading level 1-9 when para has a built-in Heading style, else 0.
+Private Function HeadingLevelOf(ByVal para As Paragraph, ByRef names() As String) As Long
+    Dim nm As String, k As Long
+    nm = ParaStyleName(para)
+    For k = 1 To 9
+        If nm = names(k) Then HeadingLevelOf = k: Exit Function
+    Next k
+End Function
+
+' Ruling R26: a paragraph that already has a Heading style but starts with a typed number
+' ("BAB I PENDAHULUAN" in Heading 1, "1.1 Latar" in Heading 2) shows a doubled number once the
+' heading styles are numbered; a Heading 1 that is really a non-chapter title ("KATA PENGANTAR")
+' would be numbered as a chapter. Returns the preview item, or "" when the paragraph is fine.
+Private Function HeadingItem(ByVal doc As Document, ByVal para As Paragraph, ByVal idx As Long, _
+                             ByVal level As Long, ByRef names() As String) As String
+    Dim t As String, info() As String, rest As String, nx As Paragraph, nt As String
+    If para.Range.Information(wdWithInTable) Then Exit Function
+    t = Trim$(Replace(Replace(para.Range.Text, vbCr, ""), Chr$(11), " "))
+    If BlankText(t) Or Len(t) >= MAX_LEN Then Exit Function
+    If level = 1 And IsNonChapterTitle(t) Then
+        HeadingItem = idx & "|0|NONBAB|" & t
+        Exit Function
+    End If
+    info = Split(ParseManualNumber(t), "|")
+    If info(0) = "NONE" Then Exit Function
+    rest = Trim$(Mid$(t, CLng(info(1)) + 1))
+    If Len(rest) = 0 Then
+        ' "BAB I" alone in Heading 1, title in the next paragraph (heading-styled or not)
+        If level <> 1 Or info(0) <> "BAB" Or idx >= doc.Paragraphs.Count Then Exit Function
+        Set nx = doc.Paragraphs(idx + 1)
+        nt = Trim$(Replace(Replace(nx.Range.Text, vbCr, ""), Chr$(11), " "))
+        If HeadingLevelOf(nx, names) = 1 And nx.Range.Fields.Count = 0 Then
+            If BlankText(nt) Or Len(nt) >= MAX_LEN Then Exit Function
+            If Split(ParseManualNumber(nt), "|")(0) <> "NONE" Or IsNonChapterTitle(nt) Then Exit Function
+            If Not TitleOk(nt) Then Exit Function
+        ElseIf Not NextIsMergeable(doc, idx) Then
+            Exit Function
+        End If
+        HeadingItem = idx & "|1|BABMERGE|" & t
+        Exit Function
+    End If
+    If Not TitleOk(rest) Then Exit Function
+    HeadingItem = idx & "|" & level & "|HNUM|" & t
+End Function
+
 Public Function RemapPreview(ByVal doc As Document) As Collection
     Dim c As New Collection, para As Paragraph, i As Long, t As String, info() As String
     Dim preset As String, depth As Long, rest As String, marker As String, seenChapter As Boolean
-    Dim h1 As String
+    Dim h1 As String, names(1 To 9) As String, k As Long, lvl As Long, itm As String
     preset = PStr(GetDocProfile(doc), "numbering.preset", "desimal")
     h1 = doc.Styles(-2).NameLocal
+    For k = 1 To 9
+        names(k) = doc.Styles(-1 - k).NameLocal
+    Next k
     For Each para In doc.Paragraphs
         i = i + 1
+        lvl = HeadingLevelOf(para, names)
+        If lvl > 0 Then
+            itm = HeadingItem(doc, para, i, lvl, names)
+            If Len(itm) > 0 Then c.Add itm
+            If lvl = 1 And Split(itm & "|||", "|")(2) <> "NONBAB" Then seenChapter = True
+            GoTo NextPara
+        End If
         If ShouldSkip(doc, para) Then
             If ParaStyleName(para) = h1 Then seenChapter = True
             GoTo NextPara
@@ -184,6 +242,26 @@ Public Sub SK_RemapApplyAll()
     RemapApply ActiveDocument, RemapPreview(ActiveDocument)
 End Sub
 
+' Apply the chosen preview items: first-styling consent and style setup, then one undo record
+' around the remap (Rulings R9, R25). Returns False when the user declined the styling.
+Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As Boolean
+    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, sErrSrc As String
+    If Not StyleConsent(doc) Then Exit Function
+    EnsureStyles doc
+    undoOpen = BeginUndo("remap.headings")
+    On Error GoTo Fail
+    RemapApply doc, items
+    If undoOpen Then EndUndo
+    RemapCommit = True
+    Exit Function
+Fail:
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    sErrSrc = Err.Source
+    If undoOpen Then EndUndo
+    Err.Raise lErrNum, sErrSrc, sErrDesc
+End Function
+
 Public Sub DoRemap()
     Dim c As Collection
     Set c = RemapPreview(ActiveDocument)
@@ -193,8 +271,9 @@ Public Sub DoRemap()
     End If
     If SK_IsQuiet() Then
         If Ask("Ditemukan " & c.Count & " judul yang bisa dirapikan otomatis. Terapkan sekarang?") Then
-            RemapApply ActiveDocument, c
-            Notify c.Count & " judul sudah dirapikan. Periksa sekilas hasilnya; Ctrl+Z membatalkan."
+            If RemapCommit(ActiveDocument, c) Then
+                Notify c.Count & " judul sudah dirapikan. Periksa sekilas hasilnya; Ctrl+Z membatalkan."
+            End If
         End If
     Else
         frmRemap.Show

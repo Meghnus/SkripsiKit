@@ -138,3 +138,50 @@ def test_remap_single_undo(word, new_doc):
     assert doc.Paragraphs.Count == len(OLD) - 1
     doc.Undo(1)
     assert [para_text(doc, i) for i in range(1, doc.Paragraphs.Count + 1)] == OLD
+
+
+# ---------------- final fix wave: heading-styled legacy numbering (I2, Ruling R26) ----------------
+
+LEGACY = ["KATA PENGANTAR", "Terima kasih.", "BAB I PENDAHULUAN", "1.1 Latar Belakang", "Isi latar.",
+          "BAB II", "TINJAUAN PUSTAKA", "Isi."]
+
+
+def legacy_doc(new_doc):
+    doc = new_doc(LEGACY)
+    for i, lvl in ((1, 1), (3, 1), (4, 2), (6, 1), (7, 1)):
+        doc.Paragraphs(i).Style = doc.Styles(-1 - lvl)          # Heading n applied by hand
+    return doc
+
+
+def test_preview_lists_heading_styled_numbers(word, new_doc):
+    legacy_doc(new_doc)
+    lines = word.Run("SK_RemapPreviewText").split("\n")
+    assert [l.split("|")[2] for l in lines] == ["NONBAB", "HNUM", "HNUM", "BABMERGE"]
+    assert [l.split("|")[1] for l in lines] == ["0", "1", "2", "1"]
+
+
+def test_remap_heading_styled_numbers(word, new_doc):
+    doc = legacy_doc(new_doc)
+    cursor_in_para(doc, 2)
+    run(word, "remap.headings")
+    h1 = doc.Styles(-2).NameLocal
+    assert doc.Paragraphs(1).Style.NameLocal == "SK Judul Non-Bab"
+    assert doc.Paragraphs(1).Range.ListFormat.ListString == ""
+    assert ls(doc, 3) == "BAB I"
+    assert para_text(doc, 3).lstrip("\x0b").startswith("PENDAHULUAN")          # no doubled "BAB I"
+    assert (ls(doc, 4), para_text(doc, 4)) == ("1.1", "Latar Belakang")
+    assert ls(doc, 6) == "BAB II"
+    assert para_text(doc, 6).lstrip("\x0b").startswith("TINJAUAN PUSTAKA")
+    chapters = [i for i in range(1, doc.Paragraphs.Count + 1) if doc.Paragraphs(i).Style.NameLocal == h1]
+    assert chapters == [3, 6]
+    for i in chapters:                                   # SEQ SKBab present: captions count chapters
+        assert any("SKBAB" in f.Code.Text.upper() for f in doc.Paragraphs(i).Range.Fields)
+
+
+def test_sk_headings_not_listed_again(word, new_doc):
+    doc = new_doc(["Pendahuluan", "Latar"])
+    setup(word)
+    for i, a in ((1, "heading.1"), (2, "heading.2")):
+        cursor_in_para(doc, i)
+        run(word, a)
+    assert word.Run("SK_RemapPreviewText") == ""

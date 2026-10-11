@@ -83,12 +83,13 @@ End Sub
 Public Sub EnsureStyles(ByVal doc As Document, Optional ByVal force As Boolean = False)
     Dim p As Object, stamp As String
     Set p = GetDocProfile(doc)
-    stamp = STYLE_SCHEMA & "|" & SimpleHash(JsonConverter.ConvertToJson(p))
+    stamp = STYLE_SCHEMA & "|" & DocProfileHash(doc)
     If Not force Then
         If DocVar(doc, DOCVAR_STAMP) = stamp Then
             If CanaryOk(doc, p) Then Exit Sub
         End If
     End If
+    PersistDocSpec doc                      ' Ruling R27: the document keeps the profile it was styled with
     ApplyBodyStyle doc, p
     ApplyAuxStyles doc, p
     ApplyHeadingStyles doc, p
@@ -106,13 +107,36 @@ Private Function CanaryOk(ByVal doc As Document, ByVal p As Object) As Boolean
     CanaryOk = (doc.Styles(wdStyleFootnoteText).Font.Size = PNum(p, "footnote.size", 10))
 End Function
 
-Private Function SimpleHash(ByVal s As String) As String
-    Dim h As Double, i As Long
-    For i = 1 To Len(s)
-        h = h * 31 + AscW(Mid$(s, i, 1))
-        h = h - Int(h / 2147483647#) * 2147483647#
-    Next i
-    SimpleHash = CStr(Len(s)) & "-" & CStr(h)
+' Ruling R25: before the first styling of a document that already has content (no stamp yet), ask once.
+' False = the user said No: nothing was changed. Quiet/test mode answers via Ask (default Yes).
+Public Function StyleConsent(ByVal doc As Document) As Boolean
+    StyleConsent = True
+    If Len(DocVar(doc, DOCVAR_STAMP)) > 0 Then Exit Function
+    If Not DocHasContent(doc) Then Exit Function
+    If Ask("Terapkan format skripsi (profil " & PStr(GetDocProfile(doc), "name", "Umum") & _
+           ") ke seluruh dokumen ini?" & vbCr & vbCr & _
+           "Gaya teks biasa, judul, caption, catatan kaki, dan daftar isi di seluruh dokumen akan diatur. " & _
+           "Pengaturan ini terpisah dari perintah Anda: satu Ctrl+Z hanya membatalkan perintahnya." & vbCr & _
+           "Pilih No bila tidak ingin dokumen ini diubah.") Then Exit Function
+    StyleConsent = False
+    Notify "Dibatalkan. Dokumen tidak diubah."
+End Function
+
+Public Function SK_StyleStamp() As String
+    SK_StyleStamp = DocVar(ActiveDocument, DOCVAR_STAMP)
+End Function
+
+Private Function DocHasContent(ByVal doc As Document) As Boolean
+    Dim t As String
+    If doc.Tables.Count > 0 Or doc.InlineShapes.Count > 0 Or doc.Shapes.Count > 0 Then DocHasContent = True: Exit Function
+    t = doc.Content.Text
+    t = Replace(t, vbCr, "")
+    t = Replace(t, vbTab, "")
+    t = Replace(t, " ", "")
+    t = Replace(t, Chr$(160), "")
+    t = Replace(t, Chr$(11), "")
+    t = Replace(t, Chr$(12), "")
+    DocHasContent = (Len(t) > 0)
 End Function
 
 ' ---------- helpers ----------
