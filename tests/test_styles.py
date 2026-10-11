@@ -126,3 +126,32 @@ def test_multi_section_setup(word, new_doc):
     for i in (1, 2, 3):
         assert approx(doc.Sections(i).PageSetup.LeftMargin, cm(4))
         assert approx(doc.Sections(i).PageSetup.RightMargin, cm(3))
+
+
+def test_title_styles_continue_in_body_text(word, new_doc):
+    """B5: Enter after a Judul Non-Bab / Subjudul gives body text, not a new title page."""
+    doc = new_doc(["KATA PENGANTAR", "Subjudul"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    for i, action in ((1, "title.nonchapter"), (2, "title.subtitle")):
+        doc.Paragraphs(i).Range.Select()
+        word.Run("SK_Run", action)
+    assert doc.Styles("SK Judul Non-Bab").NextParagraphStyle.NameLocal == "SK Isi 1"
+    assert doc.Styles("SK Subjudul").NextParagraphStyle.NameLocal == "SK Isi 1"
+    doc.Paragraphs(1).Range.Select()
+    word.Selection.EndKey(5)
+    word.Selection.TypeParagraph()
+    new = doc.Paragraphs(2)
+    assert new.Style.NameLocal == "SK Isi 1" and not new.PageBreakBefore
+
+
+def test_old_style_schema_is_reapplied(word, new_doc):
+    """The NextParagraphStyle change bumped STYLE_SCHEMA: a document styled by the previous schema is
+    restyled on the next command (R25 consent applies only to unstamped documents)."""
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    doc.Styles("SK Judul Non-Bab").NextParagraphStyle = doc.Styles("SK Judul Non-Bab")
+    stamp = [v for v in doc.Variables if v.Name.lower().startswith("sk") and "|" in str(v.Value)]
+    assert stamp, [v.Name for v in doc.Variables]
+    stamp[0].Value = "4|" + stamp[0].Value.split("|", 1)[1]
+    word.Run("SK_EnsureStylesActive")
+    assert doc.Styles("SK Judul Non-Bab").NextParagraphStyle.NameLocal == "SK Isi 1"

@@ -12,7 +12,7 @@ Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "4"
+Private Const STYLE_SCHEMA As String = "5"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 ' Returns "" when the setup dialog inputs are acceptable, otherwise a user-facing message (Indonesian).
@@ -288,6 +288,10 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
         st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
         st.ParagraphFormat.LeftIndent = CmToPt(TextPos(preset, i))
     Next i
+
+    ' Enter after a title continues in body text, not in another title (and not on a new page, B5)
+    doc.Styles(ST_NONCHAPTER).NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
+    doc.Styles(ST_SUBTITLE).NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
 
     For i = 1 To 6
         Set st = GetOrAddStyle(doc, ST_LIST_PREFIX & i)
