@@ -145,9 +145,7 @@ Public Sub ResetSettings()
     Next x
     SK_ReloadSettings
     BindProfile CStr(SK_GetSetting("keysProfile"))
-    On Error Resume Next
-    Application.Run "SK_InvalidateRibbon"
-    On Error GoTo 0
+    SK_InvalidateRibbon
     Notify "Pengaturan SkripsiKit sudah kembali ke bawaan."
 End Sub
 

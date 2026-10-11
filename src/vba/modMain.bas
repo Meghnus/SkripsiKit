@@ -19,9 +19,9 @@ Public Sub SK_Startup()
     On Error GoTo Fail
     LoadSettings
     If CBool(SK_GetSetting("enabled")) Then
-        BindProfile CStr(SK_GetSetting("keysProfile"))
+        BindProfile CStr(SK_GetSetting("keysProfile")), False
     Else
-        BindToggleOnly
+        BindToggleOnly False
     End If
     If Not SK_IsQuiet() Then
         If Not CBool(SK_GetSetting("welcomed")) Then

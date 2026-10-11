@@ -129,7 +129,7 @@ End Function
 
 Private Function PreCheck(ByVal actionId As String) As Boolean
     If Not NeedsDocument(actionId) Then PreCheck = True: Exit Function
-    If Documents.Count = 0 Then
+    If Not HasUserDocument() Then
         Notify "Buka atau buat dokumen dulu, lalu ulangi perintah ini."
         Exit Function
     End If
@@ -151,6 +151,14 @@ Private Function PreCheck(ByVal actionId As String) As Boolean
         End If
     End If
     PreCheck = True
+End Function
+
+' Word may briefly hold the add-in template itself as an internal document after a key rebind (see
+' modKeys ReleaseTemplateDocument); that one is never a document to work on.
+Private Function HasUserDocument() As Boolean
+    On Error Resume Next
+    If Documents.Count = 0 Then Exit Function
+    HasUserDocument = (StrComp(ActiveDocument.FullName, ThisDocument.FullName, vbTextCompare) <> 0)
 End Function
 
 Private Function CheckOldFormat(ByVal doc As Document) As Boolean

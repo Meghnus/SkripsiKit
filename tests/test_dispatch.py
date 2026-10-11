@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from conftest import run
+from conftest import run, vba_documents
 
 
 def test_unknown_action(word, new_doc):
@@ -14,8 +14,15 @@ def test_ping(word, new_doc):
 
 
 def test_requires_document(word):
+    """Order-independent: a key rebind with no document open used to leave Word's internal copy of
+    SkripsiKit.dotm in VBA's Documents, so a later sk.ping ran on the add-in instead (R29)."""
+    d = word.Documents.Add()
+    d.Close(0)
     for d in list(word.Documents):
         d.Close(0)
+    run(word, "settings.keysCtrl")
+    names = vba_documents(word)
+    assert not any(n.lower().endswith("skripsikit.dotm") for n in names), names
     assert "Buka" in run(word, "sk.ping")
 
 

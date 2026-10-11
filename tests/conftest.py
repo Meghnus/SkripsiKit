@@ -2,6 +2,7 @@ import base64
 import gc
 import shutil
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -332,6 +333,18 @@ def new_doc(word):
 def run(word, action):
     word.Run("SK_Run", action)
     return _try_run(word, "SK_LastMessage") or ""
+
+
+def vba_documents(word, settle=3.0):
+    """Documents as the add-in's VBA sees them. Word's internal copy of the add-in template (opened
+    by every key rebind, R29) shows up only there, never in Python's word.Documents; Word drops it
+    asynchronously once it is idle, so wait up to `settle` seconds for it to go."""
+    deadline = time.monotonic() + settle
+    while True:
+        names = [n for n in word.Run("SK_DocumentNames").split("|") if n]
+        if not any(n.lower().endswith("skripsikit.dotm") for n in names) or time.monotonic() > deadline:
+            return names
+        time.sleep(0.1)
 
 
 def select_para(doc, index):

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from conftest import ROOT, run
+from conftest import ROOT, run, vba_documents
 
 CTRL, ALT, SHIFT = 512, 1024, 256
 ESSENTIAL = {"Ctrl+L", "Ctrl+T", "Ctrl+G", "Ctrl+Alt+F", "Ctrl+Shift+8", "Alt+Left", "Alt+Right"}
@@ -109,3 +109,40 @@ def test_binding_leaves_addin_and_normal_clean(word):
     addin = [t for t in word.Templates if t.Name == "SkripsiKit.dotm"][0]
     assert addin.Saved is True            # no "save changes?" prompt on quit
     assert word.NormalTemplate.Saved is True
+
+
+def test_key_actions_with_no_document_open(word):
+    """Follow-up R29: after an action on a document and closing every document, a key action
+    (Gaya Ctrl / Gaya Alt / toggle) must not leave SkripsiKit.dotm open as a document."""
+    doc = word.Documents.Add()
+    doc.Content.Text = "Pendahuluan"
+    doc.Activate()
+    run(word, "heading.1")                             # a real action on a document first
+    for d in list(word.Documents):
+        d.Close(0)
+    try:
+        for action in ["settings.keysAlt", "settings.keysCtrl", "addin.toggle", "addin.toggle"]:
+            run(word, action)
+            assert word.Documents.Count == 0, (action, [d.FullName for d in word.Documents])
+            names = vba_documents(word)
+            assert names == [], (action, names)
+            assert not any(n.lower().endswith("skripsikit.dotm") for n in names)
+        assert "Buka" in run(word, "sk.ping")
+        assert word.Run("SK_GetSetting", "enabled") is True
+        addin = [t for t in word.Templates if t.Name == "SkripsiKit.dotm"][0]
+        assert addin.Saved is True
+        doc = word.Documents.Add()                     # the bindings still work on a new document
+        doc.Content.Text = "Pendahuluan"
+        doc.Activate()
+        assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")
+        assert cmd(word, ALT + SHIFT + 48).endswith("SK_K_addin_toggle")
+        r = doc.Paragraphs(1).Range
+        r.Collapse(1)
+        r.Select()
+        word.Run("SK_K_heading_1")
+        assert doc.Paragraphs(1).Style.NameLocal == doc.Styles(-2).NameLocal
+    finally:
+        for d in list(word.Documents):
+            d.Close(0)
+        word.Run("SK_SetSetting", "enabled", True)
+        run(word, "settings.keysCtrl")

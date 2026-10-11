@@ -3,6 +3,8 @@ Option Explicit
 
 Public Const TOGGLE_KEYS As String = "Alt+Shift+0"
 
+Private mHostUpdating As Boolean
+
 Public Function StubName(ByVal action As String) As String
     StubName = "SK_K_" & Replace(action, ".", "_")
 End Function
@@ -48,9 +50,52 @@ Private Sub AddBinding(ByVal action As String, ByVal code As Long)
     KeyBindings.Add KeyCategory:=wdKeyCategoryMacro, Command:=StubName(action), KeyCode:=code
 End Sub
 
-Public Sub BindProfile(ByVal id As String)
-    Dim prof As Object, b As Variant, code As Long, ctx As Object
+' Follow-up R29, proven by a probe (followup-report.md): every KeyBindings.Add / ClearAll in the
+' add-in context makes Word open the add-in template internally as a document. VBA counts it in
+' Documents (FullName = the add-in) although Python and the window list do not. While a user
+' document is open Word drops it again; with none open it stays, so Documents.Count = 1 and
+' ActiveDocument is SkripsiKit.dotm and the next action would run on the add-in file.
+' Fix: with no user document open, rebind inside a temporary host document and close it afterwards.
+' Closing a document that has a window makes Word drop its internal template document too, as soon
+' as Word is idle again (asynchronously, not within this macro). A hidden host (Visible:=False) does
+' not, and DoEvents alone is not reliable: Word then keeps it until a real document closes.
+' PreCheck (modDispatch) also never treats the add-in as the user's document, which covers the
+' short moment before Word is idle.
+Private Function OpenKeyHost(ByVal useHost As Boolean) As Document
+    Dim d As Document
+    If Not useHost Then Exit Function
+    For Each d In Documents                       ' a user document is open: no host needed
+        If StrComp(d.FullName, ThisDocument.FullName, vbTextCompare) <> 0 Then Exit Function
+    Next d
+    mHostUpdating = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    Set OpenKeyHost = Documents.Add
+End Function
+
+Private Sub CloseKeyHost(ByVal host As Document)
+    On Error Resume Next
+    If host Is Nothing Then Exit Sub
+    host.Close wdDoNotSaveChanges
+    Application.ScreenUpdating = mHostUpdating
+End Sub
+
+Public Function SK_DocumentNames() As String
+    Dim d As Document, s As String
+    For Each d In Documents
+        s = s & d.FullName & "|"
+    Next d
+    SK_DocumentNames = s
+End Function
+
+' useHost = False only from SK_Startup: at Word start a host would take the name "Document1" from
+' the user's first blank document; the leftover internal document is harmless there (PreCheck in
+' modDispatch never treats it as the user's document) and the next rebind clears it.
+Public Sub BindProfile(ByVal id As String, Optional ByVal useHost As Boolean = True)
+    Dim prof As Object, b As Variant, code As Long, ctx As Object, host As Document
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     Set prof = KeysProfile(id)
+    Set host = OpenKeyHost(useHost)
+    On Error GoTo Fail
     Set ctx = ThisDocument
     CustomizationContext = ctx
     KeyBindings.ClearAll
@@ -64,20 +109,35 @@ Public Sub BindProfile(ByVal id As String)
     Next b
     AddBinding "addin.toggle", ParseKeyCode(TOGGLE_KEYS)
     ctx.Saved = True
+    CloseKeyHost host
+    Exit Sub
+Fail:
+    lErrNum = Err.Number: sErrDesc = Err.Description: sErrSrc = Err.Source
+    CloseKeyHost host
+    Err.Raise lErrNum, sErrSrc, sErrDesc
 End Sub
 
-Public Sub BindToggleOnly()
-    Dim ctx As Object
+Public Sub BindToggleOnly(Optional ByVal useHost As Boolean = True)
+    Dim ctx As Object, host As Document
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    Set host = OpenKeyHost(useHost)
+    On Error GoTo Fail
     Set ctx = ThisDocument
     CustomizationContext = ctx
     KeyBindings.ClearAll
     AddBinding "addin.toggle", ParseKeyCode(TOGGLE_KEYS)
     ctx.Saved = True
+    CloseKeyHost host
+    Exit Sub
+Fail:
+    lErrNum = Err.Number: sErrDesc = Err.Description: sErrSrc = Err.Source
+    CloseKeyHost host
+    Err.Raise lErrNum, sErrSrc, sErrDesc
 End Sub
 
 Private Sub InvalidateRibbonSafe()
     On Error Resume Next
-    Application.Run "SK_InvalidateRibbon"
+    SK_InvalidateRibbon
 End Sub
 
 Public Sub ToggleAddin()
