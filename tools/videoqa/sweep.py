@@ -186,7 +186,7 @@ def run_keys(D, args, png, root):
              for k in ("ctrl", "alt")}
     for pk in ("ctrl", "alt"):
         D.chapter(f"SWEEP shortcuts {pk}")
-        D.ribbon("Gaya Alt" if pk == "alt" else "Gaya Ctrl", group="SkripsiKit", pause=1.0)
+        D.ribbon("Gaya Alt" if pk == "alt" else "Gaya Ctrl", menu="Pengaturan", pause=1.0)
         sw.settle(f"profile-{pk}")
         order = [b for b in profs[pk] if b["action"] != "addin.toggle"]
         order.sort(key=lambda b: b["action"].startswith(("page.", "section.")))
@@ -223,7 +223,7 @@ RIBBON_ITEMS = [
     ("Judul Non-Bab", None, None, "title.nonchapter"),
     ("Subjudul", None, None, "title.subtitle"),
     ("Teks Biasa", None, None, "style.normal"),
-    ("Petakan Ulang", None, None, "remap.headings"),
+    ("Petakan Ulang", "Lainnya", None, "remap.headings"),
     ("Isi level 1", "Paragraf Isi", None, "body.1"),
     ("Isi level 2", "Paragraf Isi", None, "body.2"),
     ("Isi level 3", "Paragraf Isi", None, "body.3"),
@@ -243,15 +243,15 @@ RIBBON_ITEMS = [
     ("Perbarui Semua", None, None, "fields.update"),
     ("Generator", None, None, "pagegen.open"),
     ("Otomatis per BAB", None, None, "page.autoChapter"),
-    ("Section Baru", None, None, "section.break"),
-    ("Romawi (i, ii)", None, None, "page.roman"),
-    ("Angka Bawah", None, None, "page.arabicBottom"),
-    ("Angka Kanan Atas", None, None, "page.arabicTopRight"),
-    ("Hapus Nomor", None, None, "page.clear"),
-    ("Ubah Format Bab", None, "Dokumen", "chapter.format"),
-    ("Bahasa Pemeriksa Ejaan", None, "Dokumen", "proofing.language"),
-    ("Daftar Shortcut", None, "SkripsiKit", "help.shortcuts"),
-    ("Tutorial", None, "SkripsiKit", "help.tutorial"),
+    ("Section Baru", "Nomor Manual", None, "section.break"),
+    ("Romawi (i, ii)", "Nomor Manual", None, "page.roman"),
+    ("Angka Bawah", "Nomor Manual", None, "page.arabicBottom"),
+    ("Angka Kanan Atas", "Nomor Manual", None, "page.arabicTopRight"),
+    ("Hapus Nomor", "Nomor Manual", None, "page.clear"),
+    ("Ubah Format Bab", "Lainnya", None, "chapter.format"),
+    ("Bahasa Pemeriksa Ejaan", "Lainnya", None, "proofing.language"),
+    ("Daftar Shortcut", None, None, "help.shortcuts"),
+    ("Tutorial", "Pengaturan", None, "help.tutorial"),
 ]
 
 
@@ -261,7 +261,7 @@ def run_ribbon(D, args, png):
     D.com(lambda: D.app.Documents.Add())
     D.pause(1.0)
     D.com(lambda: D.app.Run("SK_SetTestMode", False))
-    D.ribbon("Gaya Ctrl", group="SkripsiKit", pause=1.0)
+    D.ribbon("Gaya Ctrl", menu="Pengaturan", pause=1.0)
     sw.settle("profile-ctrl")
     for label, menu, group, action in RIBBON_ITEMS:
         tag = f"ribbon:{menu + '>' if menu else ''}{label}"

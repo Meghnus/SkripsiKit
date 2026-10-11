@@ -309,6 +309,27 @@ class Drv:
             self.snap(f"modal-{note or 'x'}", state=False)
             self.key(answer, 1.0)
 
+    def reset_zoom_ui(self):
+        """Word remembers the zoom MODE chosen through COM (multi-page overview) for every new window of every
+        later session - the owner's Word included. Put it back through the real Zoom dialog (100 %, no fit)."""
+        try:
+            self.drain("esc", "pre-zoom")
+            d = self.app.ActiveDocument
+            z = d.ActiveWindow.View.Zoom
+            z.PageColumns = 1
+            z.PageRows = 1
+            z.PageFit = 0
+            z.Percentage = 100
+            self.inp.bring_front()
+            time.sleep(0.8)
+            self.inp.click(1888, 1112)           # status bar zoom label -> Zoom dialog
+            if self.wait_modal(5):
+                self.key("alt+1", 0.6)           # 100 %
+                self.key("enter", 0.8)
+            self.log(f"zoom reset: {z.Percentage}% fit={z.PageFit}")
+        except Exception as exc:  # noqa: BLE001
+            self.log(f"zoom reset failed: {exc!r}")
+
     # ---------------------------------------------------------------- doc helpers
     def new_doc(self):
         self.com(lambda: self.app.Documents.Add())

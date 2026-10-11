@@ -117,7 +117,7 @@ def st_boot(D, args):
 
 def st_setup(D, args):
     D.chapter("2. Setup Dokumen: pilih pedoman")
-    D.ribbon("Setup Dokumen", group="Dokumen")
+    D.ribbon("Setup Dokumen")
     D.wait_modal(8)
     D.pause(1.5)
     D.snap("setup-umum", state=False)
@@ -125,7 +125,7 @@ def st_setup(D, args):
     D.snap("setup-list", state=False)
     D.pause(1.0)
     D.key("enter", 1.0)                         # keep Umum
-    D.form_click("Setup", 622, 821, 0.5)        # Terapkan
+    D.form_click("Setup", 622, 757, 0.5)        # Terapkan
     D.wait_gone(25, "Setup")
     D.wait_modal(3)
     D.snap("setup-done-msg", state=False)
@@ -135,7 +135,7 @@ def st_setup(D, args):
     D.pause(1.0)
     D.snap("setup-applied")
     D.chapter("Pedoman kampus lain (contoh ITS), lalu Batal")
-    D.ribbon("Setup Dokumen", group="Dokumen")
+    D.ribbon("Setup Dokumen")
     D.wait_modal(8)
     D.pause(1.0)
     D.form_click("Setup", 590, 77, 1.0)
@@ -145,7 +145,7 @@ def st_setup(D, args):
     D.key("enter", 1.5)
     D.snap("setup-its", state=False)
     D.pause(2.0)
-    D.form_click("Setup", 805, 821, 0.5)        # Batal
+    D.form_click("Setup", 805, 757, 0.5)        # Batal
     D.wait_gone(10, "Setup")
     D.drain("esc", "setup-cancel")
 
@@ -206,7 +206,7 @@ def st_bab23(D, args):
     D.snap("bab2")
     # switch to Gaya Alt on the ribbon
     D.chapter("Ganti ke Gaya Alt di grup SkripsiKit")
-    D.ribbon("Gaya Alt", group="SkripsiKit")
+    D.ribbon("Gaya Alt", menu="Pengaturan")
     D.wait_modal(3)
     D.drain("enter", "keys-alt")
     D.snap("keys-alt", state=False)
@@ -218,7 +218,7 @@ def st_bab23(D, args):
     line(D, "Populasi adalah seluruh mahasiswa angkatan 2022 pada program studi terkait.", "ctrl+alt+shift+1")
     D.snap("bab3")
     D.chapter("Kembali ke Gaya Ctrl")
-    D.ribbon("Gaya Ctrl", group="SkripsiKit")
+    D.ribbon("Gaya Ctrl", menu="Pengaturan")
     D.wait_modal(3)
     D.drain("enter", "keys-ctrl")
     D.snap("keys-ctrl", state=False)
@@ -328,6 +328,58 @@ def st_lists(D, args):
     D.pause(1.0)
 
 
+
+def view_report(D, label):
+    """Log + store the field-code view of the window and every field's ShowCodes (B1 / R36 / R39 checks)."""
+    def rd():
+        d = D.app.ActiveDocument
+        return {"doc": d.Name, "view": bool(d.ActiveWindow.View.ShowFieldCodes),
+                "fields": len(d.Fields),
+                "showcodes_true": [f.Code.Text.strip()[:30] for f in d.Fields if f.ShowCodes]}
+    r = D.com(rd, {})
+    D.log(f"VIEW {label}: {r}")
+    p = WORK / "view-report.json"
+    try:
+        cur = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except Exception:  # noqa: BLE001
+        cur = {}
+    cur[f"{D.shots}:{label}"] = r
+    p.write_text(json.dumps(cur, ensure_ascii=False, indent=1), encoding="utf-8")
+    return r
+
+
+def st_codesb1(D, args):
+    """Owner's view ON (codes visible = correct Word behaviour, R39); after ONE Alt+F9 the heading must show results."""
+    D.chapter("Cek B1: tampilan kode field aktif, lalu Alt+F9")
+    view_report(D, "before-alt-f9")
+    D.snap("codes-before-altf9")
+    D.key("alt+f9", 1.5)
+    r = view_report(D, "after-alt-f9")
+    D.snap("codes-after-altf9")
+    D.key("alt+f9", 1.5)                       # back to the owner's view (ON)
+    view_report(D, "after-second-alt-f9")
+    return r
+
+
+
+def st_b8b16(D, args):
+    """B8 (empty caption list message) and B16 (Styles gallery tile of Heading 1) on screen."""
+    D.chapter("Cek B8/B16")
+    line(D, "DAFTAR GAMBAR", "ctrl+shift+1")
+    D.key("alt+shift+g", 1.5)
+    m = D.wait_modal(4)
+    D.snap("b8-message", state=False)
+    D.key("enter", 1.0)
+    D.snap("b8-after-ok")
+    D.type("PENDAHULUAN", 0.3)
+    D.key("ctrl+1", 1.0)
+    el, _ = D.find("Home", types=("TabItem",), ymax=140)
+    if el:
+        D.click_el(el, 1.2)
+    D.snap("b16-home-gallery", state=False)
+    D.tab_sk()
+
+
 def st_update(D, args):
     D.key("alt+u", 3.0)
     D.drain("enter", "update-all")
@@ -426,10 +478,10 @@ def st_pdf(D, args):
     D.pause(1.5)
     D.com(lambda: D.app.Run("SK_SetTestMode", True))    # quiet: the PDF must not open in the owner's viewer
     try:
-        D.ribbon("Ekspor PDF", group="Dokumen", pause=2.0)
+        D.ribbon("Ekspor PDF", pause=2.0)
         D.pause(4.0)
         D.snap("pdf-1", state=False)
-        D.ribbon("Ekspor PDF", group="Dokumen", pause=2.0)
+        D.ribbon("Ekspor PDF", pause=2.0)
         D.pause(4.0)
     finally:
         D.com(lambda: D.app.Run("SK_SetTestMode", False))
@@ -451,12 +503,12 @@ def st_toggle(D, args):
     D.snap("toggle-off-keys")
     D.key("alt+shift+0", 2.0)                   # on
     modal_step(D, "toggle-on")
-    D.ribbon("SkripsiKit Aktif", group="SkripsiKit", pause=1.5)    # ribbon toggle off
+    D.ribbon("SkripsiKit Aktif", pause=1.5)    # ribbon toggle off
     modal_step(D, "ribbon-off")
     D.snap("ribbon-off", state=False)
-    D.ribbon("SkripsiKit Aktif", group="SkripsiKit", pause=1.5)    # on again
+    D.ribbon("SkripsiKit Aktif", pause=1.5)    # on again
     modal_step(D, "ribbon-on")
-    D.ribbon("Reset ke Default", group="SkripsiKit", pause=1.5)
+    D.ribbon("Reset ke Default", menu="Pengaturan", pause=1.5)
     modal_step(D, "reset", answer="enter")
     modal_step(D, "reset2")
     D.snap("after-reset", state=False)
@@ -470,7 +522,7 @@ def st_shortcuts(D, args):
     D.pause(2.0)
     D.key("esc", 1.0)
     D.wait_gone(5)
-    D.ribbon("Daftar Shortcut", group="SkripsiKit", pause=2.0)
+    D.ribbon("Daftar Shortcut", pause=2.0)
     D.wait_modal(5)
     D.snap("shortcuts-ribbon", state=False)
     D.key("esc", 1.0)
@@ -512,7 +564,7 @@ def st_profiles(D, args):
         D.chapter(f"Pedoman: {pid}")
         D.com(lambda: D.app.Documents.Add())
         D.pause(1.0)
-        D.ribbon("Setup Dokumen", group="Dokumen")
+        D.ribbon("Setup Dokumen")
         D.wait_modal(8)
         D.form_click("Setup", 590, 77, 0.8)
         D.key("home", 0.3)
@@ -520,7 +572,7 @@ def st_profiles(D, args):
             D.key("down", 0.15)
         D.key("enter", 0.8)
         D.snap(f"prof-{pid}-form", state=False)
-        D.form_click("Setup", 622, 821, 0.5)
+        D.form_click("Setup", 622, 757, 0.5)
         D.wait_gone(40, "Setup")
         modal_step(D, f"prof-{pid}-done")
         D.pause(1.0)
@@ -630,7 +682,7 @@ def st_sweep_ribbon(D, args):
 STAGES = {"boot": st_boot, "setup": st_setup, "front": st_front, "bab1": st_bab1, "bab23": st_bab23,
           "fig": st_fig, "toc": st_toc, "update": st_update, "lists": st_lists, "pages": st_pages, "remap": st_remap, "pdf": st_pdf,
           "toggle": st_toggle, "shortcuts": st_shortcuts, "sweepkeys": st_sweep_keys, "profiles": st_profiles, "extra": st_extra,
-          "sweepribbon": st_sweep_ribbon}
+          "sweepribbon": st_sweep_ribbon, "codesb1": st_codesb1, "b8b16": st_b8b16}
 ORDER = list(STAGES)
 
 
@@ -651,7 +703,7 @@ def main():
         (WORK / sub).mkdir(exist_ok=True)
     make_images()
     D = Drv(WORK, record=args.record, pace=args.pace, tag=args.tag)
-    base = [n for n in ORDER if n not in ("sweepkeys", "sweepribbon", "profiles", "extra")]
+    base = [n for n in ORDER if n not in ("sweepkeys", "sweepribbon", "profiles", "extra", "codesb1", "b8b16")]
     names = base if args.stages == "all" else [n for n in args.stages.split(",") if n in STAGES]
     status = "ok"
     try:
@@ -659,6 +711,8 @@ def main():
             D.log(f"##### stage {n}")
             try:
                 STAGES[n](D, args)
+                if n not in ("boot", "codesb1") and D.v.app is not None:
+                    view_report(D, "after-" + n)
             except AbortRun:
                 raise
             except Exception as exc:  # noqa: BLE001
@@ -681,6 +735,7 @@ def main():
             if D.v.app is not None:
                 try:
                     D.drain("esc", "end")
+                    D.reset_zoom_ui()
                 except Exception:  # noqa: BLE001
                     pass
                 D.v.quit()

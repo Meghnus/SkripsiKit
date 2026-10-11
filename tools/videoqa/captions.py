@@ -18,7 +18,7 @@ def ts(t: float) -> str:
     return f"{int(h)}:{int(m):02d}:{s:05.2f}"
 
 
-def make_ass(caps, path: Path, offset=0.0, w=1920, h=1200):
+def make_ass(caps, path: Path, offset=0.0, w=1920, h=1130):
     head = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {w}
@@ -45,7 +45,7 @@ def burn(raw: Path, caps_json: Path, out: Path, offset=0.0):
     caps = json.loads(caps_json.read_text(encoding="utf-8"))
     ass = raw.parent / "captions.ass"
     make_ass(caps, ass, offset)
-    cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", raw.name, "-vf", "subtitles=captions.ass",
+    cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-i", raw.name, "-vf", "crop=1920:1130:0:0,subtitles=captions.ass",
            "-c:v", "libx264", "-preset", "medium", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
            out.name]
     r = subprocess.run(cmd, cwd=raw.parent, capture_output=True, text=True)
