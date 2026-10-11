@@ -706,10 +706,31 @@ def st_sweep_ribbon(D, args):
     sweep.run_ribbon(D, args, make_images())
 
 
+def st_m3(D, args):
+    """M3 spot check: a text paragraph with a small inline picture must NOT be centred by the Gambar caption."""
+    D.chapter("Cek M3: paragraf teks dengan ikon kecil tidak ikut rata tengah")
+    D.key("ctrl+end", 0.6)
+    D.key("enter", 0.4)
+    D.type("Teks dengan ikon kecil di dalam kalimat ", 0.4)
+    img = str(make_images())
+    D.com(lambda: D.app.ActiveDocument.InlineShapes.AddPicture(img, False, True, D.app.Selection.Range))
+    n = D.com(lambda: D.app.ActiveDocument.InlineShapes.Count)
+    D.com(lambda: D.app.ActiveDocument.InlineShapes(n).__setattr__("LockAspectRatio", True))
+    D.com(lambda: D.app.ActiveDocument.InlineShapes(n).__setattr__("Width", 14))
+    D.type(" lalu teks lanjutan.", 0.4)
+    para = D.com(lambda: D.app.Selection.Paragraphs(1).Range.Start)
+    D.ribbon("Gambar", pause=1.5)
+    D.drain("enter", "m3-caption")
+    al = D.com(lambda: D.app.ActiveDocument.Range(para, para + 1).Paragraphs(1).Alignment)
+    D.log(f"M3 alignment of the text paragraph after Gambar caption = {al} (1 = centred)")
+    D.snap("m3-after")
+    (WORK / "m3-result.txt").write_text(f"alignment={al}", encoding="utf-8")
+
+
 STAGES = {"boot": st_boot, "setup": st_setup, "front": st_front, "bab1": st_bab1, "bab23": st_bab23,
           "fig": st_fig, "toc": st_toc, "update": st_update, "lists": st_lists, "pages": st_pages, "remap": st_remap, "pdf": st_pdf,
           "toggle": st_toggle, "shortcuts": st_shortcuts, "sweepkeys": st_sweep_keys, "profiles": st_profiles, "extra": st_extra,
-          "sweepribbon": st_sweep_ribbon, "remapprobe": st_remapprobe, "codesb1": st_codesb1, "b8b16": st_b8b16}
+          "sweepribbon": st_sweep_ribbon, "remapprobe": st_remapprobe, "m3": st_m3, "codesb1": st_codesb1, "b8b16": st_b8b16}
 ORDER = list(STAGES)
 
 
@@ -730,7 +751,7 @@ def main():
         (WORK / sub).mkdir(exist_ok=True)
     make_images()
     D = Drv(WORK, record=args.record, pace=args.pace, tag=args.tag)
-    base = [n for n in ORDER if n not in ("sweepkeys", "sweepribbon", "profiles", "extra", "codesb1", "b8b16", "remapprobe")]
+    base = [n for n in ORDER if n not in ("sweepkeys", "sweepribbon", "profiles", "extra", "codesb1", "b8b16", "remapprobe", "m3")]
     names = base if args.stages == "all" else [n for n in args.stages.split(",") if n in STAGES]
     status = "ok"
     try:
