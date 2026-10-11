@@ -13,9 +13,18 @@ Private Sub UserForm_Initialize()
 End Sub
 
 Private Sub btnOk_Click()
+    Dim lErrNum As Long, sErrDesc As String
+    On Error GoTo Fail
     SK_SetSetting "formatProfile", cboProfile.Text
     SK_SetSetting "welcomed", True
     Me.Hide
     If optAlt.Value Then SwitchKeysProfile "alt" Else SwitchKeysProfile "ctrl"
+    Unload Me
+    Exit Sub
+Fail:
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    WriteLog "ERROR frmWelcome err=" & lErrNum & " " & sErrDesc
+    Notify "Maaf, pilihan awal gagal disimpan." & vbCr & "Rincian: " & sErrDesc, True
     Unload Me
 End Sub

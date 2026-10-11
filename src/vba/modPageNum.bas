@@ -326,8 +326,9 @@ Private Function FindBiblioPara(ByVal doc As Document) As Paragraph
     Next para
 End Function
 
-Public Sub PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
-                   ByVal oddEven As Boolean)
+' Returns True when the layout was generated, False when the request was rejected (a message was shown).
+Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
+                        ByVal oddEven As Boolean) As Boolean
     Dim doc As Document, p As Object, spec As Object
     Dim titles As Collection, chapters As Collection, startPara As Paragraph, biblioPara As Paragraph
     Dim romanIdx As Long, chapIdx As Long, biblioIdx As Long, sec As Section, firstPos As String
@@ -337,17 +338,17 @@ Public Sub PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal bibli
     Set chapters = ChapterParagraphs(doc)
     If chapters.Count = 0 Then
         Notify "Belum ada BAB di dokumen ini. Tandai judul bab dulu, lalu jalankan generator lagi."
-        Exit Sub
+        Exit Function
     End If
     Set titles = TitleParagraphs(doc)
     If startIndex < 1 Or startIndex > titles.Count Then
         Notify "Pilih judul tempat nomor Romawi dimulai."
-        Exit Sub
+        Exit Function
     End If
     Set startPara = titles(startIndex)
     If startPara.Range.Start >= chapters(1).Range.Start Then
         Notify "Judul awal nomor Romawi harus berada sebelum BAB pertama."
-        Exit Sub
+        Exit Function
     End If
 
     Set spec = GetDocSpec(doc)
@@ -401,22 +402,23 @@ Public Sub PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal bibli
             PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
         End If
     Next sec
-End Sub
+    PageGen = True
+End Function
 
-Public Sub SK_PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
-                      ByVal oddEven As Boolean)
+Public Function SK_PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
+                           ByVal oddEven As Boolean) As Boolean
     Dim undoOpen As Boolean, screenWas As Boolean
     Dim lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
     screenWas = Application.ScreenUpdating
     Application.ScreenUpdating = False
     undoOpen = BeginUndo("pagegen")
-    PageGen startIndex, layout, biblioBottom, oddEven
+    SK_PageGen = PageGen(startIndex, layout, biblioBottom, oddEven)
 Done:
     On Error Resume Next
     If undoOpen Then EndUndo
     Application.ScreenUpdating = screenWas
-    Exit Sub
+    Exit Function
 Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
@@ -424,7 +426,7 @@ Fail:
     Notify "Maaf, pembuatan nomor halaman gagal." & vbCr & "Rincian: " & sErrDesc & vbCr & _
            "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
     Resume Done
-End Sub
+End Function
 
 Public Sub PageReset(ByVal doc As Document)
     Dim sec As Section

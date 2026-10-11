@@ -15,6 +15,36 @@ Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 Private Const STYLE_SCHEMA As String = "4"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
+' Returns "" when the setup dialog inputs are acceptable, otherwise a user-facing message (Indonesian).
+Public Function SetupInputError(ByVal bodySizeText As String, ByVal headSizeText As String, _
+                                ByVal chapterLabel As String) As String
+    Dim v As Double
+    If Not NumInRange(bodySizeText, 8, 20, v) Then
+        SetupInputError = "Ukuran isi harus berupa angka 8 sampai 20 pt."
+    ElseIf Not NumInRange(headSizeText, 8, 36, v) Then
+        SetupInputError = "Ukuran judul BAB harus berupa angka 8 sampai 36 pt."
+    ElseIf Len(Trim$(chapterLabel)) > 20 Then
+        SetupInputError = "Label bab terlalu panjang (maksimal 20 huruf)."
+    End If
+End Function
+
+Private Function NumInRange(ByVal text As String, ByVal lo As Double, ByVal hi As Double, ByRef v As Double) As Boolean
+    On Error GoTo Bad
+    text = Trim$(text)
+    If Len(text) = 0 Then Exit Function
+    If Not IsNumeric(text) Then Exit Function
+    v = CDbl(text)
+    NumInRange = (v >= lo And v <= hi)
+    Exit Function
+Bad:
+    NumInRange = False
+End Function
+
+Public Function SK_SetupInputError(ByVal bodySizeText As String, ByVal headSizeText As String, _
+                                   ByVal chapterLabel As String) As String
+    SK_SetupInputError = SetupInputError(bodySizeText, headSizeText, chapterLabel)
+End Function
+
 Public Sub SK_ApplySetup(ByVal specJson As String)
     Dim spec As Object
     Set spec = ParseJsonObject(specJson)

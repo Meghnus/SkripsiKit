@@ -30,15 +30,32 @@ Private Sub btnRun_Click()
         Exit Sub
     End If
     startIdx = lstTitles.ListIndex + 1
-    Me.Hide
-    ' SK_PageGen supplies its own undo record and error report
-    SK_PageGen startIdx, Trim$(Split(cboLayout.Text, " - ")(0)), CBool(chkBiblio.Value), CBool(chkOddEven.Value)
-    Notify "Nomor halaman sudah dibuat. Periksa dengan Print Preview."
-    Unload Me
+    ' SK_PageGen supplies its own undo record and error report; the form stays open (selection kept)
+    ' when the request is rejected or fails
+    If SK_PageGen(startIdx, Trim$(Split(cboLayout.Text, " - ")(0)), CBool(chkBiblio.Value), _
+                  CBool(chkOddEven.Value)) Then
+        Me.Hide
+        Notify "Nomor halaman sudah dibuat. Periksa dengan Print Preview."
+        Unload Me
+    End If
 End Sub
 
 Private Sub btnReset_Click()
-    If Ask("Hapus semua nomor halaman di dokumen ini?") Then PageReset ActiveDocument
+    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String
+    If Not Ask("Hapus semua nomor halaman di dokumen ini?") Then Exit Sub
+    On Error GoTo Fail
+    undoOpen = BeginUndo("pagegen.reset")
+    PageReset ActiveDocument
+Done:
+    On Error Resume Next
+    If undoOpen Then EndUndo
+    Exit Sub
+Fail:
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    WriteLog "ERROR frmPageGen.reset err=" & lErrNum & " " & sErrDesc
+    Notify "Maaf, nomor halaman gagal dihapus." & vbCr & "Rincian: " & sErrDesc, True
+    Resume Done
 End Sub
 
 Private Sub btnClose_Click()

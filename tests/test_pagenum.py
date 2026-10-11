@@ -377,3 +377,10 @@ def test_heading_at_document_start(word, new_doc):
     assert doc.Sections.Count == 2
     assert doc.Paragraphs.Count == 4
     assert fields_by_section(doc) == [2, 2]
+
+
+def test_page_generator_returns_success_flag(word, new_doc):
+    gen_doc(word, new_doc)
+    assert word.Run("SK_PageGen", 3, "kananAtas", False, False) is False
+    assert word.Run("SK_PageGen", 99, "kananAtas", False, False) is False
+    assert word.Run("SK_PageGen", 1, "kananAtas", True, False) is True

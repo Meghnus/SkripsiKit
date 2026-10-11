@@ -110,19 +110,40 @@ Private Function BuildSpecJson() As String
 End Function
 
 Private Sub btnApply_Click()
-    Dim specText As String
+    Dim specText As String, problem As String
+    Dim lErrNum As Long, sErrDesc As String
+    On Error GoTo Fail
+    ' validate before anything is built or saved; the form stays open on invalid input
+    problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
+    If Len(problem) > 0 Then
+        MsgBox problem, vbInformation, "SkripsiKit"
+        Exit Sub
+    End If
     specText = BuildSpecJson()
-    Me.Hide
     ' SK_ApplySetupSafe: style setup first, then one undo record, errors reported via Notify
-    If SK_ApplySetupSafe(specText) Then Notify "Format dokumen sudah diterapkan."
-    Unload Me
+    If SK_ApplySetupSafe(specText) Then
+        Me.Hide
+        Notify "Format dokumen sudah diterapkan."
+        Unload Me
+    End If
+    Exit Sub
+Fail:
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    WriteLog "ERROR frmSetup.apply err=" & lErrNum & " " & sErrDesc
+    Notify "Maaf, format dokumen gagal diterapkan." & vbCr & "Rincian: " & sErrDesc, True
 End Sub
 
 Private Sub btnSaveProfile_Click()
-    Dim profName As String, id As String
+    Dim profName As String, id As String, problem As String
+    On Error GoTo Fail
+    problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
+    If Len(problem) > 0 Then
+        MsgBox problem, vbInformation, "SkripsiKit"
+        Exit Sub
+    End If
     profName = Trim$(InputBox("Nama profil Anda (mis. FEB Kampus Saya):", "SkripsiKit"))
     If Len(profName) = 0 Then Exit Sub
-    On Error GoTo Fail
     id = SaveCustomProfile(profName, BuildSpecJson())
     cboProfile.AddItem id
     cboProfile.ListIndex = cboProfile.ListCount - 1

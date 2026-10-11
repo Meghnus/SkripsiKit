@@ -37,3 +37,22 @@ def test_save_custom_profile(word, new_doc):
     assert data["body"]["lineSpacing"] == 2 and data["body"]["size"] == 11
     assert word.Run("SK_ProfileValue", pid, "body.size") == 11
     path.unlink()
+
+
+def test_setup_input_validation(word, new_doc):
+    new_doc(["x"])
+    err = lambda a, b, c="BAB": word.Run("SK_SetupInputError", a, b, c)  # noqa: E731
+    assert err("12", "14") == ""
+    assert err("12", "12") == ""
+    for bad in ("0", "-3", "7", "21", "1e999", "abc", ""):
+        assert "Ukuran isi" in err(bad, "14"), bad
+    for bad in ("0", "1e999", "99", ""):
+        assert "judul BAB" in err("12", bad), bad
+    assert "Label bab" in err("12", "14", "x" * 21)
+
+
+def test_pagegen_reports_rejection(word, new_doc):
+    new_doc(["x", "y"])
+    word.Run("SK_ClearLastMessage")
+    assert word.Run("SK_PageGen", 1, "kananAtas", True, False) is False
+    assert "Belum ada BAB" in word.Run("SK_LastMessage")
