@@ -206,12 +206,17 @@ End Function
 
 ' A paragraph holding only blanks and manual page breaks (Ctrl+Enter), no field, picture or shape.
 Private Function IsBreakFiller(ByVal para As Paragraph) As Boolean
-    Dim n As Long
+    Dim n As Long, rg As Object
     If para.Range.Information(wdWithInTable) Then Exit Function
     If Not IsBlankText(Replace(para.Range.Text, Chr$(12), "")) Then Exit Function
     If para.Range.Fields.Count > 0 Or para.Range.InlineShapes.Count > 0 Then Exit Function
+    If para.Range.Bookmarks.Count > 0 Then Exit Function    ' m6: a REF / hyperlink target must survive
     n = 1
     On Error Resume Next
+    Set rg = para.Range
+    n = rg.ContentControls.Count                    ' m6: late-bound, guarded
+    If n > 0 Then Exit Function
+    n = 1
     n = para.Range.ShapeRange.Count                 ' floating shapes anchored here must survive
     On Error GoTo 0
     IsBreakFiller = (n = 0)

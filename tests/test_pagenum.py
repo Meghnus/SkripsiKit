@@ -440,6 +440,17 @@ def test_auto_chapter_after_existing_break_and_blank_line(word, new_doc):
     assert pages(doc) == 2
 
 
+def test_auto_chapter_keeps_bookmarked_blank_line(word, new_doc):
+    """m6: a blank line before a BAB that holds a bookmark (a REF or hyperlink target) is kept."""
+    doc = new_doc(["Pendahuluan", "isi satu", "", "Tinjauan", "isi dua"])
+    setup(word)
+    doc.Bookmarks.Add("skTarget", doc.Paragraphs(3).Range)
+    apply(word, doc, [(1, "heading.1"), (para_index(doc, "Tinjauan"), "heading.1")])
+    apply(word, doc, [(1, "page.autoChapter")])
+    assert doc.Bookmarks.Exists("skTarget")
+    assert doc.Sections.Count == 2
+
+
 def test_generator_no_blank_page_with_ctrl_enter(word, new_doc):
     doc = new_doc(["Sampul", "Kata Pengantar", "x", "Pendahuluan", "a", "Tinjauan", "b"])
     setup(word)
