@@ -44,7 +44,7 @@
           <button id="bUpd" label="Perbarui Semua" size="large" imageMso="Refresh" onAction="SK_OnAction" tag="fields.update"/>
         </group>
         <group id="grpPage" label="Nomor Halaman">
-          <button id="bGen" label="Generator" size="large" imageMso="HeaderFooterPageNumberInsertGallery" onAction="SK_OnAction" tag="pagegen.open"/>
+          <button id="bGen" label="Generator" size="large" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="pagegen.open"/>
           <button id="bAuto" label="Otomatis per BAB" onAction="SK_OnAction" tag="page.autoChapter"/>
           <button id="bSec" label="Section Baru" onAction="SK_OnAction" tag="section.break"/>
           <button id="bRom" label="Romawi (i, ii)" onAction="SK_OnAction" tag="page.roman"/>
