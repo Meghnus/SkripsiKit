@@ -94,6 +94,7 @@ Public Sub ChangeChapterFormat(ByVal label As String, ByVal numberStyle As Strin
     problem = ChapterLabelError(label)
     If Len(problem) > 0 Then Notify problem, True: Exit Sub
     Set doc = ActiveDocument
+    If Not StyleConsent(doc) Then Exit Sub          ' restyles the whole document (Ruling R25)
     Set spec = GetDocSpec(doc)
     Set ov = spec("overrides")
     If ov.Exists("numbering") Then

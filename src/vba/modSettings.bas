@@ -433,7 +433,7 @@ End Function
 ' profil"); a field becomes an override only when it differs from base+presets. Overrides the
 ' dialog does not show (e.g. chapterNumber from Ubah Format Bab) are kept while the base stays (M8).
 Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVal presets As Object, _
-                               ByVal fields As Object) As Object
+                               ByVal vals As Object) As Object
     Dim old As Object, ov As Object, p As Object, path As Variant, s As String
     Set old = GetDocSpec(doc)
     If CStr(old("base")) = base Then
@@ -445,19 +445,19 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
     Next path
     If presets.Exists("numbering") Then RemovePath ov, "numbering.chapterNumber"
     Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing))
-    s = Trim$(CStr(fields("font")))
+    s = Trim$(CStr(vals("font")))
     If Len(s) > 0 And s <> PStr(p, "body.font", "Times New Roman") Then SetPath ov, "body.font", s
-    s = Trim$(CStr(fields("size")))
+    s = Trim$(CStr(vals("size")))
     If IsNumeric(s) Then
         If CDbl(s) <> PNum(p, "body.size", 12) Then SetPath ov, "body.size", CDbl(s)
     End If
-    s = Trim$(CStr(fields("headSize")))
+    s = Trim$(CStr(vals("headSize")))
     If IsNumeric(s) Then
         If CDbl(s) <> PNum(p, "headings.1.size", 12) Then SetPath ov, "headings.1.size", CDbl(s)
     End If
-    s = Trim$(CStr(fields("paper")))
+    s = Trim$(CStr(vals("paper")))
     If Len(s) > 0 And LCase$(s) <> LCase$(PStr(p, "page.paper", "A4")) Then SetPath ov, "page.paper", s
-    s = Trim$(CStr(fields("label")))
+    s = Trim$(CStr(vals("label")))
     If s <> PStr(p, "numbering.chapterLabel", "BAB") Then SetPath ov, "numbering.chapterLabel", s
     Set BuildSetupSpec = NewSpec(base, CloneObj(presets), ov)
 End Function
