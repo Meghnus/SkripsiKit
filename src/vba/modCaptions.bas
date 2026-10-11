@@ -266,8 +266,30 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
         r.InsertParagraphAfter
         Set r = Selection.Paragraphs(1).Next.Range
     End If
+    ' like InsertToc: the paragraph that receives the list must not keep a title style (a blank
+    ' paragraph typed after "DAFTAR GAMBAR" is still SK Judul Non-Bab with page-break-before: the list
+    ' would start on its own page, an empty one stays behind, and Word can spin on the update, B2/B4)
+    r.Paragraphs(1).Style = doc.Styles(wdStyleNormal)
+    r.Paragraphs(1).PageBreakBefore = False
     r.Collapse wdCollapseStart
     Set f = doc.Fields.Add(r, wdFieldEmpty, "TOC \h \z \c """ & SeqId(label) & """", False)
     f.Update
     FixTocBreaks doc                  ' APA captions: one line per entry (M4)
+    If Not HasCaptionOf(doc, SeqId(label)) Then
+        Notify "Daftar " & label & " dibuat, tetapi belum ada caption " & label & " di dokumen. " & _
+               "Isinya terisi setelah ada caption; sesudah itu pilih Perbarui Semua."
+    End If
 End Sub
+
+' True when the document holds at least one SEQ field of this caption label.
+Private Function HasCaptionOf(ByVal doc As Document, ByVal id As String) As Boolean
+    Dim fl As Field
+    For Each fl In doc.Fields
+        If fl.Type = wdFieldSequence Then
+            If HasSeq(fl.Code, id) Or Left$(UCase$(Trim$(fl.Code.Text)), Len(id) + 4) = "SEQ " & UCase$(id) Then
+                HasCaptionOf = True
+                Exit Function
+            End If
+        End If
+    Next fl
+End Function
