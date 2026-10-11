@@ -224,3 +224,24 @@ def test_roman_dotted_prefix_is_stripped(word, new_doc):
     assert "IV." not in doc.Paragraphs(2).Range.Text
     assert para_text(doc, 1).lstrip("").startswith("TINJAUAN")
     assert (ls(doc, 1), ls(doc, 2)) == ("BAB I", "BAB II")
+
+
+@pytest.mark.parametrize("text", ["PENDAHULUAN", "BAB I"])
+def test_heading_shows_field_results_not_codes(word, new_doc, text):
+    doc = new_doc([text, "isi"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1")])
+    assert not doc.ActiveWindow.View.ShowFieldCodes
+    codes = [f.Code.Text for f in doc.Paragraphs(1).Range.Fields if f.ShowCodes]
+    assert codes == []
+
+
+def test_repaired_chapter_field_shows_result_not_code(word, new_doc):
+    doc = new_doc(["PENDAHULUAN", "isi"])
+    setup(word)
+    doc.Paragraphs(1).Style = -2                    # Heading 1 from Word's gallery: no SEQ yet
+    cursor_in_para(doc, 2)
+    run(word, "numbering.update")
+    fields = list(doc.Paragraphs(1).Range.Fields)
+    assert [f.Code.Text.strip() for f in fields] == ["SEQ SKBab \h"]
+    assert not any(f.ShowCodes for f in fields)

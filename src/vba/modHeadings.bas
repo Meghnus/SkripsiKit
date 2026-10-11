@@ -63,6 +63,7 @@ Public Sub ApplyHeading(ByVal para As Paragraph, ByVal level As Long, ByVal p As
         Set fld = ActiveDocument.Fields.Add(r, wdFieldEmpty, "SEQ " & SEQ_CHAPTER & " \h", False)
         ' Heading styles may be AllCaps; that would make the code text read back as "SKBAB".
         fld.Code.Font.AllCaps = False
+        fld.ShowCodes = False                 ' formatting the code range switches the field to code view
     End If
 End Sub
 
