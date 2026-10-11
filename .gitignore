@@ -8,3 +8,5 @@ __pycache__/
 .vs/
 build/word-harness.log
 build/.word-session
+build/full-run.txt
+build/build-out.txt

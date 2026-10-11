@@ -66,7 +66,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
     if MsgBox('Hapus juga pengaturan dan profil SkripsiKit Anda?' + #13#10 +
-              'Pilih No bila ingin memasang lagi nanti dengan pengaturan yang sama.',
-              mbConfirmation, MB_YESNO) = IDYES then
+              'Pilih No (bawaan) bila ingin memasang lagi nanti dengan pengaturan yang sama.',
+              mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(ExpandConstant('{userappdata}\SkripsiKit'), True, True, True);
 end;

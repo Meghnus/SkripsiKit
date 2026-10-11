@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -36,7 +37,7 @@ def test_guard_rejects_default_paths():
 
 
 def test_install_and_uninstall_keep_settings(tmp_path):
-    startup, home = tmp_path / "STARTUP", tmp_path / "home"
+    startup, home = tmp_path / "STARTUP", tmp_path / "SkripsiKit"
     r = ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
     assert r.returncode == 0, r.stdout + r.stderr
     assert (startup / "SkripsiKit.dotm").exists()
@@ -49,7 +50,7 @@ def test_install_and_uninstall_keep_settings(tmp_path):
 
 
 def test_uninstall_remove_settings(tmp_path):
-    startup, home = tmp_path / "STARTUP", tmp_path / "home"
+    startup, home = tmp_path / "STARTUP", tmp_path / "SkripsiKit"
     ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
     r = ps("uninstall.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-RemoveSettings", "-Force")
     assert r.returncode == 0
@@ -57,7 +58,7 @@ def test_uninstall_remove_settings(tmp_path):
 
 
 def test_uninstall_touches_only_skripsikit(tmp_path):
-    startup, home = tmp_path / "STARTUP", tmp_path / "home"
+    startup, home = tmp_path / "STARTUP", tmp_path / "SkripsiKit"
     ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
     (startup / "Normal.dotm").write_bytes(b"normal")
     (startup / "Other.dotm").write_bytes(b"other")
@@ -69,19 +70,51 @@ def test_uninstall_touches_only_skripsikit(tmp_path):
 
 
 def test_uninstall_prompt_answers(tmp_path):
-    startup, home = tmp_path / "STARTUP", tmp_path / "home"
-    for answer, kept in (("y", True), ("n", False)):
+    startup, home = tmp_path / "STARTUP", tmp_path / "SkripsiKit"
+    for answer, kept in (("y", False), ("ya", False), ("n", True), ("", True), ("zzz", True)):
         ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
         r = ps("uninstall.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force",
                input=answer + "\n")
         assert r.returncode == 0, r.stdout + r.stderr
         assert home.exists() == kept, answer
+        shutil.rmtree(home, ignore_errors=True)
         assert not (startup / "SkripsiKit.dotm").exists()
+
+
+def test_uninstall_closed_stdin_keeps_settings(tmp_path):
+    startup, home = tmp_path / "STARTUP", tmp_path / "SkripsiKit"
+    ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
+    r = ps("uninstall.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force",
+           stdin=subprocess.DEVNULL)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert home.exists()
+
+
+def test_uninstall_refuses_wrong_homedir(tmp_path):
+    startup = tmp_path / "STARTUP"
+    other = tmp_path / "other"
+    other.mkdir()
+    (other / "sentinel.txt").write_text("x")
+    ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(tmp_path / "SkripsiKit"), "-Force")
+    for bad in (str(other), "", str(tmp_path.anchor), str(tmp_path)):
+        r = ps("uninstall.ps1", "-StartupDir", str(startup), "-HomeDir", bad, "-RemoveSettings", "-Force")
+        assert r.returncode != 0, bad
+        assert (other / "sentinel.txt").exists()
+        assert (startup / "SkripsiKit.dotm").exists(), "nothing may be deleted on refusal"
+        assert tmp_path.exists()
+
+
+def test_uninstall_removes_named_skripsikit_dir(tmp_path):
+    startup, home = tmp_path / "STARTUP", tmp_path / "skripsikit"
+    ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
+    r = ps("uninstall.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-RemoveSettings", "-Force")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert not home.exists()
 
 
 def _run_with_fake_word(script, tmp_path):
     """Run a script with Get-Process shadowed so that 'Word is running' regardless of owner's state."""
-    startup, home = tmp_path / "STARTUP", tmp_path / "home"
+    startup, home = tmp_path / "STARTUP", tmp_path / "SkripsiKit"
     _guard(["-StartupDir", str(startup), "-HomeDir", str(home)])
     cmd = ("function Get-Process { 'fake-word' }; "
            f"& '{ROOT / 'installer' / script}' -StartupDir '{startup}' -HomeDir '{home}'; exit $LASTEXITCODE")
@@ -97,7 +130,7 @@ def test_install_refuses_when_word_running(tmp_path):
 
 
 def test_uninstall_refuses_when_word_running(tmp_path):
-    startup, home = tmp_path / "STARTUP", tmp_path / "home"
+    startup, home = tmp_path / "STARTUP", tmp_path / "SkripsiKit"
     ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
     r, _, _ = _run_with_fake_word("uninstall.ps1", tmp_path)
     assert r.returncode == 2, r.stdout + r.stderr
