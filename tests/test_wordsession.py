@@ -26,7 +26,7 @@ def test_cleanup_removes_only_what_the_session_created(tmp_path, monkeypatch):
     monkeypatch.setattr(wordsession, "WORD_DIR", tmp_path)
     monkeypatch.setattr(wordsession, "RECOVERY_KEY", TEST_KEY)
     monkeypatch.setattr(wordsession, "MARKER", tmp_path / "marker")
-    monkeypatch.setattr(wordsession, "_user_word_running", lambda *a: False)   # owner's Word may be open
+    monkeypatch.setattr(wordsession, "_user_word_running", lambda *a: "")   # owner's Word may be open
     old = tmp_path / "AutoRecovery save of thesis.asd"     # the owner's, from before the session
     old.write_text("old")
     os.utime(old, (time.time() - 86400 * 30,) * 2)
@@ -64,7 +64,7 @@ def test_marker_from_killed_session_is_cleaned(tmp_path, monkeypatch):
     monkeypatch.setattr(wordsession, "WORD_DIR", tmp_path)
     monkeypatch.setattr(wordsession, "RECOVERY_KEY", TEST_KEY)
     monkeypatch.setattr(wordsession, "MARKER", tmp_path / "marker")
-    monkeypatch.setattr(wordsession, "_user_word_running", lambda *a: False)   # owner's Word may be open
+    monkeypatch.setattr(wordsession, "_user_word_running", lambda *a: "")   # owner's Word may be open
     killed = wordsession.LeftoverGuard("killed", log=_quiet)
     killed.__enter__()
     killed.done = True                       # simulate: process died before cleanup ran
@@ -83,7 +83,7 @@ def test_cleanup_keeps_recovery_files_while_user_word_runs(tmp_path, monkeypatch
     monkeypatch.setattr(wordsession, "WORD_DIR", tmp_path)
     monkeypatch.setattr(wordsession, "RECOVERY_KEY", TEST_KEY)
     monkeypatch.setattr(wordsession, "MARKER", tmp_path / "marker")
-    monkeypatch.setattr(wordsession, "_user_word_running", lambda *a: True)
+    monkeypatch.setattr(wordsession, "_user_word_running", lambda *a: "Word 1 (winword.exe)")
     try:
         with wordsession.LeftoverGuard("unit", log=_quiet):
             time.sleep(2.5)
