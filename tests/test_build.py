@@ -1,12 +1,16 @@
+import gc
 import os
 import subprocess
 import sys
 import zipfile
 
+import pytest
+
 import pythoncom
 import win32com.client
 
-from conftest import DOTM, ROOT
+from conftest import DOTM, ROOT, _restore_vbom, _vbom_value
+from vbom import started_pids, word_pids
 
 sys.path.insert(0, str(ROOT / "tools"))
 import build  # noqa: E402
@@ -42,9 +46,13 @@ def test_version_macro(word):
     assert word.Run("SK_Version") == "0.1.0"
 
 
-def test_build_does_not_touch_running_word(tmp_path):
+@pytest.mark.foreign_word
+def test_build_does_not_touch_running_word(tmp_path, no_session_word):
     pythoncom.CoInitialize()
+    vbom_before = _vbom_value()
+    before = word_pids()
     other = win32com.client.DispatchEx("Word.Application")
+    other_pids = started_pids(other, before)
     try:
         other.Visible = False
         doc = other.Documents.Add()
@@ -59,3 +67,6 @@ def test_build_does_not_touch_running_word(tmp_path):
         other.Documents(1).Close(0)
         other.NormalTemplate.Saved = True
         other.Quit(0)
+        other = doc = None
+        gc.collect()
+        _restore_vbom(vbom_before, other_pids)  # waits for that exact pid, never kills foreign Word

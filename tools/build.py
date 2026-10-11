@@ -14,7 +14,7 @@ import win32com.client
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from killauto import kill_automation_word  # noqa: E402
-from vbom import vbom_enabled, word_pids  # noqa: E402
+from vbom import started_pids, vbom_enabled, word_pids  # noqa: E402
 from vbadialog import DialogWatchdog  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -146,7 +146,7 @@ def build() -> Path:
         before = word_pids()
         doc = project = None
         word = win32com.client.DispatchEx("Word.Application")
-        guard_pids.extend(word_pids() - before)
+        guard_pids.extend(started_pids(word, before))
         dog = DialogWatchdog(guard_pids).start()
         try:
             word.Visible = False

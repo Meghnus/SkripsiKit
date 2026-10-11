@@ -18,10 +18,29 @@ PNG_1PX = base64.b64decode(
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
 from killauto import kill_automation_word  # noqa: E402
-from vbom import BACKUP, ensure_exited, word_pids  # noqa: E402
+from vbom import BACKUP, ensure_exited, started_pids, word_pids  # noqa: E402
 from vbadialog import DialogWatchdog  # noqa: E402
 
 _DOG = None
+SESSION_WORD_STARTED = False
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers", "foreign_word: starts its own extra Word; runs before the session Word exists")
+
+
+def pytest_collection_modifyitems(items):
+    """Word.exe crashes (0xc0000005) in the long-lived session Word when another automation Word
+    exits while it is alive (see harness-flake-report.md), so tests that start their own extra
+    Word run first, before the lazily-created session `word` fixture."""
+    first = [i for i in items if i.get_closest_marker("foreign_word")]
+    items[:] = first + [i for i in items if i not in first]
+
+
+@pytest.fixture
+def no_session_word():
+    assert not SESSION_WORD_STARTED, "foreign_word tests must run before the session Word starts"
 
 
 def _vbom_value():
@@ -57,23 +76,86 @@ def _try_run(w, macro, *args):
         return None
 
 
+_QUIET_OPTIONS = {"CheckSpellingAsYouType": False,
+                  "CheckGrammarAsYouType": False, "BackgroundSave": False, "SaveInterval": 0}
+_OPT_SAVED = {}
+
+
+def _quiet_word(w):
+    """Switch off background work (proofing, background save, AutoRecover) that race with the
+    scripted edits in the hidden session Word; originals are restored by _unquiet_word."""
+    for name, val in _QUIET_OPTIONS.items():
+        try:
+            _OPT_SAVED[name] = getattr(w.Options, name)
+            setattr(w.Options, name, val)
+        except Exception:
+            _OPT_SAVED.pop(name, None)
+
+
+_UNLOADED = []
+
+
+def _unload_third_party(w):
+    """Third-party COM add-ins (Grammarly) and STARTUP templates (Mendeley) hook typing, proofing
+    and document events of every Word instance, including a hidden automation one; they are the
+    prime suspects for the random 0xc0000005 crashes. Unloading is per-process (nothing persisted)."""
+    for ca in list(w.COMAddIns):
+        try:
+            if ca.Connect:
+                ca.Connect = False
+                _UNLOADED.append(("com", ca.ProgId))
+        except Exception:
+            pass
+    for ad in list(w.AddIns):
+        try:
+            if ad.Installed and "STARTUP" in str(ad.Path).upper():
+                ad.Installed = False
+                _UNLOADED.append(("tpl", ad.Name))
+        except Exception:
+            pass
+
+
+def _forget_addin(w, path):
+    """AddIns.Add persists a registration per call; without this the list grew by one stale
+    entry per test session (260 found)."""
+    try:
+        for i in range(w.AddIns.Count, 0, -1):
+            ad = w.AddIns(i)
+            if str(ad.Path).lower() == str(Path(path).parent).lower() and ad.Name == Path(path).name:
+                ad.Delete()
+    except Exception:
+        pass
+
+
+def _unquiet_word(w):
+    for name, val in _OPT_SAVED.items():
+        try:
+            setattr(w.Options, name, val)
+        except Exception:
+            pass
+
+
 @pytest.fixture(scope="session")
 def word(tmp_path_factory):
     if not DOTM.exists():
         pytest.exit("dist/SkripsiKit.dotm missing - run: python tools/build.py")
     kill_automation_word()
+    global SESSION_WORD_STARTED
+    SESSION_WORD_STARTED = True
     addin = tmp_path_factory.mktemp("addin") / "SkripsiKit.dotm"
     shutil.copy2(DOTM, addin)          # never lock dist/SkripsiKit.dotm
     pythoncom.CoInitialize()
     vbom_before = _vbom_value()
     before = word_pids()
     w = win32com.client.DispatchEx("Word.Application")
-    pids = word_pids() - before
+    pids = started_pids(w, before)
     global _DOG
     _DOG = DialogWatchdog(pids).start()
     try:
         w.Visible = False
         w.DisplayAlerts = 0
+        _quiet_word(w)
+        _unload_third_party(w)
         home = tmp_path_factory.mktemp("skhome")
         w.AddIns.Add(str(addin), True)
         _try_run(w, "SK_SetTestMode", True)
@@ -86,6 +168,8 @@ def word(tmp_path_factory):
     yield w
     _DOG.stop()
     try:
+        _unquiet_word(w)
+        _forget_addin(w, addin)
         for d in list(w.Documents):
             d.Close(WD_DO_NOT_SAVE)
         try:

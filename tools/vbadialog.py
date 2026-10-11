@@ -21,7 +21,7 @@ def is_vba_dialog(title: str, cls: str) -> bool:
 def _is_automation(pid: int) -> bool:
     ps = f"(Get-CimInstance Win32_Process -Filter \"ProcessId={int(pid)}\").CommandLine"
     out = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
-                         capture_output=True, text=True).stdout
+                         capture_output=True, text=True, timeout=30).stdout
     return "/Automation" in out
 
 
