@@ -5,6 +5,7 @@ Private mHome As String
 
 Public Sub SK_SetHome(ByVal path As String)
     mHome = path
+    SK_InvalidateCaches
 End Sub
 
 Public Function SK_HomeDir() As String

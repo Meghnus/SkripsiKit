@@ -47,6 +47,7 @@ End Function
 
 Public Sub SK_ApplySetup(ByVal specJson As String)
     Dim spec As Object
+    SK_InvalidateCaches
     Set spec = ParseJsonObject(specJson)
     If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
     SetDocSpec ActiveDocument, spec

@@ -71,6 +71,13 @@ Private Sub Route(ByVal actionId As String)
             If SK_IsQuiet() Then Notify "Setup Dokumen dibuka lewat tab SkripsiKit." Else frmSetup.Show
         Case "pagegen.open"
             If SK_IsQuiet() Then Notify "Generator nomor halaman dibuka lewat tab SkripsiKit." Else frmPageGen.Show
+        Case "export.pdf": ExportPdf
+        Case "proofing.language": SetProofingLanguage
+        Case "chapter.format": DoChapterFormat
+        Case "format.copy": Selection.CopyFormat
+        Case "format.paste": Selection.PasteFormat
+        Case "settings.reset": ResetSettings
+        Case "help.tutorial": ShowTutorial
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select

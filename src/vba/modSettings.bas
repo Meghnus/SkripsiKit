@@ -3,6 +3,9 @@ Option Explicit
 
 Public Const DOCVAR_SPEC As String = "SkripsiKit.Profile"
 Private mSettings As Object
+' Parse caches (Ruling R19). Cached objects are SHARED and must be treated as read-only.
+Private mResCache As Object
+Private mProfCache As Object
 
 ' ---------- settings.json ----------
 
@@ -61,7 +64,17 @@ Public Sub SaveSettings()
     WriteTextUtf8 SettingsPath(), JsonConverter.ConvertToJson(mSettings, 2)
 End Sub
 
+Public Sub SK_InvalidateCaches()
+    Set mResCache = Nothing
+    Set mProfCache = Nothing
+End Sub
+
+Public Function CloneObj(ByVal o As Object) As Object
+    Set CloneObj = TryParseObject(JsonConverter.ConvertToJson(o))
+End Function
+
 Public Sub SK_ReloadSettings()
+    SK_InvalidateCaches
     Set mSettings = Nothing
     LoadSettings
 End Sub
@@ -84,6 +97,16 @@ End Sub
 ' ---------- JSON resources (user file overrides embedded) ----------
 
 Public Function LoadJsonResource(ByVal key As String) As Object
+    If mResCache Is Nothing Then Set mResCache = CreateObject("Scripting.Dictionary")
+    If mResCache.Exists(key) Then
+        Set LoadJsonResource = mResCache(key)
+        Exit Function
+    End If
+    Set LoadJsonResource = LoadJsonResourceRaw(key)
+    If Not LoadJsonResource Is Nothing Then Set mResCache(key) = LoadJsonResource
+End Function
+
+Private Function LoadJsonResourceRaw(ByVal key As String) As Object
     Dim path As String, o As Object, text As String
     path = UserProfileDir() & "\" & Replace(key, "/", "\") & ".json"
     If FileExists(path) Then
@@ -91,12 +114,12 @@ Public Function LoadJsonResource(ByVal key As String) As Object
         If o Is Nothing Then
             Notify "File profil rusak dan diabaikan: " & path, True
         Else
-            Set LoadJsonResource = o
+            Set LoadJsonResourceRaw = o
             Exit Function
         End If
     End If
     text = SK_EmbeddedJson(key)
-    If Len(text) > 0 Then Set LoadJsonResource = TryParseObject(text)
+    If Len(text) > 0 Then Set LoadJsonResourceRaw = TryParseObject(text)
 End Function
 
 Public Function ResolveFormatProfile(ByVal id As String, Optional ByVal depth As Long = 0) As Object
@@ -108,7 +131,7 @@ Public Function ResolveFormatProfile(ByVal id As String, Optional ByVal depth As
         Exit Function
     End If
     If p.Exists("extends") And depth < 5 Then
-        Set base = ResolveFormatProfile(CStr(p("extends")), depth + 1)
+        Set base = CloneObj(ResolveFormatProfile(CStr(p("extends")), depth + 1))
         DeepMerge base, p
         If base.Exists("extends") Then base.Remove "extends"
         Set ResolveFormatProfile = base
@@ -191,18 +214,19 @@ Public Function GetDocSpec(ByVal doc As Document) As Object
 End Function
 
 Public Sub SetDocSpec(ByVal doc As Document, ByVal spec As Object)
+    SK_InvalidateCaches
     SetDocVar doc, DOCVAR_SPEC, JsonConverter.ConvertToJson(spec)
 End Sub
 
 Public Function ProfileFromSpec(ByVal spec As Object) As Object
     Dim p As Object, presets As Object, group As Variant, choice As String
-    Set p = ResolveFormatProfile(CStr(spec("base")))
+    Set p = CloneObj(ResolveFormatProfile(CStr(spec("base"))))
     Set presets = LoadJsonResource("presets")
     If Not presets Is Nothing And spec.Exists("presets") Then
         For Each group In spec("presets").Keys
             choice = CStr(spec("presets")(group))
             If presets.Exists(group) Then
-                If presets(group).Exists(choice) Then DeepMerge p, presets(group)(choice)
+                If presets(group).Exists(choice) Then DeepMerge p, CloneObj(presets(group)(choice))
             End If
         Next group
     End If
@@ -211,7 +235,16 @@ Public Function ProfileFromSpec(ByVal spec As Object) As Object
 End Function
 
 Public Function GetDocProfile(ByVal doc As Document) As Object
+    Dim ck As String
+    ck = doc.FullName & "|" & DocVar(doc, DOCVAR_SPEC) & "|" & CStr(SK_GetSetting("formatProfile"))
+    If mProfCache Is Nothing Then Set mProfCache = CreateObject("Scripting.Dictionary")
+    If mProfCache.Exists(ck) Then
+        Set GetDocProfile = mProfCache(ck)
+        Exit Function
+    End If
+    If mProfCache.Count > 20 Then mProfCache.RemoveAll
     Set GetDocProfile = ProfileFromSpec(GetDocSpec(doc))
+    Set mProfCache(ck) = GetDocProfile
 End Function
 
 Public Function Slug(ByVal s As String) As String
@@ -240,7 +273,9 @@ Public Function SaveCustomProfile(ByVal displayName As String, ByVal specJson As
     p("name") = displayName
     p("source") = "Profil buatan pengguna (" & Format$(Date, "yyyy-mm-dd") & ")"
     EnsureFolder UserProfileDir() & "\format"
+    SK_InvalidateCaches
     WriteTextUtf8 UserProfileDir() & "\format\" & id & ".json", JsonConverter.ConvertToJson(p, 2)
+    SK_InvalidateCaches
     SaveCustomProfile = id
 End Function
 
