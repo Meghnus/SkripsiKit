@@ -109,11 +109,13 @@ Private Function CanaryOk(ByVal doc As Document, ByVal p As Object) As Boolean
 End Function
 
 ' Ruling R25: before the first styling of a document that already has content (no stamp yet), ask once.
-' False = the user said No: nothing was changed. Quiet/test mode answers via Ask (default Yes).
+' False = the user said No: nothing was changed. Test mode answers via Ask (SK_SetTestAnswer, default
+' Yes); a hidden Word outside test mode (another program automating Word) gets Yes, as R25 says.
 Public Function StyleConsent(ByVal doc As Document) As Boolean
     StyleConsent = True
     If Len(DocVar(doc, DOCVAR_STAMP)) > 0 Then Exit Function
     If Not DocHasContent(doc) Then Exit Function
+    If SK_IsQuiet() And Not SK_IsTestMode() Then Exit Function
     If Ask("Terapkan format skripsi (profil " & PStr(GetDocProfile(doc), "name", "Umum") & _
            ") ke seluruh dokumen ini?" & vbCr & vbCr & _
            "Gaya teks biasa, judul, caption, catatan kaki, dan daftar isi di seluruh dokumen akan diatur. " & _

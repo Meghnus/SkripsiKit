@@ -77,6 +77,22 @@ def test_first_styling_declined_changes_nothing(word, new_doc):
     assert word.Run("SK_StyleStamp")
 
 
+def test_first_styling_in_hidden_word_defaults_to_yes(word, new_doc):
+    """m1/R25: a hidden Word outside test mode (another program automating Word) answers Yes, even
+    though Ask's own quiet answer starts out as No there."""
+    doc = new_doc(["Pendahuluan", "isi"])
+    word.Run("SK_SetTestMode", False)
+    word.Run("SK_SetTestAnswer", False)
+    try:
+        cursor_in_para(doc, 1)
+        msg = run(word, "heading.1")
+    finally:
+        word.Run("SK_SetTestMode", True)                 # also resets the test answer to Yes
+    assert "Dibatalkan" not in msg
+    assert doc.Paragraphs(1).Range.ListFormat.ListString == "BAB I"
+    assert word.Run("SK_StyleStamp")
+
+
 def test_empty_document_styled_without_asking(word, new_doc):
     new_doc()
     word.Run("SK_SetTestAnswer", False)

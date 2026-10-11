@@ -14,6 +14,10 @@ Public Sub SK_SetTestAnswer(ByVal answer As Boolean)
     mTestAnswer = answer
 End Sub
 
+Public Function SK_IsTestMode() As Boolean
+    SK_IsTestMode = mTestMode
+End Function
+
 Public Function SK_IsQuiet() As Boolean
     SK_IsQuiet = mTestMode Or Not Application.Visible
 End Function
