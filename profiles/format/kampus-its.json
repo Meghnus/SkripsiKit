@@ -1,0 +1,6 @@
+{ "id": "kampus-its", "extends": "umum", "version": 1, "name": "Institut Teknologi Sepuluh Nopember (pedoman universitas)",
+  "source": "Keputusan Rektor ITS 280/2022",
+  "page": { "margin": { "top": 3, "bottom": 2.5, "left": 3, "right": 2 } },
+  "body": { "lineSpacing": 1 },
+  "pageNumbers": { "front": { "position": "bottomRight" },
+                   "body": { "position": "bottomRight", "chapterFirstPage": "bottomRight" } } }

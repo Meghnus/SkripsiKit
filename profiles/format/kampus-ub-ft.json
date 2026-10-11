@@ -1,0 +1,5 @@
+{ "id": "kampus-ub-ft", "extends": "umum", "version": 1, "name": "Universitas Brawijaya - Fakultas Teknik",
+  "source": "Pedoman Penulisan Skripsi FT UB 2016",
+  "page": { "margin": { "top": 2.5, "bottom": 2.5, "left": 3, "right": 2.5, "mirror": true } },
+  "body": { "firstLineIndent": 0.75 },
+  "bibliography": { "hanging": 0.75 } }

@@ -1,0 +1,5 @@
+{ "id": "kampus-binus", "extends": "umum", "version": 1, "name": "BINUS University - Akuntansi",
+  "source": "Pedoman Penulisan Skripsi Akuntansi BINUS 2016",
+  "page": { "margin": { "top": 2.5, "bottom": 2.5, "left": 4, "right": 2.5 } },
+  "numbering": { "preset": "bab-arab", "chapterNumber": "arabic" },
+  "nonChapterTitle": { "size": 14 } }

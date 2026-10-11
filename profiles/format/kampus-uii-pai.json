@@ -1,0 +1,6 @@
+{ "id": "kampus-uii-pai", "extends": "umum", "version": 1, "name": "UII - Pendidikan Agama Islam",
+  "source": "Pedoman Penulisan Skripsi Prodi PAI UII 2017/2018",
+  "body": { "lineSpacing": 2 },
+  "numbering": { "preset": "huruf" },
+  "headings": { "1": { "size": 14 } },
+  "pageNumbers": { "body": { "position": "bottomRight", "chapterFirstPage": "none" } } }

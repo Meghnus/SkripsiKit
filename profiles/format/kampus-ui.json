@@ -1,0 +1,5 @@
+{ "id": "kampus-ui", "extends": "umum", "version": 1, "name": "Universitas Indonesia (pedoman universitas)",
+  "source": "Keputusan Rektor UI 2017, Pedoman Teknis Penulisan Tugas Akhir Mahasiswa UI",
+  "page": { "margin": { "top": 3, "bottom": 3, "left": 3, "right": 3 } },
+  "numbering": { "preset": "bab-arab", "chapterLabel": "BAB", "chapterNumber": "arabic" },
+  "blockQuote": { "lineSpacing": 1.5 } }

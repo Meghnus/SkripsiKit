@@ -1,0 +1,7 @@
+{ "id": "kampus-ipb", "extends": "umum", "version": 1, "name": "IPB University (pedoman universitas)",
+  "source": "Pedoman Penulisan Karya Ilmiah IPB edisi 4, 2019",
+  "page": { "margin": { "top": 3, "bottom": 3, "left": 4, "right": 3 } },
+  "body": { "lineSpacing": 1, "firstLineIndent": 1.0 },
+  "numbering": { "preset": "ipb", "chapterLabel": "", "chapterNumber": "roman", "chapterTitleOnNewLine": false },
+  "headings": { "1": { "size": 14 }, "3": { "bold": false } },
+  "pageNumbers": { "body": { "position": "topRight", "chapterFirstPage": "topRight" } } }
