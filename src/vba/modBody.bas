@@ -2,9 +2,10 @@ Attribute VB_Name = "modBody"
 Option Explicit
 
 Public Sub DoBody(ByVal level As Long)
-    Dim para As Variant
-    For Each para In SelectedParagraphs()
-        If Not IsBlankPara(para) Then
+    Dim para As Variant, c As Collection
+    Set c = SelectedParagraphs()
+    For Each para In c
+        If FormatTarget(para, c.Count) Then
             para.Style = ActiveDocument.Styles(ST_BODY_PREFIX & level)
             para.Reset
         End If
@@ -17,9 +18,11 @@ End Function
 
 Public Sub DoListItem(ByVal level As Long)
     Dim para As Variant, prev As Paragraph, lt As ListTemplate, restart As Boolean
+    Dim c As Collection
     Set lt = FindListTemplate(ActiveDocument, "SK_Poin")
-    For Each para In SelectedParagraphs()
-        If Not IsBlankPara(para) Then
+    Set c = SelectedParagraphs()
+    For Each para In c
+        If FormatTarget(para, c.Count) Then
             Set prev = para.Previous
             para.Style = ActiveDocument.Styles(ST_LIST_PREFIX & level)
             para.Reset

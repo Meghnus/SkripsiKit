@@ -3,6 +3,7 @@ Option Explicit
 
 Private mHome As String
 Private mFailAt As String
+Public gStep As String           ' last step reached by the running action (logged on failure)
 Private mCodesWin As Object      ' window whose field-code view HideFieldCodes switched off
 
 ' R36: Range.Text, Find/Replace and TOC updates behave badly (and Word can spin forever) while the

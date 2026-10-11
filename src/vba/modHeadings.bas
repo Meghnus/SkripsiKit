@@ -84,15 +84,19 @@ End Sub
 
 Public Sub ApplyHeading(ByVal para As Paragraph, ByVal level As Long, ByVal p As Object)
     Dim r As Range, fld As Field
+    gStep = "heading.clean"
     CleanHeadingParagraph para
+    gStep = "heading.style"
     para.Style = ActiveDocument.Styles(-1 - level)
     para.Reset
     If level = 1 Then
+        gStep = "heading.break"
         If PBool(p, "numbering.chapterTitleOnNewLine", True) And HasChapterNumber(p) Then
             Set r = para.Range
             r.Collapse wdCollapseStart
             r.InsertBefore Chr$(11)
         End If
+        gStep = "heading.field"
         Set r = para.Range
         r.MoveEnd wdCharacter, -1
         r.Collapse wdCollapseEnd
@@ -122,25 +126,51 @@ Public Function IsBlankPara(ByVal para As Paragraph) As Boolean
     IsBlankPara = (Len(t) = 0)
 End Function
 
+' Blank paragraphs inside a multi-paragraph selection are skipped (they are spacing, not titles).
+' A single empty paragraph under the cursor is formatted too, so the user can press the shortcut
+' first and type the title afterwards (as with Word's own Heading shortcuts). A Ctrl+Enter page
+' break paragraph is never one to format.
+Public Function FormatTarget(ByVal para As Paragraph, ByVal paraCount As Long) As Boolean
+    If Not IsBlankPara(para) Then FormatTarget = True: Exit Function
+    If paraCount <> 1 Then Exit Function
+    FormatTarget = (InStr(para.Range.Text, Chr$(12)) = 0)
+End Function
+
+' After a heading on an empty paragraph the caret goes where the title is typed: after the line
+' break of "BAB I" and before the chapter field.
+Private Sub CaretToTitle(ByVal para As Paragraph)
+    Dim pos As Long
+    pos = para.Range.End - 1
+    If para.Range.Fields.Count > 0 Then pos = para.Range.Fields(1).Code.Start - 1
+    ActiveDocument.Range(pos, pos).Select
+End Sub
+
 Public Sub DoHeading(ByVal level As Long)
-    Dim para As Variant, p As Object
+    Dim para As Variant, p As Object, c As Collection, wasBlank As Boolean
     Set p = GetDocProfile(ActiveDocument)
-    For Each para In SelectedParagraphs()
-        If Not IsBlankPara(para) Then ApplyHeading para, level, p
+    Set c = SelectedParagraphs()
+    For Each para In c
+        If FormatTarget(para, c.Count) Then
+            wasBlank = IsBlankPara(para)
+            ApplyHeading para, level, p
+            If wasBlank Then CaretToTitle para
+        End If
     Next para
 End Sub
 
 Public Sub DoNonChapter()
-    Dim para As Variant
-    For Each para In SelectedParagraphs()
-        If Not IsBlankPara(para) Then ApplyNonChapterTitle para
+    Dim para As Variant, c As Collection
+    Set c = SelectedParagraphs()
+    For Each para In c
+        If FormatTarget(para, c.Count) Then ApplyNonChapterTitle para
     Next para
 End Sub
 
 Public Sub DoSubtitle()
-    Dim para As Variant
-    For Each para In SelectedParagraphs()
-        If Not IsBlankPara(para) Then
+    Dim para As Variant, c As Collection
+    Set c = SelectedParagraphs()
+    For Each para In c
+        If FormatTarget(para, c.Count) Then
             CleanHeadingParagraph para
             para.Style = ActiveDocument.Styles(ST_SUBTITLE)
             para.Reset

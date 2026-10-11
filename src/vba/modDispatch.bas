@@ -11,7 +11,9 @@ Public Sub SK_Run(ByVal actionId As String)
     Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     On Error GoTo Fail
     SK_ClearLastMessage
+    gStep = "precheck"
     If Not PreCheck(actionId) Then Exit Sub
+    gStep = "prepare"
     If NeedsDocument(actionId) Then codesHidden = HideFieldCodes()      ' R36
     If NeedsDocument(actionId) Then
         If PauseTracking(ActiveDocument) Then Set trackDoc = ActiveDocument
@@ -26,6 +28,7 @@ Public Sub SK_Run(ByVal actionId As String)
         Case "setup.open", "pagegen.open", "remap.headings"
         Case Else: undoOpen = BeginUndo(actionId)
     End Select
+    gStep = "route"
     Route actionId
 Done:
     If undoOpen Then EndUndo
@@ -37,7 +40,7 @@ Fail:
     sErrDesc = Err.Description
     sErrSrc = Err.Source
     WriteLog "ERROR action=" & actionId & " word=" & Application.Version & " err=" & lErrNum & _
-             " " & sErrDesc & " src=" & sErrSrc
+             " " & sErrDesc & " src=" & sErrSrc & " step=" & gStep
     Notify "Maaf, perintah '" & actionId & "' gagal dijalankan." & vbCr & _
            "Rincian: " & sErrDesc & vbCr & _
            "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True

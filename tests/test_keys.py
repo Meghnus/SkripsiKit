@@ -84,6 +84,22 @@ def test_toggle_off_and_on(word):
     assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")
 
 
+@pytest.mark.parametrize("start", [True, False])
+def test_failed_toggle_keeps_the_setting(word, start):
+    """Owner report: a rebind Word refused left enabled flipped, so Ctrl+1 stayed dead."""
+    run(word, "settings.keysCtrl")
+    if not start:
+        run(word, "addin.toggle")
+    try:
+        word.Run("SK_SetFailPoint", "togglebind")
+        assert "gagal" in run(word, "addin.toggle")
+        assert word.Run("SK_GetSetting", "enabled") is start
+    finally:
+        word.Run("SK_SetFailPoint", "")
+        word.Run("SK_SetSetting", "enabled", True)
+        run(word, "settings.keysCtrl")
+
+
 def test_shortcut_list_text(word):
     run(word, "settings.keysCtrl")
     text = word.Run("SK_ShortcutListText")

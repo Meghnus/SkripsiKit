@@ -46,8 +46,29 @@ Private Function KeysProfile(ByVal id As String) As Object
     If KeysProfile Is Nothing Then Set KeysProfile = LoadJsonResource("keys/ctrl")
 End Function
 
-Private Sub AddBinding(ByVal action As String, ByVal code As Long)
+' One key Word refuses (err 5346, seen in the owner's Word) must not cost every other key: it is
+' logged with its action and key code, and the caller counts it.
+Private Function AddBinding(ByVal action As String, ByVal code As Long) As Boolean
+    On Error Resume Next
     KeyBindings.Add KeyCategory:=wdKeyCategoryMacro, Command:=StubName(action), KeyCode:=code
+    If Err.Number <> 0 Then
+        WriteLog "WARN key bind failed action=" & action & " code=" & code & " err=" & Err.Number & " " & Err.Description
+        Err.Clear
+    Else
+        AddBinding = True
+    End If
+End Function
+
+Private Sub ClearBindings()
+    On Error Resume Next
+    KeyBindings.ClearAll
+    If Err.Number <> 0 Then WriteLog "WARN KeyBindings.ClearAll err=" & Err.Number & " " & Err.Description
+End Sub
+
+Private Sub CheckBound(ByVal okCount As Long, ByVal failCount As Long)
+    If failCount = 0 Then Exit Sub
+    WriteLog "WARN " & failCount & " key(s) not bound, " & okCount & " bound"
+    If okCount = 0 Then Err.Raise 5346, "SkripsiKit", "Word menolak memasang shortcut SkripsiKit (lihat log)."
 End Sub
 
 ' Follow-up R29, proven by a probe (followup-report.md): every KeyBindings.Add / ClearAll in the
@@ -95,23 +116,24 @@ End Function
 ' modDispatch never treats it as the user's document) and the next rebind clears it.
 Public Sub BindProfile(ByVal id As String, Optional ByVal useHost As Boolean = True)
     Dim prof As Object, b As Variant, code As Long, ctx As Object, host As Document
-    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String, okCount As Long, failCount As Long
     Set prof = KeysProfile(id)
     Set host = OpenKeyHost(useHost)
     On Error GoTo Fail
     Set ctx = ThisDocument
     CustomizationContext = ctx
-    KeyBindings.ClearAll
+    ClearBindings
     For Each b In prof("bindings")
         code = ParseKeyCode(CStr(b("keys")))
         If code > 0 Then
-            AddBinding CStr(b("action")), code
+            If AddBinding(CStr(b("action")), code) Then okCount = okCount + 1 Else failCount = failCount + 1
         Else
             WriteLog "WARN tombol tidak valid di profil " & id & ": " & CStr(b("keys"))
         End If
     Next b
-    AddBinding "addin.toggle", ParseKeyCode(TOGGLE_KEYS)
+    If AddBinding("addin.toggle", ParseKeyCode(TOGGLE_KEYS)) Then okCount = okCount + 1 Else failCount = failCount + 1
     ctx.Saved = True
+    CheckBound okCount, failCount
     CloseKeyHost host
     Exit Sub
 Fail:
@@ -127,9 +149,13 @@ Public Sub BindToggleOnly(Optional ByVal useHost As Boolean = True)
     On Error GoTo Fail
     Set ctx = ThisDocument
     CustomizationContext = ctx
-    KeyBindings.ClearAll
-    AddBinding "addin.toggle", ParseKeyCode(TOGGLE_KEYS)
-    ctx.Saved = True
+    ClearBindings
+    If AddBinding("addin.toggle", ParseKeyCode(TOGGLE_KEYS)) Then
+        ctx.Saved = True
+    Else
+        ctx.Saved = True
+        CheckBound 0, 1
+    End If
     CloseKeyHost host
     Exit Sub
 Fail:
@@ -146,16 +172,20 @@ End Sub
 ' m4: on an error the ribbon is resynced too (the setting may already have changed), then the error
 ' goes on to SK_Run's trap. Also covers the keyboard path (Alt+Shift+0), which has no ribbon callback.
 Public Sub ToggleAddin()
-    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String, wasOn As Boolean, known As Boolean
     On Error GoTo Fail
-    If CBool(SK_GetSetting("enabled")) Then
+    wasOn = CBool(SK_GetSetting("enabled"))
+    known = True
+    If wasOn Then
         SK_SetSetting "enabled", False
+        FailPoint "togglebind"
         BindToggleOnly
         Notify "SkripsiKit dimatikan. Shortcut asli Word aktif kembali" & vbCr & _
                "(mis. Alt+1 = tombol Quick Access Toolbar, bukan judul BAB)." & vbCr & _
                "Tekan Alt+Shift+0 atau tombol di tab SkripsiKit untuk menyalakan lagi."
     Else
         SK_SetSetting "enabled", True
+        FailPoint "togglebind"
         BindProfile CStr(SK_GetSetting("keysProfile"))
         Notify "SkripsiKit menyala lagi."
     End If
@@ -163,6 +193,9 @@ Public Sub ToggleAddin()
     Exit Sub
 Fail:
     lErrNum = Err.Number: sErrDesc = Err.Description: sErrSrc = Err.Source
+    On Error Resume Next
+    If known Then SK_SetSetting "enabled", wasOn ' a failed rebind must not leave the switch flipped
+    On Error GoTo 0
     InvalidateRibbonSafe
     Err.Raise lErrNum, sErrSrc, sErrDesc
 End Sub

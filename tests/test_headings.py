@@ -164,6 +164,40 @@ def test_blank_paragraphs_are_skipped(word, new_doc):
     assert seq_count(doc, 2) == 0
 
 
+def test_heading_on_single_empty_line_then_type_title(word, new_doc):
+    doc = new_doc(["", "Isi."])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    assert ls(doc, 1) == "BAB I" and seq_count(doc, 1) == 1
+    word.Selection.TypeText("Pendahuluan")
+    assert ls(doc, 1) == "BAB I" and seq_count(doc, 1) == 1
+    p1 = doc.Paragraphs(1).Range
+    before = doc.Range(p1.Start, p1.Fields(1).Code.Start - 1).Text   # text typed before the field
+    assert before.strip("").upper() == "PENDAHULUAN"   # heading style is AllCaps
+    assert p1.Fields(1).Code.Start > p1.Start + len("Pendahuluan")      # typed before the field
+
+
+@pytest.mark.parametrize("action,style", [("heading.2", -3), ("title.nonchapter", "SK Judul Non-Bab")])
+def test_other_titles_on_single_empty_line(word, new_doc, action, style):
+    doc = new_doc(["BAB I", "", "Isi."])
+    setup(word)
+    cursor_in_para(doc, 2)
+    run(word, action)
+    want = doc.Styles(style).NameLocal
+    assert doc.Paragraphs(2).Style.NameLocal == want
+
+
+def test_page_break_line_is_never_a_title(word, new_doc):
+    doc = new_doc(["satu", "dua"])
+    setup(word)
+    doc.Paragraphs(1).Range.InsertParagraphAfter()
+    doc.Paragraphs(2).Range.InsertBefore(chr(12))
+    cursor_in_para(doc, 2)
+    run(word, "heading.1")
+    assert seq_count(doc, 2) == 0 and ls(doc, 2) == ""
+
+
 def test_setup_twice_keeps_single_list_template(word, new_doc, tmp_path):
     doc = new_doc(["Pendahuluan"])
     setup(word)
