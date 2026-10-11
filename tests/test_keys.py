@@ -146,3 +146,27 @@ def test_key_actions_with_no_document_open(word):
             d.Close(0)
         word.Run("SK_SetSetting", "enabled", True)
         run(word, "settings.keysCtrl")
+
+
+def test_failed_toggle_resyncs_ribbon(word, new_doc):
+    """m4: Office flips the toggle button before the callback runs; when the action fails the ribbon
+    must still be invalidated so the button shows the real setting again."""
+    doc = new_doc(["x"])
+    word.Run("SK_SetSetting", "enabled", "rusak")        # CBool fails inside ToggleAddin
+    try:
+        n = word.Run("SK_RibbonInvalidations")
+        assert "gagal" in run(word, "addin.toggle")      # keyboard path (Alt+Shift+0)
+        assert word.Run("SK_RibbonInvalidations") > n
+        n = word.Run("SK_RibbonInvalidations")
+        word.Run("SK_OnToggle", doc, True)               # ribbon path; the control is not used
+        assert "gagal" in word.Run("SK_LastMessage")
+        assert word.Run("SK_RibbonInvalidations") >= n + 2   # inner error path + after SK_Run
+    finally:
+        word.Run("SK_SetSetting", "enabled", True)
+        run(word, "settings.keysCtrl")
+    n = word.Run("SK_RibbonInvalidations")
+    word.Run("SK_OnToggle", doc, False)                  # success path: off, then on again
+    word.Run("SK_OnToggle", doc, True)
+    assert word.Run("SK_GetSetting", "enabled") is True
+    assert word.Run("SK_RibbonInvalidations") >= n + 2
+    assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")

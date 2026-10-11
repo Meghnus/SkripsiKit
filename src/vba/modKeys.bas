@@ -140,7 +140,11 @@ Private Sub InvalidateRibbonSafe()
     SK_InvalidateRibbon
 End Sub
 
+' m4: on an error the ribbon is resynced too (the setting may already have changed), then the error
+' goes on to SK_Run's trap. Also covers the keyboard path (Alt+Shift+0), which has no ribbon callback.
 Public Sub ToggleAddin()
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    On Error GoTo Fail
     If CBool(SK_GetSetting("enabled")) Then
         SK_SetSetting "enabled", False
         BindToggleOnly
@@ -152,13 +156,25 @@ Public Sub ToggleAddin()
         Notify "SkripsiKit menyala lagi."
     End If
     InvalidateRibbonSafe
+    Exit Sub
+Fail:
+    lErrNum = Err.Number: sErrDesc = Err.Description: sErrSrc = Err.Source
+    InvalidateRibbonSafe
+    Err.Raise lErrNum, sErrSrc, sErrDesc
 End Sub
 
 Public Sub SwitchKeysProfile(ByVal id As String)
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    On Error GoTo Fail
     SK_SetSetting "keysProfile", id
     If CBool(SK_GetSetting("enabled")) Then BindProfile id
     Notify "Profil shortcut sekarang: " & CStr(KeysProfile(id)("name"))
     InvalidateRibbonSafe
+    Exit Sub
+Fail:
+    lErrNum = Err.Number: sErrDesc = Err.Description: sErrSrc = Err.Source
+    InvalidateRibbonSafe
+    Err.Raise lErrNum, sErrSrc, sErrDesc
 End Sub
 
 Public Function NormalConflicts(ByVal id As String) As String
