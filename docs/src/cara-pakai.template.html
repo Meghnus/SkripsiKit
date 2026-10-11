@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cara Pakai SkripsiKit</title>
+<style>
+body { font-family: Segoe UI, Arial, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1b1b1b; }
+h1 { border-bottom: 3px solid #2b579a; padding-bottom: .3rem; }
+h2 { margin-top: 2.2rem; color: #2b579a; }
+table { border-collapse: collapse; width: 100%; margin: .6rem 0 1.2rem; }
+th, td { border: 1px solid #c8c8c8; padding: .3rem .6rem; text-align: left; vertical-align: top; }
+th { background: #eef2f8; }
+kbd { background: #f3f3f3; border: 1px solid #bbb; border-radius: 3px; padding: 0 .35rem; font-family: Consolas, monospace; white-space: nowrap; }
+.note { background: #fff8e1; border-left: 4px solid #f0b400; padding: .6rem .9rem; margin: 1rem 0; }
+small { color: #555; }
+</style>
+</head>
+<body>
+<h1>Cara Pakai SkripsiKit</h1>
+<p>SkripsiKit adalah tambahan (add-in) untuk Microsoft Word yang merapikan format skripsi: judul bab, sub-bab,
+caption, daftar isi, dan nomor halaman, cukup dengan satu shortcut. Hasilnya tetap berupa dokumen Word biasa.</p>
+
+<h2 id="mulai-cepat">1. Mulai cepat</h2>
+<ol>
+<li><strong>Pasang</strong> SkripsiKit (jalankan <code>SkripsiKit-Setup.exe</code>, atau ekstrak ZIP lalu klik dua kali <code>install.bat</code>). Tidak perlu hak administrator.</li>
+<li><strong>Buka Word.</strong> Bila Word sudah terbuka saat memasang, tutup lalu buka lagi.</li>
+<li>Cari tab <strong>SkripsiKit</strong> di pita (ribbon) Word.</li>
+<li>Klik <strong>Setup Dokumen</strong> (grup Dokumen), pilih pedoman (Umum atau kampus Anda), lalu OK.</li>
+<li>Letakkan kursor di baris judul bab, misalnya <em>PENDAHULUAN</em>, lalu tekan shortcut <strong>BAB</strong>
+(<kbd>Ctrl+1</kbd> pada Gaya Ctrl, <kbd>Alt+1</kbd> pada Gaya Alt). Baris itu menjadi
+&ldquo;BAB I PENDAHULUAN&rdquo; dengan format yang benar.</li>
+</ol>
+<div class="note"><strong>Izin makro.</strong> SkripsiKit berisi makro. Pemasang menaruhnya di folder STARTUP Word,
+yang secara bawaan sudah dipercaya Word, jadi biasanya tidak ada peringatan. Anda <em>tidak</em> perlu menurunkan
+keamanan makro Word secara global dan tidak perlu memilih &ldquo;Enable all macros&rdquo;. Bila muncul bilah
+peringatan makro hanya untuk SkripsiKit, pastikan berkas <code>SkripsiKit.dotm</code> berada di folder STARTUP
+(<code>%APPDATA%\Microsoft\Word\STARTUP</code>), bukan di folder Downloads.</div>
+
+<h2 id="shortcut">2. Daftar shortcut</h2>
+<p>Ada dua gaya. Ganti gaya lewat tab SkripsiKit: <strong>Gaya Ctrl</strong> atau <strong>Gaya Alt</strong>.
+Daftar ini juga bisa dilihat di Word dengan menekan <kbd>Alt+Shift+/</kbd> (tombol <strong>Daftar Shortcut</strong>).
+Shortcut bawaan Word yang penting (Ctrl+L, Ctrl+T, Ctrl+G, Ctrl+Alt+F, Ctrl+Shift+8, Alt+Panah Kiri/Kanan) tidak diubah.</p>
+<h3>Gaya Ctrl</h3>
+{{CTRL}}
+<h3>Gaya Alt</h3>
+{{ALT}}
+
+<h2 id="urutan">3. Urutan kerja yang disarankan</h2>
+<ol>
+<li><strong>Judul</strong>: beri format pada semua judul bab, sub-bab, dan judul non-bab (Kata Pengantar, Daftar Pustaka, dst.).</li>
+<li><strong>Isi</strong>: tulis isi dengan paragraf isi dan poin bernomor.</li>
+<li><strong>Caption</strong>: beri caption pada gambar, tabel, dan lampiran.</li>
+<li><strong>Daftar isi</strong>: sisipkan daftar isi, lalu daftar gambar/tabel/lampiran bila perlu.</li>
+<li><strong>Nomor halaman</strong>: pakai <strong>Generator</strong> di grup Nomor Halaman. Kerjakan <em>paling akhir</em>,
+setelah isi dan struktur selesai, karena generator membagi dokumen menjadi section.</li>
+<li><strong>Perbarui Semua</strong> (<kbd>Alt+U</kbd>) agar daftar isi dan semua nomor mutakhir.</li>
+<li><strong>Ekspor PDF</strong> (grup Dokumen) untuk berkas yang akan dikumpulkan.</li>
+</ol>
+
+<h2 id="dokumen-lama">4. Dokumen lama</h2>
+<p>Skripsi sudah ditulis tetapi formatnya berantakan? Klik <strong>Petakan Ulang</strong> (<kbd>Alt+P</kbd>).
+SkripsiKit mencari baris yang tampak seperti judul (misalnya &ldquo;BAB I PENDAHULUAN&rdquo;, &ldquo;1.1 Latar Belakang&rdquo;)
+dan menampilkan pratinjau sebelum mengubah apa pun.</p>
+<div class="note">Pemetaan ini sengaja hati-hati. Judul yang diawali huruf kecil atau yang berbentuk kalimat
+<em>tidak</em> dikenali otomatis. <strong>Selalu periksa pratinjau</strong>, lalu beri format manual pada judul yang terlewat.</div>
+
+<h2 id="kampus">5. Pedoman kampus</h2>
+<p>Pilihan <strong>Umum</strong> memakai format yang paling lazim (Times New Roman 12, spasi 1,5, A4, margin
+atas 4, bawah 3, kiri 4, kanan 3 cm). Selain itu tersedia profil berikut:</p>
+{{CAMPUS}}
+<div class="note"><strong>Cocokkan dengan pedoman fakultas/prodi Anda.</strong> Profil di atas dibuat dari pedoman
+yang tercantum, tetapi pedoman bisa berubah dan fakultas sering punya aturan sendiri. Bila berbeda, ubah
+nilainya di Setup Dokumen dan ikuti pedoman resmi prodi Anda.</div>
+
+<h2 id="tidak-jalan">6. Bila shortcut tidak jalan</h2>
+<ul>
+<li><strong>Bentrok dengan Normal.dotm.</strong> Bila Anda pernah membuat shortcut sendiri di Word, tombol itu bisa
+bentrok. SkripsiKit memberi tahu tombol yang bentrok dan tidak pernah mengubah Normal.dotm Anda.</li>
+<li><strong>Tombol Alt+huruf membuka pita.</strong> Pada sebagian versi Word, <kbd>Alt</kbd> + huruf tertentu
+membuka petunjuk tombol (KeyTips) pita, bukan menjalankan shortcut. Pakai Gaya Ctrl, atau klik tombol
+yang sama di tab SkripsiKit.</li>
+<li><strong>Ganti gaya.</strong> Klik <strong>Gaya Ctrl</strong> atau <strong>Gaya Alt</strong> di tab SkripsiKit.</li>
+<li><strong>Matikan sementara.</strong> <kbd>Alt+Shift+0</kbd> atau tombol <strong>SkripsiKit Aktif</strong>
+mengembalikan semua shortcut Word seperti semula; tekan lagi untuk menyalakan.</li>
+<li><strong>Tab SkripsiKit hilang setelah Word macet (crash).</strong> Word kadang menonaktifkan add-in setelah
+macet. Buka <em>File &rarr; Options &rarr; Add-ins</em>, pada kotak <em>Manage</em> pilih
+<em>Disabled Items</em>, klik <em>Go</em>, pilih SkripsiKit, klik <em>Enable</em>, lalu buka ulang Word.</li>
+</ul>
+
+<h2 id="catatan">7. Hal yang perlu diketahui</h2>
+<ul>
+<li><strong>Daftar Isi tampil dua baris setelah F9 atau cetak.</strong> Setelah memperbarui field dengan F9 atau
+saat mencetak, entri bab di Daftar Isi kadang tampil di dua baris (&ldquo;BAB I&rdquo; lalu judulnya).
+Klik <strong>Perbarui Semua</strong> (<kbd>Alt+U</kbd>) di pita SkripsiKit; ini memperbarui Daftar Isi dan merapikan kembali entri bab menjadi satu baris.</li>
+<li><strong>Bahasa Pemeriksa Ejaan.</strong> Bila tidak ada teks yang dipilih, perintah ini mengatur <em>seluruh
+dokumen</em> (termasuk catatan kaki dan header/footer) ke bahasa Indonesia. Untuk menandai abstrak bahasa Inggris,
+blok dulu abstraknya, lalu pilih English.</li>
+<li><strong>Ekspor PDF tidak menimpa.</strong> Bila <code>Nama.pdf</code> sudah ada, SkripsiKit membuat
+<code>Nama-2.pdf</code>, <code>Nama-3.pdf</code>, dan seterusnya, sehingga PDF lama aman.</li>
+<li><strong>Undo.</strong> Satu kali <kbd>Ctrl+Z</kbd> membatalkan satu aksi SkripsiKit utuh (Word 2010 ke atas).</li>
+</ul>
+
+<h2 id="hapus">8. Menghapus</h2>
+<p>Tiga tingkat, dari yang paling ringan: matikan sementara, reset, atau hapus total. Lihat
+<a href="cara-menghapus.html">Cara Menghapus SkripsiKit</a>.</p>
+<p><small>SkripsiKit adalah perangkat lunak bebas berlisensi GPL-3.0.</small></p>
+</body>
+</html>

@@ -1,0 +1,56 @@
+"""The user guide must match the shipped behaviour: shortcut tables are generated from the key
+profiles, campus list from the format profiles, and the known limitations must be documented."""
+import json
+import sys
+
+from conftest import ROOT
+
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_docs  # noqa: E402
+
+PANDUAN = ROOT / "docs" / "panduan"
+
+
+def _guide():
+    return (PANDUAN / "cara-pakai.html").read_text(encoding="utf-8")
+
+
+def test_guide_is_in_sync_with_generator():
+    assert _guide() == gen_docs.build(), "run: python tools/gen_docs.py"
+
+
+def test_every_binding_is_listed_with_its_label():
+    text = _guide()
+    labels = gen_docs.vba_labels()
+    for name in ("ctrl", "alt"):
+        data = json.loads((ROOT / "profiles" / "keys" / f"{name}.json").read_text(encoding="utf-8"))
+        for b in data["bindings"]:
+            assert f"<kbd>{b['keys']}</kbd></td><td>{labels[b['action']]}</td>" in text.replace("&amp;", "&")
+    assert "<kbd>Alt+Shift+0</kbd></td><td>Matikan" in text
+    assert "Alt+Shift+P" in text and "Ctrl+Alt+Shift+1" in text
+
+
+def test_all_campus_profiles_listed():
+    text = _guide()
+    files = list((ROOT / "profiles" / "format").glob("kampus-*.json"))
+    assert len(files) == 11
+    for p in files:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        assert d["source"] in text and d["name"] in text
+
+
+def test_limitations_and_safety_notes_documented():
+    guide, remove = _guide(), (PANDUAN / "cara-menghapus.html").read_text(encoding="utf-8")
+    for needle in ("dua baris", "Perbarui Semua", "seluruh", "Nama-2.pdf", "Petakan Ulang", "Disabled Items",
+                   "STARTUP", "Enable all macros", "pratinjau", "Normal.dotm"):
+        assert needle in guide, needle
+    for needle in ("Alt+Shift+0", "Reset ke Default", "Settings", "Hapus SkripsiKit", "uninstall.bat",
+                   "Normal.dotm", "tetap rapi"):
+        assert needle in remove, needle
+
+
+def test_pages_are_self_contained():
+    for name in ("cara-pakai.html", "cara-menghapus.html"):
+        text = (PANDUAN / name).read_text(encoding="utf-8")
+        assert text.startswith("<!doctype html>") and 'charset="utf-8"' in text
+        assert "http://" not in text and "https://" not in text and "<script" not in text
