@@ -61,7 +61,10 @@ def _build_thesis(out, tmp_path):
         doc = word.Documents.Add()
         doc.Content.Text = "\r".join(THESIS)
         doc.Activate()
-        word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {}, "overrides": {}}))
+        # the Setup Dokumen path: the spec the dialog builds when "Umum" is picked and nothing else (C1)
+        spec = word.Run("SK_SetupSpecFor", "umum")
+        assert json.loads(spec) == {"base": "umum", "presets": {}, "overrides": {}}
+        word.Run("SK_ApplySetup", spec)
         cursor_in_para(doc, 1)
         run(word, "remap.headings")
         cursor_in_para(doc, 2)
@@ -88,6 +91,74 @@ def _build_thesis(out, tmp_path):
             _quit(word, pids, guard, vbom_before)
 
 
+PAGE = 33
+WD_ADJ_PAGE = 1          # wdActiveEndAdjustedPageNumber
+
+
+def _find(d, text):
+    """The body paragraph starting with text (TOC entries skipped)."""
+    toc_styles = {d.Styles(-20 - k).NameLocal for k in range(9)}
+    for i in range(1, d.Paragraphs.Count + 1):
+        if d.Paragraphs(i).Style.NameLocal in toc_styles:
+            continue
+        if d.Paragraphs(i).Range.Text.lstrip("\x0b").upper().startswith(text.upper()):
+            return d.Paragraphs(i)
+    raise AssertionError(f"paragraph {text!r} not found")
+
+
+def _page_fields(r):
+    return sum(1 for f in r.Fields if f.Type == PAGE)
+
+
+def _field_alignment(r):
+    for para in r.Paragraphs:
+        if _page_fields(para.Range):
+            return para.Alignment
+    return None
+
+
+def _shown_number(para):
+    r = para.Range
+    r.Collapse(1)
+    return r.Information(WD_ADJ_PAGE)
+
+
+def _check_layout(d):
+    """Spec 7.2 case 15 / final review I9: styles, sections and page numbers read back in plain Word."""
+    h1 = d.Styles(-2)
+    assert h1.Font.Bold and h1.Font.AllCaps and h1.Font.Name == "Times New Roman" and h1.Font.Size == 12
+    assert h1.ParagraphFormat.PageBreakBefore and h1.ParagraphFormat.Alignment == 1
+    h2 = d.Styles(-3)
+    assert h2.Font.Bold and not h2.ParagraphFormat.PageBreakBefore
+    assert d.Styles(-1).ParagraphFormat.LineSpacingRule == 1                  # 1.5 lines
+    d.Repaginate()
+    cover = d.Sections(1)
+    assert sum(_page_fields(cover.Headers(i).Range) + _page_fields(cover.Footers(i).Range) for i in (1, 2, 3)) == 0
+    front = _find(d, "Kata Pengantar").Range.Sections(1)
+    assert front.Index > cover.Index
+    pn = front.Footers(1).PageNumbers
+    assert pn.NumberStyle == 2 and pn.RestartNumberingAtSection and pn.StartingNumber == 1   # i, ii, iii
+    assert _page_fields(front.Footers(1).Range) == 1 and _field_alignment(front.Footers(1).Range) == 1
+    assert not front.PageSetup.DifferentFirstPageHeaderFooter
+    assert _shown_number(_find(d, "Kata Pengantar")) == 1
+    bab1 = _find(d, "PENDAHULUAN")
+    s1 = bab1.Range.Sections(1)
+    assert s1.Index > front.Index and s1.Range.Paragraphs(1).Range.Start == bab1.Range.Start
+    pn = s1.Headers(1).PageNumbers
+    assert pn.NumberStyle == 0 and pn.RestartNumberingAtSection and pn.StartingNumber == 1   # arabic from 1
+    assert _shown_number(bab1) == 1
+    assert s1.PageSetup.DifferentFirstPageHeaderFooter
+    assert _page_fields(s1.Footers(2).Range) == 1 and _field_alignment(s1.Footers(2).Range) == 1  # first page: bottom centre
+    assert _page_fields(s1.Headers(1).Range) == 1 and _field_alignment(s1.Headers(1).Range) == 2  # other pages: top right
+    s2 = _find(d, "TINJAUAN PUSTAKA").Range.Sections(1)
+    assert s2.Index > s1.Index and not s2.Headers(1).PageNumbers.RestartNumberingAtSection
+    assert s2.PageSetup.DifferentFirstPageHeaderFooter
+    biblio = _find(d, "Daftar Pustaka").Range.Sections(1)
+    assert biblio.Index > s2.Index and not biblio.PageSetup.DifferentFirstPageHeaderFooter
+    assert _page_fields(biblio.Footers(1).Range) == 1 and _field_alignment(biblio.Footers(1).Range) == 1
+    assert _shown_number(_find(d, "Daftar Pustaka")) > _shown_number(_find(d, "TINJAUAN PUSTAKA"))
+
+
 @pytest.mark.foreign_word
 def test_full_thesis_flow_survives_without_addin(tmp_path, no_session_word):
     pythoncom.CoInitialize()
@@ -101,7 +172,9 @@ def test_full_thesis_flow_survives_without_addin(tmp_path, no_session_word):
         plain.Visible = False
         plain.DisplayAlerts = 0
         assert not [a for a in plain.AddIns if "skripsikit" in a.Name.lower()]
+        assert not [t for t in plain.Templates if "skripsikit" in t.Name.lower()]
         d = plain.Documents.Open(str(out))
+        _check_layout(d)
         texts = [d.Paragraphs(i).Range.ListFormat.ListString for i in range(1, d.Paragraphs.Count + 1)]
         assert "BAB I" in texts and "BAB II" in texts and "1.1" in texts and "2.1" in texts
         toc = d.TablesOfContents(1).Range.Text
