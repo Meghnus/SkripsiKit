@@ -38,3 +38,90 @@ def test_specific_values(word):
     assert word.Run("SK_ProfileValue", "kampus-ipb", "headings.2.size") == 12
     assert word.Run("SK_ProfileValue", "kampus-its", "page.margin.right") == 2
     assert word.Run("SK_ProfileValue", "kampus-ugm-fib", "captions.figurePosition") == "above"
+
+
+# (profile, path, expected resolved value after `extends`)
+RESOLVED = [
+    # UI
+    ("kampus-ui", "page.margin.top", 3), ("kampus-ui", "page.margin.bottom", 3),
+    ("kampus-ui", "page.margin.left", 3), ("kampus-ui", "page.margin.right", 3),
+    ("kampus-ui", "numbering.preset", "bab-arab"), ("kampus-ui", "numbering.chapterNumber", "arabic"),
+    ("kampus-ui", "numbering.chapterLabel", "BAB"), ("kampus-ui", "blockQuote.lineSpacing", 1.5),
+    ("kampus-ui", "blockQuote.leftIndent", 1.27),
+    # IPB
+    ("kampus-ipb", "page.margin.top", 3), ("kampus-ipb", "page.margin.left", 4),
+    ("kampus-ipb", "body.lineSpacing", 1), ("kampus-ipb", "body.firstLineIndent", 1.0),
+    ("kampus-ipb", "numbering.preset", "ipb"), ("kampus-ipb", "numbering.chapterLabel", ""),
+    ("kampus-ipb", "numbering.chapterNumber", "roman"),
+    ("kampus-ipb", "numbering.chapterTitleOnNewLine", False),
+    ("kampus-ipb", "headings.1.size", 14), ("kampus-ipb", "headings.3.bold", False),
+    ("kampus-ipb", "headings.2.bold", True),
+    ("kampus-ipb", "pageNumbers.body.position", "topRight"),
+    ("kampus-ipb", "pageNumbers.body.chapterFirstPage", "topRight"),
+    ("kampus-ipb", "pageNumbers.front.style", "lowerRoman"),
+    # UGM FIB
+    ("kampus-ugm-fib", "body.lineSpacing", 2), ("kampus-ugm-fib", "captions.numbering", "sequential"),
+    ("kampus-ugm-fib", "captions.figurePosition", "above"), ("kampus-ugm-fib", "page.margin.left", 4),
+    # UPI
+    ("kampus-upi", "page.margin.top", 3), ("kampus-upi", "page.margin.left", 4),
+    ("kampus-upi", "captions.style", "apa"), ("kampus-upi", "captions.align", "left"),
+    ("kampus-upi", "captions.labelBold", True), ("kampus-upi", "captions.numbering", "perChapter"),
+    # ITS
+    ("kampus-its", "page.margin.top", 3), ("kampus-its", "page.margin.bottom", 2.5),
+    ("kampus-its", "page.margin.left", 3), ("kampus-its", "page.margin.right", 2),
+    ("kampus-its", "body.lineSpacing", 1), ("kampus-its", "pageNumbers.front.position", "bottomRight"),
+    ("kampus-its", "pageNumbers.front.style", "lowerRoman"),
+    ("kampus-its", "pageNumbers.body.position", "bottomRight"),
+    ("kampus-its", "pageNumbers.body.chapterFirstPage", "bottomRight"),
+    # UII PAI
+    ("kampus-uii-pai", "body.lineSpacing", 2), ("kampus-uii-pai", "numbering.preset", "huruf"),
+    ("kampus-uii-pai", "headings.1.size", 14), ("kampus-uii-pai", "headings.2.size", 12),
+    ("kampus-uii-pai", "pageNumbers.body.position", "bottomRight"),
+    ("kampus-uii-pai", "pageNumbers.body.chapterFirstPage", "none"),
+    # UNAIR FST
+    ("kampus-unair-fst", "page.margin.top", 2.5), ("kampus-unair-fst", "page.margin.bottom", 2.5),
+    ("kampus-unair-fst", "page.margin.left", 3), ("kampus-unair-fst", "page.margin.right", 2.5),
+    ("kampus-unair-fst", "body.firstLineIndent", 1.0), ("kampus-unair-fst", "captions.align", "left"),
+    ("kampus-unair-fst", "captions.labelBold", True),
+    ("kampus-unair-fst", "pageNumbers.body.position", "bottomCenter"),
+    ("kampus-unair-fst", "pageNumbers.body.chapterFirstPage", "none"),
+    # UNDIP FPIK
+    ("kampus-undip-fpik", "page.margin.left", 4), ("kampus-undip-fpik", "page.margin.right", 3),
+    ("kampus-undip-fpik", "body.firstLineIndent", 1.25),
+    ("kampus-undip-fpik", "numbering.preset", "bab-arab"),
+    ("kampus-undip-fpik", "numbering.chapterNumber", "arabic"),
+    ("kampus-undip-fpik", "pageNumbers.front.position", "bottomRight"),
+    ("kampus-undip-fpik", "pageNumbers.body.position", "topRight"),
+    ("kampus-undip-fpik", "pageNumbers.body.chapterFirstPage", "none"),
+    # UB FT
+    ("kampus-ub-ft", "page.margin.top", 2.5), ("kampus-ub-ft", "page.margin.left", 3),
+    ("kampus-ub-ft", "page.margin.right", 2.5), ("kampus-ub-ft", "page.margin.mirror", True),
+    ("kampus-ub-ft", "body.firstLineIndent", 0.75), ("kampus-ub-ft", "bibliography.hanging", 0.75),
+    ("kampus-ub-ft", "bibliography.lineSpacing", 1),
+    # BINUS
+    ("kampus-binus", "page.margin.left", 4), ("kampus-binus", "page.margin.top", 2.5),
+    ("kampus-binus", "numbering.preset", "bab-arab"), ("kampus-binus", "numbering.chapterNumber", "arabic"),
+    ("kampus-binus", "nonChapterTitle.size", 14), ("kampus-binus", "nonChapterTitle.bold", True),
+    # UIN Suka PAI
+    ("kampus-uinsuka-pai", "body.lineSpacing", 2), ("kampus-uinsuka-pai", "footnote.size", 10),
+    ("kampus-uinsuka-pai", "pageNumbers.body.position", "bottomRight"),
+    ("kampus-uinsuka-pai", "pageNumbers.body.chapterFirstPage", "bottomRight"),
+    # one inherited (not overridden) value per profile
+    ("kampus-ui", "body.size", 12), ("kampus-ipb", "body.font", "Times New Roman"),
+    ("kampus-ugm-fib", "body.size", 12), ("kampus-upi", "body.lineSpacing", 1.5),
+    ("kampus-its", "page.paper", "A4"), ("kampus-uii-pai", "page.margin.left", 4),
+    ("kampus-unair-fst", "body.lineSpacing", 1.5), ("kampus-undip-fpik", "page.paper", "A4"),
+    ("kampus-ub-ft", "body.size", 12), ("kampus-binus", "body.lineSpacing", 1.5),
+    ("kampus-uinsuka-pai", "page.margin.left", 4),
+]
+
+
+def test_resolved_covers_every_profile():
+    assert {r[0] for r in RESOLVED} == {p.stem for p in CAMPUS}
+
+
+@pytest.mark.parametrize("pid,path,expected", RESOLVED,
+                         ids=[f"{r[0]}:{r[1]}" for r in RESOLVED])
+def test_resolved_value(word, pid, path, expected):
+    got = word.Run("SK_ProfileValue", pid, path)
+    assert got == expected
