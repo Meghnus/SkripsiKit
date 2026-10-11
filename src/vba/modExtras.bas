@@ -2,7 +2,7 @@ Attribute VB_Name = "modExtras"
 Option Explicit
 
 Public Function ExportPdf() As String
-    Dim doc As Document, d As Object, folder As String, base As String, out As String
+    Dim doc As Document, d As Object, folder As String, base As String, out As String, n As Long
     Set doc = ActiveDocument
     UpdateAllFields doc
     folder = CStr(SK_GetSetting("exportDir"))
@@ -11,8 +11,14 @@ Public Function ExportPdf() As String
     End If
     base = doc.Name
     If InStrRev(base, ".") > 0 Then base = Left$(base, InStrRev(base, ".") - 1)
+    If Len(base) = 0 Then base = "Dokumen"
     EnsureFolder folder
     out = folder & "\" & base & ".pdf"
+    n = 2
+    Do While FileExists(out)
+        out = folder & "\" & base & "-" & n & ".pdf"
+        n = n + 1
+    Loop
     Set d = doc
     d.ExportAsFixedFormat OutputFileName:=out, ExportFormat:=17, OpenAfterExport:=Not SK_IsQuiet(), _
                           OptimizeFor:=0, CreateBookmarks:=1
@@ -22,26 +28,48 @@ End Function
 
 Public Sub SetProofingLanguage()
     Dim doc As Document, para As Paragraph, english As Boolean, nm As String, h1 As String, t As String
-    Dim baseLang As Long
+    Dim baseLang As Long, rng As Range, story As Range, selOnly As Boolean, sStart As Long, sEnd As Long
     Set doc = ActiveDocument
     h1 = doc.Styles(wdStyleHeading1).NameLocal
     If LCase$(PStr(GetDocProfile(doc), "body.language", "id-ID")) = "en-us" Then baseLang = 1033 Else baseLang = 1057
-    doc.Content.LanguageID = baseLang
+    If Selection.Type <> wdSelectionIP And Selection.StoryType = wdMainTextStory Then
+        selOnly = True
+        sStart = Selection.Start
+        sEnd = Selection.End
+        Selection.Range.LanguageID = baseLang
+    Else
+        For Each story In doc.StoryRanges
+            Set rng = story
+            Do While Not rng Is Nothing
+                rng.LanguageID = baseLang
+                Set rng = rng.NextStoryRange
+            Loop
+        Next story
+    End If
     For Each para In doc.Paragraphs
         nm = ParaStyleName(para)
         If nm = ST_NONCHAPTER Or nm = h1 Then
             t = UCase$(Trim$(Replace(Replace(para.Range.Text, vbCr, ""), Chr$(11), " ")))
             english = (t = "ABSTRACT")
-            If english Then para.Range.LanguageID = 1033
+            If english Then
+                If InScope(para, selOnly, sStart, sEnd) Then para.Range.LanguageID = 1033
+            End If
         ElseIf english Then
-            para.Range.LanguageID = 1033
+            If InScope(para, selOnly, sStart, sEnd) Then para.Range.LanguageID = 1033
         End If
     Next para
     Notify "Bahasa pemeriksa ejaan sudah diatur: bagian ABSTRACT = Inggris, sisanya = Indonesia."
 End Sub
 
+Private Function InScope(ByVal para As Paragraph, ByVal selOnly As Boolean, ByVal sStart As Long, ByVal sEnd As Long) As Boolean
+    If Not selOnly Then InScope = True: Exit Function
+    InScope = (para.Range.Start < sEnd And para.Range.End > sStart)
+End Function
+
 Public Sub ChangeChapterFormat(ByVal label As String, ByVal numberStyle As String)
-    Dim doc As Document, spec As Object, ov As Object, num As Object
+    Dim doc As Document, spec As Object, ov As Object, num As Object, problem As String
+    problem = ChapterLabelError(label)
+    If Len(problem) > 0 Then Notify problem, True: Exit Sub
     Set doc = ActiveDocument
     Set spec = GetDocSpec(doc)
     Set ov = spec("overrides")

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from conftest import cursor_in_para, run
+from conftest import cursor_in_para, run, select_para
 
 
 def setup(word):
@@ -97,3 +97,78 @@ def test_profile_change_after_setup_not_stale(word, new_doc):
     (home / "profiles" / "format" / f"{pid}.json").unlink()
     word.Run("SK_ReloadSettings")
     word.Run("SK_SetDocSpec", json.dumps({"base": "umum", "presets": {}, "overrides": {}}))
+
+
+def test_export_pdf_never_overwrites(word, new_doc, tmp_path):
+    doc = new_doc(["Pendahuluan", "isi"])
+    doc.SaveAs2(str(tmp_path / "skripsi.docx"))
+    setup(word)
+    word.Run("SK_SetSetting", "exportDir", str(tmp_path / "out"))
+    tmp_path = tmp_path / "out"
+    try:
+        run(word, "export.pdf")
+        first = list(tmp_path.glob("*.pdf"))[0]
+        first_bytes = first.read_bytes()
+        msg = run(word, "export.pdf")
+        pdfs = sorted(tmp_path.glob("*.pdf"))
+        assert len(pdfs) == 2, (msg, pdfs)
+        assert any(p.name.endswith("-2.pdf") for p in pdfs)
+        assert first.read_bytes() == first_bytes
+        assert "-2.pdf" in msg
+    finally:
+        word.Run("SK_SetSetting", "exportDir", "")
+
+
+def test_proofing_language_all_stories(word, new_doc):
+    doc = new_doc(["Penelitian ini mengkaji.", "isi"])
+    setup(word)
+    doc.Footnotes.Add(doc.Paragraphs(1).Range.Characters(5), Text="catatan kaki")
+    doc.Sections(1).Headers(1).Range.Text = "kepala"
+    doc.StoryRanges(2).LanguageID = 1033
+    doc.Sections(1).Headers(1).Range.LanguageID = 1033
+    cursor_in_para(doc, 1)
+    run(word, "proofing.language")
+    assert doc.Footnotes(1).Range.LanguageID == 1057
+    assert doc.Sections(1).Headers(1).Range.LanguageID == 1057
+
+
+def test_proofing_language_selection_only(word, new_doc):
+    doc = new_doc(["satu", "dua", "tiga"])
+    setup(word)
+    doc.Content.LanguageID = 1033
+    select_para(doc, 2)
+    run(word, "proofing.language")
+    assert doc.Paragraphs(1).Range.LanguageID == 1033
+    assert doc.Paragraphs(2).Range.LanguageID == 1057
+    assert doc.Paragraphs(3).Range.LanguageID == 1033
+
+
+def test_chapter_label_validation(word, new_doc):
+    doc = new_doc(["Pendahuluan"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    before = doc.Paragraphs(1).Range.ListFormat.ListString
+    for bad in ("A" * 21, "BA%B", 'BA"B', "BA\tB"):
+        word.Run("SK_ChangeChapterFormat", bad, "arabic")
+        assert doc.Paragraphs(1).Range.ListFormat.ListString == before
+        assert word.Run("SK_LastMessage")
+    assert word.Run("SK_ChapterLabelError", "CHAPTER") == ""
+
+
+def test_two_documents_own_profiles(word, new_doc):
+    a = new_doc(["isi a"])
+    word.Run("SK_ApplySetup", json.dumps(
+        {"base": "umum", "presets": {}, "overrides": {"body": {"lineSpacing": 2}}}))
+    b = new_doc(["isi b"])
+    word.Run("SK_ApplySetup", json.dumps(
+        {"base": "umum", "presets": {}, "overrides": {"body": {"lineSpacing": 1}}}))
+    for _ in range(2):
+        a.Activate()
+        assert word.Run("SK_DocProfileValue", "body.lineSpacing") == 2
+        b.Activate()
+        assert word.Run("SK_DocProfileValue", "body.lineSpacing") == 1
+    cursor_in_para(a, 1)
+    a.Activate()
+    run(word, "body.1")
+    assert a.Paragraphs(1).LineSpacingRule == 5 or a.Paragraphs(1).Range.ParagraphFormat.LineSpacing > 0

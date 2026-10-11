@@ -23,9 +23,30 @@ Public Function SetupInputError(ByVal bodySizeText As String, ByVal headSizeText
         SetupInputError = "Ukuran isi harus berupa angka 8 sampai 20 pt."
     ElseIf Not NumInRange(headSizeText, 8, 36, v) Then
         SetupInputError = "Ukuran judul BAB harus berupa angka 8 sampai 36 pt."
-    ElseIf Len(Trim$(chapterLabel)) > 20 Then
-        SetupInputError = "Label bab terlalu panjang (maksimal 20 huruf)."
+    Else
+        SetupInputError = ChapterLabelError(chapterLabel)
     End If
+End Function
+
+' "" when the chapter label is acceptable, else a user-facing message (shared by Setup and chapter.format).
+Public Function ChapterLabelError(ByVal chapterLabel As String) As String
+    Dim i As Long, c As Long
+    chapterLabel = Trim$(chapterLabel)
+    If Len(chapterLabel) > 20 Then
+        ChapterLabelError = "Label bab terlalu panjang (maksimal 20 huruf)."
+        Exit Function
+    End If
+    For i = 1 To Len(chapterLabel)
+        c = AscW(Mid$(chapterLabel, i, 1))
+        If c < 32 Or c = 37 Or c = 34 Or c = 39 Or c = 96 Then
+            ChapterLabelError = "Label bab tidak boleh memuat tanda % atau tanda kutip."
+            Exit Function
+        End If
+    Next i
+End Function
+
+Public Function SK_ChapterLabelError(ByVal chapterLabel As String) As String
+    SK_ChapterLabelError = ChapterLabelError(chapterLabel)
 End Function
 
 Private Function NumInRange(ByVal text As String, ByVal lo As Double, ByVal hi As Double, ByRef v As Double) As Boolean
