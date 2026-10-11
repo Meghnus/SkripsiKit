@@ -1,0 +1,65 @@
+import json
+
+from conftest import cursor_in_para, para_text, run
+
+OLD = ["BAB I", "PENDAHULUAN", "1.1 Latar Belakang", "Paragraf isi biasa yang cukup panjang.",
+       "1.1.1 Sub Latar", "BAB II TINJAUAN PUSTAKA", "2.1 Teori", "DAFTAR PUSTAKA", "Penulis. 2020. Buku."]
+
+
+def setup(word, preset=None):
+    presets = {"numbering": preset} if preset else {}
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": presets, "overrides": {}}))
+
+
+def ls(doc, i):
+    return doc.Paragraphs(i).Range.ListFormat.ListString
+
+
+def test_preview_lists_candidates(word, new_doc):
+    new_doc(OLD)
+    setup(word)
+    lines = word.Run("SK_RemapPreviewText").split("\n")
+    kinds = [l.split("|")[2] for l in lines]
+    assert kinds == ["BABMERGE", "DEC", "DEC", "BAB", "DEC", "NONBAB"]
+
+
+def test_remap_old_document(word, new_doc):
+    doc = new_doc(OLD)
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    assert doc.Paragraphs.Count == len(OLD) - 1
+    assert ls(doc, 1) == "BAB I"
+    assert para_text(doc, 1).lstrip("\x0b").startswith("PENDAHULUAN")
+    assert (ls(doc, 2), para_text(doc, 2)) == ("1.1", "Latar Belakang")
+    assert doc.Paragraphs(3).Style.NameLocal == doc.Styles(-1).NameLocal
+    assert ls(doc, 4) == "1.1.1"
+    assert ls(doc, 5) == "BAB II"
+    assert para_text(doc, 5).lstrip("\x0b").startswith("TINJAUAN PUSTAKA")
+    assert ls(doc, 6) == "2.1"
+    assert doc.Paragraphs(7).Style.NameLocal == "SK Judul Non-Bab"
+    assert doc.Paragraphs(8).Style.NameLocal == doc.Styles(-1).NameLocal
+
+
+def test_remap_letter_preset(word, new_doc):
+    doc = new_doc(["BAB I PENDAHULUAN", "A. Latar Belakang", "1. Sub", "a. Subsub"])
+    setup(word, "huruf")
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    assert [ls(doc, i) for i in range(1, 5)] == ["BAB I", "A.", "1.", "a."]
+
+
+def test_letters_ignored_in_decimal_preset(word, new_doc):
+    doc = new_doc(["BAB I PENDAHULUAN", "A. Latar Belakang"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    assert doc.Paragraphs(2).Style.NameLocal == doc.Styles(-1).NameLocal
+
+
+def test_long_paragraph_not_remapped(word, new_doc):
+    doc = new_doc(["1.1 " + "kata " * 60])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    assert doc.Paragraphs(1).Style.NameLocal == doc.Styles(-1).NameLocal
