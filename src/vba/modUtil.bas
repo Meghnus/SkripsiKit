@@ -7,9 +7,11 @@ Public gStep As String           ' last step reached by the running action (logg
 Private mCodesWin As Object      ' window whose field-code view HideFieldCodes switched off
 
 ' R36: Range.Text, Find/Replace and TOC updates behave badly (and Word can spin forever) while the
-' window shows field codes (the owner's Alt+F9). An action switches the view to results for its
-' duration and puts it back afterwards. Returns True when this call switched it off; that caller
-' (and only that caller) must pass the value to RestoreFieldCodes, also on its error path.
+' window shows field codes (the owner's Alt+F9). An action switches the view to results. R43: it is
+' left on results afterwards: a user who sees "{ SEQ SKBab \h }" under "BAB I" after Ctrl+1 reads it
+' as a broken heading (owner report, twice), and Alt+F9 brings the codes back. Returns True when
+' this call switched it off; that caller (and only that caller) must pass the value to
+' RestoreFieldCodes, also on its error path, to release the guard.
 Public Function HideFieldCodes() As Boolean
     Dim w As Object
     On Error Resume Next
@@ -36,9 +38,7 @@ End Function
 
 Public Sub RestoreFieldCodes(ByVal wasHidden As Boolean)
     If Not wasHidden Then Exit Sub
-    On Error Resume Next
-    mCodesWin.View.ShowFieldCodes = True
-    Set mCodesWin = Nothing
+    Set mCodesWin = Nothing                         ' R43: the view stays on results
 End Sub
 
 ' test hook: make FailPoint(name) raise once, to prove the guarded procedures restore the view

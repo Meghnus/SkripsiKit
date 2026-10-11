@@ -1,4 +1,5 @@
-"""R36: every action must work with field-code view ON (the owner's Alt+F9 state) and restore it."""
+"""R36: every action must work with field-code view ON (the owner's Alt+F9 state); R43: afterwards
+the window shows field results, not codes."""
 import json
 import threading
 
@@ -69,7 +70,7 @@ def test_caption_list_with_codes_on_does_not_hang(word, new_doc, tmp_path, actio
         blank_after_title(word, doc, "DAFTAR GAMBAR" if action == "list.figures" else "DAFTAR TABEL")
         msg = with_watchdog(60, lambda: run(word, action))
         assert doc.TablesOfFigures.Count == 1, msg
-        assert doc.ActiveWindow.View.ShowFieldCodes, "the user's field-code view must be restored"
+        assert not doc.ActiveWindow.View.ShowFieldCodes, "R43: results view after the action"
     finally:
         doc.ActiveWindow.View.ShowFieldCodes = False
 
@@ -80,13 +81,13 @@ def codes_on(doc):
 
 @pytest.mark.parametrize("action", ["toc.insert", "fields.update", "numbering.update", "remap.headings"])
 def test_action_survives_codes_on_and_restores_view(word, new_doc, tmp_path, action):
-    """R36: each action finishes with field codes ON and leaves the view ON."""
+    """R36: each action finishes with field codes ON; R43: the view shows results afterwards."""
     doc = front_matter_doc(word, new_doc, tmp_path)
     blank_after_title(word, doc, "DAFTAR TABEL")
     codes_on(doc)
     try:
         with_watchdog(60, lambda: run(word, action))
-        assert doc.ActiveWindow.View.ShowFieldCodes, action
+        assert not doc.ActiveWindow.View.ShowFieldCodes, action
         if action == "toc.insert":
             assert doc.TablesOfContents.Count == 1
     finally:
@@ -99,7 +100,7 @@ def test_page_generator_survives_codes_on(word, new_doc, tmp_path):
     codes_on(doc)
     try:
         assert with_watchdog(60, lambda: word.Run("SK_PageGen", 1, "kananAtas", True, False)) is True
-        assert doc.ActiveWindow.View.ShowFieldCodes
+        assert not doc.ActiveWindow.View.ShowFieldCodes
         assert doc.Sections.Count >= 2
     finally:
         doc.ActiveWindow.View.ShowFieldCodes = False
@@ -109,7 +110,7 @@ def test_page_generator_survives_codes_on(word, new_doc, tmp_path):
                                           ("remapapplyall", "SK_RemapApplyAll"), ("remapcommit", "SK_RemapCommitAll")])
 def test_guarded_procedure_error_restores_view_and_guard(word, new_doc, point, macro):
     """I1: an error inside a procedure that holds the view guard (outside SK_Run) must put the user's
-    field-code view back and release the guard, so the next action is guarded again."""
+    guard released (results view, R43), so the next action is guarded again."""
     doc = new_doc(["BAB I PENDAHULUAN", "isi"])
     setup(word)
     codes_on(doc)
@@ -118,10 +119,11 @@ def test_guarded_procedure_error_restores_view_and_guard(word, new_doc, point, m
         result = word.Run(macro)
         if macro == "SK_RemapCommitAll":
             assert result == "ERR:5", result         # RemapCommit still re-raises to its caller
-        assert doc.ActiveWindow.View.ShowFieldCodes, f"{macro}: view not restored"
+        assert not doc.ActiveWindow.View.ShowFieldCodes, f"{macro}: results view expected"
         assert word.Run("SK_CodesGuardHeld") is False, f"{macro}: guard stuck"
+        codes_on(doc)
         got, during, after = word.Run("SK_ProbeGuard").split("|")
-        assert (got, during, after) == ("1", "0", "1"), "a later action must still get the guard"
+        assert (got, during, after) == ("1", "0", "0"), "a later action must still get the guard"
     finally:
         word.Run("SK_SetFailPoint", "")
         doc.ActiveWindow.View.ShowFieldCodes = False
@@ -133,7 +135,7 @@ def test_codes_view_restored_after_failed_action(word, new_doc):
     codes_on(doc)
     try:
         run(word, "sk.fail")
-        assert doc.ActiveWindow.View.ShowFieldCodes
+        assert not doc.ActiveWindow.View.ShowFieldCodes
         assert word.Run("SK_CodesGuardHeld") is False
     finally:
         doc.ActiveWindow.View.ShowFieldCodes = False
@@ -151,7 +153,7 @@ def test_action_sees_results_view_while_running(word, new_doc):
         cursor_in_para(doc, 1)
         run(word, "heading.1")                       # re-applying must not duplicate the field
         assert doc.Paragraphs(1).Range.Fields.Count == 1
-        assert doc.ActiveWindow.View.ShowFieldCodes
+        assert not doc.ActiveWindow.View.ShowFieldCodes
     finally:
         doc.ActiveWindow.View.ShowFieldCodes = False
 
