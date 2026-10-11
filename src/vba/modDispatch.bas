@@ -1,14 +1,22 @@
 Attribute VB_Name = "modDispatch"
 Option Explicit
 
+' Per-session answers keyed by document FullName: "No" to converting an old .doc (M3) and the
+' Track Changes question (M7) are asked once per document, not on every shortcut.
+Private mOldFormatNo As Object
+Private mTrackAnswer As Object
+
 Public Sub SK_Run(ByVal actionId As String)
-    Dim undoOpen As Boolean
+    Dim undoOpen As Boolean, trackDoc As Document
     Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     On Error GoTo Fail
     SK_ClearLastMessage
     If Not PreCheck(actionId) Then Exit Sub
+    If NeedsDocument(actionId) Then
+        If PauseTracking(ActiveDocument) Then Set trackDoc = ActiveDocument
+    End If
     If NeedsStyles(actionId) Then
-        If Not StyleConsent(ActiveDocument) Then Exit Sub      ' Ruling R25
+        If Not StyleConsent(ActiveDocument) Then GoTo Done     ' Ruling R25
         EnsureStyles ActiveDocument
     End If
     ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
@@ -20,6 +28,7 @@ Public Sub SK_Run(ByVal actionId As String)
     Route actionId
 Done:
     If undoOpen Then EndUndo
+    If Not trackDoc Is Nothing Then ResumeTracking trackDoc
     Exit Sub
 Fail:
     lErrNum = Err.Number
@@ -152,6 +161,8 @@ Private Function CheckOldFormat(ByVal doc As Document) As Boolean
     mode = 15
     mode = d.CompatibilityMode
     If mode <= 12 Then
+        If mOldFormatNo Is Nothing Then Set mOldFormatNo = CreateObject("Scripting.Dictionary")
+        If mOldFormatNo.Exists(doc.FullName) Then Exit Function
         If Ask("Dokumen ini memakai format Word lama (.doc / mode kompatibilitas)." & vbCr & _
                "Beberapa fitur SkripsiKit butuh format baru. Ubah ke format baru sekarang?") Then
             Err.Clear
@@ -160,9 +171,37 @@ Private Function CheckOldFormat(ByVal doc As Document) As Boolean
                 Notify "Dokumen lama tidak bisa diubah otomatis ke format baru. Simpan sebagai .docx lewat File > Save As, lalu ulangi.", True
                 CheckOldFormat = False
             End If
+        Else
+            mOldFormatNo(doc.FullName) = True
         End If
     End If
 End Function
+
+' M7: with Track Changes on, every style, field and section change would become a revision and
+' flood a supervisor-reviewed draft. Ask once per document whether to pause tracking while
+' SkripsiKit works. True = tracking was switched off and must be resumed.
+Private Function PauseTracking(ByVal doc As Document) As Boolean
+    Dim key As String
+    On Error GoTo PauseDone
+    If Not doc.TrackRevisions Then Exit Function
+    key = doc.FullName
+    If mTrackAnswer Is Nothing Then Set mTrackAnswer = CreateObject("Scripting.Dictionary")
+    If Not mTrackAnswer.Exists(key) Then
+        mTrackAnswer(key) = Ask("Lacak Perubahan (Track Changes) sedang aktif di dokumen ini, jadi setiap perubahan " & _
+            "format oleh SkripsiKit akan tercatat sebagai revisi." & vbCr & _
+            "Matikan sementara selama perintah SkripsiKit berjalan? Lacak Perubahan dinyalakan lagi sesudahnya.")
+    End If
+    If mTrackAnswer(key) Then
+        doc.TrackRevisions = False
+        PauseTracking = True
+    End If
+PauseDone:
+End Function
+
+Private Sub ResumeTracking(ByVal doc As Document)
+    On Error Resume Next
+    doc.TrackRevisions = True
+End Sub
 
 ' Used by frmSetup: same ordering as SK_Run (styles first, then one undo record), errors reported via Notify.
 Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean

@@ -187,6 +187,19 @@ def _word_processes() -> list[dict]:
     return data if isinstance(data, list) else [data]
 
 
+def _user_word_running(start_pids=()) -> bool:
+    """True when a Word that the harness did not start (the owner's own Word) is running, or one
+    that was running when the session started is still alive. Its AutoRecover saves look exactly
+    like a crashed harness Word's leftovers (final review M18)."""
+    if any(_alive(pid) for pid in start_pids if pid not in STARTED):
+        return True
+    for p in _word_processes():
+        cmd = (p.get("cmd") or "").lower()
+        if p["pid"] not in STARTED and "/automation" not in cmd and "/restore" not in cmd:
+            return True
+    return False
+
+
 class LeftoverGuard:
     def __init__(self, label: str, log=_log):
         self.label = label
@@ -240,6 +253,13 @@ def cleanup_since(start: float, files: dict, keys: list, pids: list, log=_log) -
                 actions.append(f"terminated Word {p['pid']} ({cmd.strip()})")
             except Exception:  # noqa: BLE001
                 pass
+    # 2./3. recovery entries and files: left alone while the owner's own Word is running (or was
+    # running when the session started), because its AutoRecover saves cannot be told apart
+    if _user_word_running(pids):
+        log("wordsession cleanup: a user Word is running; recovery files/keys left untouched")
+        for a in actions:
+            log("wordsession cleanup: " + a)
+        return actions
     # 2. DocumentRecovery registry entries created during the session
     for sub in _recovery_keys():
         if sub in keys:

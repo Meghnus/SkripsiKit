@@ -78,6 +78,8 @@ Public Function IsBlankPara(ByVal para As Paragraph) As Boolean
     t = Replace(t, vbCr, "")
     t = Replace(t, Chr$(7), "")
     t = Replace(t, Chr$(11), "")
+    t = Replace(t, Chr$(12), "")           ' a Ctrl+Enter page-break paragraph
+    t = Replace(t, Chr$(160), "")          ' non-breaking space
     t = Replace(t, " ", "")
     t = Replace(t, vbTab, "")
     IsBlankPara = (Len(t) = 0)

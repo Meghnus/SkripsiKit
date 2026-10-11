@@ -34,22 +34,45 @@ Private Function Result(ByVal kind As String, ByVal length As Long, ByVal depth 
     Result = kind & "|" & length & "|" & depth
 End Function
 
+Private Function RomanOf(ByVal n As Long) As String
+    Dim vals As Variant, syms As Variant, k As Long, s As String
+    vals = Array(50, 40, 10, 9, 5, 4, 1)
+    syms = Array("L", "XL", "X", "IX", "V", "IV", "I")
+    For k = 0 To 6
+        Do While n >= vals(k)
+            s = s & syms(k)
+            n = n - vals(k)
+        Loop
+    Next k
+    RomanOf = s
+End Function
+
+' A chapter number after BAB/CHAPTER: digits, or a canonical Roman numeral up to L ("BAB CIVIL" is a word).
+Private Function ChapterToken(ByVal tok As String) As Boolean
+    Dim k As Long
+    If Len(tok) = 0 Then Exit Function
+    If Not (tok Like "*[!0-9]*") Then ChapterToken = True: Exit Function
+    For k = 1 To 50
+        If RomanOf(k) = tok Then ChapterToken = True: Exit Function
+    Next k
+End Function
+
 ' Detect a manually typed heading/list number at the start of t.
 Public Function ParseManualNumber(ByVal t As String) As String
     Dim i As Long, n As Long, depth As Long, j As Long, lb As String, labels As Variant
     labels = Array("BAB", "CHAPTER")
     For j = 0 To 1
         lb = labels(j)
-        If UCase$(Left$(t, Len(lb) + 1)) = lb & " " Then
+        If UCase$(Left$(t, Len(lb) + 1)) = lb & " " Or UCase$(Left$(t, Len(lb) + 1)) = lb & Chr$(160) Then
             i = Len(lb) + 2
-            Do While Mid$(t, i, 1) = " "
+            Do While Mid$(t, i, 1) = " " Or Mid$(t, i, 1) = Chr$(160)
                 i = i + 1
             Loop
             n = i
             Do While i <= Len(t) And InStr(1, "IVXLC0123456789", Mid$(t, i, 1), vbBinaryCompare) > 0
                 i = i + 1
             Loop
-            If i > n Then
+            If i > n And ChapterToken(Mid$(t, n, i - n)) Then
                 If Mid$(t, i, 1) = "." Then i = i + 1
                 If IsSep(Mid$(t, i, 1)) Then
                     ParseManualNumber = Result("BAB", SkipSep(t, i) - 1, 1)

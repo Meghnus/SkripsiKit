@@ -19,8 +19,7 @@ End Sub
 
 Public Sub SK_OnToggle(ByVal control As Object, ByVal pressed As Boolean)
     On Error GoTo Fail
-    SK_Run "addin.toggle"
-    SK_InvalidateRibbon
+    SK_Run "addin.toggle"             ' ToggleAddin / SwitchKeysProfile invalidate the ribbon themselves
     Exit Sub
 Fail:
     RibbonFail "SK_OnToggle", Err.Number, Err.Description
@@ -49,7 +48,6 @@ End Sub
 Public Sub SK_OnKeysToggle(ByVal control As Object, ByVal pressed As Boolean)
     On Error GoTo Fail
     SK_Run control.Tag
-    SK_InvalidateRibbon
     Exit Sub
 Fail:
     RibbonFail "SK_OnKeysToggle", Err.Number, Err.Description

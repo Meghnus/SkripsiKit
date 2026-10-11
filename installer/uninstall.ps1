@@ -1,12 +1,21 @@
 [CmdletBinding()]
 param(
-    [string]$StartupDir = (Join-Path $env:APPDATA 'Microsoft\Word\STARTUP'),
+    [string]$StartupDir = '',
     [string]$HomeDir = (Join-Path $env:APPDATA 'SkripsiKit'),
     [switch]$KeepSettings,
     [switch]$RemoveSettings,
     [switch]$Force
 )
 $ErrorActionPreference = 'Stop'
+# M17: Word's own Startup folder (File > Options > Advanced > File Locations) wins over the default.
+function Get-WordStartupDir {
+    foreach ($v in '16.0', '15.0', '14.0', '12.0') {
+        $p = (Get-ItemProperty -Path "HKCU:\Software\Microsoft\Office\$v\Word\Options" -Name 'STARTUP-PATH' -ErrorAction SilentlyContinue).'STARTUP-PATH'
+        if ($p) { return [Environment]::ExpandEnvironmentVariables($p).TrimEnd([char]92) }
+    }
+    return (Join-Path $env:APPDATA 'Microsoft\Word\STARTUP')
+}
+if ([string]::IsNullOrWhiteSpace($StartupDir)) { $StartupDir = Get-WordStartupDir }
 if (-not $Force -and (Get-Process WINWORD -ErrorAction SilentlyContinue)) {
     Write-Host 'Microsoft Word masih terbuka. Simpan pekerjaan Anda, tutup Word, lalu jalankan lagi.'
     exit 2

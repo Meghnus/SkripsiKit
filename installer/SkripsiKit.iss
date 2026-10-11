@@ -22,7 +22,7 @@ LicenseFile=..\LICENSE
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "..\dist\SkripsiKit.dotm"; DestDir: "{userappdata}\Microsoft\Word\STARTUP"; Flags: ignoreversion
+Source: "..\dist\SkripsiKit.dotm"; DestDir: "{code:WordStartupDir}"; Flags: ignoreversion
 Source: "..\docs\panduan\*.html"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [Icons]
@@ -30,6 +30,31 @@ Name: "{userprograms}\SkripsiKit\Cara Pakai SkripsiKit"; Filename: "{app}\docs\c
 Name: "{userprograms}\SkripsiKit\Hapus SkripsiKit"; Filename: "{uninstallexe}"
 
 [Code]
+{ M17: Word's own Startup folder (File > Options > Advanced > File Locations) when it is set;
+  values holding %VARIABLES% fall back to the default folder. }
+function WordStartupDir(Param: String): String;
+var
+  I: Integer;
+  V: String;
+begin
+  Result := ExpandConstant('{userappdata}\Microsoft\Word\STARTUP');
+  for I := 0 to 3 do
+  begin
+    V := '';
+    case I of
+      0: RegQueryStringValue(HKCU, 'Software\Microsoft\Office\16.0\Word\Options', 'STARTUP-PATH', V);
+      1: RegQueryStringValue(HKCU, 'Software\Microsoft\Office\15.0\Word\Options', 'STARTUP-PATH', V);
+      2: RegQueryStringValue(HKCU, 'Software\Microsoft\Office\14.0\Word\Options', 'STARTUP-PATH', V);
+      3: RegQueryStringValue(HKCU, 'Software\Microsoft\Office\12.0\Word\Options', 'STARTUP-PATH', V);
+    end;
+    if (V <> '') and (Pos('%', V) = 0) then
+    begin
+      Result := RemoveBackslashUnlessRoot(V);
+      exit;
+    end;
+  end;
+end;
+
 function WordRunning(): Boolean;
 begin
   Result := FindWindowByClassName('OpusApp') <> 0;

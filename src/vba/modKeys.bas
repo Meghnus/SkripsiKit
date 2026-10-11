@@ -111,15 +111,33 @@ Public Function NormalConflicts(ByVal id As String) As String
         If code > 0 Then ours(CStr(code)) = CStr(b("keys"))
     Next b
     wasSaved = NormalTemplate.Saved
+    On Error GoTo Done                             ' never leave the context on Normal.dotm
     CustomizationContext = NormalTemplate
     For Each kb In KeyBindings
         If ours.Exists(CStr(kb.KeyCode)) Then
             out = out & ours(CStr(kb.KeyCode)) & " (" & kb.Command & ")" & vbLf
         End If
     Next kb
+Done:
+    If Err.Number <> 0 Then WriteLog "WARN NormalConflicts " & Err.Number & " " & Err.Description
+    On Error Resume Next
     CustomizationContext = ThisDocument
     NormalTemplate.Saved = wasSaved
     NormalConflicts = out
+End Function
+
+' M2: the conflict notice is shown once per distinct set of conflicts, not on every Word start.
+Public Function ConflictNoticeDue(ByVal conflicts As String) As Boolean
+    Dim h As String
+    If Len(conflicts) = 0 Then Exit Function
+    h = TextHash(conflicts)
+    If CStr(SK_GetSetting("conflictNotice")) = h Then Exit Function
+    SK_SetSetting "conflictNotice", h
+    ConflictNoticeDue = True
+End Function
+
+Public Function SK_ConflictNoticeDue(ByVal conflicts As String) As Boolean
+    SK_ConflictNoticeDue = ConflictNoticeDue(conflicts)
 End Function
 
 Public Function SK_NormalConflicts(ByVal id As String) As String

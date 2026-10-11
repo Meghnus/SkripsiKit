@@ -163,3 +163,30 @@ def test_portable_install_from_unzipped_folder(tmp_path):
     r = subprocess.run(PS + [str(script), *args], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert (startup / "SkripsiKit.dotm").exists()
+
+
+def _expected_startup_dir():
+    import winreg
+    for v in ("16.0", "15.0", "14.0", "12.0"):
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, rf"Software\Microsoft\Office\{v}\Word\Options") as k:
+                val = winreg.QueryValueEx(k, "STARTUP-PATH")[0]
+        except OSError:
+            continue
+        if val:
+            return os.path.expandvars(val).rstrip("\\")
+    return str(Path(os.environ["APPDATA"]) / "Microsoft" / "Word" / "STARTUP")
+
+
+def test_startup_dir_follows_word_setting():
+    """M17 (read-only): the scripts' default Startup folder is Word's STARTUP-PATH when set."""
+    import re
+    for script in ("install.ps1", "uninstall.ps1"):
+        text = (ROOT / "installer" / script).read_text(encoding="utf-8")
+        func = re.search(r"function Get-WordStartupDir \{.*?\n\}\n", text.replace("\r\n", "\n"), re.S).group(0)
+        assert "[string]$StartupDir = ''" in text
+        r = subprocess.run(["powershell", "-NoProfile", "-Command", func + "\nGet-WordStartupDir"],
+                           capture_output=True, text=True, timeout=60)
+        assert r.stdout.strip().lower() == _expected_startup_dir().lower(), (script, r.stdout, r.stderr)
+    iss = (ROOT / "installer" / "SkripsiKit.iss").read_text(encoding="utf-8")
+    assert 'DestDir: "{code:WordStartupDir}"' in iss and "function WordStartupDir(Param: String): String;" in iss
