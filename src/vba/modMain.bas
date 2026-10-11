@@ -13,9 +13,31 @@ Public Sub AutoExec()
 End Sub
 
 Public Sub SK_Startup()
+    Dim conflicts As String
     If mStarted Then Exit Sub
     mStarted = True
+    On Error GoTo Fail
     LoadSettings
+    If CBool(SK_GetSetting("enabled")) Then
+        BindProfile CStr(SK_GetSetting("keysProfile"))
+    Else
+        BindToggleOnly
+    End If
+    If Not SK_IsQuiet() Then
+        If Not CBool(SK_GetSetting("welcomed")) Then
+            On Error Resume Next
+            Application.Run "SK_ShowWelcome"
+            On Error GoTo Fail
+        End If
+        conflicts = NormalConflicts(CStr(SK_GetSetting("keysProfile")))
+        If Len(conflicts) > 0 Then
+            Notify "Beberapa shortcut SkripsiKit tidak aktif karena Anda sudah memakainya sendiri di Word:" & _
+                   vbCr & conflicts & "Ganti profil shortcut atau hapus shortcut pribadi itu bila perlu."
+        End If
+    End If
+    Exit Sub
+Fail:
+    WriteLog "ERROR startup " & Err.Number & " " & Err.Description
 End Sub
 
 Public Sub SK_ResetStartedFlag()

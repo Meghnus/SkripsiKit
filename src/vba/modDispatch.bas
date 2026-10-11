@@ -61,6 +61,10 @@ Private Sub Route(ByVal actionId As String)
         Case "page.clear": DoPageClear
         Case "page.continue": DoPageContinue False
         Case "page.restart": DoPageContinue True
+        Case "addin.toggle": ToggleAddin
+        Case "settings.keysCtrl": SwitchKeysProfile "ctrl"
+        Case "settings.keysAlt": SwitchKeysProfile "alt"
+        Case "help.shortcuts": ShowShortcuts
         Case Else
             Notify "Perintah '" & actionId & "' tidak dikenal.", True
     End Select
