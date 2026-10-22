@@ -611,9 +611,30 @@ Public Function SetPageNumberFrom(ByVal doc As Document, ByVal pageNo As Long, B
     Set anchor = doc.Range(para.Range.End - 1, para.Range.End - 1)
     If pageNo > 1 Then EnsureSectionStart doc, para       ' page 1 is the document start: no break
     SetMarkAtSection doc, anchor.Sections(1), style, position
+    If position = "chapter" Then SplitChaptersInMarkRange doc, anchor.Sections(1).Range.Start
     RecomputePageNumbers doc, True
     SetPageNumberFrom = pageNo
 End Function
+
+' Pattern "chapter": every BAB between the mark at markStart and the next mark gets its own section,
+' so its first page takes the chapter-first-page position. BABs already start a page, so the layout
+' and the text do not change.
+Private Sub SplitChaptersInMarkRange(ByVal doc As Document, ByVal markStart As Long)
+    Dim m As Collection, k As Long, r As Variant, stopPos As Long, all As Collection
+    Dim c As New Collection, i As Long, st As Long
+    Set m = ReadMarks(doc)
+    stopPos = doc.Content.End
+    For k = 1 To m.Count
+        r = m(k)
+        If r(1) > markStart Then stopPos = r(1): Exit For
+    Next k
+    Set all = ChapterParagraphs(doc)
+    For i = 1 To all.Count
+        st = all(i).Range.Start
+        If st >= markStart And st < stopPos Then c.Add all(i)
+    Next i
+    EnsureStarts doc, c
+End Sub
 
 Private Function OutsidePosition(ByVal p As Object) As String
     If Left$(PStr(p, "pageNumbers.body.position", "topRight"), 3) = "top" Then

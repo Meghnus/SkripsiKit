@@ -288,10 +288,26 @@ def test_chapter_pattern(word, new_doc):
     act(word, doc, bab1, "page.arabicChapter")
     assert shown(word, doc, bab1) == (1, "arabic", "bottomCenter")      # chapter first page
     assert shown(word, doc, bab1 + 1) == (2, "arabic", "topRight")      # other pages
-    # BAB II does not open a section: no extra break, it gets the ordinary position
-    assert shown(word, doc, bab2)[2] == "topRight"
+    # every BAB in the range opens its own section: BAB II gets the chapter first page position too
+    assert shown(word, doc, bab2)[2] == "bottomCenter"
     assert doc.Paragraphs.Count == n
     assert marks(word)[-1] == f"{bab1}|arabic|chapter"
+
+
+def test_chapter_mark_before_two_babs_in_one_section(word, new_doc):
+    doc = chapter_doc(word, new_doc)
+    n = doc.Paragraphs.Count
+    before = texts(doc)
+    bab1, bab2 = page_of(doc, 4), page_of(doc, n - 1)
+    pages_before = pages(doc)
+    assert doc.Sections.Count == 1
+    act(word, doc, 2, "page.arabicChapter")                   # mark on Kata Pengantar, before both BABs
+    assert doc.Sections.Count >= 3                            # BAB I and BAB II each start a section
+    assert shown(word, doc, bab1)[2] == "bottomCenter"
+    assert shown(word, doc, bab2)[2] == "bottomCenter"
+    assert shown(word, doc, bab1 + 1)[2] == "topRight"
+    assert doc.Paragraphs.Count == n and texts(doc) == before
+    assert pages(doc) == pages_before
 
 
 # ---------------- robustness ----------------
