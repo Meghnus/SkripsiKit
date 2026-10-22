@@ -20,7 +20,7 @@ Public Function ExportPdf() As String
     Set d = doc
     d.ExportAsFixedFormat OutputFileName:=out, ExportFormat:=17, OpenAfterExport:=Not SK_IsQuiet(), _
                           OptimizeFor:=0, CreateBookmarks:=1
-    Notify "PDF tersimpan: " & out
+    Notify T("msg.pdf.saved", out)
     ExportPdf = out
 End Function
 
@@ -50,7 +50,7 @@ Private Function DocumentsFolder() As String
 End Function
 
 Public Sub SetProofingLanguage()
-    Dim doc As Document, para As Paragraph, english As Boolean, nm As String, h1 As String, t As String
+    Dim doc As Document, para As Paragraph, english As Boolean, nm As String, h1 As String, txt As String
     Dim baseLang As Long, rng As Range, story As Range, selOnly As Boolean, sStart As Long, sEnd As Long
     Set doc = ActiveDocument
     h1 = doc.Styles(wdStyleHeading1).NameLocal
@@ -72,8 +72,8 @@ Public Sub SetProofingLanguage()
     For Each para In doc.Paragraphs
         nm = ParaStyleName(para)
         If nm = ST_NONCHAPTER Or nm = h1 Then
-            t = UCase$(Trim$(Replace(Replace(para.Range.Text, vbCr, ""), Chr$(11), " ")))
-            english = (t = "ABSTRACT")
+            txt = UCase$(Trim$(Replace(Replace(para.Range.Text, vbCr, ""), Chr$(11), " ")))
+            english = (txt = "ABSTRACT")
             If english Then
                 If InScope(para, selOnly, sStart, sEnd) Then para.Range.LanguageID = 1033
             End If
@@ -81,7 +81,7 @@ Public Sub SetProofingLanguage()
             If InScope(para, selOnly, sStart, sEnd) Then para.Range.LanguageID = 1033
         End If
     Next para
-    Notify "Bahasa pemeriksa ejaan sudah diatur: bagian ABSTRACT = Inggris, sisanya = Indonesia."
+    Notify T("msg.proof.done")
 End Sub
 
 Private Function InScope(ByVal para As Paragraph, ByVal selOnly As Boolean, ByVal sStart As Long, ByVal sEnd As Long) As Boolean
@@ -117,13 +117,13 @@ End Sub
 Public Sub DoChapterFormat()
     Dim label As String, current As String
     If SK_IsQuiet() Then
-        Notify "Ubah Format Bab dijalankan lewat tab SkripsiKit."
+        Notify T("msg.chapfmt.quiet")
         Exit Sub
     End If
     current = PStr(GetDocProfile(ActiveDocument), "numbering.chapterLabel", "BAB")
-    label = InputBox("Label bab (mis. BAB atau CHAPTER). Kosongkan untuk tanpa label:", "SkripsiKit", current)
+    label = InputBox(T("msg.chapfmt.label"), "SkripsiKit", current)
     If StrPtr(label) = 0 Then Exit Sub
-    If Ask("Pakai angka Romawi (I, II, III)?" & vbCr & "Pilih No untuk angka biasa (1, 2, 3).") Then
+    If Ask(T("msg.chapfmt.roman")) Then
         ChangeChapterFormat Trim$(label), "roman"
     Else
         ChangeChapterFormat Trim$(label), "arabic"
@@ -132,8 +132,7 @@ End Sub
 
 Public Sub ResetSettings()
     Dim f As String, files As New Collection, x As Variant
-    If Not Ask("Kembalikan semua pengaturan SkripsiKit ke bawaan?" & vbCr & _
-               "Profil format buatan Anda juga akan dihapus.") Then Exit Sub
+    If Not Ask(T("msg.reset.ask")) Then Exit Sub
     If FileExists(SettingsPath()) Then Kill SettingsPath()
     f = Dir$(UserProfileDir() & "\format\custom-*.json")
     Do While Len(f) > 0
@@ -146,7 +145,7 @@ Public Sub ResetSettings()
     SK_ReloadSettings
     BindProfile CStr(SK_GetSetting("keysProfile"))
     SK_InvalidateRibbon
-    Notify "Pengaturan SkripsiKit sudah kembali ke bawaan."
+    Notify T("msg.reset.done")
 End Sub
 
 Public Sub ShowTutorial()

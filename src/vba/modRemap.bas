@@ -289,13 +289,13 @@ Public Sub DoRemap()
     Dim c As Collection
     Set c = RemapPreview(ActiveDocument)
     If c.Count = 0 Then
-        Notify "Tidak ditemukan judul bertulisan manual (BAB I, 1.1, A., dst.) yang bisa dipetakan."
+        Notify T("msg.remap.none")
         Exit Sub
     End If
     If SK_IsQuiet() Then
-        If Ask("Ditemukan " & c.Count & " judul yang bisa dirapikan otomatis. Terapkan sekarang?") Then
+        If Ask(T("msg.remap.ask", c.Count)) Then
             If RemapCommit(ActiveDocument, c) Then
-                Notify c.Count & " judul sudah dirapikan. Periksa sekilas hasilnya; Ctrl+Z membatalkan."
+                Notify T("msg.remap.done", c.Count)
             End If
         End If
     Else

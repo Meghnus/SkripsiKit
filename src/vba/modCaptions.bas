@@ -230,12 +230,12 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     Set ex = ExistingCaption(doc, id, (kind = "figure" And PStr(p, "captions.figurePosition", "below") = "above"))
     If Not ex Is Nothing Then
         UpdateSeqFrom doc, ex.Range.Start
-        Notify "Caption sudah ada di sini, jadi hanya nomornya yang diperbarui."
+        Notify T("msg.caption.exists")
         Exit Sub
     End If
     If Not Selection.Information(wdWithInTable) Then
         If IsHeadingLike(doc, Selection.Paragraphs(1)) Then
-            Notify "Judul atau subjudul tidak bisa dijadikan caption. Pindahkan kursor ke paragraf gambar atau tabel."
+            Notify T("msg.caption.onHeading")
             Exit Sub
         End If
     End If
@@ -244,7 +244,7 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     Set para = PrepareCaptionParagraph(doc, kind, p, keepNext)
     If mode = "perChapter" And Not ChapterBefore(doc, para.Range.Start) Then
         mode = "sequential"
-        Notify "Belum ada BAB sebelum posisi ini, jadi caption memakai nomor berurutan (" & label & " 1, 2, ...)."
+        Notify T("msg.caption.noChapter", label)
     End If
 
     para.Style = doc.Styles(wdStyleCaption)
@@ -297,7 +297,7 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
             If InStr(1, f.Code.Text, "\c """ & SeqId(label) & """", vbTextCompare) > 0 Then
                 f.Update
                 FixTocBreaks doc
-                Notify "Daftar " & label & " sudah ada, jadi hanya diperbarui."
+                Notify T("msg.caption.listExists", label)
                 Exit Sub
             End If
         End If
@@ -317,8 +317,7 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
     f.Update
     FixTocBreaks doc                  ' APA captions: one line per entry (M4)
     If Not HasCaptionOf(doc, SeqId(label)) Then
-        Notify "Daftar " & label & " dibuat, tetapi belum ada caption " & label & " di dokumen. " & _
-               "Isinya terisi setelah ada caption; sesudah itu pilih Perbarui Semua."
+        Notify T("msg.caption.listEmpty", label)
     End If
 End Sub
 

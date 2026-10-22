@@ -19,11 +19,11 @@ Private Function AskTocDepth() As Long
     On Error GoTo 0
     If d < 1 Or d > 9 Then d = 3
     If Not SK_IsQuiet() Then
-        answer = InputBox("Daftar isi ditampilkan sampai level berapa? (1-9)", "SkripsiKit", CStr(d))
+        answer = InputBox(T("msg.toc.depthPrompt"), "SkripsiKit", CStr(d))
         If Len(answer) = 0 Then AskTocDepth = 0: Exit Function
         v = Val(answer)
         If v < 1 Or v > 9 Then
-            Notify "Level harus antara 1 dan 9. Dipakai level " & d & "."
+            Notify T("msg.toc.depthRange", d)
         Else
             d = CInt(v)
         End If
@@ -36,13 +36,13 @@ Public Sub InsertToc()
     Dim para As Paragraph, pos As Long, target As Long
     Set doc = ActiveDocument
     If Selection.Information(wdWithInTable) Then
-        Notify "Daftar isi tidak bisa disisipkan di dalam tabel. Pindahkan kursor ke luar tabel, lalu ulangi."
+        Notify T("msg.toc.inTable")
         Exit Sub
     End If
     If doc.TablesOfContents.Count > 0 Then
         doc.TablesOfContents(1).Update
         FixTocBreaks doc
-        Notify "Daftar isi sudah ada, jadi hanya diperbarui (level tidak diubah)."
+        Notify T("msg.toc.exists")
         Exit Sub
     End If
     depth = AskTocDepth()
@@ -174,8 +174,7 @@ Cleanup:
         Err.Clear
     End If
     If skipped + failed > 0 Then
-        Notify "Sebagian isian (field) tidak diperbarui: " & skipped & " terkunci, " & failed & _
-               " gagal. Buka kunci field itu (Ctrl+Shift+F11) lalu ulangi."
+        Notify T("msg.toc.fieldsSkipped", skipped, failed)
     End If
 End Sub
 

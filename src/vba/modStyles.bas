@@ -20,9 +20,9 @@ Public Function SetupInputError(ByVal bodySizeText As String, ByVal headSizeText
                                 ByVal chapterLabel As String) As String
     Dim v As Double
     If Not NumInRange(bodySizeText, 8, 20, v) Then
-        SetupInputError = "Ukuran isi harus berupa angka 8 sampai 20 pt."
+        SetupInputError = T("msg.styles.bodySize")
     ElseIf Not NumInRange(headSizeText, 8, 36, v) Then
-        SetupInputError = "Ukuran judul BAB harus berupa angka 8 sampai 36 pt."
+        SetupInputError = T("msg.styles.headSize")
     Else
         SetupInputError = ChapterLabelError(chapterLabel)
     End If
@@ -33,14 +33,14 @@ Public Function ChapterLabelError(ByVal chapterLabel As String) As String
     Dim i As Long, c As Long
     chapterLabel = Trim$(chapterLabel)
     If Len(chapterLabel) > 20 Then
-        ChapterLabelError = "Label bab terlalu panjang (maksimal 20 huruf)."
+        ChapterLabelError = T("msg.styles.labelLong")
         Exit Function
     End If
     For i = 1 To Len(chapterLabel)
         c = AscW(Mid$(chapterLabel, i, 1))
         If c < 0 Then c = c + 65536            ' AscW is negative from U+8000
         If c < 32 Or c = 37 Or c = 34 Or c = 39 Or c = 96 Then
-            ChapterLabelError = "Label bab tidak boleh memuat tanda % atau tanda kutip."
+            ChapterLabelError = T("msg.styles.labelChars")
             Exit Function
         End If
     Next i
@@ -116,13 +116,9 @@ Public Function StyleConsent(ByVal doc As Document) As Boolean
     If Len(DocVar(doc, DOCVAR_STAMP)) > 0 Then Exit Function
     If Not DocHasContent(doc) Then Exit Function
     If SK_IsQuiet() And Not SK_IsTestMode() Then Exit Function
-    If Ask("Terapkan format skripsi (profil " & PStr(GetDocProfile(doc), "name", "Umum") & _
-           ") ke seluruh dokumen ini?" & vbCr & vbCr & _
-           "Gaya teks biasa, judul, caption, catatan kaki, dan daftar isi di seluruh dokumen akan diatur. " & _
-           "Pengaturan ini terpisah dari perintah Anda: satu Ctrl+Z hanya membatalkan perintahnya." & vbCr & _
-           "Pilih No bila tidak ingin dokumen ini diubah.") Then Exit Function
+    If Ask(T("msg.styles.consent", PStr(GetDocProfile(doc), "name", "Umum"))) Then Exit Function
     StyleConsent = False
-    Notify "Dibatalkan. Dokumen tidak diubah."
+    Notify T("msg.styles.cancelled")
 End Function
 
 Public Function SK_StyleStamp() As String
