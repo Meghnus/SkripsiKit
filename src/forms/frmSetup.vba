@@ -159,7 +159,7 @@ Private Sub btnApply_Click()
     ' SK_ApplySetupSafe: style setup first, then one undo record, errors reported via Notify
     If SK_ApplySetupSafe(specText) Then
         Me.Hide
-        Notify "Format dokumen sudah diterapkan."
+        Notify T("msg.setup.done")
         Unload Me
     End If
     Exit Sub
@@ -167,7 +167,7 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR frmSetup.apply err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, format dokumen gagal diterapkan." & vbCr & "Rincian: " & sErrDesc, True
+    Notify T("msg.err.setupForm", sErrDesc), True
 End Sub
 
 Private Sub btnSaveProfile_Click()
@@ -178,7 +178,7 @@ Private Sub btnSaveProfile_Click()
         MsgBox problem, vbInformation, "SkripsiKit"
         Exit Sub
     End If
-    profName = Trim$(InputBox("Nama profil Anda (mis. FEB Kampus Saya):", "SkripsiKit"))
+    profName = Trim$(InputBox(T("msg.setup.profileName"), "SkripsiKit"))
     If Len(profName) = 0 Then Exit Sub
     id = SaveCustomProfile(profName, BuildSpecJson())
     If Len(id) = 0 Then Exit Sub                       ' the user kept an existing profile of that name
@@ -197,11 +197,11 @@ Private Sub btnSaveProfile_Click()
     mLoading = False
     UpdateSource
     LoadFields True
-    Notify "Profil tersimpan: " & id
+    Notify T("msg.setup.profileSaved", id)
     Exit Sub
 Fail:
     mLoading = False
-    Notify "Maaf, profil gagal disimpan." & vbCr & "Rincian: " & Err.Description, True
+    Notify T("msg.err.profileSave", Err.Description), True
 End Sub
 
 Private Sub btnCancel_Click()

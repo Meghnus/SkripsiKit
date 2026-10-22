@@ -377,29 +377,30 @@ End Sub
 Private Function ParsePages(ByVal s As String, ByVal total As Long, ByRef lo() As Long, ByRef hi() As Long, _
                             ByRef n As Long) As String
     Dim items() As String, parts() As String, i As Long, a As Long, b As Long, prevHi As Long
-    Const EXAMPLE As String = " Contoh: 5   atau   5-6   atau   5-6, 9"
+    Dim EXAMPLE As String
+    EXAMPLE = T("msg.land.example")
     s = Replace(Replace(Replace(s, " ", ""), ChrW$(8211), "-"), vbTab, "")
     n = 0
-    If Len(s) = 0 Then ParsePages = "Isi nomor halaman." & EXAMPLE: Exit Function
+    If Len(s) = 0 Then ParsePages = T("msg.land.empty") & EXAMPLE: Exit Function
     items = Split(s, ",")
     ReDim lo(1 To UBound(items) + 1)
     ReDim hi(1 To UBound(items) + 1)
     For i = 0 To UBound(items)
         parts = Split(items(i), "-")
-        If UBound(parts) < 0 Or UBound(parts) > 1 Then ParsePages = "Penulisan halaman tidak dikenali." & EXAMPLE: Exit Function
-        If Not IsPageNumber(parts(0)) Then ParsePages = "Penulisan halaman tidak dikenali." & EXAMPLE: Exit Function
+        If UBound(parts) < 0 Or UBound(parts) > 1 Then ParsePages = T("msg.land.unknown") & EXAMPLE: Exit Function
+        If Not IsPageNumber(parts(0)) Then ParsePages = T("msg.land.unknown") & EXAMPLE: Exit Function
         a = CLng(parts(0))
         b = a
         If UBound(parts) = 1 Then
-            If Not IsPageNumber(parts(1)) Then ParsePages = "Penulisan halaman tidak dikenali." & EXAMPLE: Exit Function
+            If Not IsPageNumber(parts(1)) Then ParsePages = T("msg.land.unknown") & EXAMPLE: Exit Function
             b = CLng(parts(1))
         End If
-        If b < a Then ParsePages = "Rentang " & a & "-" & b & " terbalik. Tulis dari halaman kecil ke besar.": Exit Function
+        If b < a Then ParsePages = T("msg.land.reversed", a, b): Exit Function
         If a < 1 Or b > total Then
-            ParsePages = "Halaman " & IIf(a < 1, a, b) & " tidak ada. Dokumen ini punya " & total & " halaman."
+            ParsePages = T("msg.land.noPage", IIf(a < 1, a, b), total)
             Exit Function
         End If
-        If a <= prevHi Then ParsePages = "Halaman harus berurutan dari kecil ke besar dan tidak boleh berulang.": Exit Function
+        If a <= prevHi Then ParsePages = T("msg.land.order"): Exit Function
         If n > 0 And a = prevHi + 1 Then
             hi(n) = b                                    ' touching ranges: one section
         Else
@@ -460,11 +461,9 @@ Private Function BoundaryPara(ByVal doc As Document, ByVal pageNo As Long, ByVal
         If tbl.Range.Start < pos Then
             lastPg = PageOfPos(doc, tbl.Range.End - 1)
             If atStart Then
-                errMsg = "Halaman " & pageNo & " diawali lanjutan tabel dari halaman " & PageOfPos(doc, tbl.Range.Start) & _
-                         ". Pilih juga halaman awal tabel itu, mis. " & PageOfPos(doc, tbl.Range.Start) & "-" & lastPg & "."
+                errMsg = T("msg.land.tableCont", pageNo, PageOfPos(doc, tbl.Range.Start), lastPg)
             Else
-                errMsg = "Tabel di halaman " & (pageNo - 1) & " berlanjut ke halaman " & pageNo & _
-                         ". Pilih semua halaman tabel itu, mis. " & PageOfPos(doc, tbl.Range.Start) & "-" & lastPg & "."
+                errMsg = T("msg.land.tableOver", pageNo - 1, pageNo, PageOfPos(doc, tbl.Range.Start), lastPg)
             End If
             Exit Function
         End If
@@ -600,13 +599,13 @@ Public Function LandscapePages(ByVal doc As Document, ByVal pageText As String, 
         End If
     Next i
     If work.Count = 0 Then
-        Notify "Halaman " & RangesText(lo, hi, n) & " bukan halaman landscape buatan SkripsiKit. Tidak ada yang diubah."
+        Notify T("msg.land.notOurs", RangesText(lo, hi, n))
         Exit Function
     End If
     For k = 1 To work.Count
         r = work(k)
         msg = RangeError(doc, CLng(r(0)), CLng(r(1)), total)
-        If Len(msg) > 0 Then Notify msg & " Tidak ada yang diubah.": Exit Function
+        If Len(msg) > 0 Then Notify T("msg.land.nothingChanged", msg): Exit Function
     Next k
     For k = work.Count To 1 Step -1                      ' last to first: earlier page numbers stay valid
         r = work(k)
@@ -622,12 +621,9 @@ Public Function LandscapePages(ByVal doc As Document, ByVal pageText As String, 
         LandscapeNumbers doc
     End If
     If toLandscape Then
-        Notify "Halaman " & RangesText(lo, hi, n) & " sekarang landscape; halaman lain tidak berubah." & vbCr & _
-               "Nomor halaman berlanjut. Setelah dijilid, letak dan arah nomornya sama dengan halaman tegak " & _
-               "(bagian atas halaman landscape menghadap jilid)."
+        Notify T("msg.land.done", RangesText(lo, hi, n))
     Else
-        Notify "Halaman " & RangesText(lo, hi, n) & " dikembalikan ke portrait. Pemisah bagian (section break) " & _
-               "tetap ada; hapus manual bila tidak diperlukan."
+        Notify T("msg.land.portrait", RangesText(lo, hi, n))
     End If
     LandscapePages = True
 End Function
@@ -648,11 +644,11 @@ Public Sub DoLandscape(ByVal toLandscape As Boolean)
     ans = SelectionPages()
     If Not SK_IsQuiet() Then
         If toLandscape Then
-            prompt = "Halaman yang hendak menjadi landscape:"
+            prompt = T("msg.land.promptTo")
         Else
-            prompt = "Halaman yang hendak dikembalikan ke portrait:"
+            prompt = T("msg.land.promptBack")
         End If
-        prompt = prompt & vbCr & vbCr & "Contoh: 5   atau   5-6   atau   5-6, 9"
+        prompt = prompt & vbCr & vbCr & T("msg.land.promptExample")
         ans = InputBox(prompt, "SkripsiKit", ans)
         If StrPtr(ans) = 0 Then Exit Sub                 ' Batal
     End If
@@ -679,8 +675,7 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR action=page.landscape word=" & Application.Version & " err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, halaman landscape gagal diatur." & vbCr & "Rincian: " & sErrDesc & vbCr & _
-           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    Notify T("msg.err.landscape", sErrDesc, SK_HomeDir()), True
     SK_Landscape = False
     Resume Done
 End Function

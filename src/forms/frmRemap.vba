@@ -89,7 +89,7 @@ Private Sub btnApply_Click()
         On Error GoTo Fail
         If RemapCommit(ActiveDocument, sel) Then
             On Error GoTo 0
-            Notify sel.Count & " judul sudah dirapikan. Ctrl+Z membatalkan."
+            Notify T("msg.remap.formDone", sel.Count)
         End If
     End If
     Unload Me
@@ -98,7 +98,7 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR frmRemap err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, judul gagal dirapikan." & vbCr & "Rincian: " & sErrDesc, True
+    Notify T("msg.err.remapForm", sErrDesc), True
     Unload Me
 End Sub
 

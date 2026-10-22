@@ -51,7 +51,7 @@ Private Sub btnApply_Click()
     ' SK_PageNumApply supplies its own undo record and messages; the form stays open when rejected
     If SK_PageNumApply(CBool(chkCover.Value), rowsText) Then
         Me.Hide
-        Notify "Nomor halaman sudah diatur. Periksa dengan Print Preview."
+        Notify T("msg.pagenum.done")
         Unload Me
     End If
 End Sub

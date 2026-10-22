@@ -146,7 +146,7 @@ Public Sub DoPageMark(ByVal style As String, ByVal position As String)
     used = SetPageNumberFrom(doc, asked, style, position)
     If used = 0 Then Exit Sub
     msg = MarkMessage(doc, used, style, position)
-    If used <> asked Then msg = msg & vbCr & "Halaman 1 adalah cover, jadi tidak diberi nomor."
+    If used <> asked Then msg = msg & vbCr & T("msg.page.coverSkipped")
     Notify msg
 End Sub
 
@@ -165,7 +165,7 @@ Public Sub DoTogglePosition()
         Exit Sub
     End If
     If gov(3) = "none" Then
-        Notify "Halaman ini memang tanpa nomor. Pilih jenis nomor dulu (Romawi atau Angka)."
+        Notify T("msg.page.noneHere")
         Exit Sub
     End If
     SetDocVar doc, CStr(gov(0)), gov(3) & "|" & pos
@@ -373,7 +373,7 @@ Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothi
     If p Is Nothing Then Set p = GetDocProfile(doc)
     Set chapters = ChapterParagraphs(doc)
     If chapters.Count = 0 Then
-        Notify "Belum ada BAB di dokumen ini. Tandai judul bab dulu (shortcut BAB), lalu ulangi."
+        Notify T("msg.page.noChapterAuto")
         Exit Sub
     End If
     EnsureStarts doc, chapters
@@ -582,8 +582,7 @@ Private Function PageStartPara(ByVal doc As Document, ByVal pageNo As Long) As P
         If Not IsBreakFiller(q) Then Set para = q
     Loop
     If para.Range.Information(wdWithInTable) Then
-        Notify "Halaman " & pageNo & " diawali tabel, jadi nomor tidak bisa dimulai di sini. " & _
-               "Sisipkan satu baris teks sebelum tabel, atau mulai nomor di halaman lain."
+        Notify T("msg.page.startsWithTable", pageNo)
         Exit Function
     End If
     Set PageStartPara = para
@@ -595,15 +594,15 @@ Public Function SetPageNumberFrom(ByVal doc As Document, ByVal pageNo As Long, B
     doc.Repaginate
     total = doc.ComputeStatistics(wdStatisticPages)
     If pageNo < 1 Or pageNo > total Then
-        Notify "Halaman " & pageNo & " tidak ada di dokumen ini (jumlah halaman " & total & ")."
+        Notify T("msg.page.noSuchPage", pageNo, total)
         Exit Function
     End If
     If total >= 2 And CoverState(doc) = "" Then
-        SetCover doc, Ask("Apakah halaman 1 adalah cover?" & vbCr & "(cover tidak diberi nomor)")
+        SetCover doc, Ask(T("msg.page.coverAsk"))
     End If
     If pageNo = 1 And CoverState(doc) = "1" Then
         If total < 2 Then
-            Notify "Dokumen ini baru berisi cover (1 halaman). Tambahkan halaman berikutnya dulu."
+            Notify T("msg.page.coverOnly")
             Exit Function
         End If
         pageNo = 2
@@ -734,25 +733,25 @@ End Sub
 
 Private Function StyleLabel(ByVal style As String) As String
     Select Case style
-        Case "lowerRoman": StyleLabel = "Romawi kecil (i, ii, iii)"
-        Case "upperRoman": StyleLabel = "Romawi besar (I, II, III)"
-        Case Else: StyleLabel = "angka (1, 2, 3)"
+        Case "lowerRoman": StyleLabel = T("msg.page.style.lowerRoman")
+        Case "upperRoman": StyleLabel = T("msg.page.style.upperRoman")
+        Case Else: StyleLabel = T("msg.page.style.arabic")
     End Select
 End Function
 
 Private Function PositionLabel(ByVal position As String, ByVal p As Object) As String
     Select Case position
-        Case "topLeft": PositionLabel = "kiri atas"
-        Case "topCenter": PositionLabel = "tengah atas"
-        Case "topRight": PositionLabel = "kanan atas"
-        Case "bottomLeft": PositionLabel = "kiri bawah"
-        Case "bottomCenter": PositionLabel = "tengah bawah"
-        Case "bottomRight": PositionLabel = "kanan bawah"
+        Case "topLeft": PositionLabel = T("msg.page.pos.topLeft")
+        Case "topCenter": PositionLabel = T("msg.page.pos.topCenter")
+        Case "topRight": PositionLabel = T("msg.page.pos.topRight")
+        Case "bottomLeft": PositionLabel = T("msg.page.pos.bottomLeft")
+        Case "bottomCenter": PositionLabel = T("msg.page.pos.bottomCenter")
+        Case "bottomRight": PositionLabel = T("msg.page.pos.bottomRight")
         Case "chapter"
-            PositionLabel = "pola BAB (halaman pertama bab " & _
-                PositionLabel(PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter"), p) & _
-                ", halaman lain " & PositionLabel(PStr(p, "pageNumbers.body.position", "topRight"), p) & ")"
-        Case "outside": PositionLabel = "sisi luar (halaman ganjil kanan, genap kiri)"
+            PositionLabel = T("msg.page.pos.chapter", _
+                PositionLabel(PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter"), p), _
+                PositionLabel(PStr(p, "pageNumbers.body.position", "topRight"), p))
+        Case "outside": PositionLabel = T("msg.page.pos.outside")
         Case Else: PositionLabel = position
     End Select
 End Function
@@ -760,12 +759,10 @@ End Function
 Private Function MarkMessage(ByVal doc As Document, ByVal pageNo As Long, ByVal style As String, _
                              ByVal position As String) As String
     If style = "none" Then
-        MarkMessage = "Tanpa nomor mulai halaman " & pageNo
+        MarkMessage = T("msg.page.markNone", pageNo)
     Else
-        MarkMessage = "Nomor " & StyleLabel(style) & " " & PositionLabel(position, GetDocProfile(doc)) & _
-                      " mulai halaman " & pageNo
+        MarkMessage = T("msg.page.mark", StyleLabel(style), PositionLabel(position, GetDocProfile(doc)), pageNo)
     End If
-    MarkMessage = MarkMessage & " sampai akhir dokumen (atau sampai titik nomor berikutnya)."
 End Function
 
 Public Function SK_SetPageNumberFrom(ByVal pageNo As Long, ByVal style As String, ByVal position As String) As Long
@@ -835,24 +832,24 @@ End Function
 ' Indonesian message (rows are left untouched either way).
 Private Function PageNumRowsError(ByVal doc As Document, ByVal cover As Boolean, ByVal rows As String) As String
     Dim items() As String, f() As String, i As Long, pg As Long, last As Long, total As Long
-    If Len(Trim$(rows)) = 0 Then PageNumRowsError = "Isi minimal satu baris (halaman, jenis, dan posisi).": Exit Function
+    If Len(Trim$(rows)) = 0 Then PageNumRowsError = T("msg.pagenum.noRow"): Exit Function
     doc.Repaginate
     total = doc.ComputeStatistics(wdStatisticPages)
     items = Split(rows, ";")
     For i = 0 To UBound(items)
         f = Split(items(i), "|")
-        If UBound(f) <> 2 Then PageNumRowsError = "Baris " & (i + 1) & " belum lengkap.": Exit Function
-        If Not IsNumeric(f(0)) Then PageNumRowsError = "Baris " & (i + 1) & ": halaman harus berupa angka.": Exit Function
-        If InStr(f(0), ".") > 0 Or InStr(f(0), ",") > 0 Then PageNumRowsError = "Baris " & (i + 1) & ": halaman harus bilangan bulat.": Exit Function
+        If UBound(f) <> 2 Then PageNumRowsError = T("msg.pagenum.incomplete", i + 1): Exit Function
+        If Not IsNumeric(f(0)) Then PageNumRowsError = T("msg.pagenum.notNumber", i + 1): Exit Function
+        If InStr(f(0), ".") > 0 Or InStr(f(0), ",") > 0 Then PageNumRowsError = T("msg.pagenum.notWhole", i + 1): Exit Function
         pg = CLng(f(0))
         If pg < 1 Or pg > total Then
-            PageNumRowsError = "Baris " & (i + 1) & ": halaman " & pg & " tidak ada. Dokumen ini punya " & total & " halaman."
+            PageNumRowsError = T("msg.pagenum.noPage", i + 1, pg, total)
             Exit Function
         End If
-        If pg <= last Then PageNumRowsError = "Halaman harus berurutan dari kecil ke besar (baris " & (i + 1) & ").": Exit Function
-        If cover And pg = 1 Then PageNumRowsError = "Halaman 1 adalah cover. Mulai nomor dari halaman 2, atau hilangkan centang cover.": Exit Function
-        If Not ValidStyle(f(1)) Then PageNumRowsError = "Baris " & (i + 1) & ": pilih jenis nomor.": Exit Function
-        If Not ValidPosition(f(2)) Then PageNumRowsError = "Baris " & (i + 1) & ": pilih posisi nomor.": Exit Function
+        If pg <= last Then PageNumRowsError = T("msg.pagenum.order", i + 1): Exit Function
+        If cover And pg = 1 Then PageNumRowsError = T("msg.pagenum.coverRow"): Exit Function
+        If Not ValidStyle(f(1)) Then PageNumRowsError = T("msg.pagenum.pickStyle", i + 1): Exit Function
+        If Not ValidPosition(f(2)) Then PageNumRowsError = T("msg.pagenum.pickPos", i + 1): Exit Function
         last = pg
     Next i
 End Function
@@ -900,8 +897,7 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR action=pagenum.apply word=" & Application.Version & " err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, nomor halaman gagal diatur." & vbCr & "Rincian: " & sErrDesc & vbCr & _
-           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    Notify T("msg.err.pagenum", sErrDesc, SK_HomeDir()), True
     SK_PageNumApply = False
     Resume Done
 End Function
@@ -986,27 +982,26 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
     ' validate first: a rejected request must not change the saved layout
     Set chapters = ChapterParagraphs(doc)
     If chapters.Count = 0 Then
-        Notify "Belum ada BAB di dokumen ini. Tandai judul bab dulu, lalu jalankan generator lagi."
+        Notify T("msg.pagegen.noChapter")
         Exit Function
     End If
     Set titles = TitleParagraphs(doc)
     If startIndex < 1 Or startIndex > titles.Count Then
-        Notify "Pilih judul tempat nomor Romawi dimulai."
+        Notify T("msg.pagegen.pickStart")
         Exit Function
     End If
     Set startPara = titles(startIndex)
     If startPara.Range.Start > chapters(1).Range.Start Then
-        Notify "Judul awal nomor Romawi harus berada sebelum BAB pertama. Saat ini BAB pertama adalah '" & _
-               ChapterLabel(chapters(1)) & "' di halaman " & chapters(1).Range.Information(wdActiveEndAdjustedPageNumber) & "."
+        Notify T("msg.pagegen.afterChapter", ChapterLabel(chapters(1)), chapters(1).Range.Information(wdActiveEndAdjustedPageNumber))
         Exit Function
     End If
     If startPara.Range.Start = chapters(1).Range.Start Then
         ' the chosen title is itself the first BAB (e.g. KATA PENGANTAR given Ctrl+1)
         If chapters.Count < 2 Then
-            Notify "Belum ada BAB lain di dokumen ini. Tandai judul bab dulu, lalu jalankan generator lagi."
+            Notify T("msg.pagegen.noOtherChapter")
             Exit Function
         End If
-        If Not Ask(ChapterLabel(startPara) & " bergaya BAB (judul bab). Ubah menjadi Judul Non-Bab lalu lanjutkan?") Then Exit Function
+        If Not Ask(T("msg.pagegen.convertAsk", ChapterLabel(startPara))) Then Exit Function
         ApplyNonChapterTitle startPara
         Set chapters = ChapterParagraphs(doc)
         Set titles = TitleParagraphs(doc)       ' same index: the converted paragraph stays in document order
@@ -1091,8 +1086,7 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR action=pagegen word=" & Application.Version & " err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, pembuatan nomor halaman gagal." & vbCr & "Rincian: " & sErrDesc & vbCr & _
-           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    Notify T("msg.err.pagegen", sErrDesc, SK_HomeDir()), True
     Resume Done
 End Function
 
@@ -1116,11 +1110,10 @@ Public Sub SK_PageReset()
     ok = True
 Done:
     RestoreFieldCodes codesHidden
-    If ok Then Notify "Nomor halaman dihapus dari semua bagian. Pemisah bagian (section break) tetap ada; " & _
-           "hapus manual bila tidak diperlukan."
+    If ok Then Notify T("msg.page.resetDone")
     Exit Sub
 Fail:
     WriteLog "ERROR SK_PageReset err=" & Err.Number & " " & Err.Description
-    Notify "Maaf, nomor halaman gagal dihapus." & vbCr & "Rincian: " & Err.Description, True
+    Notify T("msg.err.pagereset", Err.Description), True
     Resume Done
 End Sub

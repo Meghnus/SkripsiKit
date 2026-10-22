@@ -26,6 +26,6 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR frmWelcome err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, pilihan awal gagal disimpan." & vbCr & "Rincian: " & sErrDesc, True
+    Notify T("msg.err.welcome", sErrDesc), True
     Unload Me
 End Sub

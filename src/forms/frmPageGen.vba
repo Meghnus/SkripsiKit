@@ -22,7 +22,7 @@ End Sub
 Private Sub btnRun_Click()
     Dim startIdx As Long
     If lstTitles.ListIndex < 0 Then
-        MsgBox "Pilih judul tempat nomor Romawi dimulai (biasanya Lembar Pengesahan atau Kata Pengantar).", _
+        MsgBox T("msg.pagegen.pickStartHint"), _
                vbInformation, "SkripsiKit"
         Exit Sub
     End If
@@ -32,14 +32,14 @@ Private Sub btnRun_Click()
     If SK_PageGen(startIdx, ComboChoiceId(cboLayout), CBool(chkBiblio.Value), _
                   CBool(chkOddEven.Value)) Then
         Me.Hide
-        Notify "Nomor halaman sudah dibuat. Periksa dengan Print Preview."
+        Notify T("msg.pagegen.done")
         Unload Me
     End If
 End Sub
 
 Private Sub btnReset_Click()
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String
-    If Not Ask("Hapus semua nomor halaman di dokumen ini?") Then Exit Sub
+    If Not Ask(T("msg.pagegen.resetAsk")) Then Exit Sub
     On Error GoTo Fail
     undoOpen = BeginUndo("pagegen.reset")
     PageReset ActiveDocument
@@ -51,7 +51,7 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR frmPageGen.reset err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, nomor halaman gagal dihapus." & vbCr & "Rincian: " & sErrDesc, True
+    Notify T("msg.err.pagereset", sErrDesc), True
     Resume Done
 End Sub
 
