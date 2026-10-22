@@ -41,7 +41,7 @@ def test_umum_values(word):
     assert word.Run("SK_ProfileValue", "umum", "body.font") == "Times New Roman"
     assert word.Run("SK_ProfileValue", "umum", "body.lineSpacing") == 1.5
     assert word.Run("SK_ProfileValue", "umum", "page.margin.left") == 4
-    assert word.Run("SK_ProfileValue", "umum", "headings.1.caps") is True
+    assert word.Run("SK_ProfileValue", "umum", "headings.1.capsInGuide") is True
 
 
 def test_extends_user_profile(word):

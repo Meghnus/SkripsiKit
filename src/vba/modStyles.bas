@@ -12,7 +12,7 @@ Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "6"
+Private Const STYLE_SCHEMA As String = "7"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 ' Returns "" when the setup dialog inputs are acceptable, otherwise a user-facing message (Indonesian).
@@ -256,7 +256,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
     BaseFont st, p, PNum(p, "nonChapterTitle.size", 12)
     st.Font.Bold = PBool(p, "nonChapterTitle.bold", True)
-    st.Font.AllCaps = PBool(p, "nonChapterTitle.caps", True)
+    st.Font.AllCaps = False  ' titles show what is typed; guide capitals are typed by the user
     With st.ParagraphFormat
         .Alignment = AlignOf(PStr(p, "nonChapterTitle.align", "center"))
         .FirstLineIndent = 0
@@ -273,7 +273,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
     BaseFont st, p, PNum(p, "subtitle.size", 12)
     st.Font.Bold = PBool(p, "subtitle.bold", True)
-    st.Font.AllCaps = PBool(p, "subtitle.caps", False)
+    st.Font.AllCaps = False
     With st.ParagraphFormat
         .Alignment = AlignOf(PStr(p, "subtitle.align", "center"))
         .FirstLineIndent = 0
@@ -381,7 +381,7 @@ Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
         BaseFont st, p, PNum(p, k & "size", 12)
         st.Font.Bold = PBool(p, k & "bold", True)
         st.Font.Italic = PBool(p, k & "italic", False)
-        st.Font.AllCaps = PBool(p, k & "caps", False)
+        st.Font.AllCaps = False
         With st.ParagraphFormat
             .Alignment = AlignOf(PStr(p, k & "align", "left"))
             .SpaceBefore = PNum(p, k & "spaceBefore", 0)

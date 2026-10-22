@@ -273,3 +273,19 @@ def test_numbering_update_adds_missing_chapter_field(word, new_doc):
     cursor_in_para(doc, 3)
     run(word, "caption.figure")
     assert para_text(doc, 3).startswith("Gambar 2.1")
+
+
+def test_titles_show_typed_case_and_match_toc(word, new_doc):
+    """Owner decision: no automatic capitals; heading text and TOC entry read the same."""
+    doc = new_doc(["", "Kata Pengantar", "Pendahuluan"])
+    setup(word)
+    for i, a in [(2, "title.nonchapter"), (3, "heading.1")]:
+        cursor_in_para(doc, i)
+        run(word, a)
+    for name in (-2, "SK Judul Non-Bab", "SK Subjudul"):
+        assert not doc.Styles(name).Font.AllCaps
+    cursor_in_para(doc, 1)
+    run(word, "toc.insert")
+    body = doc.TablesOfContents(1).Range.Text
+    assert "Pendahuluan" in body and "PENDAHULUAN" not in body
+    assert "Pendahuluan" in doc.Paragraphs(doc.Paragraphs.Count).Range.Text or "Pendahuluan" in body

@@ -126,7 +126,7 @@ def _shown_number(para):
 def _check_layout(d):
     """Spec 7.2 case 15 / final review I9: styles, sections and page numbers read back in plain Word."""
     h1 = d.Styles(-2)
-    assert h1.Font.Bold and h1.Font.AllCaps and h1.Font.Name == "Times New Roman" and h1.Font.Size == 12
+    assert h1.Font.Bold and not h1.Font.AllCaps and h1.Font.Name == "Times New Roman" and h1.Font.Size == 12
     assert h1.ParagraphFormat.PageBreakBefore and h1.ParagraphFormat.Alignment == 1
     h2 = d.Styles(-3)
     assert h2.Font.Bold and not h2.ParagraphFormat.PageBreakBefore
