@@ -3,6 +3,7 @@ Option Explicit
 
 Public Const APP_VERSION As String = "0.1.0"
 Private mStarted As Boolean
+Private mDeferTries As Long
 
 Public Function SK_Version() As String
     SK_Version = APP_VERSION
@@ -11,6 +12,35 @@ End Function
 Public Sub AutoExec()
     SK_Startup
 End Sub
+
+' Word runs AutoExec only when it starts itself (Start menu, desktop icon). Opened by a document
+' double-click it starts as a COM server (-Embedding), or with /x, and AutoExec never runs: no key was
+' bound and Ctrl+1 stayed Word's own line spacing (owner report 2026-10-22). The ribbon load then
+' starts SkripsiKit once Word is idle; an invisible Word (automation, tests) is left to its caller.
+Public Sub SK_DeferredStartup()
+    If mStarted Then Exit Sub
+    If Not Application.Visible Then
+        mDeferTries = mDeferTries + 1
+        If mDeferTries < 30 Then ScheduleStartup 2
+        Exit Sub
+    End If
+    SK_Startup
+End Sub
+
+Public Sub ScheduleStartup(ByVal seconds As Long)
+    On Error Resume Next
+    Application.OnTime When:=Now + TimeSerial(0, 0, seconds), Name:="SK_DeferredStartup"
+    If Err.Number <> 0 Then WriteLog "WARN startup schedule err=" & Err.Number & " " & Err.Description
+End Sub
+
+' A ribbon click can come before the deferred start (SK_Run).
+Public Sub EnsureStarted()
+    If Not mStarted Then SK_Startup
+End Sub
+
+Public Function SK_Started() As Boolean
+    SK_Started = mStarted
+End Function
 
 Public Sub SK_Startup()
     Dim conflicts As String

@@ -10,6 +10,7 @@ Public Sub SK_Run(ByVal actionId As String)
     Dim undoOpen As Boolean, trackDoc As Document, codesHidden As Boolean
     Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     On Error GoTo Fail
+    EnsureStarted
     SK_ClearLastMessage
     gStep = "precheck"
     If Not PreCheck(actionId) Then Exit Sub

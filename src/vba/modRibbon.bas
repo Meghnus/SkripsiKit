@@ -8,6 +8,7 @@ Private mInvalidations As Long
 
 Public Sub SK_RibbonOnLoad(ByVal ribbon As Object)
     Set mRibbon = ribbon
+    ScheduleStartup 0                    ' AutoExec may not run (see SK_DeferredStartup)
 End Sub
 
 Public Sub SK_OnAction(ByVal control As Object)

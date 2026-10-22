@@ -196,3 +196,27 @@ def test_toggle_off_message_names_native_shortcuts(word):
     finally:
         run(word, "addin.toggle")
         assert word.Run("SK_GetSetting", "enabled") is True
+
+
+def test_deferred_startup_leaves_an_invisible_word_to_its_caller(word):
+    """The ribbon load schedules SK_DeferredStartup (AutoExec does not run for -Embedding or /x);
+    an automation Word (tests) is invisible and starts SkripsiKit itself."""
+    word.Run("SK_ResetStartedFlag")
+    try:
+        word.Run("SK_DeferredStartup")
+        assert word.Run("SK_Started") is False
+    finally:
+        word.Run("SK_Startup")
+
+
+def test_first_action_starts_skripsikit(word, new_doc):
+    """A ribbon click can come before the deferred start: SK_Run starts SkripsiKit (keys bound)."""
+    new_doc(["isi"])
+    word.Run("SK_ResetStartedFlag")
+    try:
+        run(word, "help.shortcuts")
+        assert word.Run("SK_Started") is True
+        assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")
+    finally:
+        word.Run("SK_ResetStartedFlag")
+        word.Run("SK_Startup")
