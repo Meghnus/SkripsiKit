@@ -440,3 +440,40 @@ def test_single_page_document_asks_no_cover(word, new_doc):
         word.Run("SK_SetTestAnswer", True)
     assert var(doc, "SK_Cover") is None
     assert shown(word, doc, 1) == (1, "arabic", "bottomCenter")
+
+
+# ---------------- "No. Halaman" form: SK_PageNumApply ----------------
+
+def test_pagenum_apply_happy_path(word, new_doc):
+    doc = six_pages(word, new_doc)
+    before = texts(doc)
+    word.Run("SK_ClearLastMessage")
+    assert word.Run("SK_PageNumApply", True, "2|lowerRoman|bottomCenter;4|arabic|topLeft") is True
+    assert var(doc, "SK_Cover") == "1"
+    assert marks(word) == ["2|lowerRoman|bottomCenter", "4|arabic|topLeft"]
+    assert shown(word, doc, 1) is None
+    assert shown(word, doc, 2) == (1, "lowerRoman", "bottomCenter")
+    assert shown(word, doc, 4) == (1, "arabic", "topLeft")
+    assert texts(doc) == before
+
+
+def test_pagenum_apply_rejects_bad_order_without_change(word, new_doc):
+    doc = six_pages(word, new_doc)
+    act(word, doc, 2, "page.roman")
+    before_marks, before_texts, secs = marks(word), texts(doc), doc.Sections.Count
+    word.Run("SK_ClearLastMessage")
+    assert word.Run("SK_PageNumApply", True, "4|arabic|bottomCenter;2|lowerRoman|bottomCenter") is False
+    assert "berurutan" in word.Run("SK_LastMessage")
+    assert word.Run("SK_PageNumApply", False, "9|arabic|bottomCenter") is False       # beyond the page count
+    assert word.Run("SK_PageNumApply", False, "") is False
+    assert marks(word) == before_marks and texts(doc) == before_texts and doc.Sections.Count == secs
+
+
+def test_pagenum_apply_removing_a_row_removes_its_mark(word, new_doc):
+    doc = six_pages(word, new_doc)
+    assert word.Run("SK_PageNumApply", True, "2|lowerRoman|bottomCenter;4|arabic|bottomCenter") is True
+    assert len(marks(word)) == 2
+    assert word.Run("SK_PageNumApply", True, "4|arabic|bottomCenter") is True
+    assert marks(word) == ["4|arabic|bottomCenter"]
+    assert shown(word, doc, 2) is None and shown(word, doc, 3) is None
+    assert shown(word, doc, 4) == (1, "arabic", "bottomCenter")

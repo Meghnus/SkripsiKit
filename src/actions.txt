@@ -59,6 +59,7 @@ help.shortcuts
 addin.toggle
 setup.open
 pagegen.open
+pagenum.open
 chapter.format
 export.pdf
 proofing.language

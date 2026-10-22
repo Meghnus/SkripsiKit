@@ -26,7 +26,7 @@ Public Sub SK_Run(ByVal actionId As String)
     ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
     ' apply step styles the document first and then opens its own record (Ruling R9 order)
     Select Case actionId
-        Case "setup.open", "pagegen.open", "remap.headings"
+        Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings"
         Case Else: undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"
@@ -102,6 +102,8 @@ Private Sub Route(ByVal actionId As String)
             If SK_IsQuiet() Then Notify "Setup Dokumen dibuka lewat tab SkripsiKit." Else frmSetup.Show
         Case "pagegen.open"
             If SK_IsQuiet() Then Notify "Generator nomor halaman dibuka lewat tab SkripsiKit." Else frmPageGen.Show
+        Case "pagenum.open"
+            If SK_IsQuiet() Then Notify "Form No. Halaman dibuka lewat tab SkripsiKit." Else frmPageNum.Show
         Case "export.pdf": ExportPdf
         Case "proofing.language": SetProofingLanguage
         Case "chapter.format": DoChapterFormat

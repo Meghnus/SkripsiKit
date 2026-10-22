@@ -81,6 +81,7 @@ Public Function SK_FormSmokeTest() As String
     Load frmCaptionLabel: Unload frmCaptionLabel
     Load frmRemap: Unload frmRemap
     Load frmPageGen: Unload frmPageGen
+    Load frmPageNum: Unload frmPageNum
     Load frmSetup: Unload frmSetup
     Load frmWelcome: Unload frmWelcome
     SK_FormSmokeTest = "ok"
@@ -122,6 +123,15 @@ Public Function SK_FormProbe(ByVal which As String) As String
                 s = s & "|" & frmPageGen.lstTitles.List(i)
             Next i
             Unload frmPageGen
+        Case "pagenum"
+            Load frmPageNum
+            s = IIf(frmPageNum.chkCover.Value, "1", "0")
+            For i = 1 To 5
+                s = s & "|" & frmPageNum.Controls("txtPage" & i).Text & "," & _
+                    ComboChoiceId(frmPageNum.Controls("cboKind" & i)) & "," & _
+                    ComboChoiceId(frmPageNum.Controls("cboPos" & i))
+            Next i
+            Unload frmPageNum
         Case "shortcuts"
             Load frmShortcuts
             For i = 0 To frmShortcuts.lstKeys.ListCount - 1

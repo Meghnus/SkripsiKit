@@ -780,6 +780,125 @@ Public Sub SK_RecomputePageNumbers()
     RecomputePageNumbers ActiveDocument
 End Sub
 
+' ---------- "No. Halaman" form (frmPageNum) ----------
+
+' "cover;page|style|position;..." the form shows: the document's marks and cover answer, or defaults
+' (Roman from page 2, Arabic "chapter" pattern from the page of the first BAB).
+Public Function SK_PageNumFormState() As String
+    Dim doc As Document, c As Collection, k As Long, out As String, cv As String
+    Dim p As Object, pos As String, chapters As Collection, pg As Long
+    Set doc = ActiveDocument
+    cv = CoverState(doc)
+    If cv = "" Then cv = "1"
+    out = cv
+    Set c = PageMarks(doc)
+    If c.Count > 0 Then
+        For k = 1 To c.Count
+            out = out & ";" & c(k)
+        Next k
+    Else
+        Set p = GetDocProfile(doc)
+        pos = PStr(p, "pageNumbers.front.position", "bottomCenter")
+        Select Case pos
+            Case "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight"
+            Case Else: pos = "bottomCenter"
+        End Select
+        out = out & ";2|lowerRoman|" & pos
+        Set chapters = ChapterParagraphs(doc)
+        If chapters.Count > 0 Then
+            pg = PageOf(chapters(1).Range)
+            If pg > 2 Then out = out & ";" & pg & "|arabic|chapter"
+        End If
+    End If
+    SK_PageNumFormState = out
+End Function
+
+Private Function ValidStyle(ByVal s As String) As Boolean
+    ValidStyle = (s = "arabic" Or s = "lowerRoman" Or s = "upperRoman" Or s = "none")
+End Function
+
+Private Function ValidPosition(ByVal s As String) As Boolean
+    Select Case s
+        Case "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "chapter", "outside", "none"
+            ValidPosition = True
+    End Select
+End Function
+
+' rows = "2|lowerRoman|bottomCenter;4|arabic|chapter". Checks every row; returns "" when valid, else the
+' Indonesian message (rows are left untouched either way).
+Private Function PageNumRowsError(ByVal doc As Document, ByVal cover As Boolean, ByVal rows As String) As String
+    Dim items() As String, f() As String, i As Long, pg As Long, last As Long, total As Long
+    If Len(Trim$(rows)) = 0 Then PageNumRowsError = "Isi minimal satu baris (halaman, jenis, dan posisi).": Exit Function
+    doc.Repaginate
+    total = doc.ComputeStatistics(wdStatisticPages)
+    items = Split(rows, ";")
+    For i = 0 To UBound(items)
+        f = Split(items(i), "|")
+        If UBound(f) <> 2 Then PageNumRowsError = "Baris " & (i + 1) & " belum lengkap.": Exit Function
+        If Not IsNumeric(f(0)) Then PageNumRowsError = "Baris " & (i + 1) & ": halaman harus berupa angka.": Exit Function
+        If InStr(f(0), ".") > 0 Or InStr(f(0), ",") > 0 Then PageNumRowsError = "Baris " & (i + 1) & ": halaman harus bilangan bulat.": Exit Function
+        pg = CLng(f(0))
+        If pg < 1 Or pg > total Then
+            PageNumRowsError = "Baris " & (i + 1) & ": halaman " & pg & " tidak ada. Dokumen ini punya " & total & " halaman."
+            Exit Function
+        End If
+        If pg <= last Then PageNumRowsError = "Halaman harus berurutan dari kecil ke besar (baris " & (i + 1) & ").": Exit Function
+        If cover And pg = 1 Then PageNumRowsError = "Halaman 1 adalah cover. Mulai nomor dari halaman 2, atau hilangkan centang cover.": Exit Function
+        If Not ValidStyle(f(1)) Then PageNumRowsError = "Baris " & (i + 1) & ": pilih jenis nomor.": Exit Function
+        If Not ValidPosition(f(2)) Then PageNumRowsError = "Baris " & (i + 1) & ": pilih posisi nomor.": Exit Function
+        last = pg
+    Next i
+End Function
+
+' Apply the form's table: cover answer, marks not in the table removed, rows set last to first, one undo
+' record. False (with a message, nothing changed) on invalid input.
+Public Function SK_PageNumApply(ByVal cover As Boolean, ByVal rows As String) As Boolean
+    Dim doc As Document, msg As String, items() As String, f() As String, i As Long, k As Long
+    Dim marks As Collection, keep As String, undoOpen As Boolean, codesHidden As Boolean
+    Dim screenWas As Boolean, deleted As Boolean, lErrNum As Long, sErrDesc As String, ok As Boolean
+    On Error GoTo Fail
+    Set doc = ActiveDocument
+    msg = PageNumRowsError(doc, cover, rows)
+    If Len(msg) > 0 Then Notify msg: Exit Function
+    codesHidden = HideFieldCodes()
+    screenWas = Application.ScreenUpdating
+    Application.ScreenUpdating = False
+    undoOpen = BeginUndo("pagenum.apply")
+    SetCover doc, cover
+    items = Split(rows, ";")
+    keep = ";"
+    For i = 0 To UBound(items)
+        keep = keep & CLng(Split(items(i), "|")(0)) & ";"
+    Next i
+    Set marks = PageMarks(doc)
+    For k = marks.Count To 1 Step -1
+        If InStr(keep, ";" & Split(marks(k), "|")(0) & ";") = 0 Then
+            If DeletePageMarkAt(doc, CLng(Split(marks(k), "|")(0))) Then deleted = True
+        End If
+    Next k
+    ok = True
+    For i = UBound(items) To 0 Step -1
+        f = Split(items(i), "|")
+        If SetPageNumberFrom(doc, CLng(f(0)), f(1), f(2)) = 0 Then ok = False: Exit For
+    Next i
+    RecomputePageNumbers doc, Not deleted
+    SK_PageNumApply = ok
+Done:
+    On Error Resume Next
+    If undoOpen Then EndUndo
+    Application.ScreenUpdating = screenWas
+    RestoreFieldCodes codesHidden
+    Exit Function
+Fail:
+    lErrNum = Err.Number
+    sErrDesc = Err.Description
+    WriteLog "ERROR action=pagenum.apply word=" & Application.Version & " err=" & lErrNum & " " & sErrDesc
+    Notify "Maaf, nomor halaman gagal diatur." & vbCr & "Rincian: " & sErrDesc & vbCr & _
+           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    SK_PageNumApply = False
+    Resume Done
+End Function
+
 ' ---------- generator ----------
 
 Private Function PrimaryPosition(ByVal sec As Section) As String

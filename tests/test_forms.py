@@ -8,7 +8,7 @@ def test_layouts_have_code_and_valid_types():
     allowed = {"Label", "TextBox", "ComboBox", "ListBox", "CommandButton", "CheckBox", "OptionButton"}
     layouts = sorted((ROOT / "src" / "forms").glob("*.json"))
     assert {p.stem for p in layouts} == {"frmShortcuts", "frmCaptionLabel", "frmRemap", "frmPageGen",
-                                          "frmSetup", "frmWelcome"}
+                                          "frmSetup", "frmWelcome", "frmPageNum"}
     for p in layouts:
         spec = json.loads(p.read_text(encoding="utf-8"))
         assert spec["name"] == p.stem
@@ -112,3 +112,24 @@ def test_welcome_choice_makes_no_second_message(word, new_doc):
     assert word.Run("SK_LastMessage") == ""
     word.Run("SwitchKeysProfile", "ctrl")
     assert "Profil shortcut sekarang" in word.Run("SK_LastMessage")
+
+
+def test_pagenum_form_prefill_defaults(word, new_doc):
+    """No marks yet: cover ticked, row 1 Roman from page 2, no BAB so no second row."""
+    new_doc(["Sampul", "isi"])
+    f = word.Run("SK_FormProbe", "pagenum").split("|")
+    assert f[0] == "1"
+    assert f[1] == "2,lowerRoman,bottomCenter"
+    assert f[2] == ",," and len(f) == 6
+
+
+def test_pagenum_form_prefill_from_marks(word, new_doc):
+    doc = new_doc(["Sampul"] + ["isi"] * 3)
+    for i in (2, 3, 4):
+        doc.Paragraphs(i).PageBreakBefore = True
+    word.Run("SK_ApplySetup", '{"base": "umum", "presets": {}, "overrides": {}}')
+    word.Run("SK_SetTestAnswer", False)
+    assert word.Run("SK_SetPageNumberFrom", 3, "arabic", "topRight") == 3
+    f = word.Run("SK_FormProbe", "pagenum").split("|")
+    assert f[0] == "0"
+    assert f[1] == "3,arabic,topRight" and f[2] == ",,"

@@ -296,6 +296,7 @@ Public Function ActionLabel(ByVal a As String) As String
         Case "page.arabicOutside": ActionLabel = "Nomor halaman angka, sisi luar (ganjil kanan, genap kiri)"
         Case "page.togglePosition": ActionLabel = "Tukar posisi nomor halaman"
         Case "page.autoChapter": ActionLabel = "Nomor halaman otomatis per BAB"
+        Case "pagenum.open": ActionLabel = "Atur No. Halaman (form)"
         Case "page.clear": ActionLabel = "Hapus nomor halaman mulai halaman ini"
         Case "page.continue": ActionLabel = "Lanjutkan nomor halaman"
         Case "page.restart": ActionLabel = "Mulai nomor halaman dari 1"
