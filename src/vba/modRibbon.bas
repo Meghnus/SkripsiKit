@@ -122,6 +122,6 @@ End Function
 
 Private Sub RibbonFail(ByVal where As String, ByVal errNum As Long, ByVal errDesc As String)
     On Error Resume Next
-    Notify "Maaf, tombol ini gagal dijalankan." & vbCr & "Rincian: " & errDesc, True
+    Notify T("msg.err.ribbon", errDesc), True
     WriteLog "ERROR ribbon " & where & " err=" & errNum & " " & errDesc
 End Sub

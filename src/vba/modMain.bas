@@ -62,8 +62,7 @@ Public Sub SK_Startup()
         End If
         conflicts = NormalConflicts(CStr(SK_GetSetting("keysProfile")))
         If ConflictNoticeDue(conflicts) Then           ' once per distinct conflict set (M2)
-            Notify "Beberapa shortcut SkripsiKit tidak aktif karena Anda sudah memakainya sendiri di Word:" & _
-                   vbCr & conflicts & "Ganti profil shortcut atau hapus shortcut pribadi itu bila perlu."
+            Notify T("msg.start.conflicts", conflicts)
         End If
     End If
     Exit Sub

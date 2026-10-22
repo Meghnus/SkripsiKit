@@ -14,6 +14,8 @@ Option Explicit
 
 Public Const LANG_DEFAULT As String = "id"
 
+Private mLooking As Boolean       ' guard: loading a broken language file notifies, which calls T again
+
 Public Function SK_UiLanguage() As String
     Dim v As Variant
     v = SK_GetSetting("uiLanguage")
@@ -30,8 +32,11 @@ End Function
 Private Function LookupText(ByVal lang As String, ByVal key As String, ByRef found As Boolean) As String
     Dim tbl As Object
     found = False
+    If mLooking Then Exit Function
+    mLooking = True
     On Error Resume Next
     Set tbl = LoadJsonResource("lang/" & lang)           ' cached by modSettings (SK_InvalidateCaches clears it)
+    mLooking = False
     If tbl Is Nothing Then Exit Function
     If tbl.Exists(key) Then
         LookupText = CStr(tbl(key))

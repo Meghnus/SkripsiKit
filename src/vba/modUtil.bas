@@ -174,7 +174,7 @@ Public Sub SetDocVar(ByVal doc As Document, ByVal name As String, ByVal value As
         doc.Variables.Add name, value
         If Err.Number <> 0 Then
             Err.Clear
-            Notify "Pengaturan SkripsiKit tidak bisa disimpan di dokumen ini (mungkin dokumen dilindungi atau hanya-baca).", True
+            Notify T("msg.util.docvar"), True
         End If
     End If
 End Sub

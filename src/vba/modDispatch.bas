@@ -42,15 +42,13 @@ Fail:
     sErrSrc = Err.Source
     WriteLog "ERROR action=" & actionId & " word=" & Application.Version & " err=" & lErrNum & _
              " " & sErrDesc & " src=" & sErrSrc & " step=" & gStep
-    Notify "Maaf, perintah '" & actionId & "' gagal dijalankan." & vbCr & _
-           "Rincian: " & sErrDesc & vbCr & _
-           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    Notify T("msg.err.command", actionId, sErrDesc, SK_HomeDir()), True
     Resume Done
 End Sub
 
 Private Sub Route(ByVal actionId As String)
     Select Case actionId
-        Case "sk.ping", "sk.bodyping": Notify "pong"
+        Case "sk.ping", "sk.bodyping": Notify T("msg.dispatch.pong")
         Case "sk.fail": Err.Raise 5, "sk.fail", "uji kegagalan"
         Case "heading.1", "heading.2", "heading.3", "heading.4", "heading.5", _
              "heading.6", "heading.7", "heading.8", "heading.9"
@@ -103,11 +101,11 @@ Private Sub Route(ByVal actionId As String)
         Case "settings.langEn": SetUiLanguage "en"
         Case "help.shortcuts": ShowShortcuts
         Case "setup.open"
-            If SK_IsQuiet() Then Notify "Setup Dokumen dibuka lewat tab SkripsiKit." Else frmSetup.Show
+            If SK_IsQuiet() Then Notify T("msg.dispatch.setupOpen") Else frmSetup.Show
         Case "pagegen.open"
-            If SK_IsQuiet() Then Notify "Generator nomor halaman dibuka lewat tab SkripsiKit." Else frmPageGen.Show
+            If SK_IsQuiet() Then Notify T("msg.dispatch.pagegenOpen") Else frmPageGen.Show
         Case "pagenum.open"
-            If SK_IsQuiet() Then Notify "Form No. Halaman dibuka lewat tab SkripsiKit." Else frmPageNum.Show
+            If SK_IsQuiet() Then Notify T("msg.dispatch.pagenumOpen") Else frmPageNum.Show
         Case "export.pdf": ExportPdf
         Case "proofing.language": SetProofingLanguage
         Case "chapter.format": DoChapterFormat
@@ -116,7 +114,7 @@ Private Sub Route(ByVal actionId As String)
         Case "settings.reset": ResetSettings
         Case "help.tutorial": ShowTutorial
         Case Else
-            Notify "Perintah '" & actionId & "' tidak dikenal.", True
+            Notify T("msg.dispatch.unknown", actionId), True
     End Select
 End Sub
 
@@ -149,23 +147,23 @@ End Function
 Private Function PreCheck(ByVal actionId As String) As Boolean
     If Not NeedsDocument(actionId) Then PreCheck = True: Exit Function
     If Not HasUserDocument() Then
-        Notify "Buka atau buat dokumen dulu, lalu ulangi perintah ini."
+        Notify T("msg.doc.none")
         Exit Function
     End If
     Dim doc As Document
     Set doc = ActiveDocument
     If doc.ProtectionType <> wdNoProtection Then
-        Notify "Dokumen ini terkunci (dilindungi). Buka kuncinya dulu: Review > Restrict Editing."
+        Notify T("msg.doc.locked")
         Exit Function
     End If
     If doc.ReadOnly Then
-        Notify "Dokumen ini hanya-baca (read-only). Simpan sebagai salinan baru dulu (File > Save As)."
+        Notify T("msg.doc.readonly")
         Exit Function
     End If
     If Not CheckOldFormat(doc) Then Exit Function
     If NeedsBodyStory(actionId) Then
         If Selection.StoryType <> wdMainTextStory Then
-            Notify "Letakkan kursor di isi dokumen (bukan di header, footer, atau catatan kaki), lalu ulangi."
+            Notify T("msg.doc.notBody")
             Exit Function
         End If
     End If
@@ -190,12 +188,11 @@ Private Function CheckOldFormat(ByVal doc As Document) As Boolean
     If mode <= 12 Then
         If mOldFormatNo Is Nothing Then Set mOldFormatNo = CreateObject("Scripting.Dictionary")
         If mOldFormatNo.Exists(doc.FullName) Then Exit Function
-        If Ask("Dokumen ini memakai format Word lama (.doc / mode kompatibilitas)." & vbCr & _
-               "Beberapa fitur SkripsiKit butuh format baru. Ubah ke format baru sekarang?") Then
+        If Ask(T("msg.doc.oldFormat")) Then
             Err.Clear
             d.Convert
             If Err.Number <> 0 Then
-                Notify "Dokumen lama tidak bisa diubah otomatis ke format baru. Simpan sebagai .docx lewat File > Save As, lalu ulangi.", True
+                Notify T("msg.doc.oldFormatFail"), True
                 CheckOldFormat = False
             End If
         Else
@@ -214,9 +211,7 @@ Private Function PauseTracking(ByVal doc As Document) As Boolean
     key = doc.FullName
     If mTrackAnswer Is Nothing Then Set mTrackAnswer = CreateObject("Scripting.Dictionary")
     If Not mTrackAnswer.Exists(key) Then
-        mTrackAnswer(key) = Ask("Lacak Perubahan (Track Changes) sedang aktif di dokumen ini, jadi setiap perubahan " & _
-            "format oleh SkripsiKit akan tercatat sebagai revisi." & vbCr & _
-            "Matikan sementara selama perintah SkripsiKit berjalan? Lacak Perubahan dinyalakan lagi sesudahnya.")
+        mTrackAnswer(key) = Ask(T("msg.doc.track"))
     End If
     If mTrackAnswer(key) Then
         doc.TrackRevisions = False
@@ -252,8 +247,7 @@ Fail:
     lErrNum = Err.Number
     sErrDesc = Err.Description
     WriteLog "ERROR action=setup.open word=" & Application.Version & " err=" & lErrNum & " " & sErrDesc
-    Notify "Maaf, setup dokumen gagal diterapkan." & vbCr & "Rincian: " & sErrDesc & vbCr & _
-           "Catatan lengkap: " & SK_HomeDir() & "\log.txt", True
+    Notify T("msg.err.setup", sErrDesc, SK_HomeDir()), True
     Resume Done
 End Function
 

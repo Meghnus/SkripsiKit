@@ -180,14 +180,12 @@ Public Sub ToggleAddin()
         SK_SetSetting "enabled", False
         FailPoint "togglebind"
         BindToggleOnly
-        Notify "SkripsiKit dimatikan. Shortcut asli Word aktif kembali" & vbCr & _
-               "(mis. Alt+1 = tombol Quick Access Toolbar, bukan judul BAB)." & vbCr & _
-               "Tekan Alt+Shift+0 atau tombol di tab SkripsiKit untuk menyalakan lagi."
+        Notify T("msg.keys.off")
     Else
         SK_SetSetting "enabled", True
         FailPoint "togglebind"
         BindProfile CStr(SK_GetSetting("keysProfile"))
-        Notify "SkripsiKit menyala lagi."
+        Notify T("msg.keys.on")
     End If
     InvalidateRibbonSafe
     Exit Sub
@@ -205,7 +203,7 @@ Public Sub SwitchKeysProfile(ByVal id As String, Optional ByVal silent As Boolea
     On Error GoTo Fail
     SK_SetSetting "keysProfile", id
     If CBool(SK_GetSetting("enabled")) Then BindProfile id
-    If Not silent Then Notify "Profil shortcut sekarang: " & CStr(KeysProfile(id)("name"))
+    If Not silent Then Notify T("msg.keys.profile", CStr(KeysProfile(id)("name")))
     InvalidateRibbonSafe
     Exit Sub
 Fail:
@@ -331,8 +329,7 @@ End Function
 
 Public Sub ShowShortcuts()
     If SK_IsQuiet() Then
-        Notify "Shortcut SkripsiKit (" & CStr(SK_GetSetting("keysProfile")) & "):" & vbCr & SK_ShortcutListText() & _
-               vbCr & SK_ShortcutNote()
+        Notify T("msg.shortcuts.quiet", CStr(SK_GetSetting("keysProfile")), SK_ShortcutListText(), SK_ShortcutNote())
     Else
         frmShortcuts.Show
     End If

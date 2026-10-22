@@ -45,12 +45,12 @@ Private Function TryParseObject(ByVal text As String) As Object
 End Function
 
 Public Sub LoadSettings()
-    Dim d As Object, loaded As Object, k As Variant
+    Dim d As Object, loaded As Object, k As Variant, broken As Boolean
     Set d = DefaultSettings()
     If FileExists(SettingsPath()) Then
         Set loaded = TryParseObject(ReadTextUtf8(SettingsPath()))
         If loaded Is Nothing Then
-            Notify "Pengaturan SkripsiKit rusak, jadi dipakai pengaturan bawaan. (" & SettingsPath() & ")", True
+            broken = True
         Else
             For Each k In loaded.Keys
                 If IsObject(loaded(k)) Then Set d(k) = loaded(k) Else d(k) = loaded(k)
@@ -58,6 +58,7 @@ Public Sub LoadSettings()
         End If
     End If
     Set mSettings = d
+    If broken Then Notify T("msg.settings.broken", SettingsPath()), True     ' after mSettings is set: T reads uiLanguage
 End Sub
 
 Public Sub SaveSettings()
@@ -115,7 +116,7 @@ Private Function LoadJsonResourceRaw(ByVal key As String) As Object
     If FileExists(path) Then
         Set o = TryParseObject(ReadTextUtf8(path))
         If o Is Nothing Then
-            Notify "File profil rusak dan diabaikan: " & path, True
+            Notify T("msg.settings.badFile", path), True
         Else
             Set LoadJsonResourceRaw = o
             Exit Function
@@ -129,7 +130,7 @@ Public Function ResolveFormatProfile(ByVal id As String, Optional ByVal depth As
     Dim p As Object, base As Object
     Set p = LoadJsonResource("format/" & id)
     If p Is Nothing Then
-        If id <> "umum" Then Notify "Profil format '" & id & "' tidak ditemukan, jadi dipakai profil Umum.", True
+        If id <> "umum" Then Notify T("msg.settings.noProfile", id), True
         Set ResolveFormatProfile = TryParseObject(SK_EmbeddedJson("format/umum"))
         Exit Function
     End If
@@ -338,10 +339,11 @@ Public Function SaveCustomProfile(ByVal displayName As String, ByVal specJson As
     Set p = ProfileFromSpec(spec)
     id = "custom-" & Slug(displayName)
     If FileExists(UserProfileDir() & "\format\" & id & ".json") Then         ' M19: never overwrite silently
-        If Not Ask("Profil '" & id & "' sudah ada. Timpa dengan pengaturan sekarang?") Then Exit Function
+        If Not Ask(T("msg.settings.profileExists", id)) Then Exit Function
     End If
     p("id") = id
     p("name") = displayName
+    ' stored in the profile file as data (shown by the setup form): stays Indonesian
     p("source") = "Profil buatan pengguna (" & Format$(Date, "yyyy-mm-dd") & ")"
     EnsureFolder UserProfileDir() & "\format"
     SK_InvalidateCaches
