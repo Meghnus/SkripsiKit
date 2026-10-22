@@ -288,4 +288,4 @@ def test_titles_show_typed_case_and_match_toc(word, new_doc):
     run(word, "toc.insert")
     body = doc.TablesOfContents(1).Range.Text
     assert "Pendahuluan" in body and "PENDAHULUAN" not in body
-    assert "Pendahuluan" in doc.Paragraphs(doc.Paragraphs.Count).Range.Text or "Pendahuluan" in body
+    assert "Kata Pengantar" in body and "KATA PENGANTAR" not in body
