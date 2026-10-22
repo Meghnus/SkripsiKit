@@ -78,12 +78,19 @@ Private Sub Route(ByVal actionId As String)
             EnsureStyles ActiveDocument, True
             RepairChapterFields ActiveDocument
         Case "section.break": DoSectionBreak
-        Case "page.roman": DoPageRoman
-        Case "page.arabicBottom": DoPageArabic "bottomCenter"
-        Case "page.arabicTopRight": DoPageArabic "topRight"
+        Case "page.roman": DoPageMark "lowerRoman", "front"
+        Case "page.romanUpper": DoPageMark "upperRoman", "front"
+        Case "page.arabicBottom": DoPageMark "arabic", "bottomCenter"
+        Case "page.arabicTopRight": DoPageMark "arabic", "topRight"
+        Case "page.arabicTopLeft": DoPageMark "arabic", "topLeft"
+        Case "page.arabicTopCenter": DoPageMark "arabic", "topCenter"
+        Case "page.arabicBottomLeft": DoPageMark "arabic", "bottomLeft"
+        Case "page.arabicBottomRight": DoPageMark "arabic", "bottomRight"
+        Case "page.arabicChapter": DoPageMark "arabic", "chapter"
+        Case "page.arabicOutside": DoPageMark "arabic", "outside"
         Case "page.togglePosition": DoTogglePosition
         Case "page.autoChapter": AutoChapter ActiveDocument
-        Case "page.clear": DoPageClear
+        Case "page.clear": DoPageMark "none", "none"
         Case "page.continue": DoPageContinue False
         Case "page.restart": DoPageContinue True
         Case "remap.headings": DoRemap

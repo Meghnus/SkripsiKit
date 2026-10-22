@@ -4,6 +4,8 @@ Option Explicit
 Private Const HF_PRIMARY As Long = 1
 Private Const HF_FIRST As Long = 2
 Private Const HF_EVEN As Long = 3
+Private Const MARK_PREFIX As String = "SK_PN_"       ' page-number marks (see "page-number marks")
+Private Const COVER_VAR As String = "SK_Cover"
 
 ' ---------- primitives ----------
 
@@ -99,7 +101,8 @@ Public Sub PutPageNumber(ByVal sec As Section, ByVal hf As Long, ByVal position 
     Select Case position
         Case "topRight", "bottomRight": pr.ParagraphFormat.Alignment = wdAlignParagraphRight
         Case "topLeft", "bottomLeft": pr.ParagraphFormat.Alignment = wdAlignParagraphLeft
-        Case Else: pr.ParagraphFormat.Alignment = wdAlignParagraphCenter
+        Case "topCenter", "bottomCenter": pr.ParagraphFormat.Alignment = wdAlignParagraphCenter
+        Case Else: pr.ParagraphFormat.Alignment = wdAlignParagraphCenter   ' unknown: centred, footer
     End Select
     pr.ParagraphFormat.FirstLineIndent = 0
     pr.ParagraphFormat.LeftIndent = 0
@@ -110,25 +113,15 @@ End Sub
 
 Public Sub SetNumbering(ByVal sec As Section, ByVal style As String, ByVal restart As Boolean)
     With sec.Headers(HF_PRIMARY).PageNumbers
-        If style = "lowerRoman" Then
-            .NumberStyle = wdPageNumberStyleLowercaseRoman
-        Else
-            .NumberStyle = wdPageNumberStyleArabic
-        End If
+        Select Case style
+            Case "lowerRoman": .NumberStyle = wdPageNumberStyleLowercaseRoman
+            Case "upperRoman": .NumberStyle = wdPageNumberStyleUppercaseRoman
+            Case Else: .NumberStyle = wdPageNumberStyleArabic
+        End Select
         .IncludeChapterNumber = False
         .RestartNumberingAtSection = restart
         If restart Then .StartingNumber = 1
     End With
-End Sub
-
-Private Sub NumberCurrentSection(ByVal style As String, ByVal position As String)
-    Dim sec As Section
-    Set sec = Selection.Sections(1)
-    UnlinkSection sec
-    sec.PageSetup.DifferentFirstPageHeaderFooter = False
-    ClearSectionNumbers sec
-    PutPageNumber sec, HF_PRIMARY, position
-    SetNumbering sec, style, True
 End Sub
 
 ' ---------- actions on the current section ----------
@@ -139,27 +132,42 @@ Public Sub DoSectionBreak()
     UnlinkSection Selection.Sections(1)
 End Sub
 
-Public Sub DoPageRoman()
-    NumberCurrentSection "lowerRoman", PStr(GetDocProfile(ActiveDocument), "pageNumbers.front.position", "bottomCenter")
+' page.roman / page.arabic* / page.clear: a mark from the caret page on (see "page-number marks").
+' style "front" = lower Roman at the profile's front-matter position.
+Public Sub DoPageMark(ByVal style As String, ByVal position As String)
+    Dim doc As Document, r As Range, asked As Long, used As Long, msg As String
+    Set doc = ActiveDocument
+    If position = "front" Then position = PStr(GetDocProfile(doc), "pageNumbers.front.position", "bottomCenter")
+    Set r = Selection.Range.Duplicate
+    r.Collapse wdCollapseStart
+    asked = r.Information(wdActiveEndPageNumber)
+    used = SetPageNumberFrom(doc, asked, style, position)
+    If used = 0 Then Exit Sub
+    msg = MarkMessage(doc, used, style, position)
+    If used <> asked Then msg = msg & vbCr & "Halaman 1 adalah cover, jadi tidak diberi nomor."
+    Notify msg
 End Sub
 
-Public Sub DoPageArabic(ByVal position As String)
-    NumberCurrentSection "arabic", position
-End Sub
-
+' page.togglePosition: top <-> bottom for the mark that governs the caret's section; a section
+' that no mark governs (numbers made by hand or by the generator) is toggled on its own as before.
 Public Sub DoTogglePosition()
-    Dim sec As Section, pos As String
+    Dim doc As Document, sec As Section, pos As String, gov As Variant
+    Set doc = ActiveDocument
     Set sec = Selection.Sections(1)
-    UnlinkSection sec
     If HasPageField(sec.Headers(HF_PRIMARY).Range) Then pos = "bottomCenter" Else pos = "topRight"
-    PutPageNumber sec, HF_PRIMARY, pos
-End Sub
-
-Public Sub DoPageClear()
-    Dim sec As Section
-    Set sec = Selection.Sections(1)
-    ClearSectionNumbers sec
-    sec.PageSetup.DifferentFirstPageHeaderFooter = False
+    gov = GoverningMark(ReadMarks(doc), sec.Index)
+    If IsEmpty(gov) Then
+        UnlinkSection sec
+        PutPageNumber sec, HF_PRIMARY, pos
+        Exit Sub
+    End If
+    If gov(3) = "none" Then
+        Notify "Halaman ini memang tanpa nomor. Pilih jenis nomor dulu (Romawi atau Angka)."
+        Exit Sub
+    End If
+    SetDocVar doc, CStr(gov(0)), gov(3) & "|" & pos
+    RecomputePageNumbers doc, True
+    Notify MarkMessage(doc, PageOf(doc.Bookmarks(CStr(gov(0))).Range), CStr(gov(3)), pos)
 End Sub
 
 Public Sub DoPageContinue(ByVal restart As Boolean)
@@ -368,9 +376,387 @@ Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothi
     EnsureStarts doc, chapters
     Set chapters = ChapterParagraphs(doc)
     ClearPageBreakBefore chapters
+    If ReadMarks(doc).Count > 0 Then
+        ' the document is numbered by marks: BAB I becomes an "arabic, chapter pattern" mark, so a
+        ' later mark command does not undo the chapter numbering (and earlier marks stay)
+        SetMarkAtSection doc, chapters(1).Range.Sections(1), "arabic", "chapter"
+        RecomputePageNumbers doc, True
+        Exit Sub
+    End If
     For i = 1 To chapters.Count
         FormatBodySection chapters(i).Range.Sections(1), p, (i = 1)
     Next i
+End Sub
+
+' ---------- page-number marks: numbers "from this page on" (round 3) ----------
+'
+' A MARK says: from its page to the end of the document, or up to the next mark, pages carry
+' numbers of <style> at <position>. Marks live in the document (they survive save / reopen): a
+' collapsed bookmark SK_PN_<n> at the start of the mark's section plus a document variable of the
+' same name holding "style|position". A mark belongs to the section that holds its bookmark.
+'   style:    arabic | lowerRoman | upperRoman | none
+'   position: topLeft | topCenter | topRight | bottomLeft | bottomCenter | bottomRight
+'             chapter = sections that open with a BAB / non-chapter title get the profile's
+'                       pageNumbers.body.chapterFirstPage on their first page; every other page
+'                       gets pageNumbers.body.position (no extra section breaks are made)
+'             outside = odd pages right, even pages left, in the header when the profile's body
+'                       position is a top one, else in the footer; switches odd/even headers on
+'             none    = (with style none) no number
+' Document variable SK_Cover: "1" = page 1 is a cover and never shows a number, "0" = it is not,
+' missing = not asked yet. Odd/even headers are a document-wide Word setting: when they are on
+' (by the user, the generator or an "outside" mark), even pages get the mirrored position.
+'
+' Public entry points (actions here, the "No. Halaman" form, landscape pages):
+'   SetPageNumberFrom(doc, pageNo, style, position) As Long
+'       Put / replace the mark at physical page pageNo (a section break is inserted at the start
+'       of that page when needed: no blank page, no text change) and renumber. Asks the cover
+'       question once per document (2+ pages); with a cover a page-1 request moves to page 2.
+'       Returns the page actually used, 0 when refused (a message was shown).
+'   RecomputePageNumbers(doc, Optional keepUnmarked = False)
+'       Rebuild the numbers of every section from the marks. A section no mark governs is
+'       cleared, or left as it is with keepUnmarked = True (numbers made before marks existed).
+'   PageMarks(doc) As Collection      "page|style|position" strings in document order.
+'   DeletePageMarkAt(doc, pageNo) As Boolean   remove the mark of the section starting there.
+'   DeletePageMarks(doc, Optional withCover = True)   remove every mark (and SK_Cover).
+'   CoverState(doc) As String ("1", "0", "")  /  SetCover(doc, isCover)
+' Test hooks: SK_SetPageNumberFrom, SK_PageMarks, SK_RecomputePageNumbers.
+
+Private Function DocVar(ByVal doc As Document, ByVal nm As String) As String
+    Dim v As Variable
+    For Each v In doc.Variables
+        If StrComp(v.Name, nm, vbTextCompare) = 0 Then DocVar = v.Value: Exit Function
+    Next v
+End Function
+
+Private Sub SetDocVar(ByVal doc As Document, ByVal nm As String, ByVal value As String)
+    Dim v As Variable
+    For Each v In doc.Variables
+        If StrComp(v.Name, nm, vbTextCompare) = 0 Then v.Value = value: Exit Sub
+    Next v
+    doc.Variables.Add nm, value
+End Sub
+
+Private Sub DeleteDocVar(ByVal doc As Document, ByVal nm As String)
+    Dim i As Long
+    For i = doc.Variables.Count To 1 Step -1
+        If StrComp(doc.Variables(i).Name, nm, vbTextCompare) = 0 Then doc.Variables(i).Delete
+    Next i
+End Sub
+
+Private Function IsMarkName(ByVal nm As String) As Boolean
+    IsMarkName = (StrComp(Left$(nm, Len(MARK_PREFIX)), MARK_PREFIX, vbTextCompare) = 0)
+End Function
+
+' Physical page (counted from the document start) of the start of r.
+Private Function PageOf(ByVal r As Range) As Long
+    Dim c As Range
+    Set c = r.Duplicate
+    c.Collapse wdCollapseStart
+    PageOf = c.Information(wdActiveEndPageNumber)
+End Function
+
+Public Function CoverState(ByVal doc As Document) As String
+    CoverState = DocVar(doc, COVER_VAR)
+End Function
+
+Public Sub SetCover(ByVal doc As Document, ByVal isCover As Boolean)
+    SetDocVar doc, COVER_VAR, IIf(isCover, "1", "0")
+End Sub
+
+' Marks in document order; each item is Array(nm, position, section index, style, position).
+Private Function ReadMarks(ByVal doc As Document) As Collection
+    Dim c As New Collection, bm As Bookmark, parts() As String, pos As Long, i As Long, rec As Variant, o As Variant
+    For Each bm In doc.Bookmarks
+        If IsMarkName(bm.Name) And bm.StoryType = wdMainTextStory Then
+            parts = Split(DocVar(doc, bm.Name), "|")
+            If UBound(parts) = 1 Then
+                pos = bm.Range.Start
+                rec = Array(bm.Name, pos, doc.Range(pos, pos).Sections(1).Index, parts(0), parts(1))
+                For i = 1 To c.Count
+                    o = c(i)
+                    If o(1) > pos Then Exit For
+                Next i
+                If i > c.Count Then c.Add rec Else c.Add rec, Before:=i
+            End If
+        End If
+    Next bm
+    Set ReadMarks = c
+End Function
+
+' Mark governing section secIndex: the last one in a section at or before it (Empty if none).
+Private Function GoverningMark(ByVal marks As Collection, ByVal secIndex As Long) As Variant
+    Dim k As Long, r As Variant
+    GoverningMark = Empty
+    For k = 1 To marks.Count
+        r = marks(k)
+        If r(2) > secIndex Then Exit For
+        GoverningMark = r
+    Next k
+End Function
+
+Private Sub DeleteMark(ByVal doc As Document, ByVal nm As String)
+    If doc.Bookmarks.Exists(nm) Then doc.Bookmarks(nm).Delete
+    DeleteDocVar doc, nm
+End Sub
+
+Public Function PageMarks(ByVal doc As Document) As Collection
+    Dim c As New Collection, m As Collection, k As Long, r As Variant
+    Set m = ReadMarks(doc)
+    For k = 1 To m.Count
+        r = m(k)
+        c.Add PageOf(doc.Range(r(1), r(1))) & "|" & r(3) & "|" & r(4)
+    Next k
+    Set PageMarks = c
+End Function
+
+Public Sub DeletePageMarks(ByVal doc As Document, Optional ByVal withCover As Boolean = True)
+    Dim i As Long
+    For i = doc.Bookmarks.Count To 1 Step -1
+        If IsMarkName(doc.Bookmarks(i).Name) Then doc.Bookmarks(i).Delete
+    Next i
+    For i = doc.Variables.Count To 1 Step -1
+        If IsMarkName(doc.Variables(i).Name) Then doc.Variables(i).Delete
+    Next i
+    If withCover Then DeleteDocVar doc, COVER_VAR
+End Sub
+
+Public Function DeletePageMarkAt(ByVal doc As Document, ByVal pageNo As Long) As Boolean
+    Dim m As Collection, k As Long, r As Variant
+    Set m = ReadMarks(doc)
+    For k = m.Count To 1 Step -1
+        r = m(k)
+        If PageOf(doc.Sections(r(2)).Range) = pageNo Then
+            DeleteMark doc, CStr(r(0))
+            DeletePageMarkAt = True
+        End If
+    Next k
+End Function
+
+' Replace every mark of sec by one mark (style, position) at the section start.
+Private Sub SetMarkAtSection(ByVal doc As Document, ByVal sec As Section, ByVal style As String, _
+                             ByVal position As String)
+    Dim m As Collection, k As Long, n As Long, nm As String, s As Long, r As Variant
+    Set m = ReadMarks(doc)
+    For k = 1 To m.Count
+        r = m(k)
+        If r(2) = sec.Index Then DeleteMark doc, CStr(r(0))
+    Next k
+    Do
+        n = n + 1
+        nm = MARK_PREFIX & n
+    Loop While doc.Bookmarks.Exists(nm) Or Len(DocVar(doc, nm)) > 0
+    s = sec.Range.Start
+    doc.Bookmarks.Add nm, doc.Range(s, s)
+    SetDocVar doc, nm, style & "|" & position
+End Sub
+
+' First character position of physical page pageNo: a binary search on positions. (Document.GoTo
+' by page is not used: in a hidden Word it leaves the next header / footer edit hanging.)
+Private Function PageStartPos(ByVal doc As Document, ByVal pageNo As Long) As Long
+    Dim lo As Long, hi As Long, md As Long
+    lo = 0
+    hi = doc.Content.End - 1
+    Do While lo < hi
+        md = (lo + hi) \ 2
+        If doc.Range(md, md).Information(wdActiveEndPageNumber) >= pageNo Then hi = md Else lo = md + 1
+    Loop
+    PageStartPos = lo
+End Function
+
+' Paragraph holding the first character of physical page pageNo. Blank / Ctrl+Enter paragraphs at
+' the top of the page are skipped when text follows on the same page (EnsureSectionStart then
+' replaces them by the section break). Nothing (with a message) when the page starts in a table.
+Private Function PageStartPara(ByVal doc As Document, ByVal pageNo As Long) As Paragraph
+    Dim para As Paragraph, q As Paragraph, pos As Long
+    pos = PageStartPos(doc, pageNo)
+    Set para = doc.Range(pos, pos).Paragraphs(1)
+    Set q = para
+    Do While IsBreakFiller(q)
+        Set q = q.Next
+        If q Is Nothing Then Exit Do
+        If PageOf(q.Range) <> pageNo Then Exit Do
+        If Not IsBreakFiller(q) Then Set para = q
+    Loop
+    If para.Range.Information(wdWithInTable) Then
+        Notify "Halaman " & pageNo & " diawali tabel, jadi nomor tidak bisa dimulai di sini. " & _
+               "Sisipkan satu baris teks sebelum tabel, atau mulai nomor di halaman lain."
+        Exit Function
+    End If
+    Set PageStartPara = para
+End Function
+
+Public Function SetPageNumberFrom(ByVal doc As Document, ByVal pageNo As Long, ByVal style As String, _
+                                  ByVal position As String) As Long
+    Dim total As Long, para As Paragraph, anchor As Range
+    doc.Repaginate
+    total = doc.ComputeStatistics(wdStatisticPages)
+    If pageNo < 1 Or pageNo > total Then
+        Notify "Halaman " & pageNo & " tidak ada di dokumen ini (jumlah halaman " & total & ")."
+        Exit Function
+    End If
+    If total >= 2 And CoverState(doc) = "" Then
+        SetCover doc, Ask("Apakah halaman 1 adalah cover?" & vbCr & "(cover tidak diberi nomor)")
+    End If
+    If pageNo = 1 And CoverState(doc) = "1" Then
+        If total < 2 Then
+            Notify "Dokumen ini baru berisi cover (1 halaman). Tambahkan halaman berikutnya dulu."
+            Exit Function
+        End If
+        pageNo = 2
+    End If
+    Set para = PageStartPara(doc, pageNo)
+    If para Is Nothing Then Exit Function
+    ' the paragraph's own mark: whatever EnsureSectionStart inserts or deletes before it, it stays in
+    ' the first paragraph of the new section
+    Set anchor = doc.Range(para.Range.End - 1, para.Range.End - 1)
+    If pageNo > 1 Then EnsureSectionStart doc, para       ' page 1 is the document start: no break
+    SetMarkAtSection doc, anchor.Sections(1), style, position
+    RecomputePageNumbers doc, True
+    SetPageNumberFrom = pageNo
+End Function
+
+Private Function OutsidePosition(ByVal p As Object) As String
+    If Left$(PStr(p, "pageNumbers.body.position", "topRight"), 3) = "top" Then
+        OutsidePosition = "topRight"
+    Else
+        OutsidePosition = "bottomRight"
+    End If
+End Function
+
+' Numbers of one section under a mark. (Landscape sections, round 3 task 6, keep their own
+' number boxes: they are handled here once that task lands.)
+Private Sub ApplyMark(ByVal doc As Document, ByVal sec As Section, ByVal style As String, _
+                      ByVal position As String, ByVal restart As Boolean, ByVal p As Object)
+    Dim bodyPos As String, firstPos As String
+    ClearSectionNumbers sec
+    sec.PageSetup.DifferentFirstPageHeaderFooter = False
+    If style = "none" Then
+        SetNumbering sec, "arabic", False
+        Exit Sub
+    End If
+    Select Case position
+        Case "chapter"
+            bodyPos = PStr(p, "pageNumbers.body.position", "topRight")
+            firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
+            If firstPos <> bodyPos And OpensWithTitle(doc, sec) Then
+                sec.PageSetup.DifferentFirstPageHeaderFooter = True
+                PutPageNumber sec, HF_FIRST, firstPos
+            End If
+            PutPageNumber sec, HF_PRIMARY, bodyPos
+        Case "outside"
+            PutPageNumber sec, HF_PRIMARY, OutsidePosition(p)
+        Case Else
+            PutPageNumber sec, HF_PRIMARY, position
+    End Select
+    SetNumbering sec, style, restart
+End Sub
+
+Private Function SectionHasNumber(ByVal sec As Section) As Boolean
+    Dim i As Long
+    For i = 1 To 3
+        If HasPageField(sec.Headers(i).Range) Or HasPageField(sec.Footers(i).Range) Then
+            SectionHasNumber = True
+            Exit Function
+        End If
+    Next i
+End Function
+
+Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmarked As Boolean = False)
+    Dim m As Collection, sec As Section, gov As Variant, p As Object, k As Long
+    Dim oddEven As Boolean, marked() As Boolean
+    Set m = ReadMarks(doc)
+    Set p = GetDocProfile(doc)
+    ReDim marked(1 To doc.Sections.Count)
+    oddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
+    For Each sec In doc.Sections
+        gov = GoverningMark(m, sec.Index)
+        If Not IsEmpty(gov) Then
+            marked(sec.Index) = True
+            ApplyMark doc, sec, CStr(gov(3)), CStr(gov(4)), (gov(2) = sec.Index), p
+            If gov(4) = "outside" And gov(3) <> "none" Then oddEven = True
+        ElseIf Not keepUnmarked Then
+            ClearSectionNumbers sec
+            sec.PageSetup.DifferentFirstPageHeaderFooter = False
+            SetNumbering sec, "arabic", False
+        End If
+    Next sec
+    If oddEven Then
+        For Each sec In doc.Sections
+            sec.PageSetup.OddAndEvenPagesHeaderFooter = True
+            If PrimaryPosition(sec) <> "none" Then
+                ' a section kept as it was gets an even-page number only when it has none
+                If marked(sec.Index) Or Not (HasPageField(sec.Headers(HF_EVEN).Range) Or _
+                                             HasPageField(sec.Footers(HF_EVEN).Range)) Then
+                    UnlinkSection sec
+                    PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
+                End If
+            End If
+        Next sec
+    End If
+    ' the cover never shows a number: hide it on the first page of section 1 only
+    If CoverState(doc) = "1" Then
+        Set sec = doc.Sections(1)
+        If SectionHasNumber(sec) Then
+            sec.PageSetup.DifferentFirstPageHeaderFooter = True
+            RemovePageFields sec.Headers(HF_FIRST).Range
+            RemovePageFields sec.Footers(HF_FIRST).Range
+        End If
+    End If
+End Sub
+
+Private Function StyleLabel(ByVal style As String) As String
+    Select Case style
+        Case "lowerRoman": StyleLabel = "Romawi kecil (i, ii, iii)"
+        Case "upperRoman": StyleLabel = "Romawi besar (I, II, III)"
+        Case Else: StyleLabel = "angka (1, 2, 3)"
+    End Select
+End Function
+
+Private Function PositionLabel(ByVal position As String, ByVal p As Object) As String
+    Select Case position
+        Case "topLeft": PositionLabel = "kiri atas"
+        Case "topCenter": PositionLabel = "tengah atas"
+        Case "topRight": PositionLabel = "kanan atas"
+        Case "bottomLeft": PositionLabel = "kiri bawah"
+        Case "bottomCenter": PositionLabel = "tengah bawah"
+        Case "bottomRight": PositionLabel = "kanan bawah"
+        Case "chapter"
+            PositionLabel = "pola BAB (halaman pertama bab " & _
+                PositionLabel(PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter"), p) & _
+                ", halaman lain " & PositionLabel(PStr(p, "pageNumbers.body.position", "topRight"), p) & ")"
+        Case "outside": PositionLabel = "sisi luar (halaman ganjil kanan, genap kiri)"
+        Case Else: PositionLabel = position
+    End Select
+End Function
+
+Private Function MarkMessage(ByVal doc As Document, ByVal pageNo As Long, ByVal style As String, _
+                             ByVal position As String) As String
+    If style = "none" Then
+        MarkMessage = "Tanpa nomor mulai halaman " & pageNo
+    Else
+        MarkMessage = "Nomor " & StyleLabel(style) & " " & PositionLabel(position, GetDocProfile(doc)) & _
+                      " mulai halaman " & pageNo
+    End If
+    MarkMessage = MarkMessage & " sampai akhir dokumen (atau sampai titik nomor berikutnya)."
+End Function
+
+Public Function SK_SetPageNumberFrom(ByVal pageNo As Long, ByVal style As String, ByVal position As String) As Long
+    SK_SetPageNumberFrom = SetPageNumberFrom(ActiveDocument, pageNo, style, position)
+End Function
+
+' "page|style|position;page|style|position" for the active document.
+Public Function SK_PageMarks() As String
+    Dim c As Collection, k As Long, out As String
+    Set c = PageMarks(ActiveDocument)
+    For k = 1 To c.Count
+        If k > 1 Then out = out & ";"
+        out = out & c(k)
+    Next k
+    SK_PageMarks = out
+End Function
+
+Public Sub SK_RecomputePageNumbers()
+    RecomputePageNumbers ActiveDocument
 End Sub
 
 ' ---------- generator ----------
@@ -471,6 +857,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         Set startPara = titles(startIndex)
     End If
 
+    DeletePageMarks doc, True          ' the generator owns the whole layout: no "from this page" marks left
     Set spec = GetDocSpec(doc)
     spec("presets")("pagenum") = layout
     SetDocSpec doc, spec
@@ -554,6 +941,7 @@ End Function
 
 Public Sub PageReset(ByVal doc As Document)
     Dim sec As Section
+    DeletePageMarks doc, True
     For Each sec In doc.Sections
         ClearSectionNumbers sec
         sec.PageSetup.DifferentFirstPageHeaderFooter = False

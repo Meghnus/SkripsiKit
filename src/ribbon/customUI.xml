@@ -59,6 +59,13 @@
             <button id="bRom" label="Romawi (i, ii)" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.roman"/>
             <button id="bArB" label="Angka Bawah" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottom"/>
             <button id="bArT" label="Angka Kanan Atas" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopRight"/>
+            <button id="bRomU" label="Romawi (I, II)" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.romanUpper"/>
+            <button id="bArTL" label="Angka Kiri Atas" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopLeft"/>
+            <button id="bArTC" label="Angka Tengah Atas" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopCenter"/>
+            <button id="bArBL" label="Angka Kiri Bawah" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottomLeft"/>
+            <button id="bArBR" label="Angka Kanan Bawah" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottomRight"/>
+            <button id="bArCh" label="Angka Pola BAB" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicChapter"/>
+            <button id="bArOut" label="Angka Sisi Luar (Ganjil/Genap)" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicOutside"/>
             <button id="bClr" label="Hapus Nomor" imageMso="ClearAllFormatting" onAction="SK_OnAction" tag="page.clear"/>
           </menu>
         </group>

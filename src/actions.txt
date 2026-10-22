@@ -40,6 +40,13 @@ section.break
 page.roman
 page.arabicBottom
 page.arabicTopRight
+page.romanUpper
+page.arabicTopLeft
+page.arabicTopCenter
+page.arabicBottomLeft
+page.arabicBottomRight
+page.arabicChapter
+page.arabicOutside
 page.togglePosition
 page.autoChapter
 page.clear
