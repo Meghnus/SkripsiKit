@@ -36,7 +36,7 @@ Private Function IsBlankText(ByVal s As String) As Boolean
 End Function
 
 ' Paragraph that carries the first PAGE field of a story (Nothing if none).
-Private Function FieldPara(ByVal r As Range) As Paragraph
+Public Function FieldPara(ByVal r As Range) As Paragraph
     Dim f As Field
     For Each f In r.Fields
         If f.Type = wdFieldPage Then Set FieldPara = f.Code.Paragraphs(1): Exit Function
@@ -46,7 +46,7 @@ End Function
 ' Remove our PAGE fields. The paragraph that carried the number is left in place (empty): deleting
 ' paragraph marks inside header/footer stories makes Word persist "show field codes" on exit, and
 ' PutPageNumber re-uses that trailing empty paragraph, so repeated runs never add paragraphs.
-Private Sub RemovePageFields(ByVal r As Range)
+Public Sub RemovePageFields(ByVal r As Range)
     Dim i As Long
     For i = r.Fields.Count To 1 Step -1
         If r.Fields(i).Type = wdFieldPage Then r.Fields(i).Delete
@@ -59,6 +59,7 @@ Public Sub ClearSectionNumbers(ByVal sec As Section)
     For i = 1 To 3
         RemovePageFields sec.Headers(i).Range
         RemovePageFields sec.Footers(i).Range
+        RemoveBoxes sec, i                       ' number boxes of landscape pages (modLandscape)
     Next i
 End Sub
 
@@ -95,6 +96,7 @@ Public Sub PutPageNumber(ByVal sec As Section, ByVal hf As Long, ByVal position 
     Dim target As HeaderFooter, pr As Range, r As Range
     RemovePageFields sec.Headers(hf).Range
     RemovePageFields sec.Footers(hf).Range
+    RemoveBoxes sec, hf
     If position = "none" Then Exit Sub
     If Left$(position, 3) = "top" Then Set target = sec.Headers(hf) Else Set target = sec.Footers(hf)
     Set pr = DedicatedPara(target)
@@ -154,11 +156,12 @@ Public Sub DoTogglePosition()
     Dim doc As Document, sec As Section, pos As String, gov As Variant
     Set doc = ActiveDocument
     Set sec = Selection.Sections(1)
-    If HasPageField(sec.Headers(HF_PRIMARY).Range) Then pos = "bottomCenter" Else pos = "topRight"
+    If Left$(PrimaryPosition(sec), 3) = "top" Then pos = "bottomCenter" Else pos = "topRight"
     gov = GoverningMark(ReadMarks(doc), sec.Index)
     If IsEmpty(gov) Then
         UnlinkSection sec
         PutPageNumber sec, HF_PRIMARY, pos
+        LandscapeNumbers doc
         Exit Sub
     End If
     If gov(3) = "none" Then
@@ -234,7 +237,7 @@ Fail:
 End Function
 
 ' A paragraph holding only blanks and manual page breaks (Ctrl+Enter), no field, picture or shape.
-Private Function IsBreakFiller(ByVal para As Paragraph) As Boolean
+Public Function IsBreakFiller(ByVal para As Paragraph) As Boolean
     Dim n As Long, rg As Object
     If para.Range.Information(wdWithInTable) Then Exit Function
     If Not IsBlankText(Replace(para.Range.Text, Chr$(12), "")) Then Exit Function
@@ -276,7 +279,7 @@ End Sub
 ' I4: blank lines and manual page breaks (Ctrl+Enter) right before para are removed first: the
 ' section break replaces them, and an existing section break before them is reused, so no page
 ' holding only a break (a printed blank page) is left behind.
-Private Sub EnsureSectionStart(ByVal doc As Document, ByVal para As Paragraph)
+Public Sub EnsureSectionStart(ByVal doc As Document, ByVal para As Paragraph)
     Dim start As Long, secStart As Long, runStart As Long, prev As Paragraph, q As Paragraph
     Dim r As Range, e As Paragraph
     StripLeadingPageBreaks para
@@ -344,7 +347,7 @@ Private Sub FormatContinuationSection(ByVal sec As Section, ByVal p As Object)
 End Sub
 
 ' True when the section's first paragraph is a chapter heading or a non-chapter title.
-Private Function OpensWithTitle(ByVal doc As Document, ByVal sec As Section) As Boolean
+Public Function OpensWithTitle(ByVal doc As Document, ByVal sec As Section) As Boolean
     Dim nm As String
     nm = ParaStyleName(sec.Range.Paragraphs(1))
     OpensWithTitle = (nm = doc.Styles(wdStyleHeading1).NameLocal Or nm = ST_NONCHAPTER)
@@ -386,6 +389,7 @@ Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothi
     For i = 1 To chapters.Count
         FormatBodySection chapters(i).Range.Sections(1), p, (i = 1)
     Next i
+    LandscapeNumbers doc
 End Sub
 
 ' ---------- page-number marks: numbers "from this page on" (round 3) ----------
@@ -552,7 +556,7 @@ End Sub
 
 ' First character position of physical page pageNo: a binary search on positions. (Document.GoTo
 ' by page is not used: in a hidden Word it leaves the next header / footer edit hanging.)
-Private Function PageStartPos(ByVal doc As Document, ByVal pageNo As Long) As Long
+Public Function PageStartPos(ByVal doc As Document, ByVal pageNo As Long) As Long
     Dim lo As Long, hi As Long, md As Long
     lo = 0
     hi = doc.Content.End - 1
@@ -644,8 +648,8 @@ Private Function OutsidePosition(ByVal p As Object) As String
     End If
 End Function
 
-' Numbers of one section under a mark. (Landscape sections, round 3 task 6, keep their own
-' number boxes: they are handled here once that task lands.)
+' Numbers of one section under a mark. A landscape section (modLandscape) gets plain fields here
+' too; RecomputePageNumbers ends with LandscapeNumbers, which turns them into its number boxes.
 Private Sub ApplyMark(ByVal doc As Document, ByVal sec As Section, ByVal style As String, _
                       ByVal position As String, ByVal restart As Boolean, ByVal p As Object)
     Dim bodyPos As String, firstPos As String
@@ -674,6 +678,7 @@ End Sub
 
 Private Function SectionHasNumber(ByVal sec As Section) As Boolean
     Dim i As Long
+    If SectionHasBox(sec) Then SectionHasNumber = True: Exit Function
     For i = 1 To 3
         If HasPageField(sec.Headers(i).Range) Or HasPageField(sec.Footers(i).Range) Then
             SectionHasNumber = True
@@ -721,8 +726,10 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
             sec.PageSetup.DifferentFirstPageHeaderFooter = True
             RemovePageFields sec.Headers(HF_FIRST).Range
             RemovePageFields sec.Footers(HF_FIRST).Range
+            RemoveBoxes sec, HF_FIRST
         End If
     End If
+    LandscapeNumbers doc                     ' landscape pages: numbers in their boxes
 End Sub
 
 Private Function StyleLabel(ByVal style As String) As String
@@ -901,27 +908,36 @@ End Function
 
 ' ---------- generator ----------
 
-Private Function PrimaryPosition(ByVal sec As Section) As String
+' Position of the plain PAGE field of header / footer hf ("none" if there is none).
+Public Function HfPosition(ByVal sec As Section, ByVal hf As Long) As String
     Dim para As Paragraph
-    Set para = FieldPara(sec.Headers(HF_PRIMARY).Range)
+    Set para = FieldPara(sec.Headers(hf).Range)
     If Not para Is Nothing Then
         Select Case para.Alignment
-            Case wdAlignParagraphLeft: PrimaryPosition = "topLeft"
-            Case wdAlignParagraphCenter: PrimaryPosition = "topCenter"
-            Case Else: PrimaryPosition = "topRight"
+            Case wdAlignParagraphLeft: HfPosition = "topLeft"
+            Case wdAlignParagraphCenter: HfPosition = "topCenter"
+            Case Else: HfPosition = "topRight"
         End Select
         Exit Function
     End If
-    Set para = FieldPara(sec.Footers(HF_PRIMARY).Range)
+    Set para = FieldPara(sec.Footers(hf).Range)
     If Not para Is Nothing Then
         Select Case para.Alignment
-            Case wdAlignParagraphLeft: PrimaryPosition = "bottomLeft"
-            Case wdAlignParagraphRight: PrimaryPosition = "bottomRight"
-            Case Else: PrimaryPosition = "bottomCenter"
+            Case wdAlignParagraphLeft: HfPosition = "bottomLeft"
+            Case wdAlignParagraphRight: HfPosition = "bottomRight"
+            Case Else: HfPosition = "bottomCenter"
         End Select
         Exit Function
     End If
-    PrimaryPosition = "none"
+    HfPosition = "none"
+End Function
+
+' Position of the odd-page number: the plain field, else a landscape page's number box.
+Private Function PrimaryPosition(ByVal sec As Section) As String
+    PrimaryPosition = HfPosition(sec, HF_PRIMARY)
+    If PrimaryPosition = "none" Then
+        If Len(BoxPosition(sec, HF_PRIMARY)) > 0 Then PrimaryPosition = BoxPosition(sec, HF_PRIMARY)
+    End If
 End Function
 
 Private Function MirrorPosition(ByVal pos As String) As String
@@ -1051,6 +1067,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
             PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
         End If
     Next sec
+    LandscapeNumbers doc
     PageGen = True
 End Function
 

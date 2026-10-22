@@ -513,8 +513,9 @@ End Sub
 ' ---------- page setup ----------
 
 Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
-    Dim sec As Section, paper As String
+    Dim sec As Section, paper As String, landscapes As Collection
     paper = UCase$(PStr(p, "page.paper", "A4"))
+    Set landscapes = LandscapeSuspend(doc)      ' landscape pages: portrait now, rotated again below
     For Each sec In doc.Sections
         With sec.PageSetup
             Select Case paper
@@ -539,6 +540,7 @@ Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
             .FooterDistance = CmToPt(PNum(p, "page.footerDistance", 1.5))
         End With
     Next sec
+    LandscapeResume doc, landscapes
 End Sub
 
 Private Sub ListSpecToFormat(ByVal spec As String, ByVal level As Long, ByRef fmt As String, ByRef sty As Long)

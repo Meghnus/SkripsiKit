@@ -300,6 +300,8 @@ Public Function ActionLabel(ByVal a As String) As String
         Case "page.clear": ActionLabel = "Hapus nomor halaman mulai halaman ini"
         Case "page.continue": ActionLabel = "Lanjutkan nomor halaman"
         Case "page.restart": ActionLabel = "Mulai nomor halaman dari 1"
+        Case "page.landscape": ActionLabel = "Jadikan halaman landscape (hanya halaman pilihan)"
+        Case "page.portrait": ActionLabel = "Kembalikan halaman landscape ke portrait"
         Case "format.copy": ActionLabel = "Salin format"
         Case "format.paste": ActionLabel = "Tempel format"
         Case "remap.headings": ActionLabel = "Petakan ulang judul dokumen lama"

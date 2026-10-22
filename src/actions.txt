@@ -52,6 +52,8 @@ page.autoChapter
 page.clear
 page.continue
 page.restart
+page.landscape
+page.portrait
 format.copy
 format.paste
 remap.headings
