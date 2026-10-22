@@ -81,3 +81,15 @@ def test_project_references_are_version_stable():
         for bad in ("IRibbonUI", "IRibbonControl", "As Office.", "As Scripting.", "As Dictionary",
                     "As FileDialog", "As CommandBar"):
             assert bad not in code, f"{src.name}: early-bound {bad}"
+
+
+def test_macro_table_lists_startup_and_key_macros():
+    """Word finds AutoExec, OnTime and KeyBindings macros through the macro table in vbaData.xml;
+    Word filled it only in about half of the builds, so the build writes it (2026-10-23)."""
+    x = zipfile.ZipFile(DOTM).read("word/vbaData.xml").decode("utf-8")
+    for m in ("PROJECT.MODMAIN.AUTOEXEC", "PROJECT.MODMAIN.SK_DEFERREDSTARTUP", "PROJECT.MODMAIN.SK_STARTUP"):
+        assert f'wne:macroName="{m}"' in x, m
+    for a in build.read_actions():
+        assert f'wne:macroName="PROJECT.MODKEYSTUBS.{build.stub_name(a).upper()}"' in x, a
+    assert "PROJECT.MODKEYS.CLEARBINDINGS" not in x          # Private Sub
+    assert x.count("<wne:mcds>") == 1

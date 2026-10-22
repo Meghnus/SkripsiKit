@@ -53,6 +53,7 @@ Public Sub SK_Startup()
     Else
         BindToggleOnly False
     End If
+    WriteLog "INFO started enabled=" & SK_GetSetting("enabled") & " keys=" & SK_GetSetting("keysProfile")
     If Not SK_IsQuiet() Then
         If Not CBool(SK_GetSetting("welcomed")) Then
             On Error Resume Next

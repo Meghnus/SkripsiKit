@@ -4,6 +4,7 @@ from __future__ import annotations
 import gc
 import json
 import os
+import re
 import shutil
 import sys
 import zipfile
@@ -157,6 +158,61 @@ def build_form(project, layout_path: Path) -> None:
     module.AddFromString(code)
 
 
+MACRO_SUB = re.compile(r"^(?:Public\s+)?Sub\s+(\w+)\s*\(\s*\)", re.IGNORECASE | re.MULTILINE)
+
+
+def macro_table(modules) -> str:
+    """Word's macro table (<wne:mcds> in word/vbaData.xml) for every public, parameterless Sub of the
+    standard modules. Word looks AutoExec, OnTime and KeyBindings macros up in this table, but fills
+    it at save time only when it happens to have listed the macros: about half of the builds saved a
+    table with one entry, so AutoExec never ran, OnTime did nothing and KeyBindings.Add failed with
+    5346 in the owner's Word (2026-10-23)."""
+    rows = []
+    for m in modules:
+        text = Path(m).read_text(encoding="ascii")
+        name = re.search(r'Attribute VB_Name = "(\w+)"', text)
+        if not name or Path(m).suffix.lower() != ".bas":
+            continue
+        for sub in MACRO_SUB.findall(text):
+            full = f"Project.{name.group(1)}.{sub}"
+            rows.append(f'<wne:mcd wne:macroName="{full.upper()}" wne:name="{full}" wne:bEncrypt="00" wne:cmg="56"/>')
+    return "<wne:mcds>" + "".join(sorted(rows)) + "</wne:mcds>"
+
+
+VBA_DATA = "word/vbaData.xml"
+VBA_DATA_RELS = "word/_rels/vbaProject.bin.rels"
+VBA_DATA_CT = '<Override PartName="/word/vbaData.xml" ContentType="application/vnd.ms-word.vbaData+xml"/>'
+VBA_DATA_REL = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+                '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                '<Relationship Id="rId1" Type="http://schemas.microsoft.com/office/2006/relationships/wordVbaData" '
+                'Target="vbaData.xml"/></Relationships>')
+VBA_DATA_EMPTY = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\r\n'
+                  '<wne:vbaSuppData xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml"></wne:vbaSuppData>')
+
+
+def inject_macro_table(dotm: Path, modules) -> None:
+    """Some builds have no vbaData.xml at all: then the part, its relationship and content type are
+    added too."""
+    table = macro_table(modules)
+    tmp = dotm.with_suffix(".tmp")
+    with zipfile.ZipFile(dotm) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
+        names = set(zin.namelist())
+        for item in zin.infolist():
+            data = zin.read(item.filename)
+            if item.filename == VBA_DATA:
+                text = re.sub(r"<wne:mcds>.*?</wne:mcds>|<wne:mcds/>", "", data.decode("utf-8"), flags=re.S)
+                data = text.replace("</wne:vbaSuppData>", table + "</wne:vbaSuppData>").encode("utf-8")
+            elif item.filename == "[Content_Types].xml" and VBA_DATA not in names:
+                data = data.decode("utf-8").replace("</Types>", VBA_DATA_CT + "</Types>").encode("utf-8")
+            zout.writestr(item, data)
+        if VBA_DATA not in names:
+            if VBA_DATA_RELS in names:
+                raise SystemExit("build: vbaProject.bin.rels without vbaData.xml")
+            zout.writestr(VBA_DATA_RELS, VBA_DATA_REL)
+            zout.writestr(VBA_DATA, VBA_DATA_EMPTY.replace("</wne:vbaSuppData>", table + "</wne:vbaSuppData>"))
+    tmp.replace(dotm)
+
+
 def inject_ribbon(dotm: Path, xml_path: Path) -> None:
     tmp = dotm.with_suffix(".tmp")
     with zipfile.ZipFile(dotm) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
@@ -255,6 +311,7 @@ def build() -> Path:
                   file=sys.stderr)
             if out.exists():
                 out.unlink()
+    inject_macro_table(out, modules)
     inject_ribbon(out, SRC / "ribbon" / "customUI.xml")
     return out
 
