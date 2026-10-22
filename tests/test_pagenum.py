@@ -166,7 +166,7 @@ def test_page_generator(word, new_doc):
 def test_page_generator_rejects_start_after_chapter(word, new_doc):
     gen_doc(word, new_doc)
     word.Run("SK_ClearLastMessage")
-    word.Run("SK_PageGen", 3, "kananAtas", False, False)
+    word.Run("SK_PageGen", 4, "kananAtas", False, False)
     assert "sebelum BAB" in word.Run("SK_LastMessage")
 
 
@@ -362,7 +362,7 @@ def test_generator_idempotent_across_options(word, new_doc):
 def test_rejected_generator_keeps_spec(word, new_doc):
     doc = gen_doc(word, new_doc)
     word.Run("SK_PageGen", 1, "kananAtas", False, False)
-    word.Run("SK_PageGen", 3, "bawahTengah", False, False)
+    word.Run("SK_PageGen", 4, "bawahTengah", False, False)
     assert "sebelum BAB" in word.Run("SK_LastMessage")
     chap = doc.Paragraphs(6).Range.Sections(1)
     assert page_fields(chap.Headers(1).Range) == 1
@@ -381,7 +381,7 @@ def test_heading_at_document_start(word, new_doc):
 
 def test_page_generator_returns_success_flag(word, new_doc):
     gen_doc(word, new_doc)
-    assert word.Run("SK_PageGen", 3, "kananAtas", False, False) is False
+    assert word.Run("SK_PageGen", 4, "kananAtas", False, False) is False
     assert word.Run("SK_PageGen", 99, "kananAtas", False, False) is False
     assert word.Run("SK_PageGen", 1, "kananAtas", True, False) is True
 
@@ -529,3 +529,44 @@ def test_title_list_skips_empty_titles_and_shows_bab_number(word, new_doc):
     babs = [l for l in lines if "|bab|" in l.lower()]
     assert babs[0].split("|", 2)[2].upper().startswith("BAB I "), babs
     assert babs[1].split("|", 2)[2].upper().startswith("BAB II "), babs
+
+
+# ---------------- round 3 / task 3: start title that is (or follows) a BAB ----------------
+
+def kp_doc(word, new_doc):
+    doc = new_doc(["Kata Pengantar", "x", "Pendahuluan", "a"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1"), (3, "heading.1")])
+    return doc
+
+
+def test_generator_converts_bab_start_title_on_yes(word, new_doc):
+    doc = kp_doc(word, new_doc)
+    word.Run("SK_SetTestAnswer", True)
+    assert word.Run("SK_PageGen", 1, "kananAtas", False, False) is True
+    assert doc.Paragraphs(1).Style.NameLocal == "SK Judul Non-Bab"
+    assert doc.Paragraphs(1).Range.ListFormat.ListString == ""
+    assert doc.Paragraphs(1).Range.Fields.Count == 0
+    assert doc.Paragraphs(3).Range.ListFormat.ListString == "BAB I"
+
+
+def test_generator_keeps_bab_start_title_on_no(word, new_doc):
+    doc = kp_doc(word, new_doc)
+    word.Run("SK_SetTestAnswer", False)
+    try:
+        assert word.Run("SK_PageGen", 1, "kananAtas", False, False) is False
+    finally:
+        word.Run("SK_SetTestAnswer", True)
+    assert doc.Paragraphs(1).Style.NameLocal == doc.Styles(-2).NameLocal
+    assert doc.Paragraphs(1).Range.ListFormat.ListString == "BAB I"
+    assert doc.Paragraphs(3).Range.ListFormat.ListString == "BAB II"
+
+
+def test_generator_names_bab_above_start_title(word, new_doc):
+    doc = new_doc(["Pendahuluan", "a", "Kata Pengantar", "x", "Tinjauan", "b"])
+    setup(word)
+    apply(word, doc, [(1, "heading.1"), (3, "title.nonchapter"), (5, "heading.1")])
+    word.Run("SK_ClearLastMessage")
+    assert word.Run("SK_PageGen", 2, "kananAtas", False, False) is False
+    msg = word.Run("SK_LastMessage")
+    assert "BAB I" in msg and "Pendahuluan" in msg and "halaman 1" in msg

@@ -422,6 +422,17 @@ Private Function FindBiblioPara(ByVal doc As Document) As Paragraph
     Next para
 End Function
 
+' List string + text of a title paragraph, e.g. "BAB I Pendahuluan".
+Private Function ChapterLabel(ByVal para As Paragraph) As String
+    Dim t As String, ls As String
+    t = Trim$(Replace(Replace(para.Range.Text, Chr$(11), " "), vbCr, ""))
+    On Error Resume Next
+    ls = para.Range.ListFormat.ListString
+    On Error GoTo 0
+    If Len(ls) > 0 Then t = ls & " " & t
+    ChapterLabel = t
+End Function
+
 ' Returns True when the layout was generated, False when the request was rejected (a message was shown).
 Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
                         ByVal oddEven As Boolean) As Boolean
@@ -442,9 +453,22 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         Exit Function
     End If
     Set startPara = titles(startIndex)
-    If startPara.Range.Start >= chapters(1).Range.Start Then
-        Notify "Judul awal nomor Romawi harus berada sebelum BAB pertama."
+    If startPara.Range.Start > chapters(1).Range.Start Then
+        Notify "Judul awal nomor Romawi harus berada sebelum BAB pertama. Saat ini BAB pertama adalah '" & _
+               ChapterLabel(chapters(1)) & "' di halaman " & chapters(1).Range.Information(wdActiveEndAdjustedPageNumber) & "."
         Exit Function
+    End If
+    If startPara.Range.Start = chapters(1).Range.Start Then
+        ' the chosen title is itself the first BAB (e.g. KATA PENGANTAR given Ctrl+1)
+        If chapters.Count < 2 Then
+            Notify "Belum ada BAB lain di dokumen ini. Tandai judul bab dulu, lalu jalankan generator lagi."
+            Exit Function
+        End If
+        If Not Ask(ChapterLabel(startPara) & " bergaya BAB (judul bab). Ubah menjadi Judul Non-Bab lalu lanjutkan?") Then Exit Function
+        ApplyNonChapterTitle startPara
+        Set chapters = ChapterParagraphs(doc)
+        Set titles = TitleParagraphs(doc)       ' same index: the converted paragraph stays in document order
+        Set startPara = titles(startIndex)
     End If
 
     Set spec = GetDocSpec(doc)
