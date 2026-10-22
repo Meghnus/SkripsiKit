@@ -12,7 +12,7 @@ Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "5"
+Private Const STYLE_SCHEMA As String = "6"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 ' Returns "" when the setup dialog inputs are acceptable, otherwise a user-facing message (Indonesian).
@@ -391,7 +391,13 @@ Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
             .FirstLineIndent = 0
         End With
         SetLineSpacing st.ParagraphFormat, PNum(p, k & "lineSpacing", 1)
-        st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & i).NameLocal
+        ' Enter after a title: body text at the left margin (most guides) or under the title text
+        ' (UIN SuKa PAI 2025); research in docs/research/pedoman/
+        If PStr(p, "body.underHeading", "margin") = "headingText" Then
+            st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & i).NameLocal
+        Else
+            st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
+        End If
     Next i
 End Sub
 

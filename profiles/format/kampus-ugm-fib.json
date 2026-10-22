@@ -1,4 +1,15 @@
-{ "id": "kampus-ugm-fib", "extends": "umum", "version": 1, "name": "UGM - Fakultas Ilmu Budaya",
+{
+  "id": "kampus-ugm-fib",
+  "extends": "umum",
+  "version": 1,
+  "name": "UGM - Fakultas Ilmu Budaya",
   "source": "Pedoman Penulisan Skripsi FIB UGM 2020",
-  "body": { "lineSpacing": 2 },
-  "captions": { "numbering": "sequential", "figurePosition": "above" } }
+  "body": {
+    "lineSpacing": 2
+  },
+  "captions": {
+    "numbering": "sequential",
+    "figurePosition": "above"
+  },
+  "research": "docs/research/pedoman/kampus-ugm-fib.md"
+}

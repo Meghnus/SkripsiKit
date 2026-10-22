@@ -1,7 +1,37 @@
-{ "id": "kampus-undip-fpik", "extends": "umum", "version": 1, "name": "UNDIP - Fakultas Perikanan dan Ilmu Kelautan",
+{
+  "id": "kampus-undip-fpik",
+  "extends": "umum",
+  "version": 2,
+  "name": "UNDIP - Fakultas Perikanan dan Ilmu Kelautan",
   "source": "Pedoman Penulisan Skripsi FPIK UNDIP 2021/2026",
-  "page": { "margin": { "top": 3, "bottom": 3, "left": 4, "right": 3 } },
-  "body": { "firstLineIndent": 1.25 },
-  "numbering": { "preset": "bab-arab", "chapterNumber": "arabic" },
-  "pageNumbers": { "front": { "position": "bottomRight" },
-                   "body": { "position": "topRight", "chapterFirstPage": "none" } } }
+  "page": {
+    "margin": {
+      "top": 3,
+      "bottom": 3,
+      "left": 4,
+      "right": 3
+    }
+  },
+  "body": {
+    "firstLineIndent": 1.25
+  },
+  "numbering": {
+    "preset": "bab-arab",
+    "chapterNumber": "arabic"
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "bottomRight"
+    },
+    "body": {
+      "position": "topRight",
+      "chapterFirstPage": "none"
+    }
+  },
+  "headings": {
+    "1": {
+      "lineSpacing": 1.5
+    }
+  },
+  "research": "docs/research/pedoman/kampus-undip-fpik.md"
+}

@@ -1,4 +1,32 @@
-{ "id": "kampus-upi", "extends": "umum", "version": 1, "name": "Universitas Pendidikan Indonesia (pedoman universitas)",
-  "source": "Peraturan Rektor UPI 2019 tentang Pedoman Penulisan Karya Ilmiah",
-  "page": { "margin": { "top": 3, "bottom": 3, "left": 4, "right": 3 } },
-  "captions": { "style": "apa", "align": "left", "labelBold": true } }
+{
+  "id": "kampus-upi",
+  "extends": "umum",
+  "version": 2,
+  "name": "Universitas Pendidikan Indonesia (pedoman universitas)",
+  "source": "Peraturan Rektor UPI Nomor 7867/UN40/HK/2019 tentang Pedoman Penulisan Karya Ilmiah UPI Tahun 2019",
+  "page": {
+    "margin": {
+      "top": 3,
+      "bottom": 3,
+      "left": 4,
+      "right": 3
+    }
+  },
+  "captions": {
+    "style": "apa",
+    "align": "left",
+    "labelBold": true,
+    "tableSpaceAfter": 0,
+    "figureSpaceAfter": 0
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    },
+    "4": {
+      "case": "title",
+      "italic": false
+    }
+  },
+  "research": "docs/research/pedoman/kampus-upi.md"
+}

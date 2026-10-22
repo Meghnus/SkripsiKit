@@ -152,6 +152,26 @@ def test_old_style_schema_is_reapplied(word, new_doc):
     doc.Styles("SK Judul Non-Bab").NextParagraphStyle = doc.Styles("SK Judul Non-Bab")
     stamp = [v for v in doc.Variables if v.Name.lower().startswith("sk") and "|" in str(v.Value)]
     assert stamp, [v.Name for v in doc.Variables]
-    stamp[0].Value = "4|" + stamp[0].Value.split("|", 1)[1]
+    stamp[0].Value = "5|" + stamp[0].Value.split("|", 1)[1]
     word.Run("SK_EnsureStylesActive")
     assert doc.Styles("SK Judul Non-Bab").NextParagraphStyle.NameLocal == "SK Isi 1"
+
+
+@pytest.mark.parametrize("base, level2_next, level3_next", [
+    ("umum", "SK Isi 1", "SK Isi 1"),                      # most guides: body starts at the left margin
+    ("kampus-upi", "SK Isi 1", "SK Isi 1"),                # UPI 2019 hlm. 36, 54
+    ("kampus-uinsuka-pai", "SK Isi 2", "SK Isi 3"),        # UIN SuKa PAI 2025: aligned with the title text
+])
+def test_enter_after_subheading_follows_the_guide(word, new_doc, base, level2_next, level3_next):
+    """body.underHeading: "margin" (default) or "headingText" (docs/research/pedoman/)."""
+    doc = new_doc(["Pendahuluan", "Latar", "Sub"])
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+    for i, action in ((1, "heading.1"), (2, "heading.2"), (3, "heading.3")):
+        doc.Paragraphs(i).Range.Select()
+        word.Run("SK_Run", action)
+    assert doc.Styles(-3).NextParagraphStyle.NameLocal == level2_next
+    assert doc.Styles(-4).NextParagraphStyle.NameLocal == level3_next
+    doc.Paragraphs(2).Range.Select()
+    word.Selection.EndKey(5)
+    word.Selection.TypeParagraph()
+    assert doc.Paragraphs(3).Style.NameLocal == level2_next

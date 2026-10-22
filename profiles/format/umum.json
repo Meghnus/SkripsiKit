@@ -13,7 +13,8 @@
   "body": {
     "font": "Times New Roman", "size": 12, "lineSpacing": 1.5, "align": "justify",
     "firstLineIndent": 1.27, "spaceBefore": 0, "spaceAfter": 0,
-    "widowControl": true, "hyphenation": false, "language": "id-ID"
+    "widowControl": true, "hyphenation": false, "language": "id-ID",
+    "underHeading": "margin"
   },
   "numbering": { "preset": "desimal", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterTitleOnNewLine": true },
   "headings": {

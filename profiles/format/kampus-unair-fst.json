@@ -1,6 +1,32 @@
-{ "id": "kampus-unair-fst", "extends": "umum", "version": 1, "name": "UNAIR - Fakultas Sains dan Teknologi",
+{
+  "id": "kampus-unair-fst",
+  "extends": "umum",
+  "version": 2,
+  "name": "UNAIR - Fakultas Sains dan Teknologi",
   "source": "Pedoman Penulisan Skripsi FST UNAIR 2022",
-  "page": { "margin": { "top": 2.5, "bottom": 2.5, "left": 3, "right": 2.5 } },
-  "body": { "firstLineIndent": 1.0 },
-  "captions": { "align": "left", "labelBold": true },
-  "pageNumbers": { "body": { "position": "bottomCenter", "chapterFirstPage": "none" } } }
+  "page": {
+    "margin": {
+      "top": 2.5,
+      "bottom": 2.5,
+      "left": 3,
+      "right": 2.5
+    }
+  },
+  "body": {
+    "firstLineIndent": 1.0
+  },
+  "captions": {
+    "align": "left",
+    "labelBold": true
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter",
+      "chapterFirstPage": "none"
+    }
+  },
+  "table": {
+    "lineSpacing": 1.15
+  },
+  "research": "docs/research/pedoman/kampus-unair-fst.md"
+}

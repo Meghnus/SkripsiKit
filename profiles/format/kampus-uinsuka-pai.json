@@ -1,5 +1,44 @@
-{ "id": "kampus-uinsuka-pai", "extends": "umum", "version": 1, "name": "UIN Sunan Kalijaga - Pendidikan Agama Islam",
-  "source": "Pedoman Penulisan Skripsi PAI UIN Sunan Kalijaga 2025",
-  "body": { "lineSpacing": 2 },
-  "footnote": { "size": 10 },
-  "pageNumbers": { "body": { "position": "bottomRight", "chapterFirstPage": "bottomRight" } } }
+{
+  "id": "kampus-uinsuka-pai",
+  "extends": "umum",
+  "version": 2,
+  "name": "UIN Sunan Kalijaga - Pendidikan Agama Islam",
+  "source": "Pedoman Penyusunan Skripsi PAI UIN Sunan Kalijaga 2025",
+  "body": {
+    "lineSpacing": 2,
+    "underHeading": "headingText"
+  },
+  "footnote": {
+    "size": 10
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomRight",
+      "chapterFirstPage": "bottomRight"
+    }
+  },
+  "headings": {
+    "2": {
+      "bold": false
+    },
+    "3": {
+      "bold": false,
+      "case": "title"
+    },
+    "4": {
+      "bold": false,
+      "italic": false,
+      "case": "title"
+    },
+    "5": {
+      "bold": false
+    },
+    "6": {
+      "bold": false
+    }
+  },
+  "captions": {
+    "numbering": "sequential"
+  },
+  "research": "docs/research/pedoman/kampus-uinsuka-pai.md"
+}
