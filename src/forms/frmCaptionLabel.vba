@@ -4,6 +4,7 @@ Public Chosen As String
 
 Private Sub UserForm_Initialize()
     Dim c As Collection, i As Long
+    ApplyFormCaptions Me
     Set c = PList(GetDocProfile(ActiveDocument), "captions.custom")
     If Not c Is Nothing Then
         For i = 1 To c.Count

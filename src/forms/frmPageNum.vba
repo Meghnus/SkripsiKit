@@ -4,20 +4,21 @@ Private Const ROWS_MAX As Long = 5
 
 Private Sub UserForm_Initialize()
     Dim i As Long, parts() As String, f() As String
+    ApplyFormCaptions Me
     For i = 1 To ROWS_MAX
-        AddIdItem Me.Controls("cboKind" & i), "lowerRoman", "Romawi kecil (i, ii)"
-        AddIdItem Me.Controls("cboKind" & i), "upperRoman", "Romawi besar (I, II)"
-        AddIdItem Me.Controls("cboKind" & i), "arabic", "Angka (1, 2)"
-        AddIdItem Me.Controls("cboKind" & i), "none", "Tanpa nomor"
-        AddIdItem Me.Controls("cboPos" & i), "bottomCenter", "Bawah tengah"
-        AddIdItem Me.Controls("cboPos" & i), "bottomRight", "Bawah kanan"
-        AddIdItem Me.Controls("cboPos" & i), "bottomLeft", "Bawah kiri"
-        AddIdItem Me.Controls("cboPos" & i), "topRight", "Atas kanan"
-        AddIdItem Me.Controls("cboPos" & i), "topCenter", "Atas tengah"
-        AddIdItem Me.Controls("cboPos" & i), "topLeft", "Atas kiri"
-        AddIdItem Me.Controls("cboPos" & i), "chapter", "Pola BAB"
-        AddIdItem Me.Controls("cboPos" & i), "outside", "Sisi luar (ganjil/genap)"
-        AddIdItem Me.Controls("cboPos" & i), "none", "(tanpa nomor)"
+        AddIdItem Me.Controls("cboKind" & i), "lowerRoman", T("form.frmPageNum.kind.lowerRoman")
+        AddIdItem Me.Controls("cboKind" & i), "upperRoman", T("form.frmPageNum.kind.upperRoman")
+        AddIdItem Me.Controls("cboKind" & i), "arabic", T("form.frmPageNum.kind.arabic")
+        AddIdItem Me.Controls("cboKind" & i), "none", T("form.frmPageNum.kind.none")
+        AddIdItem Me.Controls("cboPos" & i), "bottomCenter", T("form.frmPageNum.pos.bottomCenter")
+        AddIdItem Me.Controls("cboPos" & i), "bottomRight", T("form.frmPageNum.pos.bottomRight")
+        AddIdItem Me.Controls("cboPos" & i), "bottomLeft", T("form.frmPageNum.pos.bottomLeft")
+        AddIdItem Me.Controls("cboPos" & i), "topRight", T("form.frmPageNum.pos.topRight")
+        AddIdItem Me.Controls("cboPos" & i), "topCenter", T("form.frmPageNum.pos.topCenter")
+        AddIdItem Me.Controls("cboPos" & i), "topLeft", T("form.frmPageNum.pos.topLeft")
+        AddIdItem Me.Controls("cboPos" & i), "chapter", T("form.frmPageNum.pos.chapter")
+        AddIdItem Me.Controls("cboPos" & i), "outside", T("form.frmPageNum.pos.outside")
+        AddIdItem Me.Controls("cboPos" & i), "none", T("form.frmPageNum.pos.none")
     Next i
     ' state: "cover;page|kind|position;..." (what the document holds now, or sensible defaults)
     parts = Split(SK_PageNumFormState(), ";")

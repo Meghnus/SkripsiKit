@@ -1,6 +1,6 @@
 Option Explicit
 
-' Ruling R24: every preset combo starts with SETUP_FOLLOW ("ikuti profil", writes no preset); the text
+' Ruling R24: every preset combo starts with the "follow profile" item (writes no preset); the text
 ' boxes follow the chosen profile; BuildSetupSpec (modSettings) writes an override only for a value
 ' that differs from the profile. The same functions back the SK_SetupSpecFor test hook.
 
@@ -10,7 +10,7 @@ Private Sub FillCombo(ByVal cbo As Object, ByVal items As Variant, ByVal current
                       ByVal withFollow As Boolean)
     Dim i As Long, id As String
     cbo.Clear
-    If withFollow Then AddIdItem cbo, "", SETUP_FOLLOW
+    If withFollow Then AddIdItem cbo, "", T("form.frmSetup.follow")
     For i = 0 To UBound(items)
         id = LabelId(CStr(items(i)))                                 ' "id - text": the combo shows only the text (B14)
         AddIdItem cbo, id, Mid$(CStr(items(i)), Len(id) + 4)
@@ -75,7 +75,7 @@ Private Sub LoadFields(ByVal allFields As Boolean)
 End Sub
 
 Private Function PaperItems() As Variant
-    PaperItems = Array("A4 - 21 x 29,7 cm", "Letter - 21,6 x 27,9 cm", "Legal - 21,6 x 35,6 cm")
+    PaperItems = Array("A4 - " & T("form.frmSetup.paper.A4"), "Letter - " & T("form.frmSetup.paper.Letter"), "Legal - " & T("form.frmSetup.paper.Legal"))
 End Function
 
 Private Sub UpdateSource()
@@ -83,13 +83,13 @@ Private Sub UpdateSource()
     id = ComboId(cboProfile)
     If Len(id) = 0 Then Exit Sub
     Set prof = ResolveFormatProfile(id)
-    lblSource.Caption = "Sumber: " & PStr(prof, "source", "-")
-    If id <> "umum" Then lblSource.Caption = lblSource.Caption & vbCr & _
-        "Pedoman sering berbeda antarfakultas. Cocokkan dengan pedoman fakultas Anda."
+    lblSource.Caption = T("form.frmSetup.source", PStr(prof, "source", "-"))
+    If id <> "umum" Then lblSource.Caption = lblSource.Caption & vbCr & T("form.frmSetup.sourceNote")
 End Sub
 
 Private Sub UserForm_Initialize()
     Dim spec As Object, ids As Collection, i As Long, p As Object
+    ApplyFormCaptions Me
     mLoading = True
     Set spec = GetDocSpec(ActiveDocument)
     Set p = GetDocProfile(ActiveDocument)
@@ -99,17 +99,26 @@ Private Sub UserForm_Initialize()
         If ids(i) = CStr(spec("base")) Then cboProfile.ListIndex = i - 1
     Next i
     If cboProfile.ListIndex < 0 And cboProfile.ListCount > 0 Then cboProfile.ListIndex = 0
-    FillCombo cboNumbering, Array("desimal - BAB I / 1.1 / 1.1.1", "huruf - BAB I / A. / 1. / a.", _
-        "bab-arab - BAB 1 / 1.1 / 1.1.1", "ipb - I JUDUL dalam satu baris", "tanpa-nomor - judul tanpa nomor", _
-        "chapter - CHAPTER I (skripsi berbahasa Inggris)"), PresetOf(spec, "numbering"), True
-    FillCombo cboSpacing, Array("1.5 - spasi 1,5", "2 - spasi 2", "1 - spasi 1"), PresetOf(spec, "spacing"), True
-    FillCombo cboMargin, Array("4-3-4-3 - atas 4, bawah 3, kiri 4, kanan 3 cm", _
-        "3-3-4-3 - atas 3, bawah 3, kiri 4, kanan 3 cm", "3-3-3-3 - semua 3 cm", _
-        "cermin - cetak bolak-balik (dalam 3, luar 2,5 cm)"), PresetOf(spec, "margin"), True
-    FillCombo cboCaption, Array("perChapter - Gambar 4.1", "sequential - Gambar 1, 2, 3", _
-        "romanChapter - Gambar IV.1", "apa - gaya APA (label tebal, judul miring)"), PresetOf(spec, "caption"), True
-    FillCombo cboPage, Array("kananAtas - kanan atas, awal BAB bawah tengah", "bawahTengah - bawah tengah semua", _
-        "kananBawah - kanan bawah semua"), PresetOf(spec, "pagenum"), True
+    FillCombo cboNumbering, Array("desimal - " & T("form.frmSetup.numbering.desimal"), _
+        "huruf - " & T("form.frmSetup.numbering.huruf"), _
+        "bab-arab - " & T("form.frmSetup.numbering.bab-arab"), _
+        "ipb - " & T("form.frmSetup.numbering.ipb"), _
+        "tanpa-nomor - " & T("form.frmSetup.numbering.tanpa-nomor"), _
+        "chapter - " & T("form.frmSetup.numbering.chapter")), PresetOf(spec, "numbering"), True
+    FillCombo cboSpacing, Array("1.5 - " & T("form.frmSetup.spacing.1.5"), _
+        "2 - " & T("form.frmSetup.spacing.2"), _
+        "1 - " & T("form.frmSetup.spacing.1")), PresetOf(spec, "spacing"), True
+    FillCombo cboMargin, Array("4-3-4-3 - " & T("form.frmSetup.margin.4-3-4-3"), _
+        "3-3-4-3 - " & T("form.frmSetup.margin.3-3-4-3"), _
+        "3-3-3-3 - " & T("form.frmSetup.margin.3-3-3-3"), _
+        "cermin - " & T("form.frmSetup.margin.cermin")), PresetOf(spec, "margin"), True
+    FillCombo cboCaption, Array("perChapter - " & T("form.frmSetup.caption.perChapter"), _
+        "sequential - " & T("form.frmSetup.caption.sequential"), _
+        "romanChapter - " & T("form.frmSetup.caption.romanChapter"), _
+        "apa - " & T("form.frmSetup.caption.apa")), PresetOf(spec, "caption"), True
+    FillCombo cboPage, Array("kananAtas - " & T("form.frmSetup.pagenum.kananAtas"), _
+        "bawahTengah - " & T("form.frmSetup.pagenum.bawahTengah"), _
+        "kananBawah - " & T("form.frmSetup.pagenum.kananBawah")), PresetOf(spec, "pagenum"), True
     FillCombo cboPaper, PaperItems(), PStr(p, "page.paper", "A4"), False
     ' current document values (its own overrides included); unchanged values write no override
     txtFont.Text = PStr(p, "body.font", "Times New Roman")

@@ -132,6 +132,17 @@ Public Function SK_FormProbe(ByVal which As String) As String
                     ComboChoiceId(frmPageNum.Controls("cboPos" & i))
             Next i
             Unload frmPageNum
+        Case "pagenumtext"
+            Load frmPageNum
+            s = frmPageNum.Caption & "|" & frmPageNum.lblIntro.Caption & "|"
+            For i = 0 To frmPageNum.cboKind1.ListCount - 1
+                s = s & IIf(i > 0, ";", "") & frmPageNum.cboKind1.List(i, 1)
+            Next i
+            s = s & "|"
+            For i = 0 To frmPageNum.cboPos1.ListCount - 1
+                s = s & IIf(i > 0, ";", "") & frmPageNum.cboPos1.List(i, 1)
+            Next i
+            Unload frmPageNum
         Case "shortcuts"
             Load frmShortcuts
             For i = 0 To frmShortcuts.lstKeys.ListCount - 1

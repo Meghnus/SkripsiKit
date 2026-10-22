@@ -2,8 +2,8 @@ Option Explicit
 
 Private Sub UserForm_Initialize()
     Dim ids As Collection, i As Long
-    lblIntro.Caption = "SkripsiKit membantu merapikan skripsi dengan shortcut. Pilih gaya shortcut di bawah; " & _
-                       "bisa diganti kapan saja di tab SkripsiKit, menu Pengaturan."
+    ApplyFormCaptions Me
+    lblIntro.Caption = T("form.frmWelcome.lblIntro")
     optCtrl.Value = True
     Set ids = ListFormatProfiles()
     For i = 1 To ids.Count

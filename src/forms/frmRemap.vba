@@ -8,7 +8,7 @@ Private Function RowText(ByVal i As Long) As String
     Dim parts() As String
     parts = Split(mItems(i + 1), "|", 4)
     RowText = IIf(mOn(i), "[x] ", "[ ] ") & LevelText(parts(1), parts(2)) & _
-              IIf(parts(2) = "HNUM", " (hapus nomor ketikan)", "") & "  " & parts(3)
+              IIf(parts(2) = "HNUM", " " & T("form.frmRemap.row.typedNumber"), "") & "  " & parts(3)
 End Function
 
 ' Plain list (no blue full-row selection for rows that are only ticked, P2): a row is ticked or
@@ -32,11 +32,11 @@ End Sub
 
 Private Function LevelText(ByVal level As String, ByVal kind As String) As String
     If kind = "NONBAB" Then
-        LevelText = "[Non-bab]"
+        LevelText = T("form.frmRemap.row.nonchapter")
     ElseIf level = "1" Then
-        LevelText = "[BAB]"
+        LevelText = T("form.frmRemap.row.chapter")
     Else
-        LevelText = "[Sub-bab " & level & "]"
+        LevelText = T("form.frmRemap.row.sub", level)
     End If
 End Function
 
@@ -60,6 +60,7 @@ End Sub
 
 Private Sub UserForm_Initialize()
     Dim i As Long
+    ApplyFormCaptions Me
     On Error GoTo Fail
     Set mItems = RemapPreview(ActiveDocument)
     If mItems.Count > 0 Then ReDim mOn(0 To mItems.Count - 1)
@@ -68,8 +69,7 @@ Private Sub UserForm_Initialize()
         lstItems.AddItem RowText(i)
     Next i
     lstItems.ListIndex = -1
-    lblInfo.Caption = mItems.Count & " judul ditemukan. Baris bertanda [x] akan dirapikan. " & _
-                      "Klik baris (atau tekan spasi) untuk menghapus tandanya bila bukan judul, lalu klik Terapkan."
+    lblInfo.Caption = T("form.frmRemap.info", mItems.Count)
     FitLayout
     mReady = True
     Exit Sub

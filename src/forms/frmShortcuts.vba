@@ -3,6 +3,7 @@ Option Explicit
 ' Two aligned columns (keys | function) in a ListBox; the Google Drive note sits under the list.
 Private Sub UserForm_Initialize()
     Dim lines() As String, parts() As String, i As Long
+    ApplyFormCaptions Me
     lstKeys.ColumnCount = 2
     lstKeys.ColumnWidths = "130 pt;270 pt"
     lines = Split(SK_ShortcutListText(), vbLf)

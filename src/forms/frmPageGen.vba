@@ -2,6 +2,7 @@ Option Explicit
 
 Private Sub UserForm_Initialize()
     Dim lines() As String, i As Long, parts() As String, text As String
+    ApplyFormCaptions Me
     text = SK_TitleListText()
     If Len(text) > 0 Then
         lines = Split(text, vbLf)
@@ -10,12 +11,12 @@ Private Sub UserForm_Initialize()
             lstTitles.AddItem parts(2)           ' BAB rows already start with their number (B11)
         Next i
     End If
-    AddIdItem cboLayout, "kananAtas", "Kanan atas; halaman pertama tiap BAB di bawah tengah"
-    AddIdItem cboLayout, "bawahTengah", "Bawah tengah di semua halaman"
-    AddIdItem cboLayout, "kananBawah", "Kanan bawah di semua halaman"
+    AddIdItem cboLayout, "kananAtas", T("form.frmPageGen.layout.kananAtas")
+    AddIdItem cboLayout, "bawahTengah", T("form.frmPageGen.layout.bawahTengah")
+    AddIdItem cboLayout, "kananBawah", T("form.frmPageGen.layout.kananBawah")
     cboLayout.ListIndex = 0
     chkBiblio.Value = True
-    lblNote.Caption = "Jalankan generator ini paling akhir, setelah semua judul BAB dan judul non-bab sudah rapi."
+    lblNote.Caption = T("form.frmPageGen.lblNote")
 End Sub
 
 Private Sub btnRun_Click()
