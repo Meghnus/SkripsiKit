@@ -68,4 +68,6 @@ proofing.language
 settings.reset
 settings.keysCtrl
 settings.keysAlt
+settings.langId
+settings.langEn
 help.tutorial

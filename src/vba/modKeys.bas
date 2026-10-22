@@ -260,53 +260,55 @@ End Function
 
 Public Function ActionLabel(ByVal a As String) As String
     Select Case a
-        Case "heading.1": ActionLabel = "BAB (judul bab)"
+        Case "heading.1": ActionLabel = T("action.heading.1")
         Case "heading.2", "heading.3", "heading.4", "heading.5", "heading.6", "heading.7", "heading.8", "heading.9"
-            ActionLabel = "Sub-bab level " & Mid$(a, 9)
-        Case "title.nonchapter": ActionLabel = "Judul non-bab (Kata Pengantar, Daftar Pustaka, ...)"
-        Case "title.subtitle": ActionLabel = "Subjudul"
-        Case "style.normal": ActionLabel = "Kembali ke teks biasa"
+            ActionLabel = T("action.heading.sub", Mid$(a, 9))
+        Case "title.nonchapter": ActionLabel = T("action.title.nonchapter")
+        Case "title.subtitle": ActionLabel = T("action.title.subtitle")
+        Case "style.normal": ActionLabel = T("action.style.normal")
         Case "body.1", "body.2", "body.3", "body.4", "body.5", "body.6", "body.7", "body.8", "body.9"
-            ActionLabel = "Paragraf isi level " & Mid$(a, 6)
-        Case "list.1", "list.2", "list.3": ActionLabel = "Poin bernomor level " & Mid$(a, 6)
-        Case "spacing.1": ActionLabel = "Spasi 1"
-        Case "spacing.15": ActionLabel = "Spasi 1,5"
-        Case "spacing.2": ActionLabel = "Spasi 2"
-        Case "toc.insert": ActionLabel = "Sisipkan daftar isi"
-        Case "caption.figure": ActionLabel = "Caption gambar"
-        Case "caption.table": ActionLabel = "Caption tabel"
-        Case "caption.appendix": ActionLabel = "Caption lampiran"
-        Case "caption.custom": ActionLabel = "Caption kustom (Bagan, Rumus, ...)"
-        Case "list.figures": ActionLabel = "Daftar gambar"
-        Case "list.tables": ActionLabel = "Daftar tabel"
-        Case "list.appendices": ActionLabel = "Daftar lampiran"
-        Case "list.custom": ActionLabel = "Daftar caption kustom"
-        Case "fields.update": ActionLabel = "Perbarui daftar isi, caption, dan semua nomor"
-        Case "numbering.update": ActionLabel = "Rapikan ulang penomoran bab"
-        Case "section.break": ActionLabel = "Section baru (halaman baru)"
-        Case "page.roman": ActionLabel = "Nomor halaman Romawi kecil (i, ii, iii) mulai halaman ini"
-        Case "page.romanUpper": ActionLabel = "Nomor halaman Romawi besar (I, II, III) mulai halaman ini"
-        Case "page.arabicBottom": ActionLabel = "Nomor halaman angka, tengah bawah, mulai halaman ini"
-        Case "page.arabicTopRight": ActionLabel = "Nomor halaman angka, kanan atas, mulai halaman ini"
-        Case "page.arabicTopLeft": ActionLabel = "Nomor halaman angka, kiri atas, mulai halaman ini"
-        Case "page.arabicTopCenter": ActionLabel = "Nomor halaman angka, tengah atas, mulai halaman ini"
-        Case "page.arabicBottomLeft": ActionLabel = "Nomor halaman angka, kiri bawah, mulai halaman ini"
-        Case "page.arabicBottomRight": ActionLabel = "Nomor halaman angka, kanan bawah, mulai halaman ini"
-        Case "page.arabicChapter": ActionLabel = "Nomor halaman angka, pola BAB, mulai halaman ini"
-        Case "page.arabicOutside": ActionLabel = "Nomor halaman angka, sisi luar (ganjil kanan, genap kiri)"
-        Case "page.togglePosition": ActionLabel = "Tukar posisi nomor halaman"
-        Case "page.autoChapter": ActionLabel = "Nomor halaman otomatis per BAB"
-        Case "pagenum.open": ActionLabel = "Atur No. Halaman (form)"
-        Case "page.clear": ActionLabel = "Hapus nomor halaman mulai halaman ini"
-        Case "page.continue": ActionLabel = "Lanjutkan nomor halaman"
-        Case "page.restart": ActionLabel = "Mulai nomor halaman dari 1"
-        Case "page.landscape": ActionLabel = "Jadikan halaman landscape (hanya halaman pilihan)"
-        Case "page.portrait": ActionLabel = "Kembalikan halaman landscape ke portrait"
-        Case "format.copy": ActionLabel = "Salin format"
-        Case "format.paste": ActionLabel = "Tempel format"
-        Case "remap.headings": ActionLabel = "Petakan ulang judul dokumen lama"
-        Case "help.shortcuts": ActionLabel = "Tampilkan daftar shortcut"
-        Case "addin.toggle": ActionLabel = "Matikan / nyalakan SkripsiKit"
+            ActionLabel = T("action.body.n", Mid$(a, 6))
+        Case "list.1", "list.2", "list.3": ActionLabel = T("action.list.n", Mid$(a, 6))
+        Case "spacing.1": ActionLabel = T("action.spacing.1")
+        Case "spacing.15": ActionLabel = T("action.spacing.15")
+        Case "spacing.2": ActionLabel = T("action.spacing.2")
+        Case "toc.insert": ActionLabel = T("action.toc.insert")
+        Case "caption.figure": ActionLabel = T("action.caption.figure")
+        Case "caption.table": ActionLabel = T("action.caption.table")
+        Case "caption.appendix": ActionLabel = T("action.caption.appendix")
+        Case "caption.custom": ActionLabel = T("action.caption.custom")
+        Case "list.figures": ActionLabel = T("action.list.figures")
+        Case "list.tables": ActionLabel = T("action.list.tables")
+        Case "list.appendices": ActionLabel = T("action.list.appendices")
+        Case "list.custom": ActionLabel = T("action.list.custom")
+        Case "fields.update": ActionLabel = T("action.fields.update")
+        Case "numbering.update": ActionLabel = T("action.numbering.update")
+        Case "section.break": ActionLabel = T("action.section.break")
+        Case "page.roman": ActionLabel = T("action.page.roman")
+        Case "page.romanUpper": ActionLabel = T("action.page.romanUpper")
+        Case "page.arabicBottom": ActionLabel = T("action.page.arabicBottom")
+        Case "page.arabicTopRight": ActionLabel = T("action.page.arabicTopRight")
+        Case "page.arabicTopLeft": ActionLabel = T("action.page.arabicTopLeft")
+        Case "page.arabicTopCenter": ActionLabel = T("action.page.arabicTopCenter")
+        Case "page.arabicBottomLeft": ActionLabel = T("action.page.arabicBottomLeft")
+        Case "page.arabicBottomRight": ActionLabel = T("action.page.arabicBottomRight")
+        Case "page.arabicChapter": ActionLabel = T("action.page.arabicChapter")
+        Case "page.arabicOutside": ActionLabel = T("action.page.arabicOutside")
+        Case "page.togglePosition": ActionLabel = T("action.page.togglePosition")
+        Case "page.autoChapter": ActionLabel = T("action.page.autoChapter")
+        Case "pagenum.open": ActionLabel = T("action.pagenum.open")
+        Case "page.clear": ActionLabel = T("action.page.clear")
+        Case "page.continue": ActionLabel = T("action.page.continue")
+        Case "page.restart": ActionLabel = T("action.page.restart")
+        Case "page.landscape": ActionLabel = T("action.page.landscape")
+        Case "page.portrait": ActionLabel = T("action.page.portrait")
+        Case "format.copy": ActionLabel = T("action.format.copy")
+        Case "format.paste": ActionLabel = T("action.format.paste")
+        Case "remap.headings": ActionLabel = T("action.remap.headings")
+        Case "help.shortcuts": ActionLabel = T("action.help.shortcuts")
+        Case "addin.toggle": ActionLabel = T("action.addin.toggle")
+        Case "settings.langId": ActionLabel = T("action.settings.langId")
+        Case "settings.langEn": ActionLabel = T("action.settings.langEn")
         Case Else: ActionLabel = a
     End Select
 End Function
@@ -324,9 +326,7 @@ End Function
 ' Shown under the shortcut list (form and quiet-mode message). Ctrl+Alt+G is Google Drive for
 ' desktop's global "search" hotkey on many PCs; Word never receives it (QA B3, Ruling R32).
 Public Function SK_ShortcutNote() As String
-    SK_ShortcutNote = "Catatan: bila Google Drive untuk desktop terpasang, Ctrl+Alt+G dipakai Drive (pencarian) " & _
-        "dan tidak sampai ke Word. Pakai tombol Gambar di tab SkripsiKit, atau pilih Gaya Alt (Alt+G) di menu Pengaturan, " & _
-        "atau matikan hotkey itu di pengaturan Google Drive."
+    SK_ShortcutNote = T("msg.shortcuts.note")
 End Function
 
 Public Sub ShowShortcuts()

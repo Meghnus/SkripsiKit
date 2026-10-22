@@ -99,6 +99,8 @@ Private Sub Route(ByVal actionId As String)
         Case "addin.toggle": ToggleAddin
         Case "settings.keysCtrl": SwitchKeysProfile "ctrl"
         Case "settings.keysAlt": SwitchKeysProfile "alt"
+        Case "settings.langId": SetUiLanguage "id"
+        Case "settings.langEn": SetUiLanguage "en"
         Case "help.shortcuts": ShowShortcuts
         Case "setup.open"
             If SK_IsQuiet() Then Notify "Setup Dokumen dibuka lewat tab SkripsiKit." Else frmSetup.Show
@@ -121,7 +123,7 @@ End Sub
 Private Function NeedsDocument(ByVal actionId As String) As Boolean
     Select Case actionId
         Case "addin.toggle", "settings.reset", "settings.keysCtrl", "settings.keysAlt", _
-             "help.shortcuts", "help.tutorial"
+             "settings.langId", "settings.langEn", "help.shortcuts", "help.tutorial"
             NeedsDocument = False
         Case Else
             NeedsDocument = True

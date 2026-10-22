@@ -2,7 +2,6 @@ Attribute VB_Name = "modSettings"
 Option Explicit
 
 Public Const DOCVAR_SPEC As String = "SkripsiKit.Profile"
-Public Const SETUP_FOLLOW As String = "(ikuti profil)"     ' Setup preset combos: no preset
 Private mSettings As Object
 ' Parse caches (Ruling R19). Cached objects are SHARED and must be treated as read-only.
 Private mResCache As Object
@@ -29,6 +28,7 @@ Private Function DefaultSettings() As Object
     d("tocDepth") = 3
     d("lastCustomLabel") = ""
     d("exportDir") = ""
+    d("uiLanguage") = "id"
     Set DefaultSettings = d
 End Function
 

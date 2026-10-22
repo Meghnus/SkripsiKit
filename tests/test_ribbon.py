@@ -1,3 +1,4 @@
+import json
 import re
 
 import pythoncom
@@ -27,7 +28,7 @@ def test_every_callback_exists():
     vba = (ROOT / "src" / "vba" / "modRibbon.bas").read_text(encoding="ascii")
     names = set()
     for el in ribbon_root().iter():
-        for attr in ("onAction", "getPressed", "onLoad"):
+        for attr in ("onAction", "getPressed", "onLoad", "getLabel", "getScreentip", "getTitle"):
             if el.get(attr):
                 names.add(el.get(attr))
     for n in names:
@@ -40,8 +41,13 @@ def test_every_action_is_routed():
         assert f'"{a}"' in dispatch, f"action {a} not routed"
 
 
+def id_label(el):
+    """Labels live in profiles/lang/id.json (task 7), keyed by control id."""
+    return json.loads((ROOT / "profiles" / "lang" / "id.json").read_text(encoding="utf-8"))[f"ribbon.{el.get('id')}.label"]
+
+
 def test_ribbon_covers_core_groups():
-    labels = {el.get("label") for el in ribbon_root().iter(NS + "group")}
+    labels = {id_label(el) for el in ribbon_root().iter(NS + "group")}
     assert {"Struktur", "Isi", "Caption && Daftar", "Nomor Halaman", "Dokumen", "SkripsiKit"} <= labels
 
 
@@ -64,7 +70,7 @@ def controls():
 
 def test_ampersand_in_group_label_is_escaped_for_the_ribbon():
     """B13: a single & in a ribbon label is swallowed as an accelerator marker; && shows one &."""
-    labels = [el.get("label") for el in ribbon_root().iter(NS + "group")]
+    labels = [id_label(el) for el in ribbon_root().iter(NS + "group")]
     assert "Caption && Daftar" in labels
     assert not any("&" in (l or "").replace("&&", "") for l in labels)
 

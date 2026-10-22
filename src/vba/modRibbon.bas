@@ -61,6 +61,55 @@ Fail:
     SK_InvalidateRibbon
 End Sub
 
+' Labels, screentips and separator titles come from the language tables (modI18n), keyed by the
+' control id: ribbon.<id>.label / .screentip / .title. A missing key shows the key itself.
+Public Sub SK_GetLabel(ByVal control As Object, ByRef label)
+    label = T("ribbon." & control.Id & ".label")
+End Sub
+
+Public Sub SK_GetScreentip(ByVal control As Object, ByRef screentip)
+    screentip = T("ribbon." & control.Id & ".screentip")
+End Sub
+
+Public Sub SK_GetTitle(ByVal control As Object, ByRef title)
+    title = T("ribbon." & control.Id & ".title")
+End Sub
+
+' Test hooks: ByRef callbacks cannot be called over COM, these return the same text.
+Public Function SK_RibbonLabel(ByVal id As String) As String
+    SK_RibbonLabel = T("ribbon." & id & ".label")
+End Function
+
+Public Function SK_RibbonScreentip(ByVal id As String) As String
+    SK_RibbonScreentip = T("ribbon." & id & ".screentip")
+End Function
+
+Public Function SK_RibbonTitle(ByVal id As String) As String
+    SK_RibbonTitle = T("ribbon." & id & ".title")
+End Function
+
+Public Sub SK_GetLangPressed(ByVal control As Object, ByRef returnedVal)
+    On Error GoTo Fail
+    If control.Tag = "settings.langEn" Then
+        returnedVal = (SK_UiLanguage() = "en")
+    Else
+        returnedVal = (SK_UiLanguage() = "id")
+    End If
+    Exit Sub
+Fail:
+    returnedVal = False
+End Sub
+
+Public Sub SK_OnLangToggle(ByVal control As Object, ByVal pressed As Boolean)
+    On Error GoTo Fail
+    SK_Run control.Tag                     ' SetUiLanguage invalidates; again below in case the run failed
+    SK_InvalidateRibbon
+    Exit Sub
+Fail:
+    RibbonFail "SK_OnLangToggle", Err.Number, Err.Description
+    SK_InvalidateRibbon
+End Sub
+
 Public Sub SK_InvalidateRibbon()
     On Error Resume Next
     mInvalidations = mInvalidations + 1

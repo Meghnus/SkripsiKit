@@ -1,0 +1,128 @@
+import json
+import re
+import xml.etree.ElementTree as ET
+
+import pytest
+
+from conftest import ROOT, run
+
+NS = "{http://schemas.microsoft.com/office/2006/01/customui}"
+LANG = ROOT / "profiles" / "lang"
+
+
+def table(lang):
+    return json.loads((LANG / f"{lang}.json").read_text(encoding="utf-8"))
+
+
+def sources():
+    for p in sorted((ROOT / "src" / "vba").glob("*.bas")) + sorted((ROOT / "src" / "forms").glob("*.vba")):
+        yield p, p.read_text(encoding="ascii")
+
+
+def test_id_and_en_have_identical_keys():
+    assert set(table("id")) == set(table("en"))
+    assert all(isinstance(v, str) for v in table("en").values())
+
+
+def test_placeholders_match_between_languages():
+    ph = lambda s: sorted(re.findall(r"\{\d+\}", s))  # noqa: E731
+    for k, v in table("id").items():
+        assert ph(v) == ph(table("en")[k]), k
+
+
+def test_every_literal_T_key_exists():
+    keys = set(table("id"))
+    used = set()
+    for p, text in sources():
+        if p.name == "modI18n.bas":
+            continue
+        for m in re.finditer(r'\bT\(\s*"([^"]+)"\s*[,)]', text):
+            used.add(m.group(1))
+            assert m.group(1) in keys, f"{p.name}: T(\"{m.group(1)}\") missing in id.json"
+    assert used
+
+
+def test_every_ribbon_getter_has_a_key():
+    keys = set(table("id"))
+    root = ET.fromstring((ROOT / "src" / "ribbon" / "customUI.xml").read_text(encoding="utf-8"))
+    n = 0
+    for el in root.iter():
+        for attr, suffix in (("getLabel", "label"), ("getScreentip", "screentip"), ("getTitle", "title")):
+            if el.get(attr):
+                n += 1
+                assert f"ribbon.{el.get('id')}.{suffix}" in keys, (el.get("id"), suffix)
+        assert not el.get("label") and not el.get("screentip"), el.get("id")   # nothing static left
+    assert n > 60
+
+
+def test_every_form_caption_has_a_key_equal_to_the_design_value():
+    keys = table("id")
+    for p in (ROOT / "src" / "forms").glob("*.json"):
+        spec = json.loads(p.read_text(encoding="utf-8"))
+        assert keys[f"form.{spec['name']}.caption"] == spec["caption"]
+        for c in spec["controls"]:
+            cap = c.get("props", {}).get("Caption")
+            if cap is not None:
+                assert keys[f"form.{spec['name']}.{c['name']}"] == cap
+
+
+@pytest.fixture
+def english(word, new_doc):
+    new_doc(["x"])
+    run(word, "settings.langEn")
+    yield
+    run(word, "settings.langId")
+
+
+def test_default_language_is_indonesian(word, new_doc):
+    new_doc(["x"])
+    run(word, "settings.langId")
+    assert word.Run("SK_RibbonLabel", "bBab") == "BAB"
+    assert word.Run("SK_RibbonLabel", "grpCaption") == "Caption && Daftar"
+    assert word.Run("SK_RibbonLabel", "bPdf") == "Ekspor PDF"
+    assert word.Run("SK_RibbonScreentip", "bBab") == "Jadikan judul bab (BAB I, BAB II, ...)"
+    assert word.Run("SK_RibbonTitle", "sepRom") == "Romawi"
+    assert word.Run("SK_RibbonLabel", "mUiLang") == "Bahasa / Language"
+
+
+def test_switch_to_english_and_back(word, new_doc):
+    new_doc(["x"])
+    run(word, "settings.langId")
+    before = word.Run("SK_RibbonInvalidations")
+    run(word, "settings.langEn")
+    try:
+        assert word.Run("SK_RibbonLabel", "bPdf") == table("en")["ribbon.bPdf.label"] != "Ekspor PDF"
+        assert word.Run("SK_RibbonScreentip", "bBab") == table("en")["ribbon.bBab.screentip"]
+        assert word.Run("SK_RibbonLabel", "mUiLang") == "Bahasa / Language"
+        assert word.Run("SK_GetSetting", "uiLanguage") == "en"
+        assert word.Run("SK_RibbonInvalidations") > before
+        assert word.Run("ActionLabel", "toc.insert") == table("en")["action.toc.insert"]
+    finally:
+        run(word, "settings.langId")
+    assert word.Run("SK_RibbonLabel", "bPdf") == "Ekspor PDF"
+    assert word.Run("ActionLabel", "toc.insert") == "Sisipkan daftar isi"
+
+
+def test_T_substitution_and_fallback(word, new_doc):
+    new_doc(["x"])
+    assert word.Run("SK_I18nText", "no.such.key.at.all") == "no.such.key.at.all"
+    assert word.Run("ActionLabel", "heading.3") == "Sub-bab level 3"
+
+
+def test_form_probe_shows_english_captions(word, new_doc, english):
+    cap, intro, kinds, poss = word.Run("SK_FormProbe", "pagenumtext").split("|")
+    en = table("en")
+    assert cap == en["form.frmPageNum.caption"] != "No. Halaman"
+    assert intro == en["form.frmPageNum.lblIntro"]
+    assert kinds.split(";") == [en["form.frmPageNum.kind.lowerRoman"], en["form.frmPageNum.kind.upperRoman"],
+                                en["form.frmPageNum.kind.arabic"], en["form.frmPageNum.kind.none"]]
+    # ids stay Indonesian-independent: the chosen rows still report the same ids
+    assert word.Run("SK_FormProbe", "pagenum").count(",") >= 10
+
+
+def test_form_probe_indonesian_default(word, new_doc):
+    new_doc(["x"])
+    run(word, "settings.langId")
+    cap, intro, kinds, poss = word.Run("SK_FormProbe", "pagenumtext").split("|")
+    assert cap == "No. Halaman"
+    assert kinds.split(";")[0] == "Romawi kecil (i, ii)"

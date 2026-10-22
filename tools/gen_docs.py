@@ -24,13 +24,15 @@ TOGGLE_KEYS = _toggle_keys()
 
 
 def vba_labels() -> dict[str, str]:
-    """Action id -> label, read from modKeys.ActionLabel (including the numbered families)."""
+    """Action id -> Indonesian label: modKeys.ActionLabel names a key (T("action.<id>")), the text is
+    in profiles/lang/id.json (including the numbered families, whose text has a {0} for the number)."""
     src = (ROOT / "src" / "vba" / "modKeys.bas").read_text(encoding="ascii")
-    labels = dict(re.findall(r'Case "([^"]+)": ActionLabel = "([^"]+)"', src))
-    pat = r'Case ((?:"[a-z0-9.]+",? ?)+)(?::|\r?\n\s*)\s*ActionLabel = "([^"]+)" & Mid\$\(a, (\d+)\)'
+    texts = json.loads((ROOT / "profiles" / "lang" / "id.json").read_text(encoding="utf-8"))
+    labels = {aid: texts[key] for aid, key in re.findall(r'Case "([^"]+)": ActionLabel = T\("([^"]+)"\)', src)}
+    pat = r'Case ((?:"[a-z0-9.]+",? ?)+)(?::|\r?\n\s*)\s*ActionLabel = T\("([^"]+)", Mid\$\(a, (\d+)\)\)'
     for m in re.finditer(pat, src):
         for aid in re.findall(r'"([^"]+)"', m.group(1)):
-            labels[aid] = m.group(2) + aid[int(m.group(3)) - 1:]
+            labels[aid] = texts[m.group(2)].replace("{0}", aid[int(m.group(3)) - 1:])
     return labels
 
 

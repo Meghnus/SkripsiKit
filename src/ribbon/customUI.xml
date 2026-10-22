@@ -1,92 +1,96 @@
 <customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="SK_RibbonOnLoad">
   <ribbon>
     <tabs>
-      <tab id="skTab" label="SkripsiKit">
-        <group id="grpDok" label="Dokumen">
-          <button id="bSetup" label="Setup Dokumen" size="large" imageMso="PageSetupPageDialog" onAction="SK_OnAction" tag="setup.open" screentip="Atur format skripsi untuk seluruh dokumen (mulai dari sini)"/>
-          <button id="bPdf" label="Ekspor PDF" size="large" imageMso="FileSaveAsPdfOrXps" onAction="SK_OnAction" tag="export.pdf"/>
-          <menu id="mDokLain" label="Lainnya" size="large" imageMso="AddInManager">
-            <button id="bRemap" label="Petakan Ulang" imageMso="OutlinePromote" onAction="SK_OnAction" tag="remap.headings" screentip="Rapikan judul dokumen lama yang diketik manual"/>
-            <button id="bChap" label="Ubah Format Bab" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="chapter.format"/>
-            <button id="bLang" label="Bahasa Pemeriksa Ejaan" imageMso="SetLanguage" onAction="SK_OnAction" tag="proofing.language"/>
+      <tab id="skTab" getLabel="SK_GetLabel">
+        <group id="grpDok" getLabel="SK_GetLabel">
+          <button id="bSetup" getLabel="SK_GetLabel" size="large" imageMso="PageSetupPageDialog" onAction="SK_OnAction" tag="setup.open" getScreentip="SK_GetScreentip"/>
+          <button id="bPdf" getLabel="SK_GetLabel" size="large" imageMso="FileSaveAsPdfOrXps" onAction="SK_OnAction" tag="export.pdf"/>
+          <menu id="mDokLain" getLabel="SK_GetLabel" size="large" imageMso="AddInManager">
+            <button id="bRemap" getLabel="SK_GetLabel" imageMso="OutlinePromote" onAction="SK_OnAction" tag="remap.headings" getScreentip="SK_GetScreentip"/>
+            <button id="bChap" getLabel="SK_GetLabel" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="chapter.format"/>
+            <button id="bLang" getLabel="SK_GetLabel" imageMso="SetLanguage" onAction="SK_OnAction" tag="proofing.language"/>
           </menu>
         </group>
-        <group id="grpStruktur" label="Struktur">
-          <button id="bBab" label="BAB" size="large" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="heading.1" screentip="Jadikan judul bab (BAB I, BAB II, ...)"/>
-          <menu id="mSub" label="Sub-bab" size="large" imageMso="OutlineDemote">
-            <button id="bH2" label="Sub-bab level 2 (1.1)" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.2"/>
-            <button id="bH3" label="Sub-bab level 3 (1.1.1)" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.3"/>
-            <button id="bH4" label="Sub-bab level 4" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.4"/>
-            <button id="bH5" label="Sub-bab level 5" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.5"/>
-            <button id="bH6" label="Sub-bab level 6" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.6"/>
+        <group id="grpStruktur" getLabel="SK_GetLabel">
+          <button id="bBab" getLabel="SK_GetLabel" size="large" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="heading.1" getScreentip="SK_GetScreentip"/>
+          <menu id="mSub" getLabel="SK_GetLabel" size="large" imageMso="OutlineDemote">
+            <button id="bH2" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.2"/>
+            <button id="bH3" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.3"/>
+            <button id="bH4" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.4"/>
+            <button id="bH5" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.5"/>
+            <button id="bH6" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.6"/>
           </menu>
-          <button id="bNonBab" label="Judul Non-Bab" imageMso="QuickStylesGallery" onAction="SK_OnAction" tag="title.nonchapter"/>
-          <button id="bSub" label="Subjudul" imageMso="ChangeCase" onAction="SK_OnAction" tag="title.subtitle"/>
-          <button id="bNormal" label="Teks Biasa" imageMso="ClearFormatting" onAction="SK_OnAction" tag="style.normal"/>
+          <button id="bNonBab" getLabel="SK_GetLabel" imageMso="QuickStylesGallery" onAction="SK_OnAction" tag="title.nonchapter"/>
+          <button id="bSub" getLabel="SK_GetLabel" imageMso="ChangeCase" onAction="SK_OnAction" tag="title.subtitle"/>
+          <button id="bNormal" getLabel="SK_GetLabel" imageMso="ClearFormatting" onAction="SK_OnAction" tag="style.normal"/>
         </group>
-        <group id="grpIsi" label="Isi">
-          <menu id="mBody" label="Paragraf Isi" size="large" imageMso="ParagraphIndentLeft">
-            <button id="bB1" label="Isi level 1" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.1"/>
-            <button id="bB2" label="Isi level 2" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.2"/>
-            <button id="bB3" label="Isi level 3" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.3"/>
-            <button id="bB4" label="Isi level 4" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.4"/>
+        <group id="grpIsi" getLabel="SK_GetLabel">
+          <menu id="mBody" getLabel="SK_GetLabel" size="large" imageMso="ParagraphIndentLeft">
+            <button id="bB1" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.1"/>
+            <button id="bB2" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.2"/>
+            <button id="bB3" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.3"/>
+            <button id="bB4" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.4"/>
           </menu>
-          <menu id="mPoin" label="Poin Bernomor" size="large" imageMso="NumberingGallery">
-            <button id="bL1" label="Poin level 1 (1.)" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.1"/>
-            <button id="bL2" label="Poin level 2 (a.)" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.2"/>
-            <button id="bL3" label="Poin level 3 (1))" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.3"/>
+          <menu id="mPoin" getLabel="SK_GetLabel" size="large" imageMso="NumberingGallery">
+            <button id="bL1" getLabel="SK_GetLabel" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.1"/>
+            <button id="bL2" getLabel="SK_GetLabel" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.2"/>
+            <button id="bL3" getLabel="SK_GetLabel" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.3"/>
           </menu>
         </group>
-        <group id="grpCaption" label="Caption &amp;&amp; Daftar">
-          <button id="bCapG" label="Gambar" size="large" imageMso="CaptionInsert" onAction="SK_OnAction" tag="caption.figure"/>
-          <button id="bCapT" label="Tabel" imageMso="TableInsertGallery" onAction="SK_OnAction" tag="caption.table"/>
-          <button id="bCapL" label="Lampiran" imageMso="HyperlinkInsert" onAction="SK_OnAction" tag="caption.appendix"/>
-          <button id="bCapC" label="Kustom..." imageMso="TextBoxInsert" onAction="SK_OnAction" tag="caption.custom"/>
-          <button id="bToc" label="Daftar Isi" size="large" imageMso="TableOfContentsGallery" onAction="SK_OnAction" tag="toc.insert"/>
-          <menu id="mLists" label="Daftar Lain" size="large" imageMso="TableOfFiguresInsert">
-            <button id="bLG" label="Daftar Gambar" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.figures"/>
-            <button id="bLT" label="Daftar Tabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.tables"/>
-            <button id="bLL" label="Daftar Lampiran" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.appendices"/>
-            <button id="bLC" label="Daftar Kustom..." imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.custom"/>
+        <group id="grpCaption" getLabel="SK_GetLabel">
+          <button id="bCapG" getLabel="SK_GetLabel" size="large" imageMso="CaptionInsert" onAction="SK_OnAction" tag="caption.figure"/>
+          <button id="bCapT" getLabel="SK_GetLabel" imageMso="TableInsertGallery" onAction="SK_OnAction" tag="caption.table"/>
+          <button id="bCapL" getLabel="SK_GetLabel" imageMso="HyperlinkInsert" onAction="SK_OnAction" tag="caption.appendix"/>
+          <button id="bCapC" getLabel="SK_GetLabel" imageMso="TextBoxInsert" onAction="SK_OnAction" tag="caption.custom"/>
+          <button id="bToc" getLabel="SK_GetLabel" size="large" imageMso="TableOfContentsGallery" onAction="SK_OnAction" tag="toc.insert"/>
+          <menu id="mLists" getLabel="SK_GetLabel" size="large" imageMso="TableOfFiguresInsert">
+            <button id="bLG" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.figures"/>
+            <button id="bLT" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.tables"/>
+            <button id="bLL" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.appendices"/>
+            <button id="bLC" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.custom"/>
           </menu>
-          <button id="bUpd" label="Perbarui Semua" size="large" imageMso="Refresh" onAction="SK_OnAction" tag="fields.update"/>
+          <button id="bUpd" getLabel="SK_GetLabel" size="large" imageMso="Refresh" onAction="SK_OnAction" tag="fields.update"/>
         </group>
-        <group id="grpPage" label="Nomor Halaman">
-          <button id="bGen" label="Generator" size="large" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="pagegen.open"/>
-          <button id="bAuto" label="Otomatis per BAB" size="large" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.autoChapter"/>
-          <menu id="mPageMore" label="No. Halaman" size="large" imageMso="SectionBreakInsert">
-            <button id="bPNForm" label="Atur No. Halaman..." imageMso="PageNumberFormat" onAction="SK_OnAction" tag="pagenum.open"/>
-            <button id="bSec" label="Section Baru" imageMso="SectionBreakInsert" onAction="SK_OnAction" tag="section.break"/>
-            <menuSeparator id="sepRom" title="Romawi"/>
-            <button id="bRom" label="Romawi kecil (i, ii)" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.roman"/>
-            <button id="bRomU" label="Romawi besar (I, II)" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.romanUpper"/>
-            <menuSeparator id="sepAng" title="Angka"/>
-            <button id="bArB" label="Angka Tengah Bawah" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottom"/>
-            <button id="bArBL" label="Angka Kiri Bawah" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottomLeft"/>
-            <button id="bArBR" label="Angka Kanan Bawah" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottomRight"/>
-            <button id="bArTL" label="Angka Kiri Atas" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopLeft"/>
-            <button id="bArTC" label="Angka Tengah Atas" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopCenter"/>
-            <button id="bArT" label="Angka Kanan Atas" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopRight"/>
-            <menuSeparator id="sepPola" title="Pola"/>
-            <button id="bArCh" label="Angka Pola BAB" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicChapter"/>
-            <button id="bArOut" label="Angka Sisi Luar (Ganjil/Genap)" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicOutside"/>
+        <group id="grpPage" getLabel="SK_GetLabel">
+          <button id="bGen" getLabel="SK_GetLabel" size="large" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="pagegen.open"/>
+          <button id="bAuto" getLabel="SK_GetLabel" size="large" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.autoChapter"/>
+          <menu id="mPageMore" getLabel="SK_GetLabel" size="large" imageMso="SectionBreakInsert">
+            <button id="bPNForm" getLabel="SK_GetLabel" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="pagenum.open"/>
+            <button id="bSec" getLabel="SK_GetLabel" imageMso="SectionBreakInsert" onAction="SK_OnAction" tag="section.break"/>
+            <menuSeparator id="sepRom" getTitle="SK_GetTitle"/>
+            <button id="bRom" getLabel="SK_GetLabel" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.roman"/>
+            <button id="bRomU" getLabel="SK_GetLabel" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.romanUpper"/>
+            <menuSeparator id="sepAng" getTitle="SK_GetTitle"/>
+            <button id="bArB" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottom"/>
+            <button id="bArBL" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottomLeft"/>
+            <button id="bArBR" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicBottomRight"/>
+            <button id="bArTL" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopLeft"/>
+            <button id="bArTC" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopCenter"/>
+            <button id="bArT" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicTopRight"/>
+            <menuSeparator id="sepPola" getTitle="SK_GetTitle"/>
+            <button id="bArCh" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicChapter"/>
+            <button id="bArOut" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicOutside"/>
             <menuSeparator id="sepHapus"/>
-            <button id="bClr" label="Hapus Nomor" imageMso="ClearAllFormatting" onAction="SK_OnAction" tag="page.clear"/>
+            <button id="bClr" getLabel="SK_GetLabel" imageMso="ClearAllFormatting" onAction="SK_OnAction" tag="page.clear"/>
           </menu>
-          <menu id="mLandscape" label="Landscape" size="large" imageMso="PageOrientationLandscape">
-            <button id="bLand" label="Jadikan Landscape..." imageMso="PageOrientationLandscape" onAction="SK_OnAction" tag="page.landscape" screentip="Halaman pilihan saja menjadi landscape; nomor halaman tetap berlanjut dan menghadap seperti halaman tegak setelah dijilid"/>
-            <button id="bPort" label="Kembalikan Portrait..." imageMso="PageOrientationPortrait" onAction="SK_OnAction" tag="page.portrait"/>
+          <menu id="mLandscape" getLabel="SK_GetLabel" size="large" imageMso="PageOrientationLandscape">
+            <button id="bLand" getLabel="SK_GetLabel" imageMso="PageOrientationLandscape" onAction="SK_OnAction" tag="page.landscape" getScreentip="SK_GetScreentip"/>
+            <button id="bPort" getLabel="SK_GetLabel" imageMso="PageOrientationPortrait" onAction="SK_OnAction" tag="page.portrait"/>
           </menu>
         </group>
-        <group id="grpSk" label="SkripsiKit">
-          <toggleButton id="tEnabled" label="SkripsiKit Aktif" size="large" imageMso="AcceptInvitation" onAction="SK_OnToggle" getPressed="SK_GetEnabledPressed" screentip="Matikan sementara: shortcut asli Word aktif kembali"/>
-          <button id="bKeys" label="Daftar Shortcut" size="large" imageMso="Help" onAction="SK_OnAction" tag="help.shortcuts"/>
-          <menu id="mSettings" label="Pengaturan" size="large" imageMso="FormatPainter">
-            <toggleButton id="tCtrl" label="Gaya Ctrl" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysCtrl"/>
-            <toggleButton id="tAlt" label="Gaya Alt" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysAlt"/>
+        <group id="grpSk" getLabel="SK_GetLabel">
+          <toggleButton id="tEnabled" getLabel="SK_GetLabel" size="large" imageMso="AcceptInvitation" onAction="SK_OnToggle" getPressed="SK_GetEnabledPressed" getScreentip="SK_GetScreentip"/>
+          <button id="bKeys" getLabel="SK_GetLabel" size="large" imageMso="Help" onAction="SK_OnAction" tag="help.shortcuts"/>
+          <menu id="mUiLang" getLabel="SK_GetLabel" size="large" imageMso="SetLanguage">
+            <toggleButton id="tLangId" getLabel="SK_GetLabel" imageMso="SetLanguage" onAction="SK_OnLangToggle" getPressed="SK_GetLangPressed" tag="settings.langId"/>
+            <toggleButton id="tLangEn" getLabel="SK_GetLabel" imageMso="SetLanguage" onAction="SK_OnLangToggle" getPressed="SK_GetLangPressed" tag="settings.langEn"/>
+          </menu>
+          <menu id="mSettings" getLabel="SK_GetLabel" size="large" imageMso="FormatPainter">
+            <toggleButton id="tCtrl" getLabel="SK_GetLabel" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysCtrl"/>
+            <toggleButton id="tAlt" getLabel="SK_GetLabel" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysAlt"/>
             <menuSeparator id="sepSettings"/>
-            <button id="bTut" label="Tutorial" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
-            <button id="bReset" label="Reset ke Default" imageMso="ClearFormatting" onAction="SK_OnAction" tag="settings.reset"/>
+            <button id="bTut" getLabel="SK_GetLabel" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
+            <button id="bReset" getLabel="SK_GetLabel" imageMso="ClearFormatting" onAction="SK_OnAction" tag="settings.reset"/>
           </menu>
         </group>
       </tab>
