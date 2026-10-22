@@ -145,14 +145,15 @@ Private Sub CaretToTitle(ByVal para As Paragraph)
     ActiveDocument.Range(pos, pos).Select
 End Sub
 
-' True when the selection is a caret at the end of a body-text paragraph (body style, and a sentence
-' ending in . ! ? : ; or 8+ words). The shortcut then starts a new title below instead of converting it.
+' Caret at the end of a title made on a new paragraph (typed next).
 Private Sub CaretToEnd(ByVal para As Paragraph)
     Dim pos As Long
     pos = para.Range.End - 1
     ActiveDocument.Range(pos, pos).Select
 End Sub
 
+' True when the selection is a caret at the end of a body-text paragraph (body style, and a sentence
+' ending in . ! ? : ; or 8+ words). The shortcut then starts a new title below instead of converting it.
 Private Function AtEndOfBodyText(ByVal para As Paragraph, ByVal paraCount As Long) As Boolean
     Dim t As String, nm As String, lastCh As String, words() As String, i As Long, n As Long
     If paraCount <> 1 Then Exit Function
