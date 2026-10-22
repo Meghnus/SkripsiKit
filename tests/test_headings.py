@@ -294,3 +294,65 @@ def test_heading_result_view_after_codes_were_shown(word, new_doc):
     assert not doc.ActiveWindow.View.ShowFieldCodes
     assert [f.Code.Text for f in doc.Fields if f.ShowCodes] == []
     assert doc.Fields.Count == 2
+
+
+BODY = "Ini adalah isi bab satu yang sudah mulai diketik."
+
+
+def caret_at_end(word, doc, index):
+    cursor_in_para(doc, index)
+    word.Selection.EndKey(5)
+
+
+def body_doc(word, new_doc, body=BODY):
+    doc = new_doc(["Pendahuluan", body])
+    setup(word)
+    apply(word, doc, [(1, "heading.1")])
+    doc.Paragraphs(2).Style = doc.Styles("SK Isi 1")
+    return doc
+
+
+@pytest.mark.parametrize("action,style_id,expect", [
+    ("heading.1", -2, "BAB II"),
+    ("heading.2", -3, None),
+    ("title.nonchapter", None, None),
+])
+def test_shortcut_at_end_of_body_text_starts_new_title(word, new_doc, action, style_id, expect):
+    doc = body_doc(word, new_doc)
+    before = doc.Paragraphs.Count
+    caret_at_end(word, doc, 2)
+    run(word, action)
+    assert doc.Paragraphs.Count == before + 1
+    assert doc.Paragraphs(2).Style.NameLocal == "SK Isi 1"
+    assert para_text(doc, 2) == BODY
+    new = doc.Paragraphs(3)
+    if style_id is not None:
+        assert new.Style.NameLocal == doc.Styles(style_id).NameLocal
+    else:
+        assert new.Style.NameLocal == "SK Judul Non-Bab"
+    if expect:
+        assert new.Range.ListFormat.ListString == expect
+    if action == "heading.2":
+        assert new.Range.ListFormat.ListString == "1.1"
+    word.Selection.TypeText("Tinjauan Pustaka")
+    assert "tinjauan pustaka" in doc.Paragraphs(3).Range.Text.lower()
+    assert para_text(doc, 2) == BODY
+
+
+def test_short_titleish_body_line_converted_in_place(word, new_doc):
+    doc = body_doc(word, new_doc, "Tinjauan Pustaka")
+    before = doc.Paragraphs.Count
+    caret_at_end(word, doc, 2)
+    run(word, "heading.1")
+    assert doc.Paragraphs.Count == before
+    assert doc.Paragraphs(2).Range.ListFormat.ListString == "BAB II"
+
+
+def test_caret_mid_body_sentence_converted_in_place(word, new_doc):
+    doc = body_doc(word, new_doc)
+    before = doc.Paragraphs.Count
+    cursor_in_para(doc, 2)
+    word.Selection.MoveRight(1, 10)
+    run(word, "heading.1")
+    assert doc.Paragraphs.Count == before
+    assert doc.Paragraphs(2).Range.ListFormat.ListString == "BAB II"

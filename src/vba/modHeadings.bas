@@ -145,11 +145,51 @@ Private Sub CaretToTitle(ByVal para As Paragraph)
     ActiveDocument.Range(pos, pos).Select
 End Sub
 
+' True when the selection is a caret at the end of a body-text paragraph (body style, and a sentence
+' ending in . ! ? : ; or 8+ words). The shortcut then starts a new title below instead of converting it.
+Private Sub CaretToEnd(ByVal para As Paragraph)
+    Dim pos As Long
+    pos = para.Range.End - 1
+    ActiveDocument.Range(pos, pos).Select
+End Sub
+
+Private Function AtEndOfBodyText(ByVal para As Paragraph, ByVal paraCount As Long) As Boolean
+    Dim t As String, nm As String, lastCh As String, words() As String, i As Long, n As Long
+    If paraCount <> 1 Then Exit Function
+    If Selection.Type <> wdSelectionIP Then Exit Function
+    If IsBlankPara(para) Then Exit Function
+    If Selection.Start <> para.Range.End - 1 Then Exit Function
+    nm = ParaStyleName(para)
+    If Not (nm Like ST_BODY_PREFIX & "[1-9]" Or nm = ActiveDocument.Styles(wdStyleNormal).NameLocal) Then Exit Function
+    t = Trim$(Replace(Replace(para.Range.Text, vbCr, " "), Chr$(11), " "))
+    lastCh = Right$(t, 1)
+    If InStr(".!?:;", lastCh) > 0 Then AtEndOfBodyText = True: Exit Function
+    words = Split(Replace(t, vbTab, " "), " ")
+    For i = 0 To UBound(words)
+        If Len(words(i)) > 0 Then n = n + 1
+    Next i
+    AtEndOfBodyText = (n >= 8)
+End Function
+
+' New empty paragraph after a body paragraph: plain Normal, no list numbering, no page break before.
+Private Function NewParaAfter(ByVal para As Paragraph) As Paragraph
+    Dim nxt As Paragraph, pos As Long
+    pos = para.Range.End
+    para.Range.InsertParagraphAfter
+    Set nxt = ActiveDocument.Range(pos, pos).Paragraphs(1)
+    nxt.Range.ListFormat.RemoveNumbers
+    nxt.Style = ActiveDocument.Styles(wdStyleNormal)
+    nxt.Reset
+    nxt.Range.ParagraphFormat.PageBreakBefore = False
+    Set NewParaAfter = nxt
+End Function
+
 Public Sub DoHeading(ByVal level As Long)
     Dim para As Variant, p As Object, c As Collection, wasBlank As Boolean
     Set p = GetDocProfile(ActiveDocument)
     Set c = SelectedParagraphs()
     For Each para In c
+        If AtEndOfBodyText(para, c.Count) Then Set para = NewParaAfter(para)
         If FormatTarget(para, c.Count) Then
             wasBlank = IsBlankPara(para)
             ApplyHeading para, level, p
@@ -162,7 +202,13 @@ Public Sub DoNonChapter()
     Dim para As Variant, c As Collection
     Set c = SelectedParagraphs()
     For Each para In c
-        If FormatTarget(para, c.Count) Then ApplyNonChapterTitle para
+        If AtEndOfBodyText(para, c.Count) Then
+            Set para = NewParaAfter(para)
+            ApplyNonChapterTitle para
+            CaretToEnd para
+        ElseIf FormatTarget(para, c.Count) Then
+            ApplyNonChapterTitle para
+        End If
     Next para
 End Sub
 
@@ -170,7 +216,12 @@ Public Sub DoSubtitle()
     Dim para As Variant, c As Collection
     Set c = SelectedParagraphs()
     For Each para In c
-        If FormatTarget(para, c.Count) Then
+        If AtEndOfBodyText(para, c.Count) Then
+            Set para = NewParaAfter(para)
+            para.Style = ActiveDocument.Styles(ST_SUBTITLE)
+            para.Reset
+            CaretToEnd para
+        ElseIf FormatTarget(para, c.Count) Then
             CleanHeadingParagraph para
             para.Style = ActiveDocument.Styles(ST_SUBTITLE)
             para.Reset
