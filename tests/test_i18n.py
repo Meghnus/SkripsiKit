@@ -126,3 +126,38 @@ def test_form_probe_indonesian_default(word, new_doc):
     cap, intro, kinds, poss = word.Run("SK_FormProbe", "pagenumtext").split("|")
     assert cap == "No. Halaman"
     assert kinds.split(";")[0] == "Romawi kecil (i, ii)"
+
+
+def code_lines(text):
+    """VBA lines without their comments (a ' outside a string literal starts one)."""
+    for line in text.splitlines():
+        inside = False
+        for i, ch in enumerate(line):
+            if ch == '"':
+                inside = not inside
+            elif ch == "'" and not inside:
+                line = line[:i]
+                break
+        yield line
+
+
+def test_no_message_is_a_raw_literal():
+    """Every message the user sees goes through T: Notify, Ask and MsgBox never start with a
+    string literal (that text would stay Indonesian in English mode)."""
+    pat = re.compile(r'\b(Notify|Ask|MsgBox)\b\s*\(?\s*"')
+    bad = [f"{p.name}: {line.strip()}" for p, text in sources() for line in code_lines(text) if pat.search(line)]
+    assert bad == []
+
+
+def test_messages_follow_the_language(word, new_doc):
+    """The same message in both languages: an old document whose styling the user cancels."""
+    for lang, setting in (("en", "settings.langEn"), ("id", "settings.langId")):
+        run(word, setting)
+        try:
+            new_doc(["Pendahuluan", "isi"])
+            word.Run("SK_SetTestChoice", "c")
+            assert run(word, "heading.1") == table(lang)["msg.styles.cancelled"]
+        finally:
+            word.Run("SK_SetTestChoice", "")
+            run(word, "settings.langId")
+    assert table("en")["msg.styles.cancelled"] != table("id")["msg.styles.cancelled"]
