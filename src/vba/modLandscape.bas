@@ -29,8 +29,9 @@ Option Explicit
 '
 ' Storage: a collapsed bookmark SK_LS_<n> at the start of the landscape section plus a document
 ' variable of the same name holding the portrait geometry "W|H|T|B|L|R|G|HD|FD" (points). A landscape
-' section that holds no such bookmark but directly follows one (split by a later section break)
-' belongs to it. Landscape sections made by hand (no bookmark) are left alone: plain numbers.
+' section that holds no such bookmark but directly follows one and has exactly its rotated page setup
+' (split by a later section break) belongs to it. Landscape sections made by hand (no bookmark; Word's
+' own orientation switch turns the margins the other way) are left alone: plain numbers.
 ' The box: a text box whose AlternativeText is "SK_LPN|<portrait position>".
 '
 ' The page-number engine (modPageNum) keeps the boxes consistent: ClearSectionNumbers / PutPageNumber
@@ -88,7 +89,11 @@ Private Function LsKeys(ByVal doc As Document) As String()
         If doc.Sections(i).PageSetup.Orientation <> wdOrientLandscape Then
             keys(i) = ""                                 ' turned back by hand: not ours any more
         ElseIf Len(keys(i)) = 0 And i > 1 Then
-            keys(i) = keys(i - 1)                        ' a piece split off a landscape section
+            ' a piece split off a landscape section keeps its page setup; a landscape section made by
+            ' hand right after ours does not (final review #7)
+            If Len(keys(i - 1)) > 0 Then
+                If IsRotatedOf(doc.Sections(i), DocVar(doc, keys(i - 1))) Then keys(i) = keys(i - 1)
+            End If
         End If
     Next i
     LsKeys = keys
@@ -159,6 +164,17 @@ Private Sub ApplyRotated(ByVal sec As Section, ByVal rec As String)
         .FooterDistance = g(8)
     End With
 End Sub
+
+' True when sec has the page setup ApplyRotated gives portrait geometry rec.
+Private Function IsRotatedOf(ByVal sec As Section, ByVal rec As String) As Boolean
+    Dim g() As Double
+    g = Geo(rec)
+    With sec.PageSetup
+        IsRotatedOf = Abs(.PageWidth - g(1)) < 1 And Abs(.PageHeight - g(0)) < 1 And _
+            Abs(.TopMargin - (g(4) + g(6))) < 1 And Abs(.RightMargin - g(2)) < 1 And _
+            Abs(.BottomMargin - g(5)) < 1 And Abs(.LeftMargin - g(3)) < 1 And .Gutter < 1
+    End With
+End Function
 
 Private Sub ApplyPortrait(ByVal sec As Section, ByVal rec As String)
     Dim g() As Double
@@ -240,6 +256,12 @@ Private Sub AddBox(ByVal doc As Document, ByVal sec As Section, ByVal hf As Long
     lh = fontSize * 1.5                                  ' one line, as thick as the header line
     px = g(4) + g(6)                                     ' portrait text column: left margin (+gutter) ...
     pw = g(0) - px - g(5)                                ' ... to the right margin
+    If hf = 3 And sec.PageSetup.MirrorMargins Then
+        ' even page with mirror margins: outside (R) on the left, inside (L + gutter) on the right
+        ' (final review #3; the primary box of a document without odd/even headers stays on the odd column)
+        px = g(5)
+        pw = g(0) - px - g(4) - g(6)
+    End If
     If Left$(pos, 3) = "top" Then
         py = g(7)                                        ' header line: header distance from the top edge
     Else
@@ -628,9 +650,14 @@ Public Function LandscapePages(ByVal doc As Document, ByVal pageText As String, 
     LandscapePages = True
 End Function
 
-' Prefill of the page question: the caret page, or "first-last" of the selection.
+' Prefill of the page question: the caret page, or "first-last" of the selection. A caret in a header,
+' footnote or text box: its own page (its positions are not main-text positions, final review #11).
 Private Function SelectionPages() As String
     Dim r As Range, p1 As Long, p2 As Long
+    If Selection.StoryType <> wdMainTextStory Then
+        SelectionPages = CStr(Selection.Information(wdActiveEndPageNumber))
+        Exit Function
+    End If
     Set r = Selection.Range.Duplicate
     p1 = ActiveDocument.Range(r.Start, r.Start).Information(wdActiveEndPageNumber)
     p2 = p1

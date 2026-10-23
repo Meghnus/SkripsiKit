@@ -430,3 +430,55 @@ def test_odd_even_document_keeps_the_mirror(word, new_doc, tmp_path):
     assert close(nums[3][1], nums[5][1]), (nums[3], nums[5])     # odd: outside = right
     assert not close(nums[4][1], nums[5][1])
     assert nums[2][2] == nums[3][2] == (1, 0)
+
+
+# ---------------- final review #7, #11 ----------------
+
+def test_hand_made_landscape_section_after_ours_is_left_alone(word, new_doc):
+    """A landscape section the user made with Word's Layout tab right after ours keeps a plain number
+    (it is not a piece split off ours: its margins are Word's, not our rotation)."""
+    doc = five_pages(word, new_doc)
+    assert landscape(word, "3")[0]
+    assert word.Run("SK_SetPageNumberFrom", 5, "arabic", "bottomCenter") == 5   # page 4: its own section
+    own = sec_of_page(doc, 4)
+    assert own.Index == sec_of_page(doc, 3).Index + 1
+    own.PageSetup.Orientation = LANDSCAPE                  # turned by hand, Word's own margin swap
+    word.Run("SK_RecomputePageNumbers")
+    own = sec_of_page(doc, 4)
+    assert all_boxes(doc)[own.Index] == []
+    assert plain_fields(own) >= 1
+    assert boxes(sec_of_page(doc, 3)) == ["bottomCenter"]
+
+
+def test_caret_in_a_footnote_uses_its_page(word, new_doc):
+    doc = five_pages(word, new_doc)
+    k = [i for i in range(1, doc.Paragraphs.Count + 1) if doc.Paragraphs(i).Range.Text.startswith("Halaman empat")][0]
+    r = doc.Paragraphs(k).Range
+    r.Collapse(0)
+    r.Move(1, -1)
+    fn = doc.Footnotes.Add(r)
+    fn.Range.Text = "catatan"
+    assert doc.Range(r.Start, r.Start).Information(WD_PAGE) == 4
+    fn.Range.Select()
+    word.Selection.Collapse(1)
+    run(word, "page.landscape")
+    assert geometry(doc, 4)[0] == LANDSCAPE
+    assert all(geometry(doc, n)[0] == PORTRAIT for n in (1, 2, 3, 5))
+
+
+def test_mirror_margins_even_page_number_sits_like_the_portrait_one(word, new_doc, tmp_path):
+    """Final review #3: with mirror margins (preset cermin) an even page's text column is mirrored, so
+    the even-page number box of a landscape page follows the mirrored column."""
+    doc = new_doc(TEXTS + ["Halaman enam"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {"margin": "cermin"}, "overrides": {}}))
+    assert doc.Sections(1).PageSetup.MirrorMargins
+    for i in (2, 3, 4, 5, 6):
+        doc.Paragraphs(i).PageBreakBefore = True
+    assert pages(doc) == 6
+    word.Run("SK_SetTestAnswer", False)
+    assert word.Run("SK_SetPageNumberFrom", 1, "arabic", "outside") == 1
+    assert landscape(word, "2-3")[0]
+    nums = pdf_numbers(doc, tmp_path / "mirror.pdf")
+    assert [nums[n][0] for n in range(1, 7)] == [1, 2, 3, 4, 5, 6]
+    assert close(nums[2][1], nums[4][1]), (nums[2], nums[4])     # even pages
+    assert close(nums[3][1], nums[5][1]), (nums[3], nums[5])     # odd pages
