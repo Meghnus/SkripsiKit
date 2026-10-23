@@ -225,3 +225,18 @@ def test_old_tab_stops_are_removed_on_restyle(word, new_doc):
     stamp[0].Value = "8|" + stamp[0].Value.split("|", 1)[1]
     act(word, doc, 2, "heading.2")
     assert doc.Styles(-3).ListTemplate.ListLevels(2).TabPosition == NO_TAB
+
+
+def test_failed_restart_command_falls_back_to_a_new_list(word, new_doc):
+    """Final review #8: when Word's Restart command fails, the new list still starts at 1."""
+    doc = new_doc(["satu", "dua", "paragraf biasa di tengah.", "tiga", "empat"])
+    setup(word)
+    for i in (1, 2):
+        act(word, doc, i, "list.1")
+    word.Run("SK_SetFailPoint", "listcommand")
+    try:
+        act(word, doc, 4, "list.1")
+    finally:
+        word.Run("SK_SetFailPoint", "")
+    act(word, doc, 5, "list.1")
+    assert all_ls(doc) == ["1.", "2.", "", "1.", "2."]

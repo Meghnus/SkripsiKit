@@ -200,4 +200,29 @@ Public Sub RepairChapterFields(ByVal doc As Document)
             End If
         End If
     Next para
+    MoveChapterFieldsToStart doc
+End Sub
+
+' Titles made before task 8b carry the chapter field at the END of the paragraph, where Enter after the
+' typed title still split off a numbered "BAB" paragraph. Such a field is moved to the start
+' (AddChapterField); the title text itself is not touched. Run by numbering.update and by the style
+' upgrade of a document styled by an older version (EnsureStyles, final review #2).
+Public Sub MoveChapterFieldsToStart(ByVal doc As Document)
+    Dim para As Paragraph, f As Field, fld As Field, h1 As String
+    h1 = doc.Styles(wdStyleHeading1).NameLocal
+    For Each para In doc.Paragraphs
+        If ParaStyleName(para) = h1 Then
+            For Each f In para.Range.Fields
+                If InStr(1, f.Code.Text, "SEQ " & SEQ_CHAPTER, vbTextCompare) > 0 Then
+                    If f.Code.Start - 1 > para.Range.Start Then      ' the field's begin mark is not first
+                        f.Delete
+                        Set fld = AddChapterField(para)
+                        fld.Code.Font.AllCaps = False
+                        ShowFieldResult fld
+                    End If
+                    Exit For
+                End If
+            Next f
+        End If
+    Next para
 End Sub

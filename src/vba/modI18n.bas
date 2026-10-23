@@ -32,11 +32,16 @@ End Function
 Private Function LookupText(ByVal lang As String, ByVal key As String, ByRef found As Boolean) As String
     Dim tbl As Object
     found = False
-    If mLooking Then Exit Function
-    mLooking = True
     On Error Resume Next
-    Set tbl = LoadJsonResource("lang/" & lang)           ' cached by modSettings (SK_InvalidateCaches clears it)
-    mLooking = False
+    If mLooking Then
+        ' the message about a damaged user language file, raised while that file loads: the built-in
+        ' table (not cached), so the user reads a text and not its key (final review #10)
+        Set tbl = ParseJsonObject(SK_EmbeddedJson("lang/" & lang))
+    Else
+        mLooking = True
+        Set tbl = LoadJsonResource("lang/" & lang)       ' cached by modSettings (SK_InvalidateCaches clears it)
+        mLooking = False
+    End If
     If tbl Is Nothing Then Exit Function
     If tbl.Exists(key) Then
         LookupText = CStr(tbl(key))

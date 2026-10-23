@@ -16,7 +16,7 @@ Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' (SkripsiKit never numbers its titles nor touches its lists); "auto" = it left that mode later.
 Private Const DOCVAR_HEADNUM As String = "SkripsiKit.HeadingNumbers"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "9"
+Private Const STYLE_SCHEMA As String = "10"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Private mTestChoice As String       ' quiet-mode answer of the old-document dialog ("" = via Ask)
@@ -106,6 +106,7 @@ Public Sub EnsureStyles(ByVal doc As Document, Optional ByVal force As Boolean =
     ApplyHeadingStyles doc, p
     ApplyListTemplates doc, p
     doc.AutoHyphenation = PBool(p, "body.hyphenation", False)
+    MoveChapterFieldsToStart doc            ' titles made by an older version (final review #2)
     SetDocVar doc, DOCVAR_STAMP, stamp
 End Sub
 

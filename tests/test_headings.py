@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -401,3 +402,51 @@ def test_chapter_field_is_at_the_start_of_the_title(word, new_doc):
     p = doc.Paragraphs(1)
     assert p.Range.Fields.Count == 1
     assert p.Range.Fields(1).Code.Start <= p.Range.Start + 1
+
+
+# Final review #2: titles made before task 8b keep the chapter field at the END of the paragraph, so
+# Enter after the title still split off a numbered "BAB". The style upgrade (schema change) and
+# numbering.update move such a field to the start; the title text stays as it is.
+def old_title_doc(word, new_doc):
+    doc = new_doc(["Pendahuluan", "isi bab satu"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    p = doc.Paragraphs(1)
+    p.Range.Fields(1).Delete()
+    r = p.Range
+    r.MoveEnd(1, -1)
+    r.Collapse(0)
+    doc.Fields.Add(r, -1, r"SEQ SKBab \h", False)                   # where round 2 put it
+    p = doc.Paragraphs(1)
+    assert p.Range.Fields(1).Code.Start > p.Range.Start + 5
+    return doc
+
+
+def field_at_start(doc, i):
+    p = doc.Paragraphs(i)
+    return seq_count(doc, i) == 1 and p.Range.Fields(1).Code.Start <= p.Range.Start + 1
+
+
+def test_style_upgrade_moves_old_chapter_field_to_the_start(word, new_doc):
+    doc = old_title_doc(word, new_doc)
+    text = para_text(doc, 1)
+    v = doc.Variables("SkripsiKit.Applied")
+    v.Value = "8" + v.Value[v.Value.index("|"):]                     # styled by an older version
+    cursor_in_para(doc, 2)
+    run(word, "body.1")
+    assert field_at_start(doc, 1)
+    plain = lambda t: re.sub("\x13[^\x15]*\x15", "", t).replace("\x0b", "")  # noqa: E731  (no field codes)
+    assert plain(para_text(doc, 1)) == plain(text) == "Pendahuluan"
+    assert ls(doc, 1) == "BAB I"
+
+
+def test_numbering_update_moves_old_chapter_field_to_the_start(word, new_doc):
+    doc = old_title_doc(word, new_doc)
+    cursor_in_para(doc, 2)
+    run(word, "numbering.update")
+    assert field_at_start(doc, 1)
+    word.Selection.SetRange(doc.Paragraphs(1).Range.End - 1, doc.Paragraphs(1).Range.End - 1)
+    word.Selection.TypeParagraph()
+    word.Selection.TypeText("Latar belakang.")
+    assert ls(doc, 1) == "BAB I" and ls(doc, 2) == "" and seq_count(doc, 2) == 0

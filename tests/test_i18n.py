@@ -161,3 +161,24 @@ def test_messages_follow_the_language(word, new_doc):
             word.Run("SK_SetTestChoice", "")
             run(word, "settings.langId")
     assert table("en")["msg.styles.cancelled"] != table("id")["msg.styles.cancelled"]
+
+
+def test_broken_user_language_file_shows_a_message_not_its_key(word, new_doc):
+    """Final review #10: the damaged-file message raised while the language table loads is a text."""
+    from pathlib import Path
+    new_doc(["x"])
+    f = Path(word.Run("SK_HomeDir")) / "profiles" / "lang" / "en.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text("{ rusak", encoding="utf-8")
+    try:
+        run(word, "settings.langEn")
+        word.Run("SK_InvalidateCaches")
+        word.Run("SK_ClearLastMessage")
+        assert word.Run("SK_I18nText", "msg.styles.cancelled") == table("en")["msg.styles.cancelled"]
+        msg = word.Run("SK_LastMessage")
+        assert "msg.settings.badFile" not in msg
+        assert table("en")["msg.settings.badFile"].split("{0}")[0] in msg and "en.json" in msg
+    finally:
+        f.unlink()
+        word.Run("SK_InvalidateCaches")
+        run(word, "settings.langId")
