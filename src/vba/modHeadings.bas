@@ -38,7 +38,8 @@ End Sub
 Public Sub CleanHeadingParagraph(ByVal para As Paragraph)
     RemoveSeqFields para.Range, SEQ_CHAPTER
     RemoveLeadingBreaks para
-    StripManualNumber para
+    ' a typed number is the only number in an "own numbering" document (task 8a): it stays
+    If Not OwnNumbering(para.Range.Document) Then StripManualNumber para
     RemoveLeadingBreaks para
 End Sub
 

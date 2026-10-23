@@ -83,6 +83,7 @@ Public Function SK_FormSmokeTest() As String
     Load frmPageNum: Unload frmPageNum
     Load frmSetup: Unload frmSetup
     Load frmWelcome: Unload frmWelcome
+    Load frmOldDoc: Unload frmOldDoc
     SK_FormSmokeTest = "ok"
 End Function
 
@@ -142,6 +143,11 @@ Public Function SK_FormProbe(ByVal which As String) As String
                 s = s & IIf(i > 0, ";", "") & frmPageNum.cboPos1.List(i, 1)
             Next i
             Unload frmPageNum
+        Case "olddoc"
+            Load frmOldDoc
+            s = frmOldDoc.Caption & "|" & frmOldDoc.btnRemap.Caption & "|" & frmOldDoc.btnOwn.Caption & "|" & _
+                frmOldDoc.btnCancel.Caption & "|" & frmOldDoc.Choice
+            Unload frmOldDoc
         Case "shortcuts"
             Load frmShortcuts
             For i = 0 To frmShortcuts.lstKeys.ListCount - 1

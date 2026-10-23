@@ -1,0 +1,14 @@
+{ "name": "frmOldDoc", "caption": "Dokumen yang Sudah Berisi", "width": 400, "height": 262,
+  "controls": [
+    { "type": "Label", "name": "lblInfo", "left": 8, "top": 8, "width": 376, "height": 40,
+      "props": { "Caption": "Dokumen ini sudah berisi teks dan belum pernah dirapikan SkripsiKit. Bagaimana judul dan penomoran yang sudah ada?", "WordWrap": true } },
+    { "type": "CommandButton", "name": "btnRemap", "left": 8, "top": 52, "width": 376, "height": 26,
+      "props": { "Caption": "Rapikan judul lama dulu (pratinjau)" } },
+    { "type": "Label", "name": "lblRemap", "left": 16, "top": 82, "width": 368, "height": 30,
+      "props": { "Caption": "Anda memilih sendiri paragraf mana yang menjadi judul bernomor otomatis (BAB I, 1.1, ...). Perintah tadi belum dijalankan.", "WordWrap": true } },
+    { "type": "CommandButton", "name": "btnOwn", "left": 8, "top": 118, "width": 376, "height": 26,
+      "props": { "Caption": "Pakai tanpa nomor judul otomatis", "Default": true } },
+    { "type": "Label", "name": "lblOwn", "left": 16, "top": 148, "width": 368, "height": 44,
+      "props": { "Caption": "Nomor dan daftar buatan Anda tetap seperti semula; SkripsiKit tidak menambah nomor judul. Semua fitur lain tetap bisa dipakai. Nomor judul otomatis bisa diaktifkan nanti lewat Setup Dokumen.", "WordWrap": true } },
+    { "type": "CommandButton", "name": "btnCancel", "left": 299, "top": 200, "width": 85, "height": 24,
+      "props": { "Caption": "Batal", "Cancel": true } } ] }

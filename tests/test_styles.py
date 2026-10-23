@@ -152,7 +152,7 @@ def test_old_style_schema_is_reapplied(word, new_doc):
     doc.Styles("SK Judul Non-Bab").NextParagraphStyle = doc.Styles("SK Judul Non-Bab")
     stamp = [v for v in doc.Variables if v.Name.lower().startswith("sk") and "|" in str(v.Value)]
     assert stamp, [v.Name for v in doc.Variables]
-    stamp[0].Value = "6|" + stamp[0].Value.split("|", 1)[1]
+    stamp[0].Value = "7|" + stamp[0].Value.split("|", 1)[1]
     word.Run("SK_EnsureStylesActive")
     assert doc.Styles("SK Judul Non-Bab").NextParagraphStyle.NameLocal == "SK Isi 1"
 

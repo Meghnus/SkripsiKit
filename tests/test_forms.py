@@ -8,7 +8,7 @@ def test_layouts_have_code_and_valid_types():
     allowed = {"Label", "TextBox", "ComboBox", "ListBox", "CommandButton", "CheckBox", "OptionButton"}
     layouts = sorted((ROOT / "src" / "forms").glob("*.json"))
     assert {p.stem for p in layouts} == {"frmShortcuts", "frmCaptionLabel", "frmRemap", "frmPageGen",
-                                          "frmSetup", "frmWelcome", "frmPageNum"}
+                                          "frmSetup", "frmWelcome", "frmPageNum", "frmOldDoc"}
     for p in layouts:
         spec = json.loads(p.read_text(encoding="utf-8"))
         assert spec["name"] == p.stem

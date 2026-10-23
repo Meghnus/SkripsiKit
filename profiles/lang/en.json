@@ -338,5 +338,14 @@
  "msg.pagenum.pickStyle": "Row {0}: choose the number type.",
  "msg.pagenum.pickPos": "Row {0}: choose the number position.",
  "msg.page.resetDone": "Page numbers were removed from all sections. The section breaks stay; delete them by hand if they are not needed.",
- "msg.remap.formDone": "{0} titles tidied. Ctrl+Z undoes it."
+ "msg.remap.formDone": "{0} titles tidied. Ctrl+Z undoes it.",
+ "form.frmOldDoc.caption": "Document That Already Has Content",
+ "form.frmOldDoc.lblInfo": "This document already contains text and has never been tidied by SkripsiKit. What should happen to its existing titles and numbering?",
+ "form.frmOldDoc.btnRemap": "Tidy up the old titles first (preview)",
+ "form.frmOldDoc.lblRemap": "You choose which paragraphs become automatically numbered titles (CHAPTER I, 1.1, ...). Your command has not been run yet.",
+ "form.frmOldDoc.btnOwn": "Use without automatic title numbers",
+ "form.frmOldDoc.lblOwn": "Your own numbers and lists stay as they are; SkripsiKit adds no title numbers. All other features still work. Automatic title numbers can be switched on later in Document Setup.",
+ "form.frmOldDoc.btnCancel": "Cancel",
+ "msg.oldDoc.switchNumbered": "This document uses your own title numbering. If you continue, titles in a Heading style get SkripsiKit's automatic numbers (CHAPTER I, 1.1, ...).\r\rContinue?",
+ "msg.oldDoc.noTitles": "No old titles were found that can be tidied up automatically. Your command has not been run yet.\r\rRepeat the command and choose \"Use without automatic title numbers\" if you want your numbering left as it is."
 }

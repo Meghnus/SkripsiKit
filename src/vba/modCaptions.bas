@@ -223,6 +223,9 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
     mode = PStr(p, "captions.numbering", "perChapter")
     ' appendices are Lampiran 1, 2, 3 whatever the chapter mode, unless a profile asks otherwise (R35)
     If kind = "appendix" And PStr(p, "captions.appendixNumbering", "sequential") <> "perChapter" Then mode = "sequential"
+    ' "own numbering" document (task 8a): SkripsiKit does not count its chapters (typed "BAB 4" is not
+    ' a chapter field), so captions are numbered 1, 2, 3 through the document
+    If OwnNumbering(doc) Then mode = "sequential"
     chapFmt = IIf(PStr(p, "captions.chapterFormat", "arabic") = "roman", "ROMAN", "ARABIC")
     apa = (PStr(p, "captions.style", "plain") = "apa")
     id = SeqId(label)

@@ -8,6 +8,7 @@ Private mLastMessage As String
 Public Sub SK_SetTestMode(ByVal enabled As Boolean)
     mTestMode = enabled
     mTestAnswer = True
+    SK_SetTestChoice ""
 End Sub
 
 Public Sub SK_SetTestAnswer(ByVal answer As Boolean)

@@ -11,9 +11,16 @@ Public Const ST_ABSTRACT As String = "SK Abstrak"
 Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
+' Round 3 task 8a: "own" = the user chose "Pakai tanpa nomor judul otomatis" for an old document
+' (SkripsiKit never numbers its titles nor touches its lists); "auto" = it left that mode later.
+Private Const DOCVAR_HEADNUM As String = "SkripsiKit.HeadingNumbers"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "7"
+Private Const STYLE_SCHEMA As String = "8"
 Private Const WD_COLOR_AUTO As Long = -16777216
+
+Private mTestChoice As String       ' quiet-mode answer of the old-document dialog ("" = via Ask)
+Private mRemapChosen As Boolean     ' choice (a) is running: applying its preview is the consent
+Private mChoiceAsks As Long         ' how often the old-document dialog was shown (test hook)
 
 ' Returns "" when the setup dialog inputs are acceptable, otherwise a user-facing message (Indonesian).
 Public Function SetupInputError(ByVal bodySizeText As String, ByVal headSizeText As String, _
@@ -91,6 +98,8 @@ Public Sub EnsureStyles(ByVal doc As Document, Optional ByVal force As Boolean =
         End If
     End If
     PersistDocSpec doc                      ' Ruling R27: the document keeps the profile it was styled with
+    ' Setup (or Ubah Format Bab) gave the "own numbering" document a numbered preset: it left that mode
+    If DocVar(doc, DOCVAR_HEADNUM) = "own" And Not OwnNumbering(doc) Then SetDocVar doc, DOCVAR_HEADNUM, "auto"
     ApplyBodyStyle doc, p
     ApplyAuxStyles doc, p
     ApplyHeadingStyles doc, p
@@ -108,17 +117,140 @@ Private Function CanaryOk(ByVal doc As Document, ByVal p As Object) As Boolean
     CanaryOk = (doc.Styles(wdStyleFootnoteText).Font.Size = PNum(p, "footnote.size", 10))
 End Function
 
-' Ruling R25: before the first styling of a document that already has content (no stamp yet), ask once.
-' False = the user said No: nothing was changed. Test mode answers via Ask (SK_SetTestAnswer, default
-' Yes); a hidden Word outside test mode (another program automating Word) gets Yes, as R25 says.
+' Consent for the commands that number titles outside the shortcut dispatcher (applying the remap
+' preview, Ubah Format Bab). Ruling R25: the first styling of a document that already has content
+' asks once; False = nothing was changed. Test mode answers via Ask (SK_SetTestAnswer, default Yes);
+' a hidden Word outside test mode (another program automating Word) gets Yes, as R25 says.
+' Task 8a: a document in "own numbering" mode asks before it switches to automatic title numbers;
+' the preview opened by choice (a) of the old-document dialog needs no second question.
 Public Function StyleConsent(ByVal doc As Document) As Boolean
+    If OwnNumbering(doc) Then
+        If Not Ask(T("msg.oldDoc.switchNumbered")) Then
+            Notify T("msg.styles.cancelled")
+            Exit Function
+        End If
+        UseAutoNumbering doc
+        StyleConsent = True
+        Exit Function
+    End If
     StyleConsent = True
     If Len(DocVar(doc, DOCVAR_STAMP)) > 0 Then Exit Function
     If Not DocHasContent(doc) Then Exit Function
+    If mRemapChosen Then Exit Function
     If SK_IsQuiet() And Not SK_IsTestMode() Then Exit Function
     If Ask(T("msg.styles.consent", PStr(GetDocProfile(doc), "name", "Umum"))) Then Exit Function
     StyleConsent = False
     Notify T("msg.styles.cancelled")
+End Function
+
+' Task 8a (owner round 3): the first command on a document that already has content and was never
+' styled asks what to do with its titles, once per document:
+'   (a) "remap"  open the Petakan Ulang preview; the command is not run, nothing is numbered before
+'                the user applies the preview;
+'   (b) "own"    style the document but never add or change numbering SkripsiKit did not make
+'                (OwnNumbering); remembered in the document, the dialog does not come back;
+'   (c) cancel   nothing changes (asked again on the next command).
+' Returns "ok" (style and run the command), "remap" or "cancel". New/empty documents, stamped
+' documents and a hidden Word outside test mode (R25) get "ok" without a question.
+Public Function FirstContact(ByVal doc As Document) As String
+    mRemapChosen = False
+    FirstContact = "ok"
+    If Len(DocVar(doc, DOCVAR_STAMP)) > 0 Then Exit Function
+    If Not DocHasContent(doc) Then Exit Function
+    If DocVar(doc, DOCVAR_HEADNUM) = "own" Then Exit Function
+    If SK_IsQuiet() And Not SK_IsTestMode() Then Exit Function
+    Select Case OldDocChoice(doc)
+        Case "a": FirstContact = "remap"
+        Case "b": UseOwnNumbering doc
+        Case "n"                                   ' quiet legacy answer Yes: numbered styling (R25)
+        Case Else
+            FirstContact = "cancel"
+            Notify T("msg.styles.cancelled")
+    End Select
+End Function
+
+' "a", "b", "c" from the dialog. Quiet (test) mode: the SK_SetTestChoice answer, or - when none is
+' set - the old yes/no consent through Ask ("n" = Yes, numbered styling; "c" = No).
+Private Function OldDocChoice(ByVal doc As Document) As String
+    mChoiceAsks = mChoiceAsks + 1
+    If SK_IsQuiet() Then
+        If Len(mTestChoice) > 0 Then
+            OldDocChoice = mTestChoice
+        ElseIf Ask(T("msg.styles.consent", PStr(GetDocProfile(doc), "name", "Umum"))) Then
+            OldDocChoice = "n"
+        Else
+            OldDocChoice = "c"
+        End If
+        Exit Function
+    End If
+    frmOldDoc.Show
+    OldDocChoice = frmOldDoc.Choice
+    Unload frmOldDoc
+End Function
+
+' Choice (a): the remap preview, whose apply step styles the document (numbered) without asking again.
+Public Sub RemapFromChoice()
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    On Error GoTo Fail
+    If RemapPreview(ActiveDocument).Count = 0 Then
+        Notify T("msg.oldDoc.noTitles")
+        Exit Sub
+    End If
+    mRemapChosen = True
+    DoRemap
+    mRemapChosen = False
+    Exit Sub
+Fail:
+    lErrNum = Err.Number: sErrDesc = Err.Description: sErrSrc = Err.Source
+    mRemapChosen = False
+    Err.Raise lErrNum, sErrSrc, sErrDesc
+End Sub
+
+' True when SkripsiKit must leave this document's title numbering alone (choice b, preset tanpa-nomor).
+Public Function OwnNumbering(ByVal doc As Document) As Boolean
+    If DocVar(doc, DOCVAR_HEADNUM) <> "own" Then Exit Function
+    OwnNumbering = (PStr(GetDocProfile(doc), "numbering.preset", "desimal") = "tanpa-nomor")
+End Function
+
+Public Sub UseOwnNumbering(ByVal doc As Document)
+    Dim spec As Object
+    Set spec = GetDocSpec(doc)
+    spec("presets")("numbering") = "tanpa-nomor"
+    SetDocSpec doc, spec
+    SetDocVar doc, DOCVAR_HEADNUM, "own"
+End Sub
+
+' Leave "own numbering": the numbering preset follows the profile again (the user agreed).
+Public Sub UseAutoNumbering(ByVal doc As Document)
+    Dim spec As Object
+    Set spec = GetDocSpec(doc)
+    If spec("presets").Exists("numbering") Then
+        If CStr(spec("presets")("numbering")) = "tanpa-nomor" Then spec("presets").Remove "numbering"
+    End If
+    SetDocSpec doc, spec
+    SetDocVar doc, DOCVAR_HEADNUM, "auto"
+End Sub
+
+' Setup Dokumen: True when applying specJson may go on. Switching an "own numbering" document to a
+' numbered preset asks first (the user does it knowingly).
+Public Function SetupSwitchOk(ByVal doc As Document, ByVal spec As Object) As Boolean
+    SetupSwitchOk = True
+    If Not OwnNumbering(doc) Then Exit Function
+    If PStr(ProfileFromSpec(spec), "numbering.preset", "desimal") = "tanpa-nomor" Then Exit Function
+    SetupSwitchOk = Ask(T("msg.oldDoc.switchNumbered"))
+End Function
+
+' test hooks
+Public Sub SK_SetTestChoice(ByVal choice As String)
+    mTestChoice = LCase$(Trim$(choice))
+End Sub
+
+Public Function SK_ChoiceAskCount() As Long
+    SK_ChoiceAskCount = mChoiceAsks
+End Function
+
+Public Function SK_OwnNumbering() As Boolean
+    SK_OwnNumbering = OwnNumbering(ActiveDocument)
 End Function
 
 Public Function SK_StyleStamp() As String
@@ -398,9 +530,139 @@ Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
 End Sub
 
 Public Sub ApplyListTemplates(ByVal doc As Document, ByVal p As Object)
-    ApplyHeadingList doc, p
+    If Not OwnNumbering(doc) Then ApplyHeadingList doc, p      ' choice (b): headings stay unlinked
     ApplyPoinList doc, p
 End Sub
+
+' ---------- the user's own styles built on a Heading style (task 8a) ----------
+' Word shares a heading's numbering with every style based on it: a style inherits numPr (list and
+' level) through BaseStyle. Linking Heading 2 to SK_Bab therefore numbered the user's "BAB/Daftar Isi"
+' (based on Heading 2) as 1.1, 1.2 and Word's "TOC Heading" (based on Heading 1) as BAB I; a style with
+' its own list but no own level ("SubJudul 1", list "1.1.") took the heading's level and showed
+' "a.", "b.". Assigning ListLevel.LinkedStyle then re-applied Heading N to every paragraph in that
+' list level, so those paragraphs ended up IN Heading N. The guard below records these styles before
+' linking and keeps what the user saw: a style without a number gets "no number" (numId 0), a style
+' with its own list gets its old level back, a style that showed its heading's number keeps following
+' the heading. Their own list templates are not edited.
+
+Private Function HeadingNames(ByVal doc As Document) As String()
+    Dim names(1 To 9) As String, k As Long
+    For k = 1 To 9
+        names(k) = doc.Styles(-1 - k).NameLocal
+    Next k
+    HeadingNames = names
+End Function
+
+' Heading level (1-9) the style is based on, directly or through other styles; 0 when none.
+Private Function HeadingBaseLevel(ByVal doc As Document, ByVal st As Style, ByRef heads() As String) As Long
+    Dim nm As String, n As Long, k As Long, cur As Style
+    On Error GoTo Done
+    Set cur = st
+    For n = 1 To 12
+        nm = ""
+        nm = CStr(cur.BaseStyle)
+        If Len(nm) = 0 Then Exit Function
+        For k = 1 To 9
+            If nm = heads(k) Then HeadingBaseLevel = k: Exit Function
+        Next k
+        Set cur = doc.Styles(nm)
+    Next n
+Done:
+End Function
+
+' Number formats of a list template, to tell one list from another.
+Private Function ListSig(ByVal lt As ListTemplate) As String
+    Dim i As Long, s As String
+    On Error Resume Next
+    For i = 1 To lt.ListLevels.Count
+        s = s & lt.ListLevels(i).NumberFormat & "#" & lt.ListLevels(i).NumberStyle & "|"
+    Next i
+    ListSig = s
+End Function
+
+Private Function StyleNumSig(ByVal st As Style) As String
+    Dim lt As ListTemplate
+    On Error Resume Next
+    Set lt = st.ListTemplate
+    If lt Is Nothing Then Exit Function
+    StyleNumSig = st.ListLevelNumber & "@" & ListSig(lt)
+End Function
+
+' Items: Array(styleName, kind, level, listTemplate, numberSignature); kind 0 = no number,
+' 1 = its own list, 2 = the number of the heading it is based on.
+Private Function HeadingDerivedStyles(ByVal doc As Document) As Collection
+    Dim c As New Collection, st As Style, heads() As String, h As Long, nm As String
+    Dim lt As ListTemplate, kind As Long, sig As String, tp As Long, lvl As Long
+    heads = HeadingNames(doc)
+    On Error Resume Next                ' (a failing test below must not run its If body: values first)
+    For Each st In doc.Styles
+        nm = "": tp = -1: h = 0
+        nm = st.NameLocal
+        tp = st.Type
+        If tp = wdStyleTypeParagraph And Len(nm) > 0 Then
+            If Left$(nm, 3) <> "SK " And Not IsInList(nm, heads) Then h = HeadingBaseLevel(doc, st, heads)
+        End If
+        If h > 0 Then
+            Set lt = Nothing: lvl = 0
+            Set lt = st.ListTemplate
+            lvl = st.ListLevelNumber
+            sig = StyleNumSig(st)
+            If Len(sig) = 0 Then
+                kind = 0
+            ElseIf sig = StyleNumSig(doc.Styles(-1 - h)) Then
+                kind = 2                    ' same list and level as its heading: inherited
+            Else
+                kind = 1
+            End If
+            c.Add Array(nm, kind, lvl, lt, sig)
+        End If
+        Err.Clear
+    Next st
+    Set HeadingDerivedStyles = c
+End Function
+
+Private Function IsInList(ByVal nm As String, ByRef heads() As String) As Boolean
+    Dim k As Long
+    For k = LBound(heads) To UBound(heads)
+        If heads(k) = nm Then IsInList = True: Exit Function
+    Next k
+End Function
+
+Private Sub KeepUserNumbering(ByVal doc As Document, ByVal snap As Collection)
+    Dim it As Variant, st As Style
+    On Error Resume Next
+    For Each it In snap                         ' styles that had no number: none again
+        If it(1) = 0 Then
+            Set st = Nothing
+            Set st = doc.Styles(CStr(it(0)))
+            If Not st Is Nothing Then
+                If Len(StyleNumSig(st)) > 0 Then st.LinkToListTemplate Nothing     ' writes numId 0
+            End If
+        End If
+        If Err.Number <> 0 Then WriteLog "WARN KeepUserNumbering " & it(0) & " err=" & Err.Number
+        Err.Clear
+    Next it
+    For Each it In snap                         ' styles with their own list: their own level again
+        If it(1) = 1 Then
+            Set st = Nothing
+            Set st = doc.Styles(CStr(it(0)))
+            If Not st Is Nothing Then
+                If StyleNumSig(st) <> CStr(it(4)) Then st.LinkToListTemplate it(3), CLng(it(2))
+            End If
+        End If
+        If Err.Number <> 0 Then WriteLog "WARN KeepUserNumbering " & it(0) & " err=" & Err.Number
+        Err.Clear
+    Next it
+End Sub
+
+' test hook: "name:kind:level|" of the styles based on a Heading style
+Public Function SK_HeadingDerivedStyles() As String
+    Dim it As Variant, s As String
+    For Each it In HeadingDerivedStyles(ActiveDocument)
+        s = s & it(0) & ":" & it(1) & ":" & it(2) & "|"
+    Next it
+    SK_HeadingDerivedStyles = s
+End Function
 
 Public Function FindListTemplate(ByVal doc As Document, ByVal name As String) As ListTemplate
     Dim lt As ListTemplate
@@ -451,6 +713,8 @@ End Sub
 
 Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
     Dim lt As ListTemplate, i As Long, preset As String, fmt As String, sty As Long, k As String
+    Dim snap As Collection
+    Set snap = HeadingDerivedStyles(doc)
     Set lt = FindListTemplate(doc, "SK_Bab")
     If lt Is Nothing Then Set lt = doc.ListTemplates.Add(OutlineNumbered:=True, Name:="SK_Bab")
     preset = PStr(p, "numbering.preset", "desimal")
@@ -481,7 +745,8 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
             .Font.Size = PNum(p, k & "size", 12)
             .Font.Bold = PBool(p, k & "bold", True)
             .Font.Italic = PBool(p, k & "italic", False)
-            .LinkedStyle = doc.Styles(-1 - i).NameLocal
+            ' .LinkedStyle only after KeepUserNumbering (below): assigning it moves every paragraph of
+            ' that list level, also those of a style that inherits the level, into Heading i
         End With
     Next i
     For i = 1 To 9
@@ -491,9 +756,13 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
         End With
         doc.Styles(-1 - i).LinkToListTemplate lt, i
     Next i
-    ' Linking a style makes Word shift the level positions; set them again afterwards.
+    KeepUserNumbering doc, snap             ' before .LinkedStyle (task 8a)
+    ' Linking a style makes Word shift the level positions; set them again afterwards. A second
+    ' LinkToListTemplate (restyling a styled document) drops the number of Heading paragraphs until
+    ' the level's LinkedStyle is assigned again.
     For i = 1 To 9
         With lt.ListLevels(i)
+            .LinkedStyle = doc.Styles(-1 - i).NameLocal
             If i = 1 Then
                 .NumberPosition = 0
                 .TextPosition = 0

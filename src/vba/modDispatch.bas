@@ -20,7 +20,14 @@ Public Sub SK_Run(ByVal actionId As String)
         If PauseTracking(ActiveDocument) Then Set trackDoc = ActiveDocument
     End If
     If NeedsStyles(actionId) Then
-        If Not StyleConsent(ActiveDocument) Then GoTo Done     ' Ruling R25
+        Select Case FirstContact(ActiveDocument)            ' Ruling R25, task 8a: old documents
+            Case "remap"
+                gStep = "remap"
+                RemapFromChoice                             ' the command itself is not run
+                GoTo Done
+            Case "cancel"
+                GoTo Done
+        End Select
         EnsureStyles ActiveDocument
     End If
     ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
@@ -233,6 +240,7 @@ Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     codesHidden = HideFieldCodes()
     Set spec = ParseJsonObject(specJson)
     If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
+    If Not SetupSwitchOk(ActiveDocument, spec) Then GoTo Done      ' task 8a: numbered titles knowingly
     SetDocSpec ActiveDocument, spec
     EnsureStyles ActiveDocument, True
     undoOpen = BeginUndo("setup.open")

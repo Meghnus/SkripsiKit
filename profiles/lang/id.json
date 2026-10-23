@@ -338,5 +338,14 @@
  "msg.pagenum.pickStyle": "Baris {0}: pilih jenis nomor.",
  "msg.pagenum.pickPos": "Baris {0}: pilih posisi nomor.",
  "msg.page.resetDone": "Nomor halaman dihapus dari semua bagian. Pemisah bagian (section break) tetap ada; hapus manual bila tidak diperlukan.",
- "msg.remap.formDone": "{0} judul sudah dirapikan. Ctrl+Z membatalkan."
+ "msg.remap.formDone": "{0} judul sudah dirapikan. Ctrl+Z membatalkan.",
+ "form.frmOldDoc.caption": "Dokumen yang Sudah Berisi",
+ "form.frmOldDoc.lblInfo": "Dokumen ini sudah berisi teks dan belum pernah dirapikan SkripsiKit. Bagaimana judul dan penomoran yang sudah ada?",
+ "form.frmOldDoc.btnRemap": "Rapikan judul lama dulu (pratinjau)",
+ "form.frmOldDoc.lblRemap": "Anda memilih sendiri paragraf mana yang menjadi judul bernomor otomatis (BAB I, 1.1, ...). Perintah tadi belum dijalankan.",
+ "form.frmOldDoc.btnOwn": "Pakai tanpa nomor judul otomatis",
+ "form.frmOldDoc.lblOwn": "Nomor dan daftar buatan Anda tetap seperti semula; SkripsiKit tidak menambah nomor judul. Semua fitur lain tetap bisa dipakai. Nomor judul otomatis bisa diaktifkan nanti lewat Setup Dokumen.",
+ "form.frmOldDoc.btnCancel": "Batal",
+ "msg.oldDoc.switchNumbered": "Dokumen ini memakai penomoran judul buatan Anda sendiri. Bila dilanjutkan, judul ber-style Heading akan diberi nomor otomatis SkripsiKit (BAB I, 1.1, ...).\r\rLanjutkan?",
+ "msg.oldDoc.noTitles": "Tidak ditemukan judul lama yang bisa dirapikan otomatis. Perintah tadi belum dijalankan.\r\rUlangi perintahnya lalu pilih \"Pakai tanpa nomor judul otomatis\" bila penomoran Anda ingin dibiarkan seperti semula."
 }
