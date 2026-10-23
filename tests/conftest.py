@@ -304,6 +304,10 @@ def word(tmp_path_factory):
 def _no_vba_dialog():
     if _SESSION is not None and _SESSION.dead():   # crashed during an earlier test: fresh Word
         _SESSION.restart_after_crash()
+    if _SESSION is not None and _SESSION.app is not None:
+        # a test's Ask / old-document answer (SK_SetTestAnswer False, SK_SetTestChoice) must not
+        # leak into the next test: it cancelled the next styling action (test_keys after test_forms)
+        _try_run(_SESSION.app, "SK_SetTestMode", True)
     yield
     if _DOG is not None and _DOG.messages:
         pytest.exit("VBA dialog: " + " || ".join(_DOG.messages), returncode=3)
