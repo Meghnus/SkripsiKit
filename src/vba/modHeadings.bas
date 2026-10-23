@@ -115,10 +115,20 @@ Public Function AddChapterField(ByVal para As Paragraph) As Field
     Set AddChapterField = para.Range.Document.Fields.Add(r, wdFieldEmpty, "SEQ " & SEQ_CHAPTER & " \h", False)
 End Function
 
-Public Sub ApplyNonChapterTitle(ByVal para As Paragraph)
+' With a cover (SK_Cover = "1") a title that still lies on page 1 after taking the style (its page
+' break before moves any title that is not at the top of the page) is the cover title: it gets
+' ST_COVER, which the Daftar Isi does not list. coverCheck = False keeps ST_NONCHAPTER (page generator).
+Public Sub ApplyNonChapterTitle(ByVal para As Paragraph, Optional ByVal coverCheck As Boolean = True)
     CleanHeadingParagraph para
     para.Style = ActiveDocument.Styles(ST_NONCHAPTER)
     para.Reset
+    If coverCheck Then
+        If OnCoverPage(para) Then
+            EnsureCoverStyle ActiveDocument
+            para.Style = ActiveDocument.Styles(ST_COVER)
+            para.Reset
+        End If
+    End If
 End Sub
 
 Public Function IsBlankPara(ByVal para As Paragraph) As Boolean

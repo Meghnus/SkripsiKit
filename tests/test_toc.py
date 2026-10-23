@@ -308,3 +308,119 @@ def test_toc_and_figure_list_leave_the_caret_in_body_text(word, new_doc):
     for st in [doc.Styles(-19 - k) for k in range(1, 10)] + [doc.Styles(-36)]:   # TOC 1-9, Table of Figures
         assert st.ParagraphFormat.Alignment != 1
         assert st.NextParagraphStyle.ParagraphFormat.Alignment != 1
+
+
+# ---------------- cover title (SK_Cover = "1"): page 1 is not listed in the Daftar Isi ----------------
+
+COVER_TEXTS = ["Sampul Skripsi", "Kata Pengantar", "isi kata pengantar", "Daftar Isi", "", "Pendahuluan",
+               "isi bab satu"]
+COVER_ROWS = "2|lowerRoman|bottomCenter;4|arabic|chapter"
+COVER_STYLE = "SK Judul Cover"
+
+
+def cover_doc(word, new_doc):
+    """Cover (page 1), Kata Pengantar (2), Daftar Isi (3, the TOC goes in its blank paragraph), BAB I (4)."""
+    doc = new_doc(COVER_TEXTS)
+    setup(word)
+    for i, a in [(2, "title.nonchapter"), (4, "title.nonchapter"), (6, "heading.1")]:
+        cursor_in_para(doc, i)
+        run(word, a)
+    word.Run("SK_SetTestAnswer", True)
+    return doc
+
+
+def style_of(doc, index):
+    return doc.Paragraphs(index).Style.NameLocal
+
+
+def cover_text(doc):
+    return para_text(doc, 1).rstrip("")          # the section break after the cover page
+
+
+def toc_lines(doc):
+    body = doc.TablesOfContents(1).Range.Text
+    return [l.strip() for l in body.split("\r") if l.strip()]
+
+
+def insert_toc(word, doc):
+    cursor_in_para(doc, 5)
+    run(word, "toc.insert")
+
+
+def test_cover_title_is_not_in_toc(word, new_doc):
+    doc = cover_doc(word, new_doc)
+    assert word.Run("SK_PageNumApply", True, COVER_ROWS) is True
+    cursor_in_para(doc, 1)
+    run(word, "title.nonchapter")
+    assert style_of(doc, 1) == COVER_STYLE
+    assert cover_text(doc) == "Sampul Skripsi"                       # the text is never changed
+    assert doc.Styles(COVER_STYLE).ParagraphFormat.OutlineLevel == 10  # body text: no TOC level
+    insert_toc(word, doc)
+    lines = toc_lines(doc)
+    assert not any("Sampul" in l for l in lines)
+    assert lines[0].startswith("Kata Pengantar") and lines[0].endswith("i")
+    assert style_of(doc, 2) == "SK Judul Non-Bab"                       # page 2 is never converted
+    cursor_in_para(doc, 2)
+    run(word, "title.nonchapter")                                      # not even when given again
+    assert style_of(doc, 2) == "SK Judul Non-Bab"
+
+
+def test_cover_answer_later_converts_and_back(word, new_doc):
+    doc = cover_doc(word, new_doc)
+    assert word.Run("SK_PageNumApply", False, COVER_ROWS) is True
+    cursor_in_para(doc, 1)
+    run(word, "title.nonchapter")
+    assert style_of(doc, 1) == "SK Judul Non-Bab"
+    insert_toc(word, doc)
+    assert any(l.startswith("Sampul Skripsi") for l in toc_lines(doc))
+    assert word.Run("SK_PageNumApply", True, COVER_ROWS) is True        # the cover answer becomes "yes"
+    assert style_of(doc, 1) == COVER_STYLE
+    assert style_of(doc, 2) == "SK Judul Non-Bab"
+    lines = toc_lines(doc)
+    assert not any("Sampul" in l for l in lines)
+    assert lines[0].startswith("Kata Pengantar") and lines[0].endswith("i")
+    assert word.Run("SK_PageNumApply", False, COVER_ROWS) is True       # and back to "no cover"
+    assert style_of(doc, 1) == "SK Judul Non-Bab"
+    assert any(l.startswith("Sampul Skripsi") for l in toc_lines(doc))
+    assert cover_text(doc) == "Sampul Skripsi"
+
+
+def test_no_cover_keeps_page_1_title_in_toc(word, new_doc):
+    doc = cover_doc(word, new_doc)
+    assert word.Run("SK_PageNumApply", False, COVER_ROWS) is True
+    cursor_in_para(doc, 1)
+    run(word, "title.nonchapter")
+    assert style_of(doc, 1) == "SK Judul Non-Bab"
+    insert_toc(word, doc)
+    run(word, "fields.update")
+    assert style_of(doc, 1) == "SK Judul Non-Bab"
+    assert any(l.startswith("Sampul Skripsi") for l in toc_lines(doc))
+
+
+def test_update_converts_cover_title_made_by_hand(word, new_doc):
+    """Safety pass: a page-1 Judul Non-Bab given from Word's style gallery is converted by fields.update,
+    numbering.update and toc.insert; a BAB heading on page 1 is never touched."""
+    for action in ("fields.update", "numbering.update", "toc.insert"):
+        doc = cover_doc(word, new_doc)
+        assert word.Run("SK_PageNumApply", True, COVER_ROWS) is True
+        insert_toc(word, doc)
+        doc.Paragraphs(1).Style = doc.Styles("SK Judul Non-Bab")
+        cursor_in_para(doc, 3)
+        run(word, action)
+        assert style_of(doc, 1) == COVER_STYLE, action
+        assert style_of(doc, 2) == "SK Judul Non-Bab", action
+        assert not any("Sampul" in l for l in toc_lines(doc)), action
+        doc.Close(0)
+
+
+def test_cover_never_touches_a_bab_on_page_1(word, new_doc):
+    doc = cover_doc(word, new_doc)
+    assert word.Run("SK_PageNumApply", True, COVER_ROWS) is True
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    h1 = style_of(doc, 1)
+    run(word, "fields.update")
+    assert style_of(doc, 1) == h1
+    assert word.Run("SK_PageNumApply", False, COVER_ROWS) is True
+    assert word.Run("SK_PageNumApply", True, COVER_ROWS) is True
+    assert style_of(doc, 1) == h1

@@ -500,9 +500,45 @@ Public Function CoverState(ByVal doc As Document) As String
     CoverState = DocVar(doc, COVER_VAR)
 End Function
 
+' The cover answer also decides the style of a title on page 1: with a cover it is ST_COVER (not in the
+' Daftar Isi, its page shows no number), without one ST_NONCHAPTER again. The Daftar Isi follows.
 Public Sub SetCover(ByVal doc As Document, ByVal isCover As Boolean)
     SetDocVar doc, COVER_VAR, IIf(isCover, "1", "0")
+    If SyncCoverTitles(doc, isCover) Then RefreshTocs doc
 End Sub
+
+' True when the document has a cover and para starts on page 1.
+Public Function OnCoverPage(ByVal para As Paragraph) As Boolean
+    If CoverState(para.Range.Document) <> "1" Then Exit Function
+    OnCoverPage = (PageOf(para.Range) = 1)
+End Function
+
+' toCover = True: ST_NONCHAPTER paragraphs on page 1 become ST_COVER; False: ST_COVER ones on page 1
+' become ST_NONCHAPTER again. Only the style changes (never the text, never a BAB heading); the scan
+' stops at the first paragraph past page 1 (Range.Information, not Document.GoTo, see PageStartPos).
+' True when a paragraph changed.
+Public Function SyncCoverTitles(ByVal doc As Document, ByVal toCover As Boolean) As Boolean
+    Dim para As Paragraph, src As String, dst As String
+    If toCover Then
+        src = ST_NONCHAPTER: dst = ST_COVER
+    Else
+        src = ST_COVER: dst = ST_NONCHAPTER
+    End If
+    For Each para In doc.Paragraphs
+        If PageOf(para.Range) > 1 Then Exit For
+        If ParaStyleName(para) = src Then
+            If toCover Then EnsureCoverStyle doc
+            para.Style = doc.Styles(dst)
+            SyncCoverTitles = True
+        End If
+    Next para
+End Function
+
+' Safety pass of toc.insert, fields.update and numbering.update: with a cover, a page-1 Judul Non-Bab
+' made outside SkripsiKit (Word's style gallery, pasted text) becomes the cover title. True when changed.
+Public Function CoverTitlePass(ByVal doc As Document) As Boolean
+    If CoverState(doc) = "1" Then CoverTitlePass = SyncCoverTitles(doc, True)
+End Function
 
 ' Marks in document order; each item is Array(nm, position, section index, style, position).
 Private Function ReadMarks(ByVal doc As Document) As Collection
@@ -1049,7 +1085,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
             Exit Function
         End If
         If Not Ask(T("msg.pagegen.convertAsk", ChapterLabel(startPara))) Then Exit Function
-        ApplyNonChapterTitle startPara
+        ApplyNonChapterTitle startPara, False   ' keeps the title-list index (the cover is not a title)
         Set chapters = ChapterParagraphs(doc)
         Set titles = TitleParagraphs(doc)       ' same index: the converted paragraph stays in document order
         Set startPara = titles(startIndex)

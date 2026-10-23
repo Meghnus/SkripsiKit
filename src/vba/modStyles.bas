@@ -2,6 +2,9 @@ Attribute VB_Name = "modStyles"
 Option Explicit
 
 Public Const ST_NONCHAPTER As String = "SK Judul Non-Bab"
+' A title on the cover page (SK_Cover = "1"): looks like ST_NONCHAPTER but has body-text outline level,
+' so the Daftar Isi (\o and the \t list) never lists the cover, whose page shows no number.
+Public Const ST_COVER As String = "SK Judul Cover"
 Public Const ST_SUBTITLE As String = "SK Subjudul"
 Public Const ST_BODY_PREFIX As String = "SK Isi "
 Public Const ST_LIST_PREFIX As String = "SK Poin "
@@ -16,7 +19,7 @@ Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' (SkripsiKit never numbers its titles nor touches its lists); "auto" = it left that mode later.
 Private Const DOCVAR_HEADNUM As String = "SkripsiKit.HeadingNumbers"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "10"
+Private Const STYLE_SCHEMA As String = "11"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Private mTestChoice As String       ' quiet-mode answer of the old-document dialog ("" = via Ask)
@@ -377,6 +380,28 @@ Private Sub ApplyBodyStyle(ByVal doc As Document, ByVal p As Object)
     End With
 End Sub
 
+' The cover title style: the look of ST_NONCHAPTER (based on it, so profile changes follow), but body-text
+' outline level (no Daftar Isi entry) and no page break before (it stays on page 1).
+Private Sub ApplyCoverStyle(ByVal doc As Document)
+    Dim st As Style
+    Set st = GetOrAddStyle(doc, ST_COVER)
+    st.BaseStyle = ST_NONCHAPTER
+    With st.ParagraphFormat
+        .OutlineLevel = wdOutlineLevelBodyText
+        .PageBreakBefore = False
+    End With
+    st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
+End Sub
+
+' ST_COVER for a document styled before the style existed (needs ST_NONCHAPTER, which every caller has).
+Public Sub EnsureCoverStyle(ByVal doc As Document)
+    Dim st As Style
+    On Error Resume Next
+    Set st = doc.Styles(ST_COVER)
+    On Error GoTo 0
+    If st Is Nothing Then ApplyCoverStyle doc
+End Sub
+
 Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     Dim st As Style, i As Long, preset As String, bodySize As Double
     preset = PStr(p, "numbering.preset", "desimal")
@@ -422,6 +447,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     ' Enter after a title continues in body text, not in another title (and not on a new page, B5)
     doc.Styles(ST_NONCHAPTER).NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
     doc.Styles(ST_SUBTITLE).NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
+    ApplyCoverStyle doc
 
     For i = 1 To 6
         Set st = GetOrAddStyle(doc, ST_LIST_PREFIX & i)

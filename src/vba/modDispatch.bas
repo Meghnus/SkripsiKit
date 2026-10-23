@@ -82,6 +82,7 @@ Private Sub Route(ByVal actionId As String)
         Case "numbering.update"
             EnsureStyles ActiveDocument, True
             RepairChapterFields ActiveDocument
+            If CoverTitlePass(ActiveDocument) Then RefreshTocs ActiveDocument
         Case "section.break": DoSectionBreak
         Case "page.roman": DoPageMark "lowerRoman", "front"
         Case "page.romanUpper": DoPageMark "upperRoman", "front"

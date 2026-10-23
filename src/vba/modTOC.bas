@@ -39,6 +39,7 @@ Public Sub InsertToc()
         Notify T("msg.toc.inTable")
         Exit Sub
     End If
+    CoverTitlePass doc                          ' the cover title is never listed
     If doc.TablesOfContents.Count > 0 Then
         doc.TablesOfContents(1).Update
         FixTocBreaks doc
@@ -65,6 +66,15 @@ Public Sub InsertToc()
     r.Paragraphs(1).Style = doc.Styles(wdStyleNormal)
     Set f = doc.Fields.Add(r, wdFieldEmpty, TocCode(depth), False)
     f.Update
+    FixTocBreaks doc
+End Sub
+
+' Rebuilds every unlocked Daftar Isi (after a title changed style, e.g. the cover answer, SetCover).
+Public Sub RefreshTocs(ByVal doc As Document)
+    Dim toc As Object
+    For Each toc In doc.TablesOfContents
+        If Not TocLocked(doc, toc) Then toc.Update
+    Next toc
     FixTocBreaks doc
 End Sub
 
@@ -130,6 +140,7 @@ Public Sub UpdateAllFields(ByVal doc As Document)
     wasUpd = Application.ScreenUpdating
     Application.ScreenUpdating = False
     On Error GoTo Cleanup
+    CoverTitlePass doc                          ' the Daftar Isi below then drops the cover title
     For Each story In doc.StoryRanges
         Set cur = story
         Do While Not cur Is Nothing

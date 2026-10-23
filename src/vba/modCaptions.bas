@@ -166,7 +166,7 @@ End Function
 Private Function IsHeadingLike(ByVal doc As Document, ByVal para As Paragraph) As Boolean
     Dim nm As String, i As Long
     nm = ParaStyleName(para)
-    If nm = ST_NONCHAPTER Or nm = ST_SUBTITLE Then IsHeadingLike = True: Exit Function
+    If nm = ST_NONCHAPTER Or nm = ST_SUBTITLE Or nm = ST_COVER Then IsHeadingLike = True: Exit Function
     For i = 1 To 9
         If nm = doc.Styles(-1 - i).NameLocal Then IsHeadingLike = True: Exit Function
     Next i

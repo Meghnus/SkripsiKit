@@ -21,7 +21,7 @@ Private Function ShouldSkip(ByVal doc As Document, ByVal para As Paragraph) As B
     Dim nm As String, i As Long
     If para.OutlineLevel <> wdOutlineLevelBodyText Then ShouldSkip = True: Exit Function
     nm = ParaStyleName(para)
-    If nm = ST_NONCHAPTER Or nm = doc.Styles(wdStyleCaption).NameLocal Then ShouldSkip = True: Exit Function
+    If nm = ST_NONCHAPTER Or nm = ST_COVER Or nm = doc.Styles(wdStyleCaption).NameLocal Then ShouldSkip = True: Exit Function
     For i = 1 To 9
         If nm = doc.Styles(-19 - i).NameLocal Then ShouldSkip = True: Exit Function
     Next i
