@@ -127,3 +127,32 @@ def test_single_undo_removes_the_outline(word, new_doc):
     assert word.Run("SK_InsertOutline", "makalah", True)
     doc.Undo(1)
     assert doc.Content.Text.strip("\r") == ""
+
+
+# ---- choosing the parts (owner round 4: "bisa munculkan yang manual?") -------------------------
+
+def test_outline_parts_list(word):
+    parts = word.Run("SK_OutlineParts", "makalah").split("\n")
+    assert parts[:5] == ["1|Sampul", "1|KATA PENGANTAR", "1|DAFTAR ISI", "1|PENDAHULUAN", "2|Latar Belakang"]
+    assert parts[-1] == "1|DAFTAR PUSTAKA" and len(parts) == 14
+
+
+def test_unticked_parts_are_left_out(word, new_doc):
+    doc = new_doc()
+    #        Sampul KP DI  PEND Lat Rum Tuj PEMB S1 S2 PENUT Kes Saran DP
+    mask = "0" "0" "1" "1" "1" "0" "1" "0" "1" "1" "1" "1" "0" "1"
+    assert word.Run("SK_InsertOutlineParts", "makalah", mask)
+    assert heading_strings(doc, 1) == [("BAB I", "PENDAHULUAN"), ("BAB II", "PENUTUP")]
+    assert [t for _, t in heading_strings(doc, 2)] == ["Latar Belakang", "Tujuan Penulisan", "Kesimpulan"]
+    assert style_texts(doc, "SK Judul Non-Bab") == ["DAFTAR ISI", "DAFTAR PUSTAKA"]   # chapter II's subtopics too
+    assert style_texts(doc, "SK Judul Cover") == []
+    assert doc.TablesOfContents.Count == 1
+
+
+def test_form_lists_parts_ticked_and_a_chapter_takes_its_subheadings(word, new_doc):
+    new_doc()
+    oid, count, mask, btn_top, height = word.Run("SK_FormProbe", "outline:makalah:-1").split("|")
+    assert (oid, count, mask) == ("makalah", "14", "1" * 14)
+    assert float(btn_top) + 24 < float(height)
+    _, _, mask, _, _ = word.Run("SK_FormProbe", "outline:makalah:7").split("|")   # untick PEMBAHASAN
+    assert mask == "1111111" + "000" + "1111"

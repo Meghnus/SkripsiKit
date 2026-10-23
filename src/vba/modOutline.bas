@@ -7,6 +7,9 @@ Option Explicit
 ' Outlines: profiles/outlines/*.json; their sections come from docs/research/mode-tugas.md.
 ' An item is [kind, text, option]: coverTitle, cover, title (non-chapter), h1..h9, body, biblio, toc;
 ' option "newpage" starts a title on a new page where its style does not (short proposals).
+' The user ticks the parts to insert (owner round 4: "pilih bagian kerangka"): a part starts at the
+' cover, a non-chapter title or a heading and holds the body items after it; leaving a chapter out
+' leaves out its subheadings too.
 
 Private Function OutlineOf(ByVal id As String) As Object
     Set OutlineOf = LoadJsonResource("outlines/" & id)
@@ -51,12 +54,32 @@ Public Function OutlineName(ByVal id As String) As String
     If Len(OutlineName) = 0 Then OutlineName = PStr(o, "name", id)
 End Function
 
-Public Function OutlineHasCover(ByVal id As String) As Boolean
-    Dim it As Variant
+' Level of the part an item starts: 1 cover, non-chapter title or chapter; 2.. subheadings;
+' 0 = the item belongs to the part before it (body, biblio, toc, further cover lines).
+Private Function PartLevel(ByVal kind As String) As Long
+    Select Case kind
+        Case "coverTitle", "title", "h1": PartLevel = 1
+        Case "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9": PartLevel = CLng(Mid$(kind, 2))
+    End Select
+End Function
+
+' The outline's parts, one "level|label" line each (vbLf separated); the cover part is "Sampul".
+Public Function OutlineParts(ByVal id As String) As String
+    Dim it As Variant, kind As String, lvl As Long, label As String
     If Len(id) = 0 Then Exit Function
     For Each it In OutlineOf(id)("items")
-        If Left$(CStr(it(1)), 5) = "cover" Then OutlineHasCover = True: Exit Function
+        kind = CStr(it(1))
+        lvl = PartLevel(kind)
+        If lvl > 0 Then
+            If kind = "coverTitle" Then label = T("form.frmOutline.cover") Else label = CStr(it(2))
+            If Len(OutlineParts) > 0 Then OutlineParts = OutlineParts & vbLf
+            OutlineParts = OutlineParts & lvl & "|" & label
+        End If
     Next it
+End Function
+
+Public Function SK_OutlineParts(ByVal id As String) As String
+    SK_OutlineParts = OutlineParts(id)
 End Function
 
 ' The outline the form starts on: the one for the document's own profile, else the first of its type.
@@ -125,10 +148,12 @@ Private Sub SetParaText(ByVal para As Paragraph, ByVal txt As String)
     r.Text = txt
 End Sub
 
-Public Sub InsertOutline(ByVal doc As Document, ByVal id As String, ByVal withCover As Boolean)
+' parts: one "1"/"0" per part (OutlineParts order); a missing digit counts as "1".
+Public Sub InsertOutline(ByVal doc As Document, ByVal id As String, ByVal parts As String)
     Dim o As Object, it As Variant, kind As String, txt As String, opt As String
     Dim para As Paragraph, p As Object, first As Boolean, hasCover As Boolean
     Dim nextBody As String, tocPos As Long, startPos As Long, level As Long, f As Field
+    Dim part As Long, plvl As Long, inc As Boolean, skipBelow As Long
     Set o = OutlineOf(id)
     If o Is Nothing Then Err.Raise 5, "InsertOutline", "outline " & id
     Set p = GetDocProfile(doc)
@@ -137,6 +162,7 @@ Public Sub InsertOutline(ByVal doc As Document, ByVal id As String, ByVal withCo
     startPos = para.Range.Start
     tocPos = -1
     first = True
+    inc = True
     nextBody = ST_BODY_PREFIX & 1
     For Each it In o("items")
         kind = CStr(it(1))
@@ -144,7 +170,14 @@ Public Sub InsertOutline(ByVal doc As Document, ByVal id As String, ByVal withCo
         opt = ""
         If it.Count >= 2 Then txt = CStr(it(2))
         If it.Count >= 3 Then opt = CStr(it(3))
-        If Left$(kind, 5) = "cover" And Not withCover Then GoTo NextItem
+        plvl = PartLevel(kind)
+        If plvl > 0 Then                                   ' a new part: ticked, and its chapter too?
+            part = part + 1
+            inc = (Mid$(parts & String$(part, "1"), part, 1) <> "0")
+            If skipBelow > 0 And plvl > skipBelow Then inc = False Else skipBelow = 0
+            If Not inc And skipBelow = 0 Then skipBelow = plvl
+        End If
+        If Not inc Then GoTo NextItem
         If Not first Then Set para = NewParaAfter(para)
         first = False
         para.Range.ListFormat.RemoveNumbers
@@ -189,8 +222,17 @@ NextItem:
     doc.Range(startPos, startPos).Select
 End Sub
 
-' Test hook and form action: same order as SK_Run (styles first, then one undo record).
+' Test hook: the whole outline, with or without its cover.
 Public Function SK_InsertOutline(ByVal id As String, ByVal withCover As Boolean) As Boolean
+    Dim parts As String
+    If Not withCover Then
+        If CStr(OutlineOf(id)("items")(1)(1)) = "coverTitle" Then parts = "0"    ' the cover is part 1
+    End If
+    SK_InsertOutline = SK_InsertOutlineParts(id, parts)
+End Function
+
+' Form action and test hook: same order as SK_Run (styles first, then one undo record).
+Public Function SK_InsertOutlineParts(ByVal id As String, ByVal parts As String) As Boolean
     Dim doc As Document, undoOpen As Boolean, codesHidden As Boolean, lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
     Set doc = ActiveDocument
@@ -205,8 +247,8 @@ Public Function SK_InsertOutline(ByVal id As String, ByVal withCover As Boolean)
     If Not OutlineFormatOk(doc, id) Then GoTo Done
     EnsureStyles doc
     undoOpen = BeginUndo("outline.insert")
-    InsertOutline doc, id, withCover
-    SK_InsertOutline = True
+    InsertOutline doc, id, parts
+    SK_InsertOutlineParts = True
 Done:
     On Error Resume Next
     If undoOpen Then EndUndo

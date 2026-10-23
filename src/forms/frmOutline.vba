@@ -1,6 +1,10 @@
 Option Explicit
 
-' Kerangka Dokumen (mode Tugas): pick an outline; SK_InsertOutline inserts it at the caret.
+' Kerangka Dokumen (mode Tugas): pick an outline and tick the parts to insert; SK_InsertOutlineParts
+' inserts them at the caret. Leaving a chapter out leaves out its subheadings too.
+
+Private mLevels() As Long             ' part level per lstParts row (1 = cover/title/chapter)
+Private mFilling As Boolean
 
 Private Sub UserForm_Initialize()
     Dim ids As Collection, i As Long, dflt As String
@@ -14,27 +18,84 @@ Private Sub UserForm_Initialize()
         If ids(i) = dflt Then lstOutlines.ListIndex = i - 1
     Next i
     If lstOutlines.ListIndex < 0 And lstOutlines.ListCount > 0 Then lstOutlines.ListIndex = 0
-    chkCover.Value = True
-    UpdateCover
+    FillParts
 End Sub
 
-' PKM has no cover in its file (entered online): the check box follows the outline.
-Private Sub UpdateCover()
-    chkCover.Enabled = OutlineHasCover(ComboChoiceId(lstOutlines))
+' One row per part, subheadings indented; every row starts ticked.
+Public Sub FillParts()
+    Dim lines() As String, i As Long, bits() As String, text As String
+    mFilling = True
+    lstParts.Clear
+    text = OutlineParts(ComboChoiceId(lstOutlines))
+    If Len(text) > 0 Then
+        lines = Split(text, vbLf)
+        ReDim mLevels(0 To UBound(lines))
+        For i = 0 To UBound(lines)
+            bits = Split(lines(i), "|", 2)
+            mLevels(i) = CLng(bits(0))
+            lstParts.AddItem Space$(6 * (mLevels(i) - 1)) & bits(1)
+            lstParts.Selected(i) = True
+        Next i
+    End If
+    mFilling = False
 End Sub
 
-Private Sub lstOutlines_Click()
-    UpdateCover
+Private Sub lstOutlines_Change()
+    If Not mFilling Then FillParts
 End Sub
+
+' Ticking or unticking a chapter does the same to its subheadings.
+Private Sub lstParts_Change()
+    Dim i As Long, j As Long
+    If mFilling Then Exit Sub
+    i = lstParts.ListIndex
+    If i < 0 Or i > UBound(mLevels) Then Exit Sub
+    mFilling = True
+    j = i + 1
+    Do While j <= UBound(mLevels)
+        If mLevels(j) <= mLevels(i) Then Exit Do
+        lstParts.Selected(j) = lstParts.Selected(i)
+        j = j + 1
+    Loop
+    mFilling = False
+End Sub
+
+Private Sub SetAll(ByVal value As Boolean)
+    Dim i As Long
+    mFilling = True
+    For i = 0 To lstParts.ListCount - 1
+        lstParts.Selected(i) = value
+    Next i
+    mFilling = False
+End Sub
+
+Private Sub btnAll_Click()
+    SetAll True
+End Sub
+
+Private Sub btnNone_Click()
+    SetAll False
+End Sub
+
+' "1"/"0" per part, as SK_InsertOutlineParts reads it.
+Public Function PartsMask() As String
+    Dim i As Long
+    For i = 0 To lstParts.ListCount - 1
+        PartsMask = PartsMask & IIf(lstParts.Selected(i), "1", "0")
+    Next i
+End Function
 
 Private Sub btnInsert_Click()
-    Dim id As String
+    Dim id As String, mask As String
     id = ComboChoiceId(lstOutlines)
     If Len(id) = 0 Then Exit Sub
-    Me.Hide
-    If SK_InsertOutline(id, CBool(chkCover.Value) And chkCover.Enabled) Then
-        Notify T("msg.outline.done", OutlineName(id))
+    mask = PartsMask()
+    If InStr(mask, "1") = 0 Then
+        MsgBox T("msg.outline.nothingTicked"), vbInformation, "SkripsiKit"
+        Exit Sub
     End If
+    Me.Hide
+    If SK_InsertOutlineParts(id, mask) Then Notify T("msg.outline.done", OutlineName(id))
     Unload Me
 End Sub
 

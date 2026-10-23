@@ -96,6 +96,23 @@ End Function
 ' Test hook: what the forms show to the user ("|" separated). Loads and unloads the form.
 Public Function SK_FormProbe(ByVal which As String) As String
     Dim s As String, i As Long
+    If Left$(which, 8) = "outline:" Then           ' Kerangka: outline:<id>:<row to untick or -1>
+        Dim bits() As String
+        bits = Split(which, ":")
+        Load frmOutline
+        For i = 0 To frmOutline.lstOutlines.ListCount - 1
+            If frmOutline.lstOutlines.List(i, 0) = bits(1) Then frmOutline.lstOutlines.ListIndex = i
+        Next i
+        If CLng(bits(2)) >= 0 Then
+            frmOutline.lstParts.ListIndex = CLng(bits(2))
+            frmOutline.lstParts.Selected(CLng(bits(2))) = False
+        End If
+        s = ComboChoiceId(frmOutline.lstOutlines) & "|" & frmOutline.lstParts.ListCount & "|" & _
+            frmOutline.PartsMask() & "|" & frmOutline.btnInsert.Top & "|" & frmOutline.Height
+        Unload frmOutline
+        SK_FormProbe = s
+        Exit Function
+    End If
     If Left$(which, 10) = "setupkind:" Then         ' Setup: kind shown, then the profiles of a chosen kind
         Load frmSetup
         s = ComboChoiceId(frmSetup.cboKind) & "|" & ComboChoiceId(frmSetup.cboProfile)
