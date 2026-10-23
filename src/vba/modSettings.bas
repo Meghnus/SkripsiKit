@@ -434,6 +434,15 @@ Public Sub AddIdItem(ByVal cbo As Object, ByVal id As String, ByVal shown As Str
     cbo.List(cbo.ListCount - 1, 1) = shown
 End Sub
 
+' A drop-down list shows up to 20 rows, so a list of campus profiles needs no scrolling (owner round 4).
+Public Sub FitListRows(ByVal cbo As Object)
+    Dim n As Long
+    n = cbo.ListCount
+    If n < 8 Then n = 8
+    If n > 20 Then n = 20
+    cbo.ListRows = n
+End Sub
+
 Public Function ComboChoiceId(ByVal cbo As Object) As String
     If cbo.ListIndex >= 0 Then ComboChoiceId = CStr(cbo.List(cbo.ListIndex, 0))
 End Function

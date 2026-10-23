@@ -61,6 +61,24 @@ Fail:
     SK_InvalidateRibbon
 End Sub
 
+' The "Cari shortcut" box: Enter (or leaving the box) opens Daftar Shortcut filtered by the text;
+' the box is emptied again afterwards.
+Public Sub SK_OnFind(ByVal control As Object, ByVal text As String)
+    On Error GoTo Fail
+    If Len(Trim$(text)) > 0 Then
+        EnsureStarted
+        ShowShortcutsFiltered text
+    End If
+    If Not mRibbon Is Nothing Then mRibbon.InvalidateControl control.Id
+    Exit Sub
+Fail:
+    RibbonFail "SK_OnFind", Err.Number, Err.Description
+End Sub
+
+Public Sub SK_GetFindText(ByVal control As Object, ByRef text)
+    text = ""
+End Sub
+
 ' Labels, screentips and separator titles come from the language tables (modI18n), keyed by the
 ' control id: ribbon.<id>.label / .screentip / .title. A missing key shows the key itself.
 Public Sub SK_GetLabel(ByVal control As Object, ByRef label)

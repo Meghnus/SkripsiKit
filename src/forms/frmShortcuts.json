@@ -1,6 +1,8 @@
 { "name": "frmShortcuts", "caption": "Daftar Shortcut SkripsiKit", "width": 440, "height": 400,
   "controls": [
-    { "type": "ListBox", "name": "lstKeys", "left": 6, "top": 6, "width": 420, "height": 276, "props": {} },
+    { "type": "Label", "name": "lblSearch", "left": 6, "top": 9, "width": 40, "height": 18, "props": { "Caption": "Cari:" } },
+    { "type": "TextBox", "name": "txtSearch", "left": 50, "top": 6, "width": 376, "height": 20, "props": {} },
+    { "type": "ListBox", "name": "lstKeys", "left": 6, "top": 32, "width": 420, "height": 250, "props": {} },
     { "type": "Label", "name": "lblNote", "left": 6, "top": 288, "width": 420, "height": 48, "props": { "WordWrap": true } },
     { "type": "CommandButton", "name": "btnClose", "left": 340, "top": 342, "width": 86, "height": 24,
       "props": { "Caption": "Tutup", "Cancel": true } } ] }

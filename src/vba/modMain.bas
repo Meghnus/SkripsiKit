@@ -96,6 +96,25 @@ End Function
 ' Test hook: what the forms show to the user ("|" separated). Loads and unloads the form.
 Public Function SK_FormProbe(ByVal which As String) As String
     Dim s As String, i As Long
+    If which = "setuprows" Then                     ' drop-down heights and the paper label
+        Load frmSetup
+        s = frmSetup.cboKind.ListRows & "|" & frmSetup.cboProfile.ListCount & "|" & frmSetup.cboProfile.ListRows & _
+            "|" & frmSetup.cboPaper.Text
+        Unload frmSetup
+        SK_FormProbe = s
+        Exit Function
+    End If
+    If Left$(which, 15) = "shortcutsearch:" Then    ' Daftar Shortcut with text in its search box
+        Load frmShortcuts
+        frmShortcuts.txtSearch.Text = Mid$(which, 16)
+        s = CStr(frmShortcuts.lstKeys.ListCount)
+        For i = 0 To frmShortcuts.lstKeys.ListCount - 1
+            s = s & "|" & frmShortcuts.lstKeys.List(i, 0) & vbTab & frmShortcuts.lstKeys.List(i, 1)
+        Next i
+        Unload frmShortcuts
+        SK_FormProbe = s
+        Exit Function
+    End If
     If Left$(which, 8) = "outline:" Then           ' Kerangka: outline:<id>:<row to untick or -1>
         Dim bits() As String
         bits = Split(which, ":")

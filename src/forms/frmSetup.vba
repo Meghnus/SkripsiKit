@@ -17,6 +17,7 @@ Private Sub FillCombo(ByVal cbo As Object, ByVal items As Variant, ByVal current
         If Len(current) > 0 And LCase$(id) = LCase$(current) Then cbo.ListIndex = cbo.ListCount - 1
     Next i
     If cbo.ListIndex < 0 Then cbo.ListIndex = 0
+    FitListRows cbo
 End Sub
 
 Private Function ComboId(ByVal cbo As Object) As String
@@ -100,6 +101,7 @@ Private Sub FillProfiles(ByVal kind As String, ByVal current As String)
         End If
     Next i
     If cboProfile.ListIndex < 0 And cboProfile.ListCount > 0 Then cboProfile.ListIndex = 0
+    FitListRows cboProfile
 End Sub
 
 Private Sub UserForm_Initialize()
@@ -115,6 +117,7 @@ Private Sub UserForm_Initialize()
         If kinds(i) = kind Then cboKind.ListIndex = i
     Next i
     If cboKind.ListIndex < 0 Then cboKind.ListIndex = 0
+    FitListRows cboKind
     FillProfiles ComboId(cboKind), CStr(spec("base"))
     FillCombo cboNumbering, Array("desimal - " & T("form.frmSetup.numbering.desimal"), _
         "huruf - " & T("form.frmSetup.numbering.huruf"), _

@@ -190,12 +190,10 @@ def test_wheel_hook_is_thread_local_and_64bit_safe():
 
 def test_wheel_hook_removed_after_each_form_closes(word, new_doc):
     new_doc(["BAB I PENDAHULUAN", "isi", "1.1 Latar Belakang", "isi", "BAB II TINJAUAN", "isi"])
-    for which in ("shortcuts", "pagegen", "remap"):
+    for which in ("shortcuts", "pagegen", "remap", "pagenum", "setup"):   # setup/pagenum: drop-down lists
         r = word.Run("SK_WheelProbe", which).split("|")
         assert r[:2] == ["1", "0"], (which, r)
         assert word.Run("SK_WheelHookActive") is False
-    for which in ("pagenum", "setup"):                    # nothing to scroll there: no hook at all
-        assert word.Run("SK_WheelProbe", which) == "0|0"
     assert word.Run("SK_WheelHookActive") is False
     word.Run("WheelOff")                                   # idempotent (the AutoExit path)
     assert word.Run("SK_WheelHookActive") is False
@@ -225,3 +223,32 @@ def test_wheel_arithmetic_in_vba(word):
     assert rows(120, 3) == -3 and rows(-120, 3) == 3    # wheel up = towards the top
     assert rows(30, 3) == 0 and rows(40, 3) == -1       # touchpad steps add up
     assert rows(-240, 3) == 6 and rows(120, 0) == 0
+
+
+# ---- owner round 4: Setup drop-downs, paper names, shortcut search ------------------------------
+
+def test_setup_dropdowns_show_every_row_and_paper_names_its_size(word, new_doc):
+    new_doc(["x"])
+    kind_rows, count, rows, paper = word.Run("SK_FormProbe", "setuprows").split("|")
+    assert int(count) >= 12 and int(rows) == int(count)            # every campus profile without scrolling
+    assert int(kind_rows) >= 4
+    assert paper == "A4 (21 x 29,7 cm)"
+
+
+def test_shortcut_search_filters_the_list(word):
+    full = word.Run("SK_FormProbe", "shortcutsearch:").split("|")
+    found = word.Run("SK_FormProbe", "shortcutsearch:caption gambar").split("|")
+    assert 0 < int(found[0]) < int(full[0])
+    assert all("caption" in r.lower() and "gambar" in r.lower() for r in found[1:])
+    assert any(r.startswith("Alt+G	") for r in found[1:])
+    assert word.Run("SK_FormProbe", "shortcutsearch:alt+g").split("|")[0] != "0"   # by key, any case
+    assert word.Run("SK_FormProbe", "shortcutsearch:zzzz") == "0"
+
+
+def test_ribbon_search_box_opens_the_filtered_list(word):
+    assert word.Run("SK_RibbonLabel", "eFind") == "Cari shortcut"
+    assert word.Run("SK_ShortcutListFiltered", "zzzz") == ""
+    word.Run("SK_ClearLastMessage")
+    word.Run("ShowShortcutsFiltered", "halaman romawi")
+    msg = word.Run("SK_LastMessage")
+    assert "romawi" in msg.lower() and "Ctrl+1	" not in msg

@@ -1,6 +1,8 @@
 Attribute VB_Name = "modKeys"
 Option Explicit
 
+Private mShortcutFilter As String         ' what the ribbon search box asked for (ShowShortcutsFiltered)
+
 Public Const TOGGLE_KEYS As String = "Alt+Shift+0"
 
 Private mHostUpdating As Boolean
@@ -329,8 +331,50 @@ End Function
 
 Public Sub ShowShortcuts()
     If SK_IsQuiet() Then
-        Notify T("msg.shortcuts.quiet", CStr(SK_GetSetting("keysProfile")), SK_ShortcutListText(), SK_ShortcutNote())
+        Notify T("msg.shortcuts.quiet", CStr(SK_GetSetting("keysProfile")), _
+                 FilterShortcutText(SK_ShortcutListText(), mShortcutFilter), SK_ShortcutNote())
+        mShortcutFilter = ""
     Else
         frmShortcuts.Show
     End If
 End Sub
+
+' Search (owner round 4): the ribbon box "Cari shortcut" opens the list already filtered; the form
+' has the same box. A row matches when its keys or its function contain the words, in any case.
+Public Sub ShowShortcutsFiltered(ByVal text As String)
+    mShortcutFilter = Trim$(text)
+    ShowShortcuts
+End Sub
+
+Public Function TakeShortcutFilter() As String
+    TakeShortcutFilter = mShortcutFilter
+    mShortcutFilter = ""
+End Function
+
+Public Function ShortcutMatches(ByVal row As String, ByVal filter As String) As Boolean
+    Dim words() As String, i As Long
+    ShortcutMatches = True
+    filter = Trim$(filter)
+    If Len(filter) = 0 Then Exit Function
+    words = Split(filter, " ")
+    For i = 0 To UBound(words)
+        If Len(words(i)) > 0 Then
+            If InStr(1, row, words(i), vbTextCompare) = 0 Then ShortcutMatches = False: Exit Function
+        End If
+    Next i
+End Function
+
+Public Function FilterShortcutText(ByVal text As String, ByVal filter As String) As String
+    Dim lines() As String, i As Long
+    If Len(Trim$(filter)) = 0 Then FilterShortcutText = text: Exit Function
+    lines = Split(text, vbLf)
+    For i = 0 To UBound(lines)
+        If Len(lines(i)) > 0 Then
+            If ShortcutMatches(lines(i), filter) Then FilterShortcutText = FilterShortcutText & lines(i) & vbLf
+        End If
+    Next i
+End Function
+
+Public Function SK_ShortcutListFiltered(ByVal filter As String) As String
+    SK_ShortcutListFiltered = FilterShortcutText(SK_ShortcutListText(), filter)
+End Function

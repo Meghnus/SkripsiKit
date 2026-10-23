@@ -42,6 +42,8 @@ Private Declare PtrSafe Function FindWindowW Lib "user32" (ByVal lpClassName As 
     ByVal lpWindowName As LongPtr) As LongPtr
 Private Declare PtrSafe Function GetAncestor Lib "user32" (ByVal hwnd As LongPtr, ByVal gaFlags As Long) As LongPtr
 Private Declare PtrSafe Function IsWindowVisible Lib "user32" (ByVal hwnd As LongPtr) As Long
+Private Declare PtrSafe Function GetClassNameW Lib "user32" (ByVal hwnd As LongPtr, ByVal lpClassName As LongPtr, _
+    ByVal nMaxCount As Long) As Long
 Private Declare PtrSafe Function GetClientRect Lib "user32" (ByVal hwnd As LongPtr, ByRef lpRect As RECT) As Long
 Private Declare PtrSafe Function ClientToScreen Lib "user32" (ByVal hwnd As LongPtr, ByRef lpPoint As POINTAPI) As Long
 Private Declare PtrSafe Function SystemParametersInfo Lib "user32" Alias "SystemParametersInfoA" ( _
@@ -61,6 +63,8 @@ Private Declare Function FindWindowW Lib "user32" (ByVal lpClassName As Long, _
     ByVal lpWindowName As Long) As Long
 Private Declare Function GetAncestor Lib "user32" (ByVal hwnd As Long, ByVal gaFlags As Long) As Long
 Private Declare Function IsWindowVisible Lib "user32" (ByVal hwnd As Long) As Long
+Private Declare Function GetClassNameW Lib "user32" (ByVal hwnd As Long, ByVal lpClassName As Long, _
+    ByVal nMaxCount As Long) As Long
 Private Declare Function GetClientRect Lib "user32" (ByVal hwnd As Long, ByRef lpRect As RECT) As Long
 Private Declare Function ClientToScreen Lib "user32" (ByVal hwnd As Long, ByRef lpPoint As POINTAPI) As Long
 Private Declare Function SystemParametersInfo Lib "user32" Alias "SystemParametersInfoA" ( _
@@ -199,12 +203,19 @@ Private Function OnWheel(ByVal hwnd As Long, ByRef pt As POINTAPI, ByVal delta A
     If mFormHwnd = 0 Then mFormHwnd = FormWindow(mForm)
     If mFormHwnd = 0 Then Exit Function
     If IsWindowVisible(mFormHwnd) = 0 Then Exit Function            ' hidden: a message box is up
-    If GetAncestor(hwnd, GA_ROOT) <> mFormHwnd Then Exit Function    ' wheel meant for another window
-    If Not FormPoint(pt, xPt, yPt) Then Exit Function                ' cursor is not over the form
-    Set target = ControlAt(mForm, xPt, yPt)
-    If target Is Nothing And FormScrolls(mForm) Then Set target = mForm
-    If target Is Nothing Then
-        If IsScrollable(mForm.ActiveControl) Then Set target = mForm.ActiveControl
+    If GetAncestor(hwnd, GA_ROOT) <> mFormHwnd Then
+        ' An open drop-down list is a window of its own (owner round 4: the Setup lists); while the
+        ' form is modal nothing else of Word's takes the wheel, except Word's own main window.
+        If RootClass(hwnd) = "OpusApp" Then Exit Function
+        If TypeName(mForm.ActiveControl) <> "ComboBox" Then Exit Function
+        Set target = mForm.ActiveControl
+    Else
+        If Not FormPoint(pt, xPt, yPt) Then Exit Function            ' cursor is not over the form
+        Set target = ControlAt(mForm, xPt, yPt)
+        If target Is Nothing And FormScrolls(mForm) Then Set target = mForm
+        If target Is Nothing Then
+            If IsScrollable(mForm.ActiveControl) Then Set target = mForm.ActiveControl
+        End If
     End If
     If target Is Nothing Then Exit Function
     If target.Name <> mLastTarget Then mPending = 0
@@ -302,8 +313,21 @@ Private Function HasScrollable(ByVal frm As Object) As Boolean
     If frm Is Nothing Then Exit Function
     If (frm.ScrollBars And 2) <> 0 Then HasScrollable = True: Exit Function
     For Each ctl In frm.Controls
-        If IsScrollable(ctl) Then HasScrollable = True: Exit Function
+        If IsScrollable(ctl) Or TypeName(ctl) = "ComboBox" Then HasScrollable = True: Exit Function
     Next ctl
+End Function
+
+#If VBA7 Then
+Private Function RootClass(ByVal hwnd As LongPtr) As String
+#Else
+Private Function RootClass(ByVal hwnd As Long) As String
+#End If
+    Dim buf As String, n As Long
+    On Error GoTo Quit
+    buf = String$(64, vbNullChar)
+    n = GetClassNameW(GetAncestor(hwnd, GA_ROOT), StrPtr(buf), 64)
+    If n > 0 Then RootClass = Left$(buf, n)
+Quit:
 End Function
 
 ' Rows a ListBox shows: the row height is taken on the large side (1.5 x font size), so the last
@@ -326,6 +350,10 @@ Private Sub ScrollBy(ByVal target As Object, ByVal rows As Long)
         Case "ListBox"
             If target.ListCount > 0 Then
                 target.TopIndex = NewTopIndex(target.TopIndex, rows, target.ListCount, VisibleRows(target))
+            End If
+        Case "ComboBox"                                             ' its open drop-down list
+            If target.ListCount > 0 Then
+                target.TopIndex = NewTopIndex(target.TopIndex, rows, target.ListCount, target.ListRows)
             End If
         Case "TextBox"
             ' MSForms has no "scroll the view" for a TextBox: move the caret line (needs focus)
