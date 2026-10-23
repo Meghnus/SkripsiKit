@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 2,
   "name": "Universitas Pendidikan Indonesia (pedoman universitas)",
+  "nameEn": "Universitas Pendidikan Indonesia (university guideline)",
   "source": "Peraturan Rektor UPI Nomor 7867/UN40/HK/2019 tentang Pedoman Penulisan Karya Ilmiah UPI Tahun 2019",
   "page": {
     "margin": {

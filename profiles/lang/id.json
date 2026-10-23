@@ -71,6 +71,7 @@
  "ribbon.bH5.label": "Sub-bab level 5",
  "ribbon.bH6.label": "Sub-bab level 6",
  "ribbon.bNonBab.label": "Judul Non-Bab",
+ "ribbon.bNonBab.screentip": "Judul tanpa nomor BAB: KATA PENGANTAR, ABSTRAK, DAFTAR ISI, DAFTAR PUSTAKA, ...",
  "ribbon.bSub.label": "Subjudul",
  "ribbon.bNormal.label": "Teks Biasa",
  "ribbon.grpIsi.label": "Isi",

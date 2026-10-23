@@ -85,7 +85,7 @@ Private Sub UpdateSource()
     id = ComboId(cboProfile)
     If Len(id) = 0 Then Exit Sub
     Set prof = ResolveFormatProfile(id)
-    lblSource.Caption = T("form.frmSetup.source", PStr(prof, "source", "-"))
+    lblSource.Caption = T("form.frmSetup.source", ShownSource(prof, "-"))
     If id <> "umum" Then lblSource.Caption = lblSource.Caption & vbCr & T("form.frmSetup.sourceNote")
 End Sub
 

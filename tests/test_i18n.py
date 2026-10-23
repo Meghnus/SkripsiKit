@@ -182,3 +182,34 @@ def test_broken_user_language_file_shows_a_message_not_its_key(word, new_doc):
         f.unlink()
         word.Run("SK_InvalidateCaches")
         run(word, "settings.langId")
+
+
+def test_every_profile_has_an_english_name():
+    """Lintas bahasa (2026-10-24): the Pedoman list, the welcome form and the consent question showed the
+    Indonesian profile names in the English interface."""
+    for folder in ("format", "keys"):
+        for p in (ROOT / "profiles" / folder).glob("*.json"):
+            data = json.loads(p.read_text(encoding="utf-8"))
+            assert data.get("nameEn") and data["nameEn"] != data["name"], p.name
+
+
+def test_profile_names_follow_the_language(word, new_doc):
+    from pathlib import Path
+    new_doc(["x"])
+    fmt = json.loads((ROOT / "profiles" / "format" / "umum.json").read_text(encoding="utf-8"))
+    f = Path(word.Run("SK_HomeDir")) / "profiles" / "format" / "custom-lintas-bahasa.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"id": "custom-lintas-bahasa", "extends": "kampus-ipb", "name": "Profil Saya",
+                             "source": "buatan sendiri"}), encoding="utf-8")
+    word.Run("SK_InvalidateCaches")
+    try:
+        run(word, "settings.langEn")
+        assert word.Run("SK_ProfileLabelOf", "umum") == "umum - " + fmt["nameEn"]
+        # a profile with its own name but no English one keeps its own name, not its base's
+        assert word.Run("SK_ProfileLabelOf", "custom-lintas-bahasa") == "custom-lintas-bahasa - Profil Saya"
+        run(word, "settings.langId")
+        assert word.Run("SK_ProfileLabelOf", "umum") == "umum - " + fmt["name"]
+    finally:
+        f.unlink()
+        word.Run("SK_InvalidateCaches")
+        run(word, "settings.langId")

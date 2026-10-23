@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 2,
   "name": "UII - Pendidikan Agama Islam",
+  "nameEn": "UII - Islamic Religious Education",
   "source": "Pedoman Penulisan Skripsi Prodi PAI UII 2017/2018",
   "body": {
     "lineSpacing": 2

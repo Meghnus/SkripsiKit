@@ -1,6 +1,7 @@
 {
   "id": "ctrl",
   "name": "Gaya Ctrl",
+  "nameEn": "Ctrl Style",
   "bindings": [
     { "keys": "Ctrl+1", "action": "heading.1" }, { "keys": "Ctrl+2", "action": "heading.2" },
     { "keys": "Ctrl+3", "action": "heading.3" }, { "keys": "Ctrl+4", "action": "heading.4" },

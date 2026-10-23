@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 2,
   "name": "UNAIR - Fakultas Sains dan Teknologi",
+  "nameEn": "UNAIR - Faculty of Science and Technology",
   "source": "Pedoman Penulisan Skripsi FST UNAIR 2022",
   "page": {
     "margin": {

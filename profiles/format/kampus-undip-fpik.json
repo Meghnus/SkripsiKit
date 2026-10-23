@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 2,
   "name": "UNDIP - Fakultas Perikanan dan Ilmu Kelautan",
+  "nameEn": "UNDIP - Faculty of Fisheries and Marine Science",
   "source": "Pedoman Penulisan Skripsi FPIK UNDIP 2021/2026",
   "page": {
     "margin": {

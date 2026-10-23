@@ -22,7 +22,7 @@
             <button id="bH5" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.5"/>
             <button id="bH6" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.6"/>
           </menu>
-          <button id="bNonBab" getLabel="SK_GetLabel" imageMso="QuickStylesGallery" onAction="SK_OnAction" tag="title.nonchapter"/>
+          <button id="bNonBab" getLabel="SK_GetLabel" getScreentip="SK_GetScreentip" imageMso="QuickStylesGallery" onAction="SK_OnAction" tag="title.nonchapter"/>
           <button id="bSub" getLabel="SK_GetLabel" imageMso="ChangeCase" onAction="SK_OnAction" tag="title.subtitle"/>
           <button id="bNormal" getLabel="SK_GetLabel" imageMso="ClearFormatting" onAction="SK_OnAction" tag="style.normal"/>
         </group>

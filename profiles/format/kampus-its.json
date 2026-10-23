@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 2,
   "name": "Institut Teknologi Sepuluh Nopember (pedoman universitas)",
+  "nameEn": "Institut Teknologi Sepuluh Nopember (university guideline)",
   "source": "Keputusan Rektor ITS 280/2022",
   "page": {
     "margin": {

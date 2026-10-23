@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 2,
   "name": "Universitas Indonesia (pedoman universitas)",
+  "nameEn": "Universitas Indonesia (university guideline)",
   "source": "Keputusan Rektor UI 2017, Pedoman Teknis Penulisan Tugas Akhir Mahasiswa UI",
   "page": {
     "margin": {

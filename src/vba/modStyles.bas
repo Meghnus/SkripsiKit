@@ -145,7 +145,7 @@ Public Function StyleConsent(ByVal doc As Document) As Boolean
     If Not DocHasContent(doc) Then Exit Function
     If mRemapChosen Then Exit Function
     If SK_IsQuiet() And Not SK_IsTestMode() Then Exit Function
-    If Ask(T("msg.styles.consent", PStr(GetDocProfile(doc), "name", "Umum"))) Then Exit Function
+    If Ask(T("msg.styles.consent", ShownName(GetDocProfile(doc), "Umum"))) Then Exit Function
     StyleConsent = False
     Notify T("msg.styles.cancelled")
 End Function
@@ -170,7 +170,7 @@ Public Function FirstContact(ByVal doc As Document) As String
     ' keep, so the three-way dialog (whose "no automatic numbers" left Ctrl+1 without BAB I) is not
     ' shown; the plain consent of R25 is asked instead.
     If Not HasOldTitles(doc) Then
-        If Ask(T("msg.styles.consent", PStr(GetDocProfile(doc), "name", "Umum"))) Then Exit Function
+        If Ask(T("msg.styles.consent", ShownName(GetDocProfile(doc), "Umum"))) Then Exit Function
         FirstContact = "cancel"
         Notify T("msg.styles.cancelled")
         Exit Function
@@ -192,7 +192,7 @@ Private Function OldDocChoice(ByVal doc As Document) As String
     If SK_IsQuiet() Then
         If Len(mTestChoice) > 0 Then
             OldDocChoice = mTestChoice
-        ElseIf Ask(T("msg.styles.consent", PStr(GetDocProfile(doc), "name", "Umum"))) Then
+        ElseIf Ask(T("msg.styles.consent", ShownName(GetDocProfile(doc), "Umum"))) Then
             OldDocChoice = "n"
         Else
             OldDocChoice = "c"

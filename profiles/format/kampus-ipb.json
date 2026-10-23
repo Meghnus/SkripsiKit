@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 2,
   "name": "IPB University (pedoman universitas)",
+  "nameEn": "IPB University (university guideline)",
   "source": "Pedoman Penulisan Karya Ilmiah IPB edisi 4, 2019",
   "page": {
     "margin": {

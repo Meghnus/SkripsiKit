@@ -205,7 +205,7 @@ Public Sub SwitchKeysProfile(ByVal id As String, Optional ByVal silent As Boolea
     On Error GoTo Fail
     SK_SetSetting "keysProfile", id
     If CBool(SK_GetSetting("enabled")) Then BindProfile id
-    If Not silent Then Notify T("msg.keys.profile", CStr(KeysProfile(id)("name")))
+    If Not silent Then Notify T("msg.keys.profile", ShownName(KeysProfile(id), id))
     InvalidateRibbonSafe
     Exit Sub
 Fail:

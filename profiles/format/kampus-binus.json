@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 1,
   "name": "BINUS University - Akuntansi",
+  "nameEn": "BINUS University - Accounting",
   "source": "Pedoman Penulisan Skripsi Akuntansi BINUS 2016",
   "page": {
     "margin": {

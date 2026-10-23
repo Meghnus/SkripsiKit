@@ -1,6 +1,7 @@
 {
   "id": "alt",
   "name": "Gaya Alt",
+  "nameEn": "Alt Style",
   "bindings": [
     { "keys": "Alt+1", "action": "heading.1" }, { "keys": "Alt+2", "action": "heading.2" },
     { "keys": "Alt+3", "action": "heading.3" }, { "keys": "Alt+4", "action": "heading.4" },

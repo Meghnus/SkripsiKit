@@ -3,6 +3,7 @@
   "extends": "umum",
   "version": 1,
   "name": "UGM - Fakultas Ilmu Budaya",
+  "nameEn": "UGM - Faculty of Cultural Sciences",
   "source": "Pedoman Penulisan Skripsi FIB UGM 2020",
   "body": {
     "lineSpacing": 2

@@ -136,6 +136,9 @@ Public Function ResolveFormatProfile(ByVal id As String, Optional ByVal depth As
     End If
     If p.Exists("extends") And depth < 5 Then
         Set base = CloneObj(ResolveFormatProfile(CStr(p("extends")), depth + 1))
+        ' a profile with a name (source) of its own but no English one must not show its base's
+        If p.Exists("name") And Not p.Exists("nameEn") And base.Exists("nameEn") Then base.Remove "nameEn"
+        If p.Exists("source") And Not p.Exists("sourceEn") And base.Exists("sourceEn") Then base.Remove "sourceEn"
         DeepMerge base, p
         If base.Exists("extends") Then base.Remove "extends"
         Set ResolveFormatProfile = base
@@ -191,6 +194,18 @@ Public Function PStr(ByVal p As Object, ByVal path As String, ByVal dflt As Stri
     Dim v As Variant
     v = ProfileGet(p, path)
     If IsEmpty(v) Or IsNull(v) Then PStr = dflt Else PStr = CStr(v)
+End Function
+
+' The name / source a format or keys profile shows in the interface: "nameEn" / "sourceEn" in the
+' English interface when the profile has one, else the Indonesian "name" / "source".
+Public Function ShownName(ByVal p As Object, ByVal dflt As String) As String
+    If SK_UiLanguage() = "en" Then ShownName = PStr(p, "nameEn", "")
+    If Len(ShownName) = 0 Then ShownName = PStr(p, "name", dflt)
+End Function
+
+Public Function ShownSource(ByVal p As Object, ByVal dflt As String) As String
+    If SK_UiLanguage() = "en" Then ShownSource = PStr(p, "sourceEn", "")
+    If Len(ShownSource) = 0 Then ShownSource = PStr(p, "source", dflt)
 End Function
 
 Public Function PBool(ByVal p As Object, ByVal path As String, ByVal dflt As Boolean) As Boolean
@@ -343,8 +358,10 @@ Public Function SaveCustomProfile(ByVal displayName As String, ByVal specJson As
     End If
     p("id") = id
     p("name") = displayName
-    ' stored in the profile file as data (shown by the setup form): stays Indonesian
+    If p.Exists("nameEn") Then p.Remove "nameEn"                ' the base profile's English name
+    ' stored in the profile file as data (shown by the setup form), in both interface languages
     p("source") = "Profil buatan pengguna (" & Format$(Date, "yyyy-mm-dd") & ")"
+    p("sourceEn") = "User-made profile (" & Format$(Date, "yyyy-mm-dd") & ")"
     EnsureFolder UserProfileDir() & "\format"
     SK_InvalidateCaches
     WriteTextUtf8 UserProfileDir() & "\format\" & id & ".json", JsonConverter.ConvertToJson(p, 2)
@@ -396,7 +413,7 @@ End Function
 
 ' "id - name" for profile pickers (M9); LabelId gives the id back.
 Public Function ProfileLabel(ByVal id As String) As String
-    ProfileLabel = id & " - " & PStr(ResolveFormatProfile(id), "name", id)
+    ProfileLabel = id & " - " & ShownName(ResolveFormatProfile(id), id)
 End Function
 
 ' Mode Tugas (owner round 4): what a profile formats. Campus profiles and umum leave it out: skripsi.
@@ -418,7 +435,7 @@ Public Function SK_ProfileDocType(ByVal id As String) As String
 End Function
 
 Public Function ProfileName(ByVal id As String) As String
-    ProfileName = PStr(ResolveFormatProfile(id), "name", id)
+    ProfileName = ShownName(ResolveFormatProfile(id), id)
 End Function
 
 ' Combo boxes show the human text and keep the id in a hidden first column (B14): AddIdItem fills,
