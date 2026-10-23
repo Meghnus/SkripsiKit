@@ -21,6 +21,7 @@ For each version:
 - [ ] First styling of a document with text asks the R25 question (wording plain, Indonesian); No changes nothing (styles, text, no SkripsiKit variables).
 - [ ] Petakan Ulang on a document with Heading-styled typed numbers lists the "(hapus nomor ketikan)" rows.
 - [ ] Close every document, then click Gaya Ctrl, Gaya Alt and the on/off toggle on the ribbon and press Alt+Shift+0: no SkripsiKit.dotm window or taskbar entry appears, the toggle shows the real state, and on a new document Ctrl+1 (or Alt+1) still works; Word does not ask to save SkripsiKit.dotm on exit.
+- [ ] Mouse wheel and touchpad two-finger scroll: in Daftar Shortcut, Generator (list of titles) and Petakan Ulang (document with more headings than fit), hovering the list and turning the wheel one notch moves it 3 rows (Windows "lines to scroll" setting); a touchpad scrolls smoothly; it stops at the first and last row; wheeling over a button scrolls the focused list; clicks, Space, arrows and Tab behave as before. After closing each form (Tutup/Batal/X/Esc/Terapkan) Word keeps working, and the wheel scrolls the document again.
 - [ ] Uninstall removes tab and shortcuts; reopening a formatted thesis keeps its formatting.
 - [ ] WPS: record what works (VBA, ribbon, KeyBindings) - informational only for v1.
 

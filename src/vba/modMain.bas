@@ -13,6 +13,11 @@ Public Sub AutoExec()
     SK_Startup
 End Sub
 
+' Word runs AutoExit when it quits or unloads the add-in: no mouse hook may outlive the code it calls.
+Public Sub AutoExit()
+    WheelOff
+End Sub
+
 ' Word runs AutoExec only when it starts itself (Start menu, desktop icon). Opened by a document
 ' double-click it starts as a COM server (-Embedding), or with /x, and AutoExec never runs: no key was
 ' bound and Ctrl+1 stayed Word's own line spacing (owner report 2026-10-22). The ribbon load then

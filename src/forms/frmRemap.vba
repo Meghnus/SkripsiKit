@@ -56,6 +56,7 @@ End Sub
 
 Private Sub UserForm_Activate()
     FitLayout
+    WheelOn Me                          ' mouse wheel / touchpad scrolling of the list (modWheel)
 End Sub
 
 Private Sub UserForm_Initialize()
@@ -104,4 +105,13 @@ End Sub
 
 Private Sub btnCancel_Click()
     Unload Me
+End Sub
+
+' Mouse wheel / touchpad scrolling (modWheel, installed in UserForm_Activate); every close path removes it.
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    WheelOff Me
+End Sub
+
+Private Sub UserForm_Terminate()
+    WheelOff Me
 End Sub

@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from conftest import ROOT
@@ -141,3 +142,85 @@ def test_pagenum_form_prefill_from_marks(word, new_doc):
     f = word.Run("SK_FormProbe", "pagenum").split("|")
     assert f[0] == "0"
     assert f[1] == "3,arabic,topRight" and f[2] == ",,"
+
+
+# ---- mouse wheel / touchpad scrolling (modWheel) ----------------------------------------------
+
+WHEEL_FORMS = {"frmShortcuts", "frmPageNum", "frmPageGen", "frmRemap", "frmSetup"}
+
+
+def _proc_body(code, header):
+    m = re.search(rf"^Private Sub {header}\(.*?\)\s*$(.*?)^End Sub", code, re.M | re.S)
+    return m.group(1) if m else None
+
+
+def test_wheel_forms_install_on_show_and_remove_on_every_close():
+    """Every form with a ListBox or a multi-line TextBox (and every form the owner named) turns the
+    wheel hook on when shown and off on every close path."""
+    for p in sorted((ROOT / "src" / "forms").glob("*.json")):
+        spec = json.loads(p.read_text(encoding="utf-8"))
+        scrolls = any(c["type"] == "ListBox" or (c["type"] == "TextBox" and c.get("props", {}).get("MultiLine"))
+                      for c in spec["controls"])
+        if not (scrolls or p.stem in WHEEL_FORMS):
+            continue
+        code = p.with_suffix(".vba").read_text(encoding="ascii")
+        assert "WheelOn Me" in (_proc_body(code, "UserForm_Activate") or ""), p.stem
+        assert "WheelOff Me" in (_proc_body(code, "UserForm_QueryClose") or ""), p.stem
+        assert "WheelOff Me" in (_proc_body(code, "UserForm_Terminate") or ""), p.stem
+    main = (ROOT / "src" / "vba" / "modMain.bas").read_text(encoding="ascii")
+    assert "WheelOff" in (re.search(r"^Public Sub AutoExit\(\)(.*?)^End Sub", main, re.M | re.S).group(1))
+
+
+def test_wheel_hook_is_thread_local_and_64bit_safe():
+    code = (ROOT / "src" / "vba" / "modWheel.bas").read_text(encoding="ascii")
+    assert "Private Const WH_MOUSE As Long = 7" in code and "WH_MOUSE_LL" not in code
+    assert "GetCurrentThreadId()" in code and "CallNextHookEx(mHook" in code
+    vba7 = code.split("#If VBA7 Then", 1)[1].split("#Else", 1)[0]
+    decls = re.findall(r"^Private Declare .*$", vba7, re.M)
+    assert decls and all("PtrSafe" in d for d in decls)
+    assert re.search(r"SK_WheelProc\(ByVal nCode As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr\) As LongPtr",
+                     code)
+    # a VBA reset with a hook in place can crash Word: no End statement anywhere in the add-in
+    for p in list((ROOT / "src" / "vba").glob("*.bas")) + list((ROOT / "src" / "forms").glob("*.vba")):
+        for line in p.read_text(encoding="ascii").splitlines():
+            stmt = line.split("'", 1)[0].strip()
+            assert not re.fullmatch(r"(.*:\s*)?End", stmt), f"{p.name}: {line}"
+
+
+def test_wheel_hook_removed_after_each_form_closes(word, new_doc):
+    new_doc(["BAB I PENDAHULUAN", "isi", "1.1 Latar Belakang", "isi", "BAB II TINJAUAN", "isi"])
+    for which in ("shortcuts", "pagegen", "remap"):
+        r = word.Run("SK_WheelProbe", which).split("|")
+        assert r[:2] == ["1", "0"], (which, r)
+        assert word.Run("SK_WheelHookActive") is False
+    for which in ("pagenum", "setup"):                    # nothing to scroll there: no hook at all
+        assert word.Run("SK_WheelProbe", which) == "0|0"
+    assert word.Run("SK_WheelHookActive") is False
+    word.Run("WheelOff")                                   # idempotent (the AutoExit path)
+    assert word.Run("SK_WheelHookActive") is False
+
+
+def test_wheel_scrolls_the_list_within_its_rows(word):
+    count, top = (int(v) for v in word.Run("SK_WheelProbe", "shortcuts", 3).split("|")[2:])
+    assert count >= 40 and top == 3
+    top_end = int(word.Run("SK_WheelProbe", "shortcuts", 1000).split("|")[3])
+    assert 0 < top_end < count
+    assert int(word.Run("SK_WheelProbe", "shortcuts", -5).split("|")[3]) == 0
+
+
+def test_wheel_arithmetic_in_vba(word):
+    top = lambda t, r, n, v: word.Run("NewTopIndex", t, r, n, v)  # noqa: E731
+    assert top(0, 3, 50, 10) == 3
+    assert top(0, -3, 50, 10) == 0                      # never above the first row
+    assert top(38, 3, 50, 10) == 40                     # last full page
+    assert top(45, -3, 50, 10) == 40                    # a top past the last page comes back to it
+    assert top(0, 3, 5, 10) == 0                        # everything fits: nothing to scroll
+    assert top(2, 1, 5, 0) == 3                         # bad visible count counts as one row
+    delta = lambda d: word.Run("WheelDelta", d)  # noqa: E731
+    assert delta(120 * 65536) == 120 and delta(-120 * 65536) == -120
+    assert delta(-120 * 65536 + 5) == -120              # low word ignored
+    assert delta(-2147483648) == -32768
+    rows = lambda p, n: word.Run("WheelRowsFor", p, n)  # noqa: E731
+    assert rows(120, 3) == -3 and rows(-120, 3) == 3    # wheel up = towards the top
+    assert rows(30, 3) == 0 and rows(40, 3) == -1       # touchpad steps add up
+    assert rows(-240, 3) == 6 and rows(120, 0) == 0

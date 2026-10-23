@@ -20,3 +20,16 @@ End Sub
 Private Sub btnClose_Click()
     Unload Me
 End Sub
+
+' Mouse wheel / touchpad scrolling while the form is shown (modWheel); every close path removes it.
+Private Sub UserForm_Activate()
+    WheelOn Me
+End Sub
+
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    WheelOff Me
+End Sub
+
+Private Sub UserForm_Terminate()
+    WheelOff Me
+End Sub
