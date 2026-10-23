@@ -1,15 +1,23 @@
 {
   "numbering": {
-    "desimal": { "numbering": { "preset": "desimal", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterTitleOnNewLine": true } },
-    "huruf": { "numbering": { "preset": "huruf", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterTitleOnNewLine": true } },
-    "bab-arab": { "numbering": { "preset": "bab-arab", "chapterLabel": "BAB", "chapterNumber": "arabic", "chapterTitleOnNewLine": true } },
+    "desimal": { "numbering": { "preset": "desimal", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true } },
+    "huruf": { "numbering": { "preset": "huruf", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true } },
+    "bab-arab": { "numbering": { "preset": "bab-arab", "chapterLabel": "BAB", "chapterNumber": "arabic", "chapterSuffix": "", "chapterTitleOnNewLine": true } },
     "ipb": {
-      "numbering": { "preset": "ipb", "chapterLabel": "", "chapterNumber": "roman", "chapterTitleOnNewLine": false },
+      "numbering": { "preset": "ipb", "chapterLabel": "", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": false },
       "headings": { "1": { "size": 14 }, "3": { "bold": false } }
     },
-    "tanpa-nomor": { "numbering": { "preset": "tanpa-nomor", "chapterLabel": "", "chapterNumber": "none", "chapterTitleOnNewLine": false } },
+    "tanpa-nomor": { "numbering": { "preset": "tanpa-nomor", "chapterLabel": "", "chapterNumber": "none", "chapterSuffix": "", "chapterTitleOnNewLine": false } },
+    "romawi-huruf": {
+      "numbering": { "preset": "huruf", "chapterLabel": "", "chapterNumber": "roman", "chapterSuffix": ".", "chapterTitleOnNewLine": false },
+      "headings": { "1": { "align": "left" } }
+    },
+    "pkm": {
+      "numbering": { "preset": "bab-arab", "chapterLabel": "BAB", "chapterNumber": "arabic", "chapterSuffix": ".", "chapterTitleOnNewLine": false },
+      "headings": { "1": { "align": "left" } }
+    },
     "chapter": {
-      "numbering": { "preset": "chapter", "chapterLabel": "CHAPTER", "chapterNumber": "roman", "chapterTitleOnNewLine": true },
+      "numbering": { "preset": "chapter", "chapterLabel": "CHAPTER", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true },
       "body": { "language": "en-US" },
       "captions": { "labels": { "figure": "Figure", "table": "Table", "appendix": "Appendix" } }
     }

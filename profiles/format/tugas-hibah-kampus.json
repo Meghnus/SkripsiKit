@@ -1,0 +1,9 @@
+{
+  "id": "tugas-hibah-kampus",
+  "extends": "umum",
+  "version": 1,
+  "docType": "proposal-penelitian",
+  "name": "Proposal Penelitian Hibah Kampus (LPPM)",
+  "source": "Riset mode Tugas 2026-10-23: Panduan PPM FK UII 2025, Panduan Penelitian dan PkM UAD 2025",
+  "research": "docs/research/mode-tugas.md"
+}

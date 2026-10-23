@@ -95,6 +95,21 @@ End Function
 ' Test hook: what the forms show to the user ("|" separated). Loads and unloads the form.
 Public Function SK_FormProbe(ByVal which As String) As String
     Dim s As String, i As Long
+    If Left$(which, 10) = "setupkind:" Then         ' Setup: kind shown, then the profiles of a chosen kind
+        Load frmSetup
+        s = ComboChoiceId(frmSetup.cboKind) & "|" & ComboChoiceId(frmSetup.cboProfile)
+        For i = 0 To frmSetup.cboKind.ListCount - 1
+            If frmSetup.cboKind.List(i, 0) = Mid$(which, 11) Then frmSetup.cboKind.ListIndex = i
+        Next i
+        s = s & "|" & frmSetup.cboKind.Text
+        For i = 0 To frmSetup.cboProfile.ListCount - 1
+            s = s & "|" & frmSetup.cboProfile.List(i, 0)
+        Next i
+        s = s & "|" & frmSetup.btnApply.Top & "|" & frmSetup.Height
+        Unload frmSetup
+        SK_FormProbe = s
+        Exit Function
+    End If
     Select Case which
         Case "setup"
             Load frmSetup

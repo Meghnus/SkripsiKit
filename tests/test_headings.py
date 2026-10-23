@@ -77,6 +77,8 @@ def test_subchapters_are_arabic_under_roman_chapter(word, new_doc):
     ("chapter", "CHAPTER I", "1.1", "1.1.1"),
     ("ipb", "I", "1.1", "1.1.1"),
     ("tanpa-nomor", "", "", ""),
+    ("romawi-huruf", "I.", "A.", "1."),                 # proposal kegiatan (owner round 4)
+    ("pkm", "BAB 1.", "1.1", "1.1.1"),                  # PKM 2026: "BAB 1. PENDAHULUAN"
 ])
 def test_numbering_presets(word, new_doc, preset, l1, l2, l3):
     doc = new_doc(["Pendahuluan", "Latar", "Sub"])
@@ -86,7 +88,7 @@ def test_numbering_presets(word, new_doc, preset, l1, l2, l3):
 
 
 def test_ipb_and_tanpa_nomor_have_no_line_break(word, new_doc):
-    for preset in ("ipb", "tanpa-nomor"):
+    for preset in ("ipb", "tanpa-nomor", "romawi-huruf", "pkm"):
         doc = new_doc(["Pendahuluan"])
         setup(word, preset)
         apply(word, doc, [(1, "heading.1")])

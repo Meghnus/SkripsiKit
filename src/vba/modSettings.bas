@@ -399,6 +399,24 @@ Public Function ProfileLabel(ByVal id As String) As String
     ProfileLabel = id & " - " & PStr(ResolveFormatProfile(id), "name", id)
 End Function
 
+' Mode Tugas (owner round 4): what a profile formats. Campus profiles and umum leave it out: skripsi.
+Public Function DocTypes() As Variant
+    DocTypes = Array("skripsi", "makalah", "proposal-kegiatan", "proposal-penelitian")
+End Function
+
+Public Function ProfileDocType(ByVal id As String) As String
+    Dim p As Object
+    On Error Resume Next
+    Set p = ResolveFormatProfile(id)
+    On Error GoTo 0
+    If p Is Nothing Then ProfileDocType = "skripsi": Exit Function
+    ProfileDocType = PStr(p, "docType", "skripsi")
+End Function
+
+Public Function SK_ProfileDocType(ByVal id As String) As String
+    SK_ProfileDocType = ProfileDocType(id)
+End Function
+
 Public Function ProfileName(ByVal id As String) As String
     ProfileName = PStr(ResolveFormatProfile(id), "name", id)
 End Function

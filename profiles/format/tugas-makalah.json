@@ -1,0 +1,12 @@
+{
+  "id": "tugas-makalah",
+  "extends": "umum",
+  "version": 1,
+  "docType": "makalah",
+  "name": "Makalah / Tugas Kuliah",
+  "source": "Riset mode Tugas 2026-10-23: Pedoman KTI FAI UMSurabaya 2021, Pedoman Penulisan S2 UIN Malang 2025, Febriany (MIJ 2025)",
+  "numbering": { "preset": "huruf", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true },
+  "body": { "underHeading": "headingText" },
+  "captions": { "numbering": "sequential" },
+  "research": "docs/research/mode-tugas.md"
+}

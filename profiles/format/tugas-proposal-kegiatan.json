@@ -1,0 +1,18 @@
+{
+  "id": "tugas-proposal-kegiatan",
+  "extends": "umum",
+  "version": 1,
+  "docType": "proposal-kegiatan",
+  "name": "Proposal Kegiatan / Kerja",
+  "source": "Riset mode Tugas 2026-10-23: SOP Proposal FF UI 2025, Panduan Ormawa USK 2026, Pedoman Proposal FIB UB 2024",
+  "page": { "margin": { "top": 3, "bottom": 2, "left": 3, "right": 2, "gutter": 0, "mirror": false } },
+  "body": { "underHeading": "headingText" },
+  "numbering": { "preset": "huruf", "chapterLabel": "", "chapterNumber": "roman", "chapterSuffix": ".", "chapterTitleOnNewLine": false },
+  "headings": { "1": { "align": "left", "pageBreakBefore": false, "spaceBefore": 12, "spaceAfter": 12 } },
+  "captions": { "numbering": "sequential" },
+  "pageNumbers": {
+    "front": { "style": "lowerRoman", "position": "bottomRight" },
+    "body": { "style": "arabic", "position": "bottomRight", "chapterFirstPage": "bottomRight" }
+  },
+  "research": "docs/research/mode-tugas.md"
+}

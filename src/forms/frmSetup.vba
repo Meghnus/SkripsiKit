@@ -88,22 +88,40 @@ Private Sub UpdateSource()
     If id <> "umum" Then lblSource.Caption = lblSource.Caption & vbCr & T("form.frmSetup.sourceNote")
 End Sub
 
+' Mode Tugas (owner round 4): the "Pedoman" list shows the profiles of the chosen document type only.
+Private Sub FillProfiles(ByVal kind As String, ByVal current As String)
+    Dim ids As Collection, i As Long
+    cboProfile.Clear
+    Set ids = ListFormatProfiles()
+    For i = 1 To ids.Count
+        If ProfileDocType(CStr(ids(i))) = kind Then
+            AddIdItem cboProfile, CStr(ids(i)), ProfileName(CStr(ids(i)))
+            If ids(i) = current Then cboProfile.ListIndex = cboProfile.ListCount - 1
+        End If
+    Next i
+    If cboProfile.ListIndex < 0 And cboProfile.ListCount > 0 Then cboProfile.ListIndex = 0
+End Sub
+
 Private Sub UserForm_Initialize()
-    Dim spec As Object, ids As Collection, i As Long, p As Object
+    Dim spec As Object, i As Long, p As Object, kinds As Variant, kind As String
     ApplyFormCaptions Me
     mLoading = True
     Set spec = GetDocSpec(ActiveDocument)
     Set p = GetDocProfile(ActiveDocument)
-    Set ids = ListFormatProfiles()
-    For i = 1 To ids.Count
-        AddIdItem cboProfile, CStr(ids(i)), ProfileName(CStr(ids(i)))
-        If ids(i) = CStr(spec("base")) Then cboProfile.ListIndex = i - 1
+    kind = ProfileDocType(CStr(spec("base")))
+    kinds = DocTypes()
+    For i = 0 To UBound(kinds)
+        AddIdItem cboKind, CStr(kinds(i)), T("form.frmSetup.kind." & kinds(i))
+        If kinds(i) = kind Then cboKind.ListIndex = i
     Next i
-    If cboProfile.ListIndex < 0 And cboProfile.ListCount > 0 Then cboProfile.ListIndex = 0
+    If cboKind.ListIndex < 0 Then cboKind.ListIndex = 0
+    FillProfiles ComboId(cboKind), CStr(spec("base"))
     FillCombo cboNumbering, Array("desimal - " & T("form.frmSetup.numbering.desimal"), _
         "huruf - " & T("form.frmSetup.numbering.huruf"), _
         "bab-arab - " & T("form.frmSetup.numbering.bab-arab"), _
         "ipb - " & T("form.frmSetup.numbering.ipb"), _
+        "romawi-huruf - " & T("form.frmSetup.numbering.romawi-huruf"), _
+        "pkm - " & T("form.frmSetup.numbering.pkm"), _
         "tanpa-nomor - " & T("form.frmSetup.numbering.tanpa-nomor"), _
         "chapter - " & T("form.frmSetup.numbering.chapter")), PresetOf(spec, "numbering"), True
     FillCombo cboSpacing, Array("1.5 - " & T("form.frmSetup.spacing.1.5"), _
@@ -130,6 +148,15 @@ Private Sub UserForm_Initialize()
     txtChapterLabel.Text = PStr(p, "numbering.chapterLabel", "BAB")
     mLoading = False
     UpdateSource
+End Sub
+
+Private Sub cboKind_Change()
+    If mLoading Then Exit Sub
+    mLoading = True
+    FillProfiles ComboId(cboKind), ""
+    mLoading = False
+    UpdateSource
+    LoadFields True
 End Sub
 
 Private Sub cboProfile_Change()

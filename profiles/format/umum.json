@@ -16,7 +16,7 @@
     "widowControl": true, "hyphenation": false, "language": "id-ID",
     "underHeading": "margin"
   },
-  "numbering": { "preset": "desimal", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterTitleOnNewLine": true },
+  "numbering": { "preset": "desimal", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true },
   "headings": {
     "1": { "size": 12, "bold": true, "italic": false, "capsInGuide": true, "align": "center", "pageBreakBefore": true,
            "lineSpacing": 1.0, "spaceBefore": 0, "spaceAfter": 24 },

@@ -790,6 +790,7 @@ Private Sub HeadingLevelFormat(ByVal p As Object, ByVal preset As String, ByVal 
     If level = 1 Then
         label = PStr(p, "numbering.chapterLabel", "BAB")
         If Len(label) > 0 Then fmt = label & " %1" Else fmt = "%1"
+        fmt = fmt & PStr(p, "numbering.chapterSuffix", "")      ' "I." (proposal kegiatan), "BAB 1." (PKM)
         If PStr(p, "numbering.chapterNumber", "roman") = "arabic" Then sty = 0 Else sty = 1
         Exit Sub
     End If

@@ -1,0 +1,18 @@
+{
+  "id": "tugas-pkm",
+  "extends": "umum",
+  "version": 1,
+  "docType": "proposal-penelitian",
+  "name": "Proposal Penelitian PKM (Belmawa 2026)",
+  "source": "Panduan PKM-RE 2026 (sama dengan 2025): A4, margin kiri 4, lain 3 cm, TNR 12, spasi 1,15, BAB 1. PENDAHULUAN, isi inti maks. 10 halaman",
+  "page": { "margin": { "top": 3, "bottom": 3, "left": 4, "right": 3, "gutter": 0, "mirror": false } },
+  "body": { "lineSpacing": 1.15 },
+  "numbering": { "preset": "bab-arab", "chapterLabel": "BAB", "chapterNumber": "arabic", "chapterSuffix": ".", "chapterTitleOnNewLine": false },
+  "headings": { "1": { "align": "left", "pageBreakBefore": false, "spaceBefore": 12, "spaceAfter": 12 } },
+  "captions": { "numbering": "sequential" },
+  "pageNumbers": {
+    "front": { "style": "lowerRoman", "position": "bottomRight" },
+    "body": { "style": "arabic", "position": "topRight", "chapterFirstPage": "topRight" }
+  },
+  "research": "docs/research/mode-tugas.md"
+}
