@@ -1,0 +1,264 @@
+{
+ "id": "skripsi",
+ "order": 1,
+ "docType": "skripsi",
+ "name": "Skripsi (BAB I-V)",
+ "nameEn": "Thesis (Chapters I-V)",
+ "items": [
+  [
+   "coverTitle",
+   "[JUDUL SKRIPSI]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "SKRIPSI"
+  ],
+  [
+   "cover",
+   "Diajukan untuk memenuhi sebagian syarat memperoleh gelar Sarjana [bidang]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "oleh:"
+  ],
+  [
+   "cover",
+   "[Nama Mahasiswa]"
+  ],
+  [
+   "cover",
+   "[NIM]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "[PROGRAM STUDI]"
+  ],
+  [
+   "cover",
+   "[FAKULTAS]"
+  ],
+  [
+   "cover",
+   "[UNIVERSITAS]"
+  ],
+  [
+   "cover",
+   "[TAHUN]"
+  ],
+  [
+   "title",
+   "LEMBAR PENGESAHAN"
+  ],
+  [
+   "body",
+   "[Isi lembar pengesahan sesuai pedoman kampus.]"
+  ],
+  [
+   "title",
+   "PERNYATAAN"
+  ],
+  [
+   "body",
+   "[Isi pernyataan keaslian skripsi.]"
+  ],
+  [
+   "title",
+   "ABSTRAK"
+  ],
+  [
+   "body",
+   "[Tulis abstrak di sini.]"
+  ],
+  [
+   "title",
+   "KATA PENGANTAR"
+  ],
+  [
+   "body",
+   "[Tulis kata pengantar di sini.]"
+  ],
+  [
+   "title",
+   "DAFTAR ISI"
+  ],
+  [
+   "toc"
+  ],
+  [
+   "h1",
+   "PENDAHULUAN"
+  ],
+  [
+   "h2",
+   "Latar Belakang"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Rumusan Masalah"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Tujuan Penelitian"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Manfaat Penelitian"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Sistematika Penulisan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "TINJAUAN PUSTAKA"
+  ],
+  [
+   "h2",
+   "[Landasan Teori]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Penelitian Terdahulu"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Kerangka Berpikir"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "METODE PENELITIAN"
+  ],
+  [
+   "h2",
+   "[Desain Penelitian]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "[Subjek dan Lokasi Penelitian]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Teknik Pengumpulan Data"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Teknik Analisis Data"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "HASIL DAN PEMBAHASAN"
+  ],
+  [
+   "h2",
+   "Hasil Penelitian"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Pembahasan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "KESIMPULAN DAN SARAN"
+  ],
+  [
+   "h2",
+   "Kesimpulan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Saran"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "title",
+   "DAFTAR PUSTAKA"
+  ],
+  [
+   "biblio",
+   "[Tulis daftar pustaka di sini, urut abjad.]"
+  ],
+  [
+   "title",
+   "LAMPIRAN"
+  ],
+  [
+   "body",
+   "[...]"
+  ]
+ ]
+}

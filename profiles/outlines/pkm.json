@@ -1,0 +1,122 @@
+{
+ "id": "pkm",
+ "order": 5,
+ "docType": "proposal-penelitian",
+ "profile": "tugas-pkm",
+ "name": "Proposal PKM-RE (Belmawa 2026)",
+ "nameEn": "PKM-RE Proposal (Belmawa 2026)",
+ "items": [
+  [
+   "title",
+   "DAFTAR ISI"
+  ],
+  [
+   "toc"
+  ],
+  [
+   "title",
+   "DAFTAR LAMPIRAN"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "PENDAHULUAN",
+   "newpage"
+  ],
+  [
+   "h2",
+   "Latar Belakang"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Rumusan Masalah"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Tujuan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Luaran"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Manfaat"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "TINJAUAN PUSTAKA"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "METODE PENELITIAN"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "BIAYA DAN JADWAL KEGIATAN"
+  ],
+  [
+   "h2",
+   "Anggaran Biaya"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Jadwal Kegiatan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "title",
+   "DAFTAR PUSTAKA"
+  ],
+  [
+   "biblio",
+   "[Daftar pustaka gaya Harvard, urut abjad.]"
+  ],
+  [
+   "title",
+   "LAMPIRAN"
+  ],
+  [
+   "body",
+   "[Lampiran 1. Biodata Ketua, Anggota, dan Dosen Pendamping; Lampiran 2. Justifikasi Anggaran; Lampiran 3. Susunan Tim; Lampiran 4. Surat Pernyataan Ketua; Lampiran 5. Hasil Cek Similaritas.]"
+  ]
+ ]
+}

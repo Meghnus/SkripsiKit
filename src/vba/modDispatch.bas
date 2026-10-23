@@ -34,7 +34,7 @@ Public Sub SK_Run(ByVal actionId As String)
     ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
     ' apply step styles the document first and then opens its own record (Ruling R9 order)
     Select Case actionId
-        Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings"
+        Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert"
         Case Else: undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"
@@ -111,6 +111,8 @@ Private Sub Route(ByVal actionId As String)
         Case "help.shortcuts": ShowShortcuts
         Case "setup.open"
             If SK_IsQuiet() Then Notify T("msg.dispatch.setupOpen") Else frmSetup.Show
+        Case "outline.insert"
+            If SK_IsQuiet() Then Notify T("msg.dispatch.outlineOpen") Else frmOutline.Show
         Case "pagegen.open"
             If SK_IsQuiet() Then Notify T("msg.dispatch.pagegenOpen") Else frmPageGen.Show
         Case "pagenum.open"
@@ -146,7 +148,7 @@ End Function
 
 Private Function NeedsBodyStory(ByVal actionId As String) As Boolean
     Select Case Split(actionId, ".")(0)
-        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap"
+        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "outline"
             NeedsBodyStory = True
         Case Else
             NeedsBodyStory = (actionId = "sk.bodyping" Or actionId = "section.break")   ' M15

@@ -4,6 +4,7 @@
       <tab id="skTab" getLabel="SK_GetLabel">
         <group id="grpDok" getLabel="SK_GetLabel">
           <button id="bSetup" getLabel="SK_GetLabel" size="large" imageMso="PageSetupPageDialog" onAction="SK_OnAction" tag="setup.open" getScreentip="SK_GetScreentip"/>
+          <button id="bOutline" getLabel="SK_GetLabel" size="large" imageMso="OutlineViewClose" onAction="SK_OnAction" tag="outline.insert" getScreentip="SK_GetScreentip"/>
           <button id="bPdf" getLabel="SK_GetLabel" size="large" imageMso="FileSaveAsPdfOrXps" onAction="SK_OnAction" tag="export.pdf"/>
           <menu id="mDokLain" getLabel="SK_GetLabel" size="large" imageMso="AddInManager">
             <button id="bRemap" getLabel="SK_GetLabel" imageMso="OutlinePromote" onAction="SK_OnAction" tag="remap.headings" getScreentip="SK_GetScreentip"/>

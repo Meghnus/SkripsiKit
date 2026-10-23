@@ -1,0 +1,165 @@
+{
+ "id": "hibah-kampus",
+ "order": 6,
+ "docType": "proposal-penelitian",
+ "profile": "tugas-hibah-kampus",
+ "name": "Proposal Penelitian Hibah Kampus (LPPM)",
+ "nameEn": "Campus Research Grant Proposal",
+ "items": [
+  [
+   "coverTitle",
+   "PROPOSAL PENELITIAN"
+  ],
+  [
+   "cover",
+   "[JUDUL PENELITIAN]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "Diusulkan oleh:"
+  ],
+  [
+   "cover",
+   "[Nama Ketua] ([NIDN])"
+  ],
+  [
+   "cover",
+   "[Nama Anggota]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "[LPPM / UNIVERSITAS]"
+  ],
+  [
+   "cover",
+   "[TAHUN]"
+  ],
+  [
+   "title",
+   "HALAMAN PENGESAHAN"
+  ],
+  [
+   "body",
+   "[Isi halaman pengesahan sesuai panduan LPPM.]"
+  ],
+  [
+   "title",
+   "DAFTAR ISI"
+  ],
+  [
+   "toc"
+  ],
+  [
+   "title",
+   "RINGKASAN"
+  ],
+  [
+   "body",
+   "[Tulis ringkasan di sini.]"
+  ],
+  [
+   "h1",
+   "PENDAHULUAN"
+  ],
+  [
+   "h2",
+   "Latar Belakang"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Rumusan Masalah"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Tujuan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Manfaat"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Luaran"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "TINJAUAN PUSTAKA"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "METODE PENELITIAN"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "BIAYA DAN JADWAL PENELITIAN"
+  ],
+  [
+   "h2",
+   "Anggaran Biaya"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Jadwal Penelitian"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "title",
+   "DAFTAR PUSTAKA"
+  ],
+  [
+   "biblio",
+   "[Tulis daftar pustaka di sini.]"
+  ],
+  [
+   "title",
+   "LAMPIRAN"
+  ],
+  [
+   "body",
+   "[Personalia, justifikasi anggaran, biodata.]"
+  ]
+ ]
+}

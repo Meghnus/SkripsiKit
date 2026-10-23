@@ -18,15 +18,16 @@ small { color: #555; }
 </head>
 <body>
 <h1>Cara Pakai SkripsiKit</h1>
-<p>SkripsiKit adalah tambahan (add-in) untuk Microsoft Word yang merapikan format skripsi: judul bab, sub-bab,
-caption, daftar isi, dan nomor halaman, cukup dengan satu shortcut. Hasilnya tetap berupa dokumen Word biasa.</p>
+<p>SkripsiKit adalah tambahan (add-in) untuk Microsoft Word yang merapikan format skripsi, makalah, dan proposal:
+judul bab, sub-bab, caption, daftar isi, dan nomor halaman, cukup dengan satu shortcut. Hasilnya tetap berupa dokumen Word biasa.</p>
 
 <h2 id="mulai-cepat">1. Mulai cepat</h2>
 <ol>
 <li><strong>Pasang</strong> SkripsiKit (jalankan <code>SkripsiKit-Setup.exe</code>, atau ekstrak ZIP lalu klik dua kali <code>install.bat</code>). Tidak perlu hak administrator.</li>
 <li><strong>Buka Word.</strong> Bila Word sudah terbuka saat memasang, tutup lalu buka lagi.</li>
 <li>Cari tab <strong>SkripsiKit</strong> di pita (ribbon) Word.</li>
-<li>Klik <strong>Setup Dokumen</strong> (grup Dokumen), pilih pedoman (Umum atau kampus Anda), lalu klik
+<li>Klik <strong>Setup Dokumen</strong> (grup Dokumen), pilih <strong>Jenis dokumen</strong> (skripsi, makalah,
+proposal kegiatan, atau proposal penelitian) dan pedomannya (Umum atau kampus Anda), lalu klik
 <strong>Terapkan</strong>. Pilihan lain yang bertuliskan &ldquo;(ikuti profil)&rdquo; memakai nilai pedoman itu;
 ubah hanya bila prodi Anda berbeda.</li>
 <li>Letakkan kursor di baris judul bab, misalnya <em>PENDAHULUAN</em>, lalu tekan shortcut <strong>BAB</strong>
@@ -34,7 +35,7 @@ ubah hanya bila prodi Anda berbeda.</li>
 &ldquo;BAB I PENDAHULUAN&rdquo; dengan format yang benar.</li>
 </ol>
 <div class="note"><strong>Pertama kali di sebuah dokumen.</strong> Perintah SkripsiKit pertama pada dokumen yang
-sudah berisi teks menerapkan format skripsi ke <em>seluruh</em> dokumen (gaya teks biasa, judul, caption, catatan
+sudah berisi teks menerapkan format dokumen ke <em>seluruh</em> dokumen (gaya teks biasa, judul, caption, catatan
 kaki, daftar isi). SkripsiKit bertanya dulu, sekali saja per dokumen, apa yang dilakukan dengan judul dan nomor
 yang sudah ada:
 <strong>Rapikan judul lama dulu (pratinjau)</strong> membuka pratinjau Petakan Ulang; Anda mencentang sendiri
@@ -89,7 +90,30 @@ atas 4, bawah 3, kiri 4, kanan 3 cm). Selain itu tersedia profil berikut:</p>
 yang tercantum, tetapi pedoman bisa berubah dan fakultas sering punya aturan sendiri. Bila berbeda, ubah
 nilainya di Setup Dokumen dan ikuti pedoman resmi prodi Anda.</div>
 
-<h2 id="tidak-jalan">6. Bila shortcut tidak jalan</h2>
+<h2 id="tugas">6. Makalah, proposal, dan kerangka dokumen</h2>
+<p>SkripsiKit juga dipakai untuk tugas kuliah dan untuk proposal setelah lulus. Di <strong>Setup Dokumen</strong>,
+pilih <strong>Jenis dokumen</strong>:</p>
+<ul>
+<li><strong>Makalah / Tugas Kuliah</strong>: BAB I, lalu A., 1., a., 1), a). Enter setelah sub-bab langsung menjadi
+paragraf isi sejajar teks sub-bab. Caption bernomor urut (Gambar 1, 2, 3).</li>
+<li><strong>Proposal Kegiatan / Kerja</strong>: I. PENDAHULUAN, lalu A., 1. dalam satu baris tanpa kata &ldquo;BAB&rdquo;,
+margin atas 3, kiri 3, kanan 2, bawah 2 cm, nomor halaman kanan bawah. Ingin memakai &ldquo;BAB&rdquo;? Ganti
+Penomoran judul di Setup Dokumen.</li>
+<li><strong>Proposal Penelitian</strong>: <em>PKM</em> (sesuai panduan PKM 2026: BAB 1. PENDAHULUAN, 1.1, spasi 1,15,
+margin kiri 4 cm dan sisi lain 3 cm) atau <em>Hibah Kampus (LPPM)</em> yang formatnya mirip skripsi. Proposal hibah
+nasional yang memakai template baku pemerintah tidak perlu diubah formatnya.</li>
+<li><strong>Proposal skripsi</strong> tetap memakai jenis Skripsi, karena formatnya sama dengan skripsi.</li>
+</ul>
+<p>Tombol <strong>Kerangka</strong> (grup Dokumen) menyisipkan kerangka lengkap di posisi kursor: sampul, halaman
+depan, Daftar Isi, bab dan sub-bab, Daftar Pustaka, dan Lampiran, semuanya sudah bergaya dan bernomor. Pilihan
+kerangka: Skripsi, Proposal Skripsi, Makalah, Proposal Kegiatan, Proposal PKM-RE, dan Proposal Hibah Kampus. Format
+dokumen mengikuti jenis kerangka. Ganti teks dalam [kurung siku] dengan isi Anda, lalu atur nomor halaman lewat
+Generator di grup Nomor Halaman.</p>
+<div class="note"><strong>Isi di bawah sub-bab.</strong> Setup Dokumen punya pilihan <strong>Isi di bawah
+sub-bab</strong>: <em>mulai dari margin kiri</em> (Enter setelah sub-bab memberi Isi level 1, sesuai kebanyakan
+pedoman skripsi) atau <em>sejajar teks sub-bab</em> (Enter setelah sub-bab level n memberi Isi level n).</div>
+
+<h2 id="tidak-jalan">7. Bila shortcut tidak jalan</h2>
 <ul>
 <li><strong>Bentrok dengan Normal.dotm.</strong> Bila Anda pernah membuat shortcut sendiri di Word, tombol itu bisa
 bentrok. SkripsiKit memberi tahu tombol yang bentrok dan tidak pernah mengubah Normal.dotm Anda.</li>
@@ -108,7 +132,7 @@ macet. Buka <em>File &rarr; Options &rarr; Add-ins</em>, pada kotak <em>Manage</
 <em>Disabled Items</em>, klik <em>Go</em>, pilih SkripsiKit, klik <em>Enable</em>, lalu buka ulang Word.</li>
 </ul>
 
-<h2 id="catatan">7. Hal yang perlu diketahui</h2>
+<h2 id="catatan">8. Hal yang perlu diketahui</h2>
 <ul>
 <li><strong>Daftar Isi tampil dua baris setelah F9 atau cetak.</strong> Setelah memperbarui field dengan F9 atau
 saat mencetak, entri bab di Daftar Isi kadang tampil di dua baris (&ldquo;BAB I&rdquo; lalu judulnya).
@@ -128,7 +152,7 @@ Pengecualian: pada perintah pertama di sebuah dokumen, penerapan format ke selur
 tersendiri; satu <kbd>Ctrl+Z</kbd> hanya membatalkan perintahnya, bukan format dokumennya.</li>
 </ul>
 
-<h2 id="hapus">8. Menghapus</h2>
+<h2 id="hapus">9. Menghapus</h2>
 <p>Tiga tingkat, dari yang paling ringan: matikan sementara, reset, atau hapus total. Lihat
 <a href="cara-menghapus.html">Cara Menghapus SkripsiKit</a>.</p>
 <p><small>SkripsiKit adalah perangkat lunak bebas berlisensi GPL-3.0.</small></p>

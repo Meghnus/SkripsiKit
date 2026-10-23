@@ -1,0 +1,204 @@
+{
+ "id": "proposal-skripsi",
+ "order": 2,
+ "docType": "skripsi",
+ "name": "Proposal Skripsi (BAB I-III)",
+ "nameEn": "Thesis Proposal (Chapters I-III)",
+ "items": [
+  [
+   "coverTitle",
+   "[JUDUL PENELITIAN]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "PROPOSAL SKRIPSI"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "oleh:"
+  ],
+  [
+   "cover",
+   "[Nama Mahasiswa]"
+  ],
+  [
+   "cover",
+   "[NIM]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "[PROGRAM STUDI]"
+  ],
+  [
+   "cover",
+   "[FAKULTAS]"
+  ],
+  [
+   "cover",
+   "[UNIVERSITAS]"
+  ],
+  [
+   "cover",
+   "[TAHUN]"
+  ],
+  [
+   "title",
+   "LEMBAR PERSETUJUAN PEMBIMBING"
+  ],
+  [
+   "body",
+   "[Isi lembar persetujuan pembimbing sesuai pedoman kampus.]"
+  ],
+  [
+   "title",
+   "KATA PENGANTAR"
+  ],
+  [
+   "body",
+   "[Tulis kata pengantar di sini.]"
+  ],
+  [
+   "title",
+   "DAFTAR ISI"
+  ],
+  [
+   "toc"
+  ],
+  [
+   "h1",
+   "PENDAHULUAN"
+  ],
+  [
+   "h2",
+   "Latar Belakang"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Rumusan Masalah"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Tujuan Penelitian"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Manfaat Penelitian"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "TINJAUAN PUSTAKA"
+  ],
+  [
+   "h2",
+   "[Landasan Teori]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Penelitian Terdahulu"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Kerangka Berpikir"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "METODE PENELITIAN"
+  ],
+  [
+   "h2",
+   "[Desain Penelitian]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "[Subjek dan Lokasi Penelitian]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Teknik Pengumpulan Data"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Teknik Analisis Data"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Jadwal Penelitian"
+  ],
+  [
+   "body",
+   "[Buat tabel jadwal penelitian di sini, lalu beri caption dengan shortcut caption tabel.]"
+  ],
+  [
+   "title",
+   "DAFTAR PUSTAKA"
+  ],
+  [
+   "biblio",
+   "[Tulis daftar pustaka di sini, urut abjad.]"
+  ],
+  [
+   "title",
+   "LAMPIRAN"
+  ],
+  [
+   "body",
+   "[...]"
+  ]
+ ]
+}

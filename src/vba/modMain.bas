@@ -89,6 +89,7 @@ Public Function SK_FormSmokeTest() As String
     Load frmSetup: Unload frmSetup
     Load frmWelcome: Unload frmWelcome
     Load frmOldDoc: Unload frmOldDoc
+    Load frmOutline: Unload frmOutline
     SK_FormSmokeTest = "ok"
 End Function
 

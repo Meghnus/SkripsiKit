@@ -1,0 +1,153 @@
+{
+ "id": "makalah",
+ "order": 3,
+ "docType": "makalah",
+ "profile": "tugas-makalah",
+ "name": "Makalah / Tugas Kuliah",
+ "nameEn": "Course Paper",
+ "items": [
+  [
+   "coverTitle",
+   "MAKALAH"
+  ],
+  [
+   "cover",
+   "[JUDUL MAKALAH]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "Disusun untuk memenuhi tugas mata kuliah [Nama Mata Kuliah]"
+  ],
+  [
+   "cover",
+   "Dosen Pengampu: [Nama Dosen]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "Disusun oleh:"
+  ],
+  [
+   "cover",
+   "[Nama Mahasiswa] ([NIM])"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "[PROGRAM STUDI]"
+  ],
+  [
+   "cover",
+   "[FAKULTAS]"
+  ],
+  [
+   "cover",
+   "[UNIVERSITAS]"
+  ],
+  [
+   "cover",
+   "[TAHUN]"
+  ],
+  [
+   "title",
+   "KATA PENGANTAR"
+  ],
+  [
+   "body",
+   "[Tulis kata pengantar di sini.]"
+  ],
+  [
+   "title",
+   "DAFTAR ISI"
+  ],
+  [
+   "toc"
+  ],
+  [
+   "h1",
+   "PENDAHULUAN"
+  ],
+  [
+   "h2",
+   "Latar Belakang"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Rumusan Masalah"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Tujuan Penulisan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "PEMBAHASAN"
+  ],
+  [
+   "h2",
+   "[Subtopik Pertama]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "[Subtopik Kedua]"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "PENUTUP"
+  ],
+  [
+   "h2",
+   "Kesimpulan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Saran"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "title",
+   "DAFTAR PUSTAKA"
+  ],
+  [
+   "biblio",
+   "[Tulis daftar pustaka di sini, urut abjad.]"
+  ]
+ ]
+}

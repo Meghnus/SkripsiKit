@@ -60,6 +60,7 @@ remap.headings
 help.shortcuts
 addin.toggle
 setup.open
+outline.insert
 pagegen.open
 pagenum.open
 chapter.format

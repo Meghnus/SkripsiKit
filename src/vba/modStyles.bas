@@ -317,7 +317,7 @@ Public Function SK_StyleStamp() As String
     SK_StyleStamp = DocVar(ActiveDocument, DOCVAR_STAMP)
 End Function
 
-Private Function DocHasContent(ByVal doc As Document) As Boolean
+Public Function DocHasContent(ByVal doc As Document) As Boolean
     Dim t As String
     If doc.Tables.Count > 0 Or doc.InlineShapes.Count > 0 Or doc.Shapes.Count > 0 Then DocHasContent = True: Exit Function
     t = doc.Content.Text

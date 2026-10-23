@@ -208,7 +208,7 @@ Private Function AtEndOfBodyText(ByVal para As Paragraph, ByVal paraCount As Lon
 End Function
 
 ' New empty paragraph after a body paragraph: plain Normal, no list numbering, no page break before.
-Private Function NewParaAfter(ByVal para As Paragraph) As Paragraph
+Public Function NewParaAfter(ByVal para As Paragraph) As Paragraph
     Dim nxt As Paragraph, pos As Long
     pos = para.Range.End
     para.Range.InsertParagraphAfter

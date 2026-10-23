@@ -1,0 +1,190 @@
+{
+ "id": "proposal-kegiatan",
+ "order": 4,
+ "docType": "proposal-kegiatan",
+ "profile": "tugas-proposal-kegiatan",
+ "name": "Proposal Kegiatan / Kerja",
+ "nameEn": "Event / Work Proposal",
+ "items": [
+  [
+   "coverTitle",
+   "PROPOSAL KEGIATAN"
+  ],
+  [
+   "cover",
+   "[NAMA KEGIATAN]"
+  ],
+  [
+   "cover",
+   "“[Tema Kegiatan]”"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "Diselenggarakan oleh:"
+  ],
+  [
+   "cover",
+   "[Nama Organisasi / Panitia]"
+  ],
+  [
+   "cover",
+   "[Instansi]"
+  ],
+  [
+   "cover",
+   ""
+  ],
+  [
+   "cover",
+   "[Kota], [Tahun]"
+  ],
+  [
+   "title",
+   "LEMBAR PENGESAHAN"
+  ],
+  [
+   "body",
+   "[Nama kegiatan, waktu, tempat, dan biaya, lalu kolom tanda tangan: Ketua Panitia, Ketua Organisasi, Mengetahui, Menyetujui.]"
+  ],
+  [
+   "title",
+   "KATA PENGANTAR"
+  ],
+  [
+   "body",
+   "[Tulis kata pengantar di sini.]"
+  ],
+  [
+   "title",
+   "DAFTAR ISI"
+  ],
+  [
+   "toc"
+  ],
+  [
+   "h1",
+   "PENDAHULUAN",
+   "newpage"
+  ],
+  [
+   "h2",
+   "Latar Belakang"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Dasar Kegiatan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Nama dan Tema Kegiatan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Tujuan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Manfaat"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h1",
+   "RINCIAN KEGIATAN"
+  ],
+  [
+   "h2",
+   "Bentuk Kegiatan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Sasaran dan Peserta"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Target dan Indikator Keberhasilan"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Waktu dan Tempat"
+  ],
+  [
+   "body",
+   "[...]"
+  ],
+  [
+   "h2",
+   "Susunan Acara"
+  ],
+  [
+   "body",
+   "[Terlampir.]"
+  ],
+  [
+   "h2",
+   "Susunan Panitia"
+  ],
+  [
+   "body",
+   "[Terlampir.]"
+  ],
+  [
+   "h2",
+   "Anggaran Dana"
+  ],
+  [
+   "body",
+   "[Total anggaran; rincian terlampir.]"
+  ],
+  [
+   "h1",
+   "PENUTUP"
+  ],
+  [
+   "body",
+   "[Kalimat penutup dan narahubung: nama, nomor telepon.]"
+  ],
+  [
+   "title",
+   "LAMPIRAN"
+  ],
+  [
+   "body",
+   "[Rincian anggaran, susunan acara, susunan panitia, poster, surat-surat.]"
+  ]
+ ]
+}
