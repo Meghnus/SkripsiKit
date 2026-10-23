@@ -274,6 +274,7 @@
  "msg.toc.inTable": "Daftar isi tidak bisa disisipkan di dalam tabel. Pindahkan kursor ke luar tabel, lalu ulangi.",
  "msg.util.docvar": "Pengaturan SkripsiKit tidak bisa disimpan di dokumen ini (mungkin dokumen dilindungi atau hanya-baca).",
  "msg.page.noneHere": "Halaman ini memang tanpa nomor. Pilih jenis nomor dulu (Romawi atau Angka).",
+ "msg.page.togglePattern": "Nomor halaman di sini mengikuti {0}, jadi posisinya tidak dibalik. Untuk posisi lain, pilih posisi nomor di No. Halaman atau pada tombol nomor halaman.",
  "msg.page.noChapterAuto": "Belum ada BAB di dokumen ini. Tandai judul bab dulu (shortcut BAB), lalu ulangi.",
  "msg.page.startsWithTable": "Halaman {0} diawali tabel, jadi nomor tidak bisa dimulai di sini. Sisipkan satu baris teks sebelum tabel, atau mulai nomor di halaman lain.",
  "msg.page.noSuchPage": "Halaman {0} tidak ada di dokumen ini (jumlah halaman {1}).",

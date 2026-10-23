@@ -274,6 +274,7 @@
  "msg.toc.inTable": "A table of contents cannot be inserted inside a table. Move the cursor outside the table, then repeat.",
  "msg.util.docvar": "SkripsiKit settings cannot be saved in this document (it may be protected or read-only).",
  "msg.page.noneHere": "This page has no number. Choose a number type first (Roman or Arabic).",
+ "msg.page.togglePattern": "The page numbers here follow the {0}, so their position is not switched. For another position, choose it in Page Numbers or with a page number button.",
  "msg.page.noChapterAuto": "This document has no chapter yet. Mark the chapter titles first (Chapter shortcut), then try again.",
  "msg.page.startsWithTable": "Page {0} starts with a table, so numbering cannot start here. Insert a line of text before the table, or start the numbers on another page.",
  "msg.page.noSuchPage": "Page {0} does not exist in this document ({1} pages).",

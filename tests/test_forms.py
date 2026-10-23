@@ -116,11 +116,19 @@ def test_welcome_choice_makes_no_second_message(word, new_doc):
 
 def test_pagenum_form_prefill_defaults(word, new_doc):
     """No marks yet: cover ticked, row 1 Roman from page 2, no BAB so no second row."""
-    new_doc(["Sampul", "isi"])
+    doc = new_doc(["Sampul", "isi"])
+    doc.Paragraphs(2).PageBreakBefore = True
     f = word.Run("SK_FormProbe", "pagenum").split("|")
     assert f[0] == "1"
     assert f[1] == "2,lowerRoman,bottomCenter"
     assert f[2] == ",," and len(f) == 6
+
+
+def test_pagenum_form_offers_no_page_the_document_lacks(word, new_doc):
+    """Final review #12: a 1-page document gets no default row for page 2 (Terapkan would refuse it)."""
+    new_doc(["Sampul", "isi"])
+    f = word.Run("SK_FormProbe", "pagenum").split("|")
+    assert f[1:] == [",,"] * 5
 
 
 def test_pagenum_form_prefill_from_marks(word, new_doc):

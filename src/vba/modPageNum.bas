@@ -53,6 +53,37 @@ Public Sub RemovePageFields(ByVal r As Range)
     Next i
 End Sub
 
+' Word shows the first-page (hf 2) or even-page (hf 3) header and footer of a section only once that
+' option is on; until then they are mostly empty. Before SkripsiKit switches the option on, they get a
+' copy of the primary header and footer, so the running text (and a number made by hand) stays on those
+' pages; the caller then places or removes the number there as usual (final review #5, #6). A story
+' linked to the previous section like its primary one inherits that section's copy.
+Private Sub CopyPrimaryTo(ByVal sec As Section, ByVal hf As Long)
+    CopyStory sec.Headers(HF_PRIMARY), sec.Headers(hf), sec.Index
+    CopyStory sec.Footers(HF_PRIMARY), sec.Footers(hf), sec.Index
+End Sub
+
+Private Sub CopyStory(ByVal src As HeaderFooter, ByVal dst As HeaderFooter, ByVal secIndex As Long)
+    Dim s As Range, d As Range
+    If secIndex > 1 Then
+        If dst.LinkToPrevious And src.LinkToPrevious Then Exit Sub
+        dst.LinkToPrevious = False
+    End If
+    ' everything but the last paragraph mark, which stays the target's own and takes the source's
+    ' format: no paragraph is added or deleted (see RemovePageFields)
+    Set s = src.Range.Duplicate
+    s.MoveEnd wdCharacter, -1
+    Set d = dst.Range.Duplicate
+    d.MoveEnd wdCharacter, -1
+    If s.End > s.Start Then
+        d.FormattedText = s.FormattedText
+    ElseIf d.End > d.Start Then
+        d.Text = ""
+    End If
+    dst.Range.Paragraphs.Last.Style = src.Range.Paragraphs.Last.Style
+    dst.Range.Paragraphs.Last.Format = src.Range.Paragraphs.Last.Format
+End Sub
+
 Public Sub ClearSectionNumbers(ByVal sec As Section)
     Dim i As Long
     UnlinkSection sec
@@ -153,6 +184,7 @@ End Sub
 
 ' page.togglePosition: top <-> bottom for the mark that governs the caret's section; a section
 ' that no mark governs (numbers made by hand or by the generator) is toggled on its own as before.
+' A "chapter" or "outside" mark is a pattern, not one position: it is kept (final review #9).
 Public Sub DoTogglePosition()
     Dim doc As Document, sec As Section, pos As String, gov As Variant
     Set doc = ActiveDocument
@@ -167,6 +199,10 @@ Public Sub DoTogglePosition()
     End If
     If gov(3) = "none" Then
         Notify T("msg.page.noneHere")
+        Exit Sub
+    End If
+    If gov(4) = "chapter" Or gov(4) = "outside" Then
+        Notify T("msg.page.togglePattern", PositionLabel(CStr(gov(4)), GetDocProfile(doc)))
         Exit Sub
     End If
     SetDocVar doc, CStr(gov(0)), gov(3) & "|" & pos
@@ -570,8 +606,10 @@ End Function
 
 ' Paragraph holding the first character of physical page pageNo. Blank / Ctrl+Enter paragraphs at
 ' the top of the page are skipped when text follows on the same page (EnsureSectionStart then
-' replaces them by the section break). Nothing (with a message) when the page starts in a table.
-Private Function PageStartPara(ByVal doc As Document, ByVal pageNo As Long) As Paragraph
+' replaces them by the section break). Nothing (with a message unless quiet) when the page starts in a
+' table.
+Private Function PageStartPara(ByVal doc As Document, ByVal pageNo As Long, _
+                               Optional ByVal quiet As Boolean = False) As Paragraph
     Dim para As Paragraph, q As Paragraph, pos As Long
     pos = PageStartPos(doc, pageNo)
     Set para = doc.Range(pos, pos).Paragraphs(1)
@@ -583,7 +621,7 @@ Private Function PageStartPara(ByVal doc As Document, ByVal pageNo As Long) As P
         If Not IsBreakFiller(q) Then Set para = q
     Loop
     If para.Range.Information(wdWithInTable) Then
-        Notify T("msg.page.startsWithTable", pageNo)
+        If Not quiet Then Notify T("msg.page.startsWithTable", pageNo)
         Exit Function
     End If
     Set PageStartPara = para
@@ -652,7 +690,8 @@ End Function
 ' too; RecomputePageNumbers ends with LandscapeNumbers, which turns them into its number boxes.
 Private Sub ApplyMark(ByVal doc As Document, ByVal sec As Section, ByVal style As String, _
                       ByVal position As String, ByVal restart As Boolean, ByVal p As Object)
-    Dim bodyPos As String, firstPos As String
+    Dim bodyPos As String, firstPos As String, wasFirst As Boolean
+    wasFirst = sec.PageSetup.DifferentFirstPageHeaderFooter
     ClearSectionNumbers sec
     sec.PageSetup.DifferentFirstPageHeaderFooter = False
     If style = "none" Then
@@ -664,6 +703,7 @@ Private Sub ApplyMark(ByVal doc As Document, ByVal sec As Section, ByVal style A
             bodyPos = PStr(p, "pageNumbers.body.position", "topRight")
             firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
             If firstPos <> bodyPos And OpensWithTitle(doc, sec) Then
+                If Not wasFirst Then CopyPrimaryTo sec, HF_FIRST
                 sec.PageSetup.DifferentFirstPageHeaderFooter = True
                 PutPageNumber sec, HF_FIRST, firstPos
             End If
@@ -689,11 +729,12 @@ End Function
 
 Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmarked As Boolean = False)
     Dim m As Collection, sec As Section, gov As Variant, p As Object, k As Long
-    Dim oddEven As Boolean, marked() As Boolean
+    Dim oddEven As Boolean, marked() As Boolean, wasOddEven As Boolean
     Set m = ReadMarks(doc)
     Set p = GetDocProfile(doc)
     ReDim marked(1 To doc.Sections.Count)
     oddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
+    wasOddEven = oddEven
     For Each sec In doc.Sections
         gov = GoverningMark(m, sec.Index)
         If Not IsEmpty(gov) Then
@@ -708,6 +749,7 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
     Next sec
     If oddEven Then
         For Each sec In doc.Sections
+            If Not wasOddEven Then CopyPrimaryTo sec, HF_EVEN     ' even pages keep header / footer text
             sec.PageSetup.OddAndEvenPagesHeaderFooter = True
             If PrimaryPosition(sec) <> "none" Then
                 ' a section kept as it was gets an even-page number only when it has none
@@ -723,6 +765,7 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
     If CoverState(doc) = "1" Then
         Set sec = doc.Sections(1)
         If SectionHasNumber(sec) Then
+            If Not sec.PageSetup.DifferentFirstPageHeaderFooter Then CopyPrimaryTo sec, HF_FIRST
             sec.PageSetup.DifferentFirstPageHeaderFooter = True
             RemovePageFields sec.Headers(HF_FIRST).Range
             RemovePageFields sec.Footers(HF_FIRST).Range
@@ -788,7 +831,7 @@ End Sub
 ' ---------- "No. Halaman" form (frmPageNum) ----------
 
 ' "cover;page|style|position;..." the form shows: the document's marks and cover answer, or defaults
-' (Roman from page 2, Arabic "chapter" pattern from the page of the first BAB).
+' (Roman from page 2 when the document has one, Arabic "chapter" pattern from the page of the first BAB).
 Public Function SK_PageNumFormState() As String
     Dim doc As Document, c As Collection, k As Long, out As String, cv As String
     Dim p As Object, pos As String, chapters As Collection, pg As Long
@@ -808,7 +851,8 @@ Public Function SK_PageNumFormState() As String
             Case "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight"
             Case Else: pos = "bottomCenter"
         End Select
-        out = out & ";2|lowerRoman|" & pos
+        doc.Repaginate
+        If doc.ComputeStatistics(wdStatisticPages) >= 2 Then out = out & ";2|lowerRoman|" & pos
         Set chapters = ChapterParagraphs(doc)
         If chapters.Count > 0 Then
             pg = PageOf(chapters(1).Range)
@@ -851,6 +895,8 @@ Private Function PageNumRowsError(ByVal doc As Document, ByVal cover As Boolean,
         If cover And pg = 1 Then PageNumRowsError = T("msg.pagenum.coverRow"): Exit Function
         If Not ValidStyle(f(1)) Then PageNumRowsError = T("msg.pagenum.pickStyle", i + 1): Exit Function
         If Not ValidPosition(f(2)) Then PageNumRowsError = T("msg.pagenum.pickPos", i + 1): Exit Function
+        ' SetPageNumberFrom would refuse this row only after the later rows were applied (final review #1)
+        If PageStartPara(doc, pg, True) Is Nothing Then PageNumRowsError = T("msg.page.startsWithTable", pg): Exit Function
         last = pg
     Next i
 End Function

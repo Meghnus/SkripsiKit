@@ -477,3 +477,99 @@ def test_pagenum_apply_removing_a_row_removes_its_mark(word, new_doc):
     assert marks(word) == ["4|arabic|bottomCenter"]
     assert shown(word, doc, 2) is None and shown(word, doc, 3) is None
     assert shown(word, doc, 4) == (1, "arabic", "bottomCenter")
+
+
+def add_table(doc, after_para, rows, cols=3):
+    doc.Paragraphs(after_para).Range.InsertParagraphAfter()
+    doc.Paragraphs(after_para + 1).PageBreakBefore = False
+    t = doc.Tables.Add(doc.Paragraphs(after_para + 1).Range, rows, cols)
+    for c in t.Range.Cells:
+        c.Range.Text = "isi"
+    t.Range.ParagraphFormat.PageBreakBefore = False
+    return t
+
+
+def test_pagenum_apply_refuses_a_table_page_before_any_change(word, new_doc):
+    """Final review #1: a row whose page starts inside a table is refused before anything changes
+    (it used to be refused only after the later rows had been applied)."""
+    doc = new_doc(["Sampul", "Bab satu", "isi", "Bab dua", "isi"])
+    setup(word)
+    for i in (2, 4):
+        doc.Paragraphs(i).PageBreakBefore = True
+    t = add_table(doc, 1, 70, 1)                              # runs on from page 1 to page 2
+    doc.Repaginate()
+    assert doc.Range(t.Range.End - 1, t.Range.End - 1).Information(WD_PAGE) >= 2
+    p2 = page_start(doc, 2)
+    assert doc.Range(p2, p2).Information(12)                  # wdWithInTable: page 2 starts in it
+    bab2 = [k for k in range(1, doc.Paragraphs.Count + 1) if doc.Paragraphs(k).Range.Text.startswith("Bab dua")][0]
+    pg = doc.Range(doc.Paragraphs(bab2).Range.Start, doc.Paragraphs(bab2).Range.Start).Information(WD_PAGE)
+    before, secs = texts(doc), doc.Sections.Count
+    word.Run("SK_ClearLastMessage")
+    assert word.Run("SK_PageNumApply", True, f"2|lowerRoman|bottomCenter;{pg}|arabic|bottomCenter") is False
+    assert "tabel" in word.Run("SK_LastMessage").lower()
+    assert marks(word) == [] and var(doc, "SK_Cover") is None
+    assert doc.Sections.Count == secs and texts(doc) == before
+    assert all(page_fields(s.Footers(1).Range) + page_fields(s.Headers(1).Range) == 0 for s in doc.Sections)
+
+
+def test_pagenum_form_keeps_marks_beyond_its_rows(word, new_doc):
+    """Final review #4: the form shows five rows; Terapkan must not delete a sixth mark it never showed."""
+    doc = new_doc(["Sampul"] + [f"halaman {i}" for i in range(2, 9)])
+    setup(word)
+    for i in range(2, 9):
+        doc.Paragraphs(i).PageBreakBefore = True
+    assert pages(doc) == 8
+    word.Run("SK_SetTestAnswer", True)
+    for pg, style in ((2, "lowerRoman"), (3, "upperRoman"), (4, "arabic"), (5, "lowerRoman"), (6, "arabic"),
+                      (7, "none")):
+        assert word.Run("SK_SetPageNumberFrom", pg, style, "none" if style == "none" else "bottomCenter") == pg
+    before = marks(word)
+    assert len(before) == 6
+    rows = word.Run("SK_FormProbe", "pagenumrows")
+    assert word.Run("SK_PageNumApply", True, rows) is True
+    assert marks(word) == before
+    assert shown(word, doc, 8) is None
+
+
+def test_outside_mark_keeps_running_header_on_earlier_even_pages(word, new_doc):
+    """Final review #5: switching odd/even headers on must not wipe the running header of the pages
+    before the caret page (their even header gets a copy of the primary one)."""
+    doc = six_pages(word, new_doc)
+    doc.Sections(1).Headers(1).Range.Text = "Judul Skripsi"
+    act(word, doc, 5, "page.arabicOutside")
+    s1 = doc.Sections(1)
+    assert s1.PageSetup.OddAndEvenPagesHeaderFooter
+    assert "Judul Skripsi" in s1.Headers(3).Range.Text            # pages 2 and 4 keep the text
+    assert "Judul Skripsi" in s1.Headers(1).Range.Text
+    assert page_fields(s1.Headers(3).Range) + page_fields(s1.Footers(3).Range) == 0
+    last = doc.Sections(doc.Sections.Count)
+    assert "Judul Skripsi" in last.Headers(3).Range.Text and page_fields(last.Headers(3).Range) == 1
+
+
+def test_cover_keeps_footer_text_without_the_number(word, new_doc):
+    """Final review #6: the cover hides only the number, not the rest of the footer of page 1."""
+    doc = six_pages(word, new_doc)
+    f = doc.Sections(1).Footers(1).Range
+    f.Text = "Universitas Contoh "
+    r = doc.Sections(1).Footers(1).Range
+    r.Collapse(0)
+    r.Move(1, -1)
+    doc.Fields.Add(r, PAGE)
+    act(word, doc, 4, "page.arabicBottom")                      # cover question answered Yes
+    s1 = doc.Sections(1)
+    assert s1.PageSetup.DifferentFirstPageHeaderFooter
+    assert "Universitas Contoh" in s1.Footers(2).Range.Text
+    assert page_fields(s1.Footers(2).Range) == 0
+    assert "Universitas Contoh" in s1.Footers(1).Range.Text and page_fields(s1.Footers(1).Range) == 1
+
+
+def test_toggle_position_keeps_a_chapter_pattern(word, new_doc):
+    """Final review #9: the toggle does not turn a chapter (or outside) pattern into one fixed position."""
+    doc = chapter_doc(word, new_doc)
+    bab1 = page_of(doc, 4)
+    act(word, doc, bab1, "page.arabicChapter")
+    before = marks(word)
+    msg = act(word, doc, bab1 + 1, "page.togglePosition")
+    assert marks(word) == before
+    assert msg
+    assert shown(word, doc, bab1)[2] == "bottomCenter" and shown(word, doc, bab1 + 1)[2] == "topRight"

@@ -132,6 +132,10 @@ Public Function SK_FormProbe(ByVal which As String) As String
                     ComboChoiceId(frmPageNum.Controls("cboPos" & i))
             Next i
             Unload frmPageNum
+        Case "pagenumrows"
+            Load frmPageNum
+            s = frmPageNum.RowsText()
+            Unload frmPageNum
         Case "pagenumtext"
             Load frmPageNum
             s = frmPageNum.Caption & "|" & frmPageNum.lblIntro.Caption & "|"
