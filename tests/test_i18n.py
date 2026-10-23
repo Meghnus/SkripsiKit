@@ -81,7 +81,7 @@ def test_default_language_is_indonesian(word, new_doc):
     assert word.Run("SK_RibbonLabel", "grpCaption") == "Caption && Daftar"
     assert word.Run("SK_RibbonLabel", "bPdf") == "Ekspor PDF"
     assert word.Run("SK_RibbonScreentip", "bBab") == "Jadikan judul bab (BAB I, BAB II, ...)"
-    assert word.Run("SK_RibbonTitle", "sepRom") == "Romawi"
+    assert word.Run("SK_RibbonTitle", "sepJenis") == "Jenis Nomor"
     assert word.Run("SK_RibbonLabel", "mUiLang") == "Bahasa / Language"
 
 

@@ -244,6 +244,38 @@ def test_outside_odd_right_even_left(word, new_doc):
     assert empty == 1                 # Word's even page behind the cover: "1" lands on a right page
 
 
+def test_roman_at_any_position(word, new_doc):
+    """Owner round 5: Roman numbers are no longer limited to the guideline position; every position
+    of the No. Halaman submenus works for both Roman styles."""
+    doc = six_pages(word, new_doc)
+    msg = act(word, doc, 3, "page.romanUpperTopRight")
+    assert shown(word, doc, 3) == (1, "upperRoman", "topRight")
+    assert shown(word, doc, 6) == (4, "upperRoman", "topRight")
+    assert "I, II, III" in msg and "kanan atas" in msg
+    for action, expected in (("page.romanTopLeft", "topLeft"), ("page.romanTopCenter", "topCenter"),
+                             ("page.romanTopRight", "topRight"), ("page.romanBottomLeft", "bottomLeft"),
+                             ("page.romanBottomCenter", "bottomCenter"),
+                             ("page.romanBottomRight", "bottomRight"),
+                             ("page.romanUpperBottomLeft", "bottomLeft"),
+                             ("page.romanUpperTopCenter", "topCenter")):
+        act(word, doc, 3, action)
+        style = "upperRoman" if "Upper" in action else "lowerRoman"
+        assert shown(word, doc, 3) == (1, style, expected), action
+        assert shown(word, doc, 5) == (3, style, expected), action
+    assert len(marks(word)) == 1
+    assert pages(doc) == 6
+
+
+def test_roman_outside_odd_right_even_left(word, new_doc):
+    doc = six_pages(word, new_doc)
+    act(word, doc, 2, "page.romanOutside")
+    assert doc.Sections(doc.Sections.Count).PageSetup.OddAndEvenPagesHeaderFooter
+    shown_pages, empty = content_pages(word, doc)
+    assert shown_pages == [None, (1, "lowerRoman", "topRight"), (2, "lowerRoman", "topLeft"),
+                           (3, "lowerRoman", "topRight"), (4, "lowerRoman", "topLeft"), (5, "lowerRoman", "topRight")]
+    assert empty == 1
+
+
 def test_odd_even_document_mirrors(word, new_doc):
     doc = six_pages(word, new_doc)
     doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter = True

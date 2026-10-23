@@ -89,6 +89,71 @@ def test_setup_group_comes_first_and_is_large():
         assert len([c for c in g if c.get("size") == "large"]) >= need, g.get("id")
 
 
+POSITIONS = ["BottomCenter", "BottomLeft", "BottomRight", "TopLeft", "TopCenter", "TopRight"]
+
+
+def lang_table(lang):
+    return json.loads((ROOT / "profiles" / "lang" / f"{lang}.json").read_text(encoding="utf-8"))
+
+
+def page_menu():
+    return [m for m in ribbon_root().iter(NS + "menu") if m.get("id") == "mPageMore"][0]
+
+
+def test_page_number_menu_groups_by_type_then_position():
+    """Owner round 5: No. Halaman lists the number type first (three submenus), then its positions;
+    every type offers the same six positions in the same order, and the outside (odd/even) edge."""
+    menu = page_menu()
+    top = [(el.tag.replace(NS, ""), el.get("id")) for el in menu]
+    assert top == [("button", "bPNForm"), ("button", "bSec"), ("menuSeparator", "sepJenis"),
+                   ("menu", "mRomL"), ("menu", "mRomU"), ("menu", "mArab"), ("menuSeparator", "sepHapus"),
+                   ("button", "bClr"), ("menuSeparator", "sepLand"), ("button", "bLand"), ("button", "bPort")]
+    sub = {m.get("id"): [el.get("tag") for el in m if el.get("tag")] for m in menu.iter(NS + "menu")
+           if m.get("id") != "mPageMore"}
+    assert sub["mRomL"] == (["page.roman"] + [f"page.roman{p}" for p in POSITIONS] + ["page.romanOutside"])
+    assert sub["mRomU"] == (["page.romanUpper"] + [f"page.romanUpper{p}" for p in POSITIONS] +
+                            ["page.romanUpperOutside"])
+    # the Arabic ids predate the submenus (shortcut profiles use them): bottom centre is "arabicBottom"
+    assert sub["mArab"] == (["page.arabicBottom"] + [f"page.arabic{p}" for p in POSITIONS[1:]] +
+                            ["page.arabicChapter", "page.arabicOutside"])
+    for m in ("mRomL", "mRomU", "mArab"):
+        sm = [x for x in menu.iter(NS + "menu") if x.get("id") == m][0]
+        assert all(el.tag != NS + "menu" for el in sm)            # one level deep, no further nesting
+
+
+def test_page_number_menu_labels_in_both_languages():
+    menu = page_menu()
+    for lang in ("id", "en"):
+        t = lang_table(lang)
+        labels = {m.get("id"): [t[f"ribbon.{b.get('id')}.label"] for b in m.iter(NS + "button")]
+                  for m in menu.iter(NS + "menu") if m.get("id") != "mPageMore"}
+        # the same position words, in the same order, under each type
+        assert labels["mRomL"][1:7] == labels["mRomU"][1:7] == labels["mArab"][:6], lang
+        assert labels["mRomL"][-1] == labels["mRomU"][-1] == labels["mArab"][-1], lang
+        assert len(set(labels["mRomL"])) == len(labels["mRomL"])
+    id_, en = lang_table("id"), lang_table("en")
+    assert id_["ribbon.mRomL.label"] == "Romawi Kecil (i, ii, iii)"
+    assert id_["ribbon.mRomU.label"] == "Romawi Besar (I, II, III)"
+    assert id_["ribbon.mArab.label"] == "Angka (1, 2, 3)"
+    assert id_["ribbon.bRom.label"] == "Sesuai Pedoman" and id_["ribbon.bRomTR.label"] == "Atas Kanan"
+    assert en["ribbon.mRomU.label"] == "Upper-case Roman (I, II, III)" and en["ribbon.bRomUTR.label"] == "Top Right"
+    # every new position action reads well in the shortcut list (both languages, no raw id)
+    for a in actions():
+        if a.startswith("page.roman") and a not in ("page.roman", "page.romanUpper"):
+            for t in (id_, en):
+                assert f"action.{a}" in t and "Roma" in t[f"action.{a}"] and a not in t[f"action.{a}"]
+
+
+def test_new_roman_actions_label_and_route(word, new_doc):
+    new_doc(["x"])
+    assert word.Run("ActionLabel", "page.romanUpperTopRight") == lang_table("id")["action.page.romanUpperTopRight"]
+    vba = (ROOT / "src" / "vba" / "modDispatch.bas").read_text(encoding="ascii")
+    for style, prefix in (("lowerRoman", "page.roman"), ("upperRoman", "page.romanUpper")):
+        for p in POSITIONS:
+            assert f'Case "{prefix}{p}": DoPageMark "{style}", "{p[0].lower() + p[1:]}"' in vba
+        assert f'Case "{prefix}Outside": DoPageMark "{style}", "outside"' in vba
+
+
 def test_every_control_has_a_valid_imageMso(word):
     """B7: a control without a valid imageMso gets the generic blue circle. GetImageMso answers
     E_INVALIDARG for an unknown id and a marshaling failure (valid, no picture over COM) otherwise."""
