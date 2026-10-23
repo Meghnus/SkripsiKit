@@ -159,15 +159,18 @@ def test_old_style_schema_is_reapplied(word, new_doc):
     assert doc.Styles(-35).NextParagraphStyle.NameLocal == "SK Isi 1"
 
 
-@pytest.mark.parametrize("base, level2_next, level3_next", [
-    ("umum", "SK Isi 1", "SK Isi 1"),                      # most guides: body starts at the left margin
-    ("kampus-upi", "SK Isi 1", "SK Isi 1"),                # UPI 2019 hlm. 36, 54
-    ("kampus-uinsuka-pai", "SK Isi 2", "SK Isi 3"),        # UIN SuKa PAI 2025: aligned with the title text
+@pytest.mark.parametrize("base, presets, level2_next, level3_next", [
+    ("umum", {}, "SK Isi 1", "SK Isi 1"),                  # most guides: body starts at the left margin
+    ("kampus-upi", {}, "SK Isi 1", "SK Isi 1"),            # UPI 2019 hlm. 36, 54
+    ("kampus-uinsuka-pai", {}, "SK Isi 2", "SK Isi 3"),    # UIN SuKa PAI 2025: aligned with the title text
+    ("kampus-upi", {"underHeading": "headingText"}, "SK Isi 2", "SK Isi 3"),   # Setup choice (owner round 4)
+    ("kampus-uinsuka-pai", {"underHeading": "margin"}, "SK Isi 1", "SK Isi 1"),
 ])
-def test_enter_after_subheading_follows_the_guide(word, new_doc, base, level2_next, level3_next):
-    """body.underHeading: "margin" (default) or "headingText" (docs/research/pedoman/)."""
+def test_enter_after_subheading_follows_the_guide(word, new_doc, base, presets, level2_next, level3_next):
+    """body.underHeading: "margin" (default) or "headingText" (docs/research/pedoman/), or the
+    Setup Dokumen choice "Isi di bawah sub-bab"."""
     doc = new_doc(["Pendahuluan", "Latar", "Sub"])
-    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": presets, "overrides": {}}))
     for i, action in ((1, "heading.1"), (2, "heading.2"), (3, "heading.3")):
         doc.Paragraphs(i).Range.Select()
         word.Run("SK_Run", action)
@@ -205,3 +208,43 @@ def test_enter_after_every_centred_style_gives_body_text(word, new_doc, base):
         assert new.Style.NameLocal.startswith("SK Isi "), (name, new.Style.NameLocal)
         assert new.Alignment != 1 and not new.PageBreakBefore, name
         assert new.Range.ListFormat.ListString == "", name
+
+
+SK_PLAIN = ["SK Isi %d" % i for i in range(1, 10)] + ["SK Poin 1", "SK Kutipan", "SK Abstrak"]
+
+
+def _plain_like_normal(doc):
+    n = doc.Styles(-1)
+    for nm in SK_PLAIN:
+        st = doc.Styles(nm)
+        assert st.ParagraphFormat.Alignment == n.ParagraphFormat.Alignment, nm
+        assert not st.Font.Bold and st.Font.Size == n.Font.Size, nm
+    assert doc.Styles("SK Isi 1").ParagraphFormat.FirstLineIndent == n.ParagraphFormat.FirstLineIndent
+
+
+def test_styles_made_at_a_centred_cover_line_are_not_centred(word, new_doc):
+    """Owner round 4: Styles.Add copies the caret's formatting; the first Ctrl+1 typed after a centred,
+    bold cover line made every SK Isi style centred, so Enter after the title typed centred text."""
+    doc = new_doc(["TUGAS BIOTEKNOLOGI", "Pendahuluan"])
+    p = doc.Paragraphs(1)
+    p.Alignment = 1
+    p.FirstLineIndent = 0
+    p.Range.Font.Bold = True
+    p.Range.Font.Size = 16
+    p.Range.Select()
+    word.Selection.Collapse(1)
+    word.Run("SK_Run", "heading.1")
+    assert doc.Styles(-1).ParagraphFormat.Alignment == 3            # justified body (profile)
+    _plain_like_normal(doc)
+
+
+def test_restyling_repairs_centred_body_styles(word, new_doc):
+    doc = new_doc(["Pendahuluan", "isi"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    for nm in SK_PLAIN:                                            # as an older version left them
+        doc.Styles(nm).ParagraphFormat.Alignment = 1
+        doc.Styles(nm).Font.Bold = True
+    doc.Styles("SK Isi 1").ParagraphFormat.FirstLineIndent = -36
+    doc.Variables("SkripsiKit.Applied").Value = "11|old"           # styled by the previous schema
+    word.Run("SK_Run", "body.1")
+    _plain_like_normal(doc)

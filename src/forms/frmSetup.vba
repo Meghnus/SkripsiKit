@@ -42,6 +42,7 @@ Private Function ChosenPresets() As Object
     AddPreset d, "margin", cboMargin
     AddPreset d, "caption", cboCaption
     AddPreset d, "pagenum", cboPage
+    AddPreset d, "underHeading", cboUnder
     Set ChosenPresets = d
 End Function
 
@@ -119,6 +120,8 @@ Private Sub UserForm_Initialize()
     FillCombo cboPage, Array("kananAtas - " & T("form.frmSetup.pagenum.kananAtas"), _
         "bawahTengah - " & T("form.frmSetup.pagenum.bawahTengah"), _
         "kananBawah - " & T("form.frmSetup.pagenum.kananBawah")), PresetOf(spec, "pagenum"), True
+    FillCombo cboUnder, Array("margin - " & T("form.frmSetup.underHeading.margin"), _
+        "headingText - " & T("form.frmSetup.underHeading.headingText")), PresetOf(spec, "underHeading"), True
     FillCombo cboPaper, PaperItems(), PStr(p, "page.paper", "A4"), False
     ' current document values (its own overrides included); unchanged values write no override
     txtFont.Text = PStr(p, "body.font", "Times New Roman")
@@ -194,6 +197,7 @@ Private Sub btnSaveProfile_Click()
     cboMargin.ListIndex = 0
     cboCaption.ListIndex = 0
     cboPage.ListIndex = 0
+    cboUnder.ListIndex = 0
     mLoading = False
     UpdateSource
     LoadFields True

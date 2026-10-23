@@ -21,7 +21,7 @@ Private Const DOCVAR_HEADNUM As String = "SkripsiKit.HeadingNumbers"
 ' "1" = the "turn automatic title numbers on?" question (OfferAutoNumbering) was answered or not needed.
 Private Const DOCVAR_OWNASKED As String = "SkripsiKit.NumbersAsked"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "11"
+Private Const STYLE_SCHEMA As String = "12"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Private mTestChoice As String       ' quiet-mode answer of the old-document dialog ("" = via Ask)
@@ -341,6 +341,16 @@ Public Function GetOrAddStyle(ByVal doc As Document, ByVal styleNm As String) As
     Set GetOrAddStyle = st
 End Function
 
+' Styles.Add copies the formatting at the caret: a first styling run with the caret on a centred, bold
+' cover line made every "SK Isi" style centred with a hanging indent, so Enter after a title typed
+' centred text (owner round 4). Giving a style its base's own values makes Word drop them, so the
+' style inherits again; run on every styling, this also repairs documents already styled that way.
+Private Sub InheritFrom(ByVal st As Style, ByVal base As Style)
+    st.BaseStyle = base.NameLocal
+    st.ParagraphFormat = base.ParagraphFormat
+    st.Font = base.Font
+End Sub
+
 Private Function AlignOf(ByVal s As String) As Long
     Select Case LCase$(s)
         Case "center": AlignOf = wdAlignParagraphCenter
@@ -440,7 +450,7 @@ End Sub
 Private Sub ApplyCoverStyle(ByVal doc As Document)
     Dim st As Style
     Set st = GetOrAddStyle(doc, ST_COVER)
-    st.BaseStyle = ST_NONCHAPTER
+    InheritFrom st, doc.Styles(ST_NONCHAPTER)
     With st.ParagraphFormat
         .OutlineLevel = wdOutlineLevelBodyText
         .PageBreakBefore = False
@@ -463,7 +473,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     bodySize = PNum(p, "body.size", 12)
 
     Set st = GetOrAddStyle(doc, ST_NONCHAPTER)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     BaseFont st, p, PNum(p, "nonChapterTitle.size", 12)
     st.Font.Bold = PBool(p, "nonChapterTitle.bold", True)
     st.Font.AllCaps = False  ' titles show what is typed; guide capitals are typed by the user
@@ -480,7 +490,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     SetLineSpacing st.ParagraphFormat, PNum(p, "nonChapterTitle.lineSpacing", 1)
 
     Set st = GetOrAddStyle(doc, ST_SUBTITLE)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     BaseFont st, p, PNum(p, "subtitle.size", 12)
     st.Font.Bold = PBool(p, "subtitle.bold", True)
     st.Font.AllCaps = False
@@ -495,7 +505,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
 
     For i = 1 To 9
         Set st = GetOrAddStyle(doc, ST_BODY_PREFIX & i)
-        st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+        InheritFrom st, doc.Styles(wdStyleNormal)
         st.ParagraphFormat.LeftIndent = CmToPt(TextPos(preset, i))
     Next i
 
@@ -506,12 +516,12 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
 
     For i = 1 To 6
         Set st = GetOrAddStyle(doc, ST_LIST_PREFIX & i)
-        st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+        InheritFrom st, doc.Styles(wdStyleNormal)
         st.ParagraphFormat.FirstLineIndent = 0
     Next i
 
     Set st = GetOrAddStyle(doc, ST_QUOTE)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     With st.ParagraphFormat
         .LeftIndent = CmToPt(PNum(p, "blockQuote.leftIndent", 1.27))
         .FirstLineIndent = 0
@@ -521,7 +531,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     SetLineSpacing st.ParagraphFormat, PNum(p, "blockQuote.lineSpacing", 1)
 
     Set st = GetOrAddStyle(doc, ST_BIBLIO)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     With st.ParagraphFormat
         .LeftIndent = CmToPt(PNum(p, "bibliography.hanging", 1.27))
         .FirstLineIndent = -CmToPt(PNum(p, "bibliography.hanging", 1.27))
@@ -531,11 +541,11 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     SetLineSpacing st.ParagraphFormat, PNum(p, "bibliography.lineSpacing", 1)
 
     Set st = GetOrAddStyle(doc, ST_ABSTRACT)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     SetLineSpacing st.ParagraphFormat, PNum(p, "abstract.lineSpacing", 1)
 
     Set st = GetOrAddStyle(doc, ST_SOURCE)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     st.Font.Size = PNum(p, "captions.sourceSize", 10)
     With st.ParagraphFormat
         .FirstLineIndent = 0
@@ -549,7 +559,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     ' A style, not direct centring: Word carries direct formatting into the paragraph Enter makes
     ' (round 3 task 8b)
     Set st = GetOrAddStyle(doc, ST_PICTURE)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     With st.ParagraphFormat
         .Alignment = wdAlignParagraphCenter
         .FirstLineIndent = 0
@@ -558,7 +568,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
 
     Set st = GetOrAddStyle(doc, ST_TABLE)
-    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    InheritFrom st, doc.Styles(wdStyleNormal)
     st.Font.Size = PNum(p, "table.size", bodySize)
     With st.ParagraphFormat
         .FirstLineIndent = 0

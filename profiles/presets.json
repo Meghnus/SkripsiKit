@@ -31,6 +31,10 @@
     "romanChapter": { "captions": { "numbering": "perChapter", "chapterFormat": "roman", "style": "plain" } },
     "apa": { "captions": { "numbering": "perChapter", "chapterFormat": "arabic", "style": "apa", "align": "left", "labelBold": true } }
   },
+  "underHeading": {
+    "margin": { "body": { "underHeading": "margin" } },
+    "headingText": { "body": { "underHeading": "headingText" } }
+  },
   "pagenum": {
     "kananAtas": { "pageNumbers": { "body": { "position": "topRight", "chapterFirstPage": "bottomCenter" } } },
     "bawahTengah": { "pageNumbers": { "body": { "position": "bottomCenter", "chapterFirstPage": "bottomCenter" } } },

@@ -101,9 +101,10 @@ def test_baseless_spec_falls_back_silently(word, new_doc):
 
 def test_presets_json_groups():
     presets = json.loads((ROOT / "profiles" / "presets.json").read_text(encoding="utf-8"))
-    assert set(presets) == {"numbering", "spacing", "margin", "caption", "pagenum"}
+    assert set(presets) == {"numbering", "spacing", "margin", "caption", "pagenum", "underHeading"}
     assert set(presets["numbering"]) == {"desimal", "huruf", "bab-arab", "ipb", "tanpa-nomor", "chapter"}
     assert set(presets["spacing"]) == {"1.5", "2", "1"}
     assert set(presets["margin"]) == {"4-3-4-3", "3-3-4-3", "3-3-3-3", "cermin"}
     assert set(presets["caption"]) == {"perChapter", "sequential", "romanChapter", "apa"}
     assert set(presets["pagenum"]) == {"kananAtas", "bawahTengah", "kananBawah"}
+    assert set(presets["underHeading"]) == {"margin", "headingText"}
