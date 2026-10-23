@@ -68,6 +68,33 @@ Public Function T(ByVal key As String, ParamArray args() As Variant) As String
     T = s
 End Function
 
+' Text written INTO the document (content.* keys: table headers, diagram placeholders) follows the
+' document's language like its caption labels do, not the interface language: Indonesian unless the
+' profile sets body.language en-US (the English "chapter" numbering preset). Lintas bahasa check
+' 2026-10-24: an English interface put "Activity / Month" under an Indonesian "Tabel 1" caption.
+Public Function DocT(ByVal doc As Object, ByVal key As String, ParamArray args() As Variant) As String
+    Dim lang As String, s As String, i As Long, found As Boolean
+    lang = LANG_DEFAULT
+    On Error Resume Next
+    If LCase$(PStr(GetDocProfile(doc), "body.language", "id-ID")) = "en-us" Then lang = "en"
+    On Error GoTo 0
+    s = LookupText(lang, key, found)
+    If Not found Then s = LookupText(LANG_DEFAULT, key, found)
+    If Not found Then
+        DocT = key
+        Exit Function
+    End If
+    For i = 0 To UBound(args)
+        s = Replace(s, "{" & i & "}", CStr(args(i)))
+    Next i
+    DocT = s
+End Function
+
+' Test hook: DocT on the active document with up to one argument.
+Public Function SK_DocText(ByVal key As String, Optional ByVal a0 As Variant) As String
+    If IsMissing(a0) Then SK_DocText = DocT(ActiveDocument, key) Else SK_DocText = DocT(ActiveDocument, key, a0)
+End Function
+
 Public Sub SetUiLanguage(ByVal id As String)
     If id <> "en" Then id = LANG_DEFAULT
     SK_SetSetting "uiLanguage", id

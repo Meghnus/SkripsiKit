@@ -8,7 +8,8 @@ Option Explicit
 '   chart.flow   Bagan Alur: a SmartArt Vertical Process (alur penelitian / kerangka berpikir)
 '   chart.org    Struktur Organisasi: a SmartArt Organization Chart (panitia, organisasi)
 ' A diagram sits inline in its own "SK Gambar" paragraph with a "Bagan" caption below it
-' (captions.labels.chart, default Bagan). Placeholder texts come from the language tables.
+' (captions.labels.chart, default Bagan). Placeholder texts come from the language tables, in the
+' document's language (DocT), like the caption labels.
 
 Private Const SA_FLOW As String = "urn:microsoft.com/office/officeart/2005/8/layout/process2"
 Private Const SA_ORG As String = "urn:microsoft.com/office/officeart/2005/8/layout/orgChart1"
@@ -111,18 +112,18 @@ Public Sub InsertGantt(ByVal doc As Document, ByVal rows As Long, ByVal unit As 
     Next c
     For i = 1 To rows
         tbl.Cell(i + 2, 1).Range.Text = CStr(i)
-        tbl.Cell(i + 2, 2).Range.Text = T("content.gantt.item", i)
+        tbl.Cell(i + 2, 2).Range.Text = DocT(doc, "content.gantt.item", i)
     Next i
     ' merged header cells last (rows and columns cannot be addressed one by one after that)
     tbl.Cell(1, 1).Merge tbl.Cell(2, 1)
     tbl.Cell(1, 2).Merge tbl.Cell(2, 2)
     If periods > 1 Then tbl.Cell(1, 3).Merge tbl.Cell(1, periods + 2)
-    tbl.Cell(1, 1).Range.Text = T("content.gantt.no")
-    tbl.Cell(1, 2).Range.Text = T("content.gantt.activity")
+    tbl.Cell(1, 1).Range.Text = DocT(doc, "content.gantt.no")
+    tbl.Cell(1, 2).Range.Text = DocT(doc, "content.gantt.activity")
     If unit = "week" Then
-        tbl.Cell(1, 3).Range.Text = T("content.gantt.week")
+        tbl.Cell(1, 3).Range.Text = DocT(doc, "content.gantt.week")
     Else
-        tbl.Cell(1, 3).Range.Text = T("content.gantt.month")
+        tbl.Cell(1, 3).Range.Text = DocT(doc, "content.gantt.month")
     End If
     tbl.Cell(1, 1).VerticalAlignment = wdCellAlignVerticalCenter
     tbl.Cell(1, 2).VerticalAlignment = wdCellAlignVerticalCenter
@@ -217,11 +218,11 @@ Public Sub InsertChart(ByVal kind As String)
     Set shp = ils.AddSmartArt(lay, doc.Range(para.Range.Start, para.Range.Start))
     shp.LockAspectRatio = 0                     ' msoFalse: width and height are set separately
     If kind = "org" Then
-        FillOrgChart shp.SmartArt, Split(T("content.chart.orgNodes"), "|")
+        FillOrgChart shp.SmartArt, Split(DocT(doc, "content.chart.orgNodes"), "|")
         shp.Width = w
         shp.Height = CentimetersToPoints(8)
     Else
-        FillFlowChart shp.SmartArt, Split(T("content.chart.flowNodes"), "|")
+        FillFlowChart shp.SmartArt, Split(DocT(doc, "content.chart.flowNodes"), "|")
         shp.Width = IIf(w < CentimetersToPoints(10), w, CentimetersToPoints(10))
         shp.Height = CentimetersToPoints(11)
     End If

@@ -36,7 +36,7 @@ def test_every_literal_T_key_exists():
     for p, text in sources():
         if p.name == "modI18n.bas":
             continue
-        for m in re.finditer(r'\bT\(\s*"([^"]+)"\s*[,)]', text):
+        for m in re.finditer(r'\b(?:T|DocT)\(\s*(?:\w+\s*,\s*)?"([^"]+)"\s*[,)]', text):
             used.add(m.group(1))
             assert m.group(1) in keys, f"{p.name}: T(\"{m.group(1)}\") missing in id.json"
     assert used
@@ -212,4 +212,21 @@ def test_profile_names_follow_the_language(word, new_doc):
     finally:
         f.unlink()
         word.Run("SK_InvalidateCaches")
+        run(word, "settings.langId")
+
+
+def test_document_texts_follow_the_document_language(word, new_doc):
+    """Lintas bahasa (2026-10-24): table headers and diagram placeholders are document content and
+    follow the document's language (body.language), like the caption labels; the interface language
+    does not matter."""
+    new_doc(["x"])
+    try:
+        run(word, "settings.langEn")
+        assert word.Run("SK_DocText", "content.gantt.activity") == table("id")["content.gantt.activity"]
+        assert word.Run("SK_DocText", "content.gantt.item", 2) == table("id")["content.gantt.item"].replace("{0}", "2")
+        word.Run("SK_SetDocSpec", json.dumps({"base": "umum", "presets": {"numbering": "chapter"}, "overrides": {}}))
+        run(word, "settings.langId")
+        assert word.Run("SK_DocText", "content.gantt.activity") == table("en")["content.gantt.activity"]
+        assert word.Run("SK_DocText", "content.chart.orgNodes") == table("en")["content.chart.orgNodes"]
+    finally:
         run(word, "settings.langId")
