@@ -1,0 +1,16 @@
+{ "name": "frmGantt", "caption": "Tabel Jadwal Kegiatan", "width": 300, "height": 204,
+  "controls": [
+    { "type": "Label", "name": "lblRows", "left": 6, "top": 9, "width": 150, "height": 18,
+      "props": { "Caption": "Jumlah kegiatan (baris):" } },
+    { "type": "TextBox", "name": "txtRows", "left": 160, "top": 6, "width": 60, "height": 20, "props": {} },
+    { "type": "Label", "name": "lblUnit", "left": 6, "top": 35, "width": 150, "height": 18,
+      "props": { "Caption": "Satuan waktu:" } },
+    { "type": "ComboBox", "name": "cboUnit", "left": 160, "top": 32, "width": 124, "height": 20, "props": { "Style": 2 } },
+    { "type": "Label", "name": "lblPeriods", "left": 6, "top": 61, "width": 150, "height": 18,
+      "props": { "Caption": "Jumlah bulan / minggu:" } },
+    { "type": "TextBox", "name": "txtPeriods", "left": 160, "top": 58, "width": 60, "height": 20, "props": {} },
+    { "type": "Label", "name": "lblNote", "left": 6, "top": 88, "width": 278, "height": 50, "props": { "WordWrap": true } },
+    { "type": "CommandButton", "name": "btnInsert", "left": 108, "top": 144, "width": 85, "height": 24,
+      "props": { "Caption": "Sisipkan", "Default": true } },
+    { "type": "CommandButton", "name": "btnCancel", "left": 199, "top": 144, "width": 85, "height": 24,
+      "props": { "Caption": "Batal", "Cancel": true } } ] }

@@ -90,6 +90,7 @@ Public Function SK_FormSmokeTest() As String
     Load frmWelcome: Unload frmWelcome
     Load frmOldDoc: Unload frmOldDoc
     Load frmOutline: Unload frmOutline
+    Load frmGantt: Unload frmGantt
     SK_FormSmokeTest = "ok"
 End Function
 
@@ -148,6 +149,11 @@ Public Function SK_FormProbe(ByVal which As String) As String
         Exit Function
     End If
     Select Case which
+        Case "gantt"                                ' Tabel Jadwal: unit shown|unit id|rows|periods|button top|height
+            Load frmGantt
+            s = frmGantt.cboUnit.Text & "|" & ComboChoiceId(frmGantt.cboUnit) & "|" & frmGantt.txtRows.Text & _
+                "|" & frmGantt.txtPeriods.Text & "|" & frmGantt.btnInsert.Top & "|" & frmGantt.Height
+            Unload frmGantt
         Case "setup"
             Load frmSetup
             s = frmSetup.cboProfile.Text & "|" & ComboChoiceId(frmSetup.cboProfile) & "|" & _

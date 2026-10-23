@@ -34,7 +34,7 @@ Public Sub SK_Run(ByVal actionId As String)
     ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
     ' apply step styles the document first and then opens its own record (Ruling R9 order)
     Select Case actionId
-        Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert"
+        Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert", "chart.gantt"
         Case Else: undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"
@@ -117,6 +117,11 @@ Private Sub Route(ByVal actionId As String)
             If SK_IsQuiet() Then Notify T("msg.dispatch.pagegenOpen") Else frmPageGen.Show
         Case "pagenum.open"
             If SK_IsQuiet() Then Notify T("msg.dispatch.pagenumOpen") Else frmPageNum.Show
+        Case "chart.gantt"
+            If SK_IsQuiet() Then Notify T("msg.dispatch.ganttOpen") Else frmGantt.Show
+        Case "chart.shade": ToggleCellShade
+        Case "chart.flow": InsertChart "flow"
+        Case "chart.org": InsertChart "org"
         Case "export.pdf": ExportPdf
         Case "proofing.language": SetProofingLanguage
         Case "chapter.format": DoChapterFormat
@@ -143,6 +148,8 @@ Private Function NeedsStyles(ByVal actionId As String) As Boolean
     Select Case Split(actionId, ".")(0)
         Case "heading", "title", "style", "body", "list", "caption", "toc", "numbering"
             NeedsStyles = True            ' remap styles only when the user applies the preview (RemapCommit)
+        Case "chart"
+            NeedsStyles = (actionId <> "chart.shade")   ' shading a cell needs no SkripsiKit styles
     End Select
 End Function
 
@@ -150,6 +157,8 @@ Private Function NeedsBodyStory(ByVal actionId As String) As Boolean
     Select Case Split(actionId, ".")(0)
         Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "outline"
             NeedsBodyStory = True
+        Case "chart"
+            NeedsBodyStory = (actionId <> "chart.shade")
         Case Else
             NeedsBodyStory = (actionId = "sk.bodyping" Or actionId = "section.break")   ' M15
     End Select

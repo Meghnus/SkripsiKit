@@ -106,6 +106,15 @@ Public Function SK_RibbonTitle(ByVal id As String) As String
     SK_RibbonTitle = T("ribbon." & id & ".title")
 End Function
 
+' Test hook: saves a built-in ribbon picture as a bitmap file, so a test can see whether it draws
+' anything (a valid imageMso id may still render empty on the ribbon). False = no picture.
+Public Function SK_SaveImageMso(ByVal name As String, ByVal size As Long, ByVal path As String) As Boolean
+    On Error GoTo Fail
+    stdole.SavePicture Application.CommandBars.GetImageMso(name, size, size), path
+    SK_SaveImageMso = True
+Fail:
+End Function
+
 Public Sub SK_GetLangPressed(ByVal control As Object, ByRef returnedVal)
     On Error GoTo Fail
     If control.Tag = "settings.langEn" Then

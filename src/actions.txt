@@ -61,6 +61,10 @@ help.shortcuts
 addin.toggle
 setup.open
 outline.insert
+chart.gantt
+chart.shade
+chart.flow
+chart.org
 pagegen.open
 pagenum.open
 chapter.format

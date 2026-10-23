@@ -82,7 +82,11 @@ def test_setup_group_comes_first_and_is_large():
     setup = [b for b in groups[0] if b.get("id") == "bSetup"][0]
     assert setup.get("size") == "large"
     for g in groups:
-        assert len([c for c in g if c.get("size") == "large"]) >= 2, g.get("id")
+        # grpSk (rightmost, settings and help) keeps one large toggle: with a second large button the
+        # tab no longer fits a maximized Word on the owner's 1920 px screen and the group folds into a
+        # single "SkripsiKit" drop-down (2026-10-23, measured in real Word)
+        need = 1 if g.get("id") == "grpSk" else 2
+        assert len([c for c in g if c.get("size") == "large"]) >= need, g.get("id")
 
 
 def test_every_control_has_a_valid_imageMso(word):
@@ -101,3 +105,21 @@ def test_every_control_has_a_valid_imageMso(word):
                 invalid.append((el.get("id"), name))
     assert not missing, missing
     assert not invalid, invalid
+
+
+def test_every_icon_draws_a_picture(word, new_doc, tmp_path):
+    """Owner's screen: a valid imageMso can still draw no picture (SectionBreakInsert left the
+    No. Halaman button empty). Word then hands out one shared placeholder picture (an orange dot);
+    no control may get it. The placeholder is taken from SectionBreakInsert, which has no picture."""
+    new_doc()
+    empty = []
+    for el in controls():
+        size = 32 if el.get("size") == "large" else 16
+        pic = tmp_path / f"{el.get('id')}.bmp"
+        assert word.Run("SK_SaveImageMso", el.get("imageMso"), size, str(pic)), el.get("id")
+        ref = tmp_path / f"placeholder{size}.bmp"
+        if not ref.exists():
+            assert word.Run("SK_SaveImageMso", "SectionBreakInsert", size, str(ref))
+        if pic.read_bytes() == ref.read_bytes():
+            empty.append((el.get("id"), el.get("imageMso")))
+    assert not empty, empty

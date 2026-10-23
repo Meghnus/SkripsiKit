@@ -41,7 +41,7 @@
     "numbering": "perChapter", "chapterFormat": "arabic", "style": "plain", "align": "center",
     "labelBold": false, "lineSpacing": 1.0, "tableSpaceAfter": 6, "figureSpaceAfter": 12,
     "figurePosition": "below", "sourceSize": 10,
-    "labels": { "figure": "Gambar", "table": "Tabel", "appendix": "Lampiran" },
+    "labels": { "figure": "Gambar", "table": "Tabel", "appendix": "Lampiran", "chart": "Bagan" },
     "custom": ["Bagan", "Rumus", "Kode", "Peta"]
   },
   "table": { "size": 12, "lineSpacing": 1.0 },

@@ -19,7 +19,7 @@
     "chapter": {
       "numbering": { "preset": "chapter", "chapterLabel": "CHAPTER", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true },
       "body": { "language": "en-US" },
-      "captions": { "labels": { "figure": "Figure", "table": "Table", "appendix": "Appendix" } }
+      "captions": { "labels": { "figure": "Figure", "table": "Table", "appendix": "Appendix", "chart": "Chart" } }
     }
   },
   "spacing": {
