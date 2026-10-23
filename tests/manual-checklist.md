@@ -7,7 +7,7 @@ For each version:
 - [ ] Word 2010 / 2013 (32- and 64-bit) especially: Alt+F11 > select project SkripsiKit > Tools > References shows no "MISSING:" entry and only Visual Basic For Applications, Microsoft Word xx Object Library, OLE Automation, Normal and Microsoft Forms 2.0 Object Library; Debug > Compile SkripsiKit gives no error (final review I8; build asserts the same list in build/gen/references.txt).
 - [ ] Word opens without macro warning; tab "SkripsiKit" visible; no add-in UI error (Options > Advanced > Show add-in UI errors ON).
 - [ ] Welcome dialog shows once; choosing Gaya Alt binds Alt+1.
-- [ ] Ctrl profile: Ctrl+1 BAB, Ctrl+2 1.1, Ctrl+Alt+G caption, Ctrl+D TOC, Alt+R Roman page, Alt+N section, Alt+P remap work.
+- [ ] Ctrl profile: Ctrl+1 BAB, Ctrl+2 1.1, Alt+G caption, Ctrl+D TOC, Alt+R Roman page, Alt+N section, Alt+P remap work.
 - [ ] Alt profile: Alt+1, Alt+G, Alt+D, Alt+K, Alt+Q/W work (record any Alt+letter that opens the ribbon KeyTips instead: R, Q, T, N, P, G, W, D, K, C, L, U).
 - [ ] While SkripsiKit is ON, Alt+digit does not trigger Quick Access Toolbar commands; while OFF it does (native Word, R33) and the toggle message and guide say so.
 - [ ] Ctrl+L, Ctrl+T, Ctrl+G, Ctrl+Alt+F, Ctrl+Shift+8, Alt+Left/Right still do their native jobs in both profiles.

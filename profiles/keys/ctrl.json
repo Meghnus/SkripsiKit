@@ -21,7 +21,7 @@
     { "keys": "Ctrl+Alt+Shift+5", "action": "spacing.15" },
     { "keys": "Ctrl+Alt+Shift+2", "action": "spacing.2" },
     { "keys": "Ctrl+D", "action": "toc.insert" },
-    { "keys": "Ctrl+Alt+G", "action": "caption.figure" },
+    { "keys": "Alt+G", "action": "caption.figure" },
     { "keys": "Ctrl+Alt+T", "action": "caption.table" },
     { "keys": "Ctrl+Alt+L", "action": "caption.appendix" },
     { "keys": "Ctrl+Alt+C", "action": "caption.custom" },

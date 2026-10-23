@@ -322,7 +322,7 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
 End Sub
 
 ' True when the document holds at least one SEQ field of this caption label.
-Private Function HasCaptionOf(ByVal doc As Document, ByVal id As String) As Boolean
+Public Function HasCaptionOf(ByVal doc As Document, ByVal id As String) As Boolean
     Dim fl As Field
     For Each fl In doc.Fields
         If fl.Type = wdFieldSequence Then

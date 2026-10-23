@@ -88,6 +88,26 @@ Public Sub FixTocBreaks(ByVal doc As Document)
     For Each toc In doc.TablesOfFigures          ' APA captions hold Chr(11) too (M4)
         JoinLineBreaks toc.Range
     Next toc
+    BlankEmptyCaptionLists doc
+End Sub
+
+' A list of figures/tables/appendices with no caption yet shows nothing, not Word's own English text
+' ("No table of figures entries found."); SkripsiKit's message says why it is empty. It fills in on
+' the next update once a caption exists.
+Private Sub BlankEmptyCaptionLists(ByVal doc As Document)
+    Dim f As Field, code As String, p As Long, q As Long
+    For Each f In doc.Fields
+        If f.Type = wdFieldTOC Then
+            code = f.Code.Text
+            p = InStr(1, code, "\c """, vbTextCompare)
+            If p > 0 Then q = InStr(p + 4, code, """") Else q = 0
+            If q > p + 4 Then
+                If Not HasCaptionOf(doc, Mid$(code, p + 4, q - p - 4)) Then
+                    If Len(f.Result.Text) > 0 Then f.Result.Text = ""
+                End If
+            End If
+        End If
+    Next f
 End Sub
 
 Private Sub JoinLineBreaks(ByVal r As Range)
@@ -176,6 +196,7 @@ Public Sub UpdateAllFields(ByVal doc As Document)
         If Not TocLocked(doc, toc) Then toc.UpdatePageNumbers
         Err.Clear
     Next toc
+    BlankEmptyCaptionLists doc                   ' page numbers above bring Word's text back
     On Error GoTo Cleanup
 Cleanup:
     Application.ScreenUpdating = wasUpd

@@ -183,3 +183,7 @@ def test_empty_list_says_so_in_indonesian(word, new_doc):
     msg = run(word, "list.tables")
     assert "belum ada caption" in msg and "Perbarui Semua" in msg
     assert doc.TablesOfFigures.Count == 1
+    # no English Word text in the document: the empty list shows nothing, also after Perbarui Semua
+    assert "entries found" not in doc.Content.Text
+    run(word, "fields.update")
+    assert "entries found" not in doc.Content.Text and doc.TablesOfFigures.Count == 1

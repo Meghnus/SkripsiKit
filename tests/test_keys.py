@@ -33,7 +33,7 @@ def test_profile_json_is_consistent(name):
 def test_profile_spot_checks():
     c = {b["keys"]: b["action"] for b in profile("ctrl")["bindings"]}
     a = {b["keys"]: b["action"] for b in profile("alt")["bindings"]}
-    assert c["Ctrl+1"] == "heading.1" and c["Ctrl+Alt+G"] == "caption.figure"
+    assert c["Ctrl+1"] == "heading.1" and c["Alt+G"] == "caption.figure" and "Ctrl+Alt+G" not in c
     assert c["Alt+Shift+P"] == "page.arabicTopRight" and c["Ctrl+Alt+Shift+5"] == "spacing.15"
     assert a["Alt+1"] == "heading.1" and a["Alt+G"] == "caption.figure"
     assert a["Alt+K"] == "page.arabicBottom" and a["Ctrl+Alt+K"] == "page.togglePosition"
@@ -108,12 +108,12 @@ def test_shortcut_list_text(word):
 
 def test_normal_conflict_detected(word):
     word.CustomizationContext = word.NormalTemplate
-    word.KeyBindings.Add(1, "FileSave", CTRL + ALT + ord("G"))   # wdKeyCategoryCommand
+    word.KeyBindings.Add(1, "FileSave", CTRL + ALT + ord("T"))   # wdKeyCategoryCommand
     try:
-        assert "Ctrl+Alt+G" in word.Run("SK_NormalConflicts", "ctrl")
+        assert "Ctrl+Alt+T" in word.Run("SK_NormalConflicts", "ctrl")
     finally:
         word.CustomizationContext = word.NormalTemplate
-        word.FindKey(CTRL + ALT + ord("G")).Clear()
+        word.FindKey(CTRL + ALT + ord("T")).Clear()
         word.NormalTemplate.Saved = True
         run(word, "settings.keysCtrl")
 
