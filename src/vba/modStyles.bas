@@ -10,12 +10,13 @@ Public Const ST_BIBLIO As String = "SK Daftar Pustaka"
 Public Const ST_ABSTRACT As String = "SK Abstrak"
 Public Const ST_SOURCE As String = "SK Sumber"
 Public Const ST_TABLE As String = "SK Isi Tabel"
+Public Const ST_PICTURE As String = "SK Gambar"
 Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Round 3 task 8a: "own" = the user chose "Pakai tanpa nomor judul otomatis" for an old document
 ' (SkripsiKit never numbers its titles nor touches its lists); "auto" = it left that mode later.
 Private Const DOCVAR_HEADNUM As String = "SkripsiKit.HeadingNumbers"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "8"
+Private Const STYLE_SCHEMA As String = "9"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Private mTestChoice As String       ' quiet-mode answer of the old-document dialog ("" = via Ask)
@@ -460,6 +461,19 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
         .SpaceAfter = 12
     End With
     SetLineSpacing st.ParagraphFormat, 1
+    st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
+
+    ' a picture alone in its paragraph sits centred (B12, M3); Enter after it continues in body text.
+    ' A style, not direct centring: Word carries direct formatting into the paragraph Enter makes
+    ' (round 3 task 8b)
+    Set st = GetOrAddStyle(doc, ST_PICTURE)
+    st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
+    With st.ParagraphFormat
+        .Alignment = wdAlignParagraphCenter
+        .FirstLineIndent = 0
+        .LeftIndent = 0
+    End With
+    st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal
 
     Set st = GetOrAddStyle(doc, ST_TABLE)
     st.BaseStyle = doc.Styles(wdStyleNormal).NameLocal
@@ -482,6 +496,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
         .SpaceAfter = PNum(p, "captions.figureSpaceAfter", 12)
     End With
     SetLineSpacing st.ParagraphFormat, PNum(p, "captions.lineSpacing", 1)
+    st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal   ' Enter after a caption: body text (8b)
 
     Set st = doc.Styles(wdStyleFootnoteText)
     BaseFont st, p, PNum(p, "footnote.size", 10)
@@ -711,6 +726,10 @@ Private Sub HeadingLevelFormat(ByVal p As Object, ByVal preset As String, ByVal 
     End If
 End Sub
 
+' No list level has a tab stop of its own (TabPosition undefined, as in Word's own heading lists):
+' the tab after the number goes to the hanging indent anyway. A tab stop at the text position lies
+' on the ruler's hanging-indent marker and catches the mouse, so dragging the hanging indent or the
+' left-indent box of a numbered title or point moved a tab instead and changed nothing (task 8d).
 Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
     Dim lt As ListTemplate, i As Long, preset As String, fmt As String, sty As Long, k As String
     Dim snap As Collection
@@ -739,8 +758,8 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
                 .TrailingCharacter = wdTrailingTab
                 .NumberPosition = CmToPt(NumPos(preset, i))
                 .TextPosition = CmToPt(TextPos(preset, i))
-                .TabPosition = CmToPt(TextPos(preset, i))
             End If
+            .TabPosition = wdUndefined
             .Font.Name = PStr(p, "body.font", "Times New Roman")
             .Font.Size = PNum(p, k & "size", 12)
             .Font.Bold = PBool(p, k & "bold", True)
@@ -769,8 +788,8 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
             Else
                 .NumberPosition = CmToPt(NumPos(preset, i))
                 .TextPosition = CmToPt(TextPos(preset, i))
-                .TabPosition = CmToPt(TextPos(preset, i))
             End If
+            .TabPosition = wdUndefined
         End With
     Next i
 End Sub
@@ -844,7 +863,7 @@ Private Sub ApplyPoinList(ByVal doc As Document, ByVal p As Object)
             .TrailingCharacter = wdTrailingTab
             .NumberPosition = CmToPt(stepCm * (i - 1))
             .TextPosition = CmToPt(stepCm * (i - 1) + hang)
-            .TabPosition = CmToPt(stepCm * (i - 1) + hang)
+            .TabPosition = wdUndefined
             .ResetOnHigher = i - 1
             .StartAt = 1
             .Alignment = wdListLevelAlignLeft
@@ -864,7 +883,7 @@ Private Sub ApplyPoinList(ByVal doc As Document, ByVal p As Object)
         With lt.ListLevels(i)
             .NumberPosition = CmToPt(stepCm * (i - 1))
             .TextPosition = CmToPt(stepCm * (i - 1) + hang)
-            .TabPosition = CmToPt(stepCm * (i - 1) + hang)
+            .TabPosition = wdUndefined
         End With
     Next i
 End Sub

@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from conftest import cursor_in_para, para_text, run, write_png
 
 CHAPTERS = ["Bab 1", "a", "Bab 2", "b", "Bab 3", "c", "Bab 4", "Struktur A", "Struktur B", "Bab 5", "Peta"]
@@ -283,6 +285,7 @@ def test_picture_paragraph_is_centred_without_indent(word, new_doc, tmp_path):
     pic = doc.Paragraphs(3)
     assert pic.Range.InlineShapes.Count == 1
     assert pic.Alignment == 1 and pic.FirstLineIndent == 0 and pic.LeftIndent == 0
+    assert pic.Style.NameLocal == "SK Gambar"                # centred by its style, not directly (8b)
 
 
 def test_text_paragraph_with_inline_icon_is_not_centred(word, new_doc, tmp_path):
@@ -337,3 +340,55 @@ def test_table_caption_formats_cells_as_table_text(word, new_doc):
     assert cell.Style.NameLocal == "SK Isi Tabel"
     assert cell.FirstLineIndent == 0 and cell.Alignment == 0 and cell.LineSpacingRule == 0
     assert doc.Tables(1).Cell(2, 2).Range.Paragraphs(1).Style.NameLocal == "SK Poin 1"
+
+
+def _enter_at_end(word, doc, i, text="Teks lanjutan."):
+    cursor_in_para(doc, i)
+    word.Selection.EndKey(5)
+    word.Selection.TypeParagraph()
+    word.Selection.TypeText(text)
+    return doc.Paragraphs(i + 1)
+
+
+def _assert_body(para, text="Teks lanjutan."):
+    assert para.Range.Text.rstrip("\r") == text
+    assert para.Style.NameLocal == "SK Isi 1", para.Style.NameLocal
+    assert para.Alignment != 1 and not para.KeepWithNext and para.FirstLineIndent > 0
+
+
+@pytest.mark.parametrize("position", ["below", "above"])
+def test_enter_after_figure_caption_and_picture_gives_body_text(word, new_doc, tmp_path, position):
+    """Task 8b: Enter at the end of the caption or of the centred picture continues in body text."""
+    doc = new_doc(["Bab 1", "", "sesudah"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {},
+                                          "overrides": {"captions": {"figurePosition": position}}}))
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    doc.InlineShapes.AddPicture(str(write_png(tmp_path)), False, True, doc.Paragraphs(2).Range)
+    cursor_in_para(doc, 2)
+    run(word, "caption.figure")
+    word.Selection.TypeText("Judul gambar")
+    word.Selection.TypeParagraph()
+    word.Selection.TypeText("Teks lanjutan.")
+    cap = [i for i in range(1, doc.Paragraphs.Count + 1) if doc.Paragraphs(i).Style.NameLocal == doc.Styles(-35).NameLocal]
+    assert len(cap) == 1
+    _assert_body(doc.Paragraphs(cap[0] + 1))
+    pic = [i for i in range(1, doc.Paragraphs.Count + 1) if doc.Paragraphs(i).Range.InlineShapes.Count][0]
+    _assert_body(_enter_at_end(word, doc, pic))
+
+
+def test_enter_after_table_caption_gives_body_text(word, new_doc):
+    doc = new_doc(["Bab 1", "sebelum", ""])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    doc.Tables.Add(doc.Paragraphs(3).Range, 2, 2)
+    doc.Tables(1).Cell(1, 1).Range.Select()
+    word.Selection.Collapse(1)
+    run(word, "caption.table")
+    word.Selection.TypeText("Judul tabel")
+    word.Selection.TypeParagraph()
+    word.Selection.TypeText("Teks lanjutan.")
+    new = doc.Paragraphs(4)
+    assert new.Range.Text.rstrip("\r") == "Teks lanjutan."
+    assert new.Style.NameLocal == "SK Isi 1" and new.Alignment != 1

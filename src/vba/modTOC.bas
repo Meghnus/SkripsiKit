@@ -194,10 +194,7 @@ Public Sub RepairChapterFields(ByVal doc As Document)
                 If InStr(1, f.Code.Text, "SEQ " & SEQ_CHAPTER, vbTextCompare) > 0 Then has = True: Exit For
             Next f
             If Not has And Len(para.Range.Text) > 1 Then
-                Set r = para.Range
-                r.MoveEnd wdCharacter, -1
-                r.Collapse wdCollapseEnd
-                Set fld = doc.Fields.Add(r, wdFieldEmpty, "SEQ " & SEQ_CHAPTER & " \h", False)
+                Set fld = AddChapterField(para)
                 fld.Code.Font.AllCaps = False
                 ShowFieldResult fld
             End If

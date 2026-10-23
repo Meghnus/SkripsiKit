@@ -173,9 +173,8 @@ def test_heading_on_single_empty_line_then_type_title(word, new_doc):
     word.Selection.TypeText("Pendahuluan")
     assert ls(doc, 1) == "BAB I" and seq_count(doc, 1) == 1
     p1 = doc.Paragraphs(1).Range
-    before = doc.Range(p1.Start, p1.Fields(1).Code.Start - 1).Text   # text typed before the field
-    assert before.strip("").upper() == "PENDAHULUAN"   # heading style is AllCaps
-    assert p1.Fields(1).Code.Start > p1.Start + len("Pendahuluan")      # typed before the field
+    assert p1.Fields(1).Code.Start <= p1.Start + 1                     # field first (task 8b)
+    assert para_text(doc, 1).strip("\x0b").upper() == "PENDAHULUAN"   # typed after it
 
 
 @pytest.mark.parametrize("action,style", [("heading.2", -3), ("title.nonchapter", "SK Judul Non-Bab")])
@@ -356,3 +355,49 @@ def test_caret_mid_body_sentence_converted_in_place(word, new_doc):
     run(word, "heading.1")
     assert doc.Paragraphs.Count == before
     assert doc.Paragraphs(2).Range.ListFormat.ListString == "BAB II"
+
+
+# Task 8b: the chapter title is typed after Ctrl+1 and Enter continues in body text. The hidden
+# chapter field used to sit after the caret, so Enter split the title and made a centred "BAB II".
+@pytest.mark.parametrize("start", ["blank", "after_body", "typed_title"])
+def test_enter_after_chapter_title_gives_body_text(word, new_doc, start):
+    if start == "typed_title":
+        doc = new_doc(["Pendahuluan"])
+    else:
+        doc = new_doc(["Ini adalah isi pembuka yang sudah mulai diketik.", ""])
+    setup(word)
+    if start == "blank":
+        cursor_in_para(doc, 2)
+        run(word, "heading.1")
+        word.Selection.TypeText("Pendahuluan")
+    elif start == "after_body":
+        cursor_in_para(doc, 1)
+        word.Selection.EndKey(5)
+        run(word, "heading.1")
+        word.Selection.TypeText("Pendahuluan")
+    else:
+        cursor_in_para(doc, 1)
+        run(word, "heading.1")
+        word.Selection.EndKey(6)                            # end of the title, before the paragraph mark
+    title = [i for i in range(1, doc.Paragraphs.Count + 1)
+             if doc.Paragraphs(i).Style.NameLocal == doc.Styles(-2).NameLocal]
+    assert len(title) == 1
+    i = title[0]
+    word.Selection.TypeParagraph()
+    word.Selection.TypeText("Bagian ini menjelaskan latar belakang.")
+    assert para_text(doc, i).strip("\x0b") == "Pendahuluan" and ls(doc, i) == "BAB I"
+    assert seq_count(doc, i) == 1
+    body = doc.Paragraphs(i + 1)
+    assert para_text(doc, i + 1) == "Bagian ini menjelaskan latar belakang."
+    assert body.Style.NameLocal == "SK Isi 1" and body.Alignment != 1
+    assert ls(doc, i + 1) == "" and seq_count(doc, i + 1) == 0
+
+
+def test_chapter_field_is_at_the_start_of_the_title(word, new_doc):
+    doc = new_doc(["Pendahuluan"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    p = doc.Paragraphs(1)
+    assert p.Range.Fields.Count == 1
+    assert p.Range.Fields(1).Code.Start <= p.Range.Start + 1

@@ -132,6 +132,7 @@ Public Sub DoSectionBreak()
     Selection.Collapse wdCollapseStart
     Selection.InsertBreak wdSectionBreakNextPage
     UnlinkSection Selection.Sections(1)
+    ContinueAsBody Selection.Paragraphs(1)      ' break typed after a centred title (task 8b)
 End Sub
 
 ' page.roman / page.arabic* / page.clear: a mark from the caret page on (see "page-number marks").

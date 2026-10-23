@@ -125,3 +125,103 @@ def test_heading_indent_not_shifted_by_style_link(word, new_doc):
     act(word, doc, 1, "heading.2")
     assert abs(doc.Paragraphs(1).LeftIndent - cm(1.0)) < 0.6
     assert abs(doc.Paragraphs(1).FirstLineIndent + cm(1.0)) < 0.6
+
+
+# Task 8c: SkripsiKit's numbered points stay in the one list their styles are linked to, so Word's own
+# right-click "Continue Numbering" / "Restart at 1" (the same commands as NumberingContinue /
+# NumberingRestart) work on them; list.n after a point continues it, after body text restarts.
+def points_doc(word, new_doc):
+    doc = new_doc(["satu", "dua", "paragraf biasa di tengah.", "tiga", "empat", "anak", "lima"])
+    setup(word)
+    for i, a in ((1, "list.1"), (2, "list.1"), (4, "list.1"), (5, "list.1"), (6, "list.2"), (7, "list.1")):
+        act(word, doc, i, a)
+    return doc
+
+
+def all_ls(doc):
+    return [ls(doc, i) for i in range(1, doc.Paragraphs.Count + 1)]
+
+
+def test_points_after_restarted_list_continue_it(word, new_doc):
+    doc = points_doc(word, new_doc)
+    assert all_ls(doc) == ["1.", "2.", "", "1.", "2.", "a.", "3."]
+
+
+def test_word_continue_numbering_works_on_points(word, new_doc):
+    doc = points_doc(word, new_doc)
+    cursor_in_para(doc, 4)
+    word.CommandBars.ExecuteMso("NumberingContinue")
+    assert all_ls(doc) == ["1.", "2.", "", "3.", "4.", "a.", "5."]
+    cursor_in_para(doc, 4)
+    word.CommandBars.ExecuteMso("NumberingRestart")
+    assert all_ls(doc) == ["1.", "2.", "", "1.", "2.", "a.", "3."]
+
+
+def test_word_restart_at_1_works_on_points(word, new_doc):
+    doc = new_doc(["satu", "dua", "tiga", "empat"])
+    setup(word)
+    for i in range(1, 5):
+        act(word, doc, i, "list.1")
+    assert all_ls(doc) == ["1.", "2.", "3.", "4."]
+    cursor_in_para(doc, 3)
+    word.CommandBars.ExecuteMso("NumberingRestart")
+    assert all_ls(doc) == ["1.", "2.", "1.", "2."]
+    cursor_in_para(doc, 3)
+    word.CommandBars.ExecuteMso("NumberingContinue")
+    assert all_ls(doc) == ["1.", "2.", "3.", "4."]
+
+
+def test_list_after_title_restarts(word, new_doc):
+    doc = new_doc(["satu", "dua", "Sub", "satu lagi", "dua lagi"])
+    setup(word)
+    for i, a in ((1, "list.1"), (2, "list.1"), (3, "heading.2"), (4, "list.1"), (5, "list.1")):
+        act(word, doc, i, a)
+    assert [ls(doc, i) for i in (1, 2, 4, 5)] == ["1.", "2.", "1.", "2."]
+
+
+# Task 8d: a numbered title or point has no tab stop of its own in its list level (like Word's own
+# heading lists). That tab stop lay on the ruler's hanging-indent marker and caught the mouse, so
+# dragging the hanging indent or the left-indent box of a sub-title changed nothing.
+NO_TAB = 9999999
+
+
+def test_list_levels_have_no_tab_stop(word, new_doc):
+    doc = new_doc(["Bab", "Latar", "satu"])
+    setup(word)
+    for i, a in ((1, "heading.1"), (2, "heading.2"), (3, "list.1")):
+        act(word, doc, i, a)
+    for name, n in (("SK_Bab", 9), ("SK_Poin", 6)):
+        lt = doc.Styles(-3 if name == "SK_Bab" else "SK Poin 1").ListTemplate
+        assert [lt.ListLevels(k).TabPosition for k in range(1, n + 1)] == [NO_TAB] * n, name
+    assert 'w:val="num"' not in doc.Content.WordOpenXML
+    h2 = doc.Paragraphs(2)                                  # the title text still starts at 1 cm
+    assert abs(h2.LeftIndent - cm(1.0)) < 0.6 and abs(h2.FirstLineIndent + cm(1.0)) < 0.6
+    left = doc.Sections(1).PageSetup.LeftMargin
+    assert abs(h2.Range.Characters(1).Information(5) - (left + cm(1.0))) < 2
+
+
+def test_paragraph_indent_of_a_subtitle_can_be_changed(word, new_doc):
+    """What the ruler does: the paragraph's own indents; the number stays, the text moves."""
+    doc = new_doc(["Bab", "Latar"])
+    setup(word)
+    act(word, doc, 1, "heading.1")
+    act(word, doc, 2, "heading.2")
+    h2 = doc.Paragraphs(2)
+    h2.LeftIndent = cm(2.0)
+    h2.FirstLineIndent = -cm(2.0)
+    left = doc.Sections(1).PageSetup.LeftMargin
+    assert ls(doc, 2) == "1.1"
+    assert abs(h2.Range.Characters(1).Information(5) - (left + cm(2.0))) < 2
+
+
+def test_old_tab_stops_are_removed_on_restyle(word, new_doc):
+    doc = new_doc(["Bab", "Latar"])
+    setup(word)
+    act(word, doc, 1, "heading.1")
+    act(word, doc, 2, "heading.2")
+    lt = doc.Styles(-3).ListTemplate
+    lt.ListLevels(2).TabPosition = cm(1.0)                  # as schema 8 left it
+    stamp = [v for v in doc.Variables if v.Name.lower().startswith("sk") and "|" in str(v.Value)]
+    stamp[0].Value = "8|" + stamp[0].Value.split("|", 1)[1]
+    act(word, doc, 2, "heading.2")
+    assert doc.Styles(-3).ListTemplate.ListLevels(2).TabPosition == NO_TAB

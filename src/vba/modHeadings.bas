@@ -98,15 +98,22 @@ Public Sub ApplyHeading(ByVal para As Paragraph, ByVal level As Long, ByVal p As
             r.InsertBefore Chr$(11)
         End If
         gStep = "heading.field"
-        Set r = para.Range
-        r.MoveEnd wdCharacter, -1
-        r.Collapse wdCollapseEnd
-        Set fld = ActiveDocument.Fields.Add(r, wdFieldEmpty, "SEQ " & SEQ_CHAPTER & " \h", False)
+        Set fld = AddChapterField(para)
         ' Heading styles may be AllCaps; that would make the code text read back as "SKBAB".
         fld.Code.Font.AllCaps = False
         ShowFieldResult fld
     End If
 End Sub
+
+' The hidden chapter counter goes at the START of the title paragraph (task 8b). At the end it sat
+' right after the caret where the title is typed: Enter there split the paragraph before the field,
+' so the next line became another centred, numbered chapter title ("BAB II") instead of body text.
+Public Function AddChapterField(ByVal para As Paragraph) As Field
+    Dim r As Range
+    Set r = para.Range
+    r.Collapse wdCollapseStart
+    Set AddChapterField = para.Range.Document.Fields.Add(r, wdFieldEmpty, "SEQ " & SEQ_CHAPTER & " \h", False)
+End Function
 
 Public Sub ApplyNonChapterTitle(ByVal para As Paragraph)
     CleanHeadingParagraph para
@@ -137,13 +144,30 @@ Public Function FormatTarget(ByVal para As Paragraph, ByVal paraCount As Long) A
     FormatTarget = (InStr(para.Range.Text, Chr$(12)) = 0)
 End Function
 
-' After a heading on an empty paragraph the caret goes where the title is typed: after the line
-' break of "BAB I" and before the chapter field.
+' After a heading on an empty paragraph the caret goes where the title is typed: the end of the
+' paragraph, after the line break of "BAB I" (the chapter field is at the start, AddChapterField).
 Private Sub CaretToTitle(ByVal para As Paragraph)
     Dim pos As Long
     pos = para.Range.End - 1
-    If para.Range.Fields.Count > 0 Then pos = para.Range.Fields(1).Code.Start - 1
     ActiveDocument.Range(pos, pos).Select
+End Sub
+
+' A command that leaves the caret in an EMPTY title/caption/picture paragraph (a section break
+' typed at the end of a centred title) continues in the style Enter would give there: body text,
+' not another centred title (task 8b).
+Public Sub ContinueAsBody(ByVal para As Paragraph)
+    Dim st As Style, nxt As String
+    If Not IsBlankPara(para) Then Exit Sub
+    If InStr(para.Range.Text, Chr$(12)) > 0 Then Exit Sub
+    On Error Resume Next
+    Set st = para.Style
+    nxt = st.NextParagraphStyle.NameLocal
+    On Error GoTo 0
+    If Len(nxt) = 0 Or st Is Nothing Then Exit Sub
+    If nxt = st.NameLocal Then Exit Sub
+    para.Range.ListFormat.RemoveNumbers
+    para.Style = para.Range.Document.Styles(nxt)
+    para.Reset
 End Sub
 
 ' Caret at the end of a title made on a new paragraph (typed next).

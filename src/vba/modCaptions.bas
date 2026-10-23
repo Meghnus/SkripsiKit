@@ -85,11 +85,8 @@ Private Function PrepareCaptionParagraph(ByVal doc As Document, ByVal kind As St
     hasPicture = ParaHasPicture(cur)
     If hasPicture Then
         If PictureOnly(cur) Then                   ' a picture sits centred under/over its caption, B12
-            With cur                               ' (not a text paragraph with a small inline icon, M3)
-                .Alignment = wdAlignParagraphCenter
-                .FirstLineIndent = 0
-                .LeftIndent = 0
-            End With
+            cur.Style = doc.Styles(ST_PICTURE)     ' (not a text paragraph with a small inline icon, M3)
+            cur.Reset                              ' style SK Gambar: Enter after it gives body text (8b)
         End If
         If kind = "figure" And PStr(p, "captions.figurePosition", "below") = "above" Then
             Set cur = NewParagraphBefore(doc, cur.Range.Start)

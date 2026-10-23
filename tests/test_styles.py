@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from conftest import cm
+from conftest import ROOT, cm
 
 SPEC_UMUM = json.dumps({"base": "umum", "presets": {}, "overrides": {}})
 
@@ -150,11 +150,13 @@ def test_old_style_schema_is_reapplied(word, new_doc):
     doc = new_doc(["x"])
     word.Run("SK_ApplySetup", SPEC_UMUM)
     doc.Styles("SK Judul Non-Bab").NextParagraphStyle = doc.Styles("SK Judul Non-Bab")
+    doc.Styles(-35).NextParagraphStyle = doc.Styles(-35)                 # Caption (schema 9, task 8b)
     stamp = [v for v in doc.Variables if v.Name.lower().startswith("sk") and "|" in str(v.Value)]
     assert stamp, [v.Name for v in doc.Variables]
-    stamp[0].Value = "7|" + stamp[0].Value.split("|", 1)[1]
+    stamp[0].Value = "8|" + stamp[0].Value.split("|", 1)[1]
     word.Run("SK_EnsureStylesActive")
     assert doc.Styles("SK Judul Non-Bab").NextParagraphStyle.NameLocal == "SK Isi 1"
+    assert doc.Styles(-35).NextParagraphStyle.NameLocal == "SK Isi 1"
 
 
 @pytest.mark.parametrize("base, level2_next, level3_next", [
@@ -175,3 +177,31 @@ def test_enter_after_subheading_follows_the_guide(word, new_doc, base, level2_ne
     word.Selection.EndKey(5)
     word.Selection.TypeParagraph()
     assert doc.Paragraphs(3).Style.NameLocal == level2_next
+
+
+# Task 8b (owner round 3): "some commands go to centre although I want to continue writing".
+# Every paragraph style SkripsiKit defines or modifies that is centred under a profile: Enter at the
+# end of such a paragraph continues in ordinary body text, never centred.
+CENTRED_CANDIDATES = ["SK Judul Non-Bab", "SK Subjudul", "SK Gambar", "SK Sumber", "SK Isi Tabel",
+                      "SK Kutipan", "SK Daftar Pustaka", "SK Abstrak"]
+BASES = ["umum"] + sorted(p.stem for p in (ROOT / "profiles" / "format").glob("kampus-*.json"))
+
+
+@pytest.mark.parametrize("base", BASES)
+def test_enter_after_every_centred_style_gives_body_text(word, new_doc, base):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+    names = CENTRED_CANDIDATES + [doc.Styles(i).NameLocal for i in [-35] + [-1 - k for k in range(1, 10)]]
+    centred = [n for n in names if doc.Styles(n).ParagraphFormat.Alignment == 1]
+    assert {"SK Judul Non-Bab", "SK Gambar"} <= set(centred)
+    for name in centred:
+        doc.Content.Text = "Judul"
+        p = doc.Paragraphs(1)
+        p.Style = doc.Styles(name)
+        p.Range.Select()
+        word.Selection.EndKey(6)
+        word.Selection.TypeParagraph()
+        new = doc.Paragraphs(2)
+        assert new.Style.NameLocal.startswith("SK Isi "), (name, new.Style.NameLocal)
+        assert new.Alignment != 1 and not new.PageBreakBefore, name
+        assert new.Range.ListFormat.ListString == "", name

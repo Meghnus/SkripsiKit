@@ -570,3 +570,19 @@ def test_generator_names_bab_above_start_title(word, new_doc):
     assert word.Run("SK_PageGen", 2, "kananAtas", False, False) is False
     msg = word.Run("SK_LastMessage")
     assert "BAB I" in msg and "Pendahuluan" in msg and "halaman 1" in msg
+
+
+def test_section_break_after_centred_title_continues_in_body_text(word, new_doc):
+    """Task 8b: a break typed at the end of a centred title leaves the caret in body text, not in an
+    empty centred title paragraph (which also carried page-break-before)."""
+    doc = new_doc(["KATA PENGANTAR", "isi"])
+    setup(word)
+    apply(word, doc, [(1, "title.nonchapter")])
+    cursor_in_para(doc, 1)
+    word.Selection.EndKey(5)
+    run(word, "section.break")
+    caret = word.Selection.Paragraphs(1)
+    assert caret.Style.NameLocal == "SK Isi 1"
+    assert caret.Alignment != 1 and not caret.PageBreakBefore
+    assert doc.Paragraphs(1).Style.NameLocal == "SK Judul Non-Bab"
+    assert doc.Paragraphs(1).Range.Text.startswith("KATA PENGANTAR")

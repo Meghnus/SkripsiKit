@@ -289,3 +289,22 @@ def test_titles_show_typed_case_and_match_toc(word, new_doc):
     body = doc.TablesOfContents(1).Range.Text
     assert "Pendahuluan" in body and "PENDAHULUAN" not in body
     assert "Kata Pengantar" in body and "KATA PENGANTAR" not in body
+
+
+def test_toc_and_figure_list_leave_the_caret_in_body_text(word, new_doc):
+    """Task 8b: after toc.insert / list.figures under a centred title the caret is not in a centred
+    paragraph, and Enter after a list entry is not centred either."""
+    doc = new_doc(["DAFTAR ISI", "", "DAFTAR GAMBAR", "", "Bab", "isi"])
+    setup(word)
+    for i, a in ((1, "title.nonchapter"), (3, "title.nonchapter"), (5, "heading.1")):
+        cursor_in_para(doc, i)
+        run(word, a)
+    for i, a in ((2, "toc.insert"), (None, "list.figures")):
+        if i is None:
+            i = [k for k in range(1, doc.Paragraphs.Count + 1) if para_text(doc, k) == "DAFTAR GAMBAR"][0] + 1
+        cursor_in_para(doc, i)
+        run(word, a)
+        assert word.Selection.Paragraphs(1).Alignment != 1, a
+    for st in [doc.Styles(-19 - k) for k in range(1, 10)] + [doc.Styles(-36)]:   # TOC 1-9, Table of Figures
+        assert st.ParagraphFormat.Alignment != 1
+        assert st.NextParagraphStyle.ParagraphFormat.Alignment != 1
