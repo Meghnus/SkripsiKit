@@ -150,15 +150,15 @@ def test_no_message_is_a_raw_literal():
 
 
 def test_messages_follow_the_language(word, new_doc):
-    """The same message in both languages: an old document whose styling the user cancels."""
+    """The same message in both languages: a document with content whose styling the user cancels."""
     for lang, setting in (("en", "settings.langEn"), ("id", "settings.langId")):
         run(word, setting)
         try:
             new_doc(["Pendahuluan", "isi"])
-            word.Run("SK_SetTestChoice", "c")
+            word.Run("SK_SetTestAnswer", False)
             assert run(word, "heading.1") == table(lang)["msg.styles.cancelled"]
         finally:
-            word.Run("SK_SetTestChoice", "")
+            word.Run("SK_SetTestAnswer", True)
             run(word, "settings.langId")
     assert table("en")["msg.styles.cancelled"] != table("id")["msg.styles.cancelled"]
 

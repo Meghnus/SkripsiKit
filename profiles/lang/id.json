@@ -348,5 +348,6 @@
  "form.frmOldDoc.lblOwn": "Nomor dan daftar buatan Anda tetap seperti semula; SkripsiKit tidak menambah nomor judul. Semua fitur lain tetap bisa dipakai. Nomor judul otomatis bisa diaktifkan nanti lewat Setup Dokumen.",
  "form.frmOldDoc.btnCancel": "Batal",
  "msg.oldDoc.switchNumbered": "Dokumen ini memakai penomoran judul buatan Anda sendiri. Bila dilanjutkan, judul ber-style Heading akan diberi nomor otomatis SkripsiKit (BAB I, 1.1, ...).\r\rLanjutkan?",
- "msg.oldDoc.noTitles": "Tidak ditemukan judul lama yang bisa dirapikan otomatis. Perintah tadi belum dijalankan.\r\rUlangi perintahnya lalu pilih \"Pakai tanpa nomor judul otomatis\" bila penomoran Anda ingin dibiarkan seperti semula."
+ "msg.oldDoc.noTitles": "Tidak ditemukan judul lama yang bisa dirapikan otomatis. Perintah tadi belum dijalankan.\r\rUlangi perintahnya lalu pilih \"Pakai tanpa nomor judul otomatis\" bila penomoran Anda ingin dibiarkan seperti semula.",
+ "msg.oldDoc.numbersOff": "Nomor judul otomatis sedang dimatikan di dokumen ini (dulu dipilih \"Pakai tanpa nomor judul otomatis\"), jadi judul tidak diberi BAB I, 1.1, dan seterusnya.\r\rNyalakan nomor judul otomatis sekarang? Judul yang sudah ada ikut diberi nomor; nomor yang Anda ketik sendiri di judul dihapus agar tidak dobel.\rPilih No untuk tetap tanpa nomor (bisa diubah nanti lewat Setup Dokumen)."
 }

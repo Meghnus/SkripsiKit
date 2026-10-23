@@ -18,6 +18,8 @@ Private Const DOCVAR_STAMP As String = "SkripsiKit.Applied"
 ' Round 3 task 8a: "own" = the user chose "Pakai tanpa nomor judul otomatis" for an old document
 ' (SkripsiKit never numbers its titles nor touches its lists); "auto" = it left that mode later.
 Private Const DOCVAR_HEADNUM As String = "SkripsiKit.HeadingNumbers"
+' "1" = the "turn automatic title numbers on?" question (OfferAutoNumbering) was answered or not needed.
+Private Const DOCVAR_OWNASKED As String = "SkripsiKit.NumbersAsked"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
 Private Const STYLE_SCHEMA As String = "11"
 Private Const WD_COLOR_AUTO As Long = -16777216
@@ -164,6 +166,15 @@ Public Function FirstContact(ByVal doc As Document) As String
     If Not DocHasContent(doc) Then Exit Function
     If DocVar(doc, DOCVAR_HEADNUM) = "own" Then Exit Function
     If SK_IsQuiet() And Not SK_IsTestMode() Then Exit Function
+    ' Owner round 4: a document holding only a typed cover or plain text has no titles of its own to
+    ' keep, so the three-way dialog (whose "no automatic numbers" left Ctrl+1 without BAB I) is not
+    ' shown; the plain consent of R25 is asked instead.
+    If Not HasOldTitles(doc) Then
+        If Ask(T("msg.styles.consent", PStr(GetDocProfile(doc), "name", "Umum"))) Then Exit Function
+        FirstContact = "cancel"
+        Notify T("msg.styles.cancelled")
+        Exit Function
+    End If
     Select Case OldDocChoice(doc)
         Case "a": FirstContact = "remap"
         Case "b": UseOwnNumbering doc
@@ -223,6 +234,50 @@ Public Sub UseOwnNumbering(ByVal doc As Document)
     spec("presets")("numbering") = "tanpa-nomor"
     SetDocSpec doc, spec
     SetDocVar doc, DOCVAR_HEADNUM, "own"
+    SetDocVar doc, DOCVAR_OWNASKED, "1"         ' chosen just now: OfferAutoNumbering does not ask
+End Sub
+
+' Titles or numbering of the user's own that the old-document dialog protects: a Word list (auto
+' numbers such as 1.1. or a.), a paragraph with an outline level (Heading or a title style of its own),
+' or a typed number the remap preview finds. A non-chapter title such as KATA PENGANTAR carries no
+' number and does not count.
+Private Function HasOldTitles(ByVal doc As Document) As Boolean
+    Dim itm As Variant, para As Paragraph
+    If doc.Lists.Count > 0 Then HasOldTitles = True: Exit Function
+    For Each para In doc.Paragraphs
+        If para.OutlineLevel <> wdOutlineLevelBodyText Then HasOldTitles = True: Exit Function
+    Next para
+    For Each itm In RemapPreview(doc)
+        If Split(itm & "|||", "|")(2) <> "NONBAB" Then HasOldTitles = True: Exit Function
+    Next itm
+End Function
+
+' Owner round 4: a document left in "own numbering" - by an older version that showed the dialog for a
+' document holding only a cover - gave Ctrl+1 a title with no BAB I and no word why. The first title
+' command there asks once whether to turn automatic numbers on; Yes renumbers the titles made so far.
+Public Sub OfferAutoNumbering(ByVal doc As Document)
+    If Not OwnNumbering(doc) Then Exit Sub
+    If DocVar(doc, DOCVAR_OWNASKED) = "1" Then Exit Sub
+    SetDocVar doc, DOCVAR_OWNASKED, "1"
+    If Not Ask(T("msg.oldDoc.numbersOff")) Then Exit Sub
+    UseAutoNumbering doc
+    RenumberTitles doc
+End Sub
+
+' After leaving "own numbering": every Heading 1-9 paragraph gets what Ctrl+1..9 gives in a numbered
+' document (typed "BAB I" / "1.1" removed, chapter field, title on its own line).
+Public Sub RenumberTitles(ByVal doc As Document)
+    Dim para As Paragraph, k As Long, nm As String, names(1 To 9) As String, p As Object
+    Set p = GetDocProfile(doc)
+    For k = 1 To 9
+        names(k) = doc.Styles(-1 - k).NameLocal
+    Next k
+    For Each para In doc.Paragraphs
+        nm = ParaStyleName(para)
+        For k = 1 To 9
+            If nm = names(k) Then ApplyHeading para, k, p: Exit For
+        Next k
+    Next para
 End Sub
 
 ' Leave "own numbering": the numbering preset follows the profile again (the user agreed).

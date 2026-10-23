@@ -366,3 +366,52 @@ def test_dialog_form_texts(word, new_doc):
     assert remap == "Rapikan judul lama dulu (pratinjau)"
     assert own == "Pakai tanpa nomor judul otomatis"
     assert cancel == "Batal" and choice == "c"
+
+
+def test_cover_only_document_is_numbered_without_the_dialog(word, new_doc):
+    """Owner round 4: a cover typed before the first Ctrl+1 is not an old document with titles of its
+    own; the dialog (whose choice b left Ctrl+1 without BAB I) is not shown, the title is numbered."""
+    doc = new_doc(["TUGAS BIOTEKNOLOGI", "Disusun oleh: Nama Mahasiswa (123)", "UNIVERSITAS CONTOH", ""])
+    n0 = asks(word)
+    word.Run("SK_SetTestChoice", "b")              # the answer that would switch numbers off
+    try:
+        cursor_in_para(doc, 4)
+        msg = run(word, "heading.1")
+        assert "gagal" not in msg.lower(), msg
+        assert asks(word) == n0
+        assert not word.Run("SK_OwnNumbering")
+        assert doc.Paragraphs(4).Range.ListFormat.ListString == "BAB I"
+    finally:
+        word.Run("SK_SetTestChoice", "")
+
+
+def test_own_numbering_left_by_an_older_version_is_offered_once(word, new_doc):
+    """Owner round 4: a document an older version left without automatic numbers asks once, on a
+    title command, whether to turn them on; Yes numbers the titles made so far without doubling."""
+    doc = new_doc(["BAB I PENDAHULUAN", "Latar Belakang", "Isi."])
+    word.Run("SK_SetTestChoice", "b")
+    try:
+        cursor_in_para(doc, 1)
+        run(word, "heading.1")
+        cursor_in_para(doc, 2)
+        run(word, "heading.2")
+    finally:
+        word.Run("SK_SetTestChoice", "")
+    assert word.Run("SK_OwnNumbering")
+    assert doc.Paragraphs(2).Range.ListFormat.ListString == ""     # choice b made now: not asked
+    doc.Variables("SkripsiKit.NumbersAsked").Delete()              # as the older version left it
+    word.Run("SK_SetTestAnswer", False)
+    run(word, "heading.2")
+    assert word.Run("SK_OwnNumbering")                              # No: stays without numbers
+    assert doc.Variables("SkripsiKit.NumbersAsked").Value == "1"
+    doc.Variables("SkripsiKit.NumbersAsked").Delete()
+    word.Run("SK_SetTestAnswer", True)
+    run(word, "heading.2")
+    assert not word.Run("SK_OwnNumbering")
+    p1 = doc.Paragraphs(1).Range
+    assert p1.ListFormat.ListString == "BAB I"
+    assert "BAB" not in p1.Text and "PENDAHULUAN" in p1.Text      # the typed "BAB I" is not doubled
+    assert doc.Paragraphs(2).Range.ListFormat.ListString == "1.1"
+    word.Run("SK_SetTestAnswer", False)                             # asked once: No now changes nothing
+    run(word, "heading.2")
+    assert not word.Run("SK_OwnNumbering")

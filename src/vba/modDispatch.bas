@@ -28,6 +28,7 @@ Public Sub SK_Run(ByVal actionId As String)
             Case "cancel"
                 GoTo Done
         End Select
+        If Left$(actionId, 8) = "heading." Then OfferAutoNumbering ActiveDocument
         EnsureStyles ActiveDocument
     End If
     ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
@@ -236,14 +237,16 @@ End Sub
 ' Used by frmSetup: same ordering as SK_Run (styles first, then one undo record), errors reported via Notify.
 Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, codesHidden As Boolean
-    Dim spec As Object
+    Dim spec As Object, wasOwn As Boolean
     On Error GoTo Fail
     codesHidden = HideFieldCodes()
     Set spec = ParseJsonObject(specJson)
     If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
     If Not SetupSwitchOk(ActiveDocument, spec) Then GoTo Done      ' task 8a: numbered titles knowingly
+    wasOwn = OwnNumbering(ActiveDocument)
     SetDocSpec ActiveDocument, spec
     EnsureStyles ActiveDocument, True
+    If wasOwn And Not OwnNumbering(ActiveDocument) Then RenumberTitles ActiveDocument   ' no "BAB I BAB I"
     undoOpen = BeginUndo("setup.open")
     ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
     SK_ApplySetupSafe = True
