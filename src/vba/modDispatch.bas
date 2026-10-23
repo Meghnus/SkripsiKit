@@ -32,9 +32,11 @@ Public Sub SK_Run(ByVal actionId As String)
         EnsureStyles ActiveDocument
     End If
     ' dialog openers (and remap, whose preview may be cancelled) hold no undo record here; their
-    ' apply step styles the document first and then opens its own record (Ruling R9 order)
+    ' apply step styles the document first and then opens its own record (Ruling R9 order); the
+    ' shortcut list runs the row the user picks through SK_Run, which opens that action's own record
     Select Case actionId
-        Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert", "chart.gantt"
+        Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert", "chart.gantt", _
+             "help.shortcuts", "help.tutorial"
         Case Else: undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"

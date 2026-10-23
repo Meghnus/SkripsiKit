@@ -2,6 +2,7 @@ Attribute VB_Name = "modKeys"
 Option Explicit
 
 Private mShortcutFilter As String         ' what the ribbon search box asked for (ShowShortcutsFiltered)
+Private mShortcutChoice As String         ' action picked in Daftar Shortcut (double-click / Enter)
 
 Public Const TOGGLE_KEYS As String = "Alt+Shift+0"
 
@@ -323,19 +324,70 @@ Public Function ActionLabel(ByVal a As String) As String
         Case "addin.toggle": ActionLabel = T("action.addin.toggle")
         Case "settings.langId": ActionLabel = T("action.settings.langId")
         Case "settings.langEn": ActionLabel = T("action.settings.langEn")
-        Case Else: ActionLabel = a
+        Case Else
+            Dim s As String
+            If TryT("action." & a, s) Then ActionLabel = s Else ActionLabel = a
     End Select
 End Function
 
-Public Function SK_ShortcutListText() As String
-    Dim prof As Object, b As Variant, out As String
+' Daftar Shortcut lists every action (owner feedback round 3): first the keys of the active profile
+' in profile order, then Alt+Shift+0, then every other action of actions.txt (SK_ActionIds, generated
+' by the build, ribbon-group order) marked "(tanpa shortcut)", so a command without a key can still
+' be found and run from the list. One row per action: keys<Tab>function<Tab>action id.
+Private Function ShortcutRow(ByVal keys As String, ByVal action As String) As String
+    ShortcutRow = keys & vbTab & ActionLabel(action) & vbTab & action & vbLf
+End Function
+
+Public Function ShortcutRows() As String
+    Dim prof As Object, b As Variant, a As Variant, out As String, seen As Object, noKey As String
+    Set seen = CreateObject("Scripting.Dictionary")
     Set prof = KeysProfile(CStr(SK_GetSetting("keysProfile")))
     For Each b In prof("bindings")
-        out = out & CStr(b("keys")) & vbTab & ActionLabel(CStr(b("action"))) & vbLf
+        out = out & ShortcutRow(CStr(b("keys")), CStr(b("action")))
+        seen(CStr(b("action"))) = True
     Next b
-    out = out & TOGGLE_KEYS & vbTab & ActionLabel("addin.toggle") & vbLf
+    out = out & ShortcutRow(TOGGLE_KEYS, "addin.toggle")
+    seen("addin.toggle") = True
+    noKey = T("msg.shortcuts.noKey")
+    For Each a In Split(SK_ActionIds(), "|")
+        If Len(a) > 0 Then
+            If Not seen.Exists(CStr(a)) Then
+                out = out & ShortcutRow(noKey, CStr(a))
+                seen(CStr(a)) = True
+            End If
+        End If
+    Next a
+    ShortcutRows = out
+End Function
+
+' The visible part of a row (keys<Tab>function): what the list shows and what search looks in.
+Public Function ShortcutRowText(ByVal row As String) As String
+    Dim p() As String
+    p = Split(row, vbTab)
+    If UBound(p) >= 1 Then ShortcutRowText = p(0) & vbTab & p(1) Else ShortcutRowText = row
+End Function
+
+Public Function SK_ShortcutListText() As String
+    Dim rows() As String, i As Long, out As String
+    rows = Split(ShortcutRows(), vbLf)
+    For i = 0 To UBound(rows)
+        If Len(rows(i)) > 0 Then out = out & ShortcutRowText(rows(i)) & vbLf
+    Next i
     SK_ShortcutListText = out
 End Function
+
+' Double-click / Enter on a row of Daftar Shortcut: the form stores the action and closes, and
+' ShowShortcuts runs it through SK_Run once the form is gone, so it applies to the document.
+Public Sub SetShortcutChoice(ByVal actionId As String)
+    mShortcutChoice = actionId
+End Sub
+
+Public Sub RunShortcutChoice()
+    Dim a As String
+    a = mShortcutChoice
+    mShortcutChoice = ""
+    If Len(a) > 0 Then SK_Run a
+End Sub
 
 ' Shown under the shortcut list (form and quiet-mode message). Ctrl+Alt+G is Google Drive for
 ' desktop's global "search" hotkey on many PCs; Word never receives it (QA B3, Ruling R32).
@@ -349,7 +401,9 @@ Public Sub ShowShortcuts()
                  FilterShortcutText(SK_ShortcutListText(), mShortcutFilter), SK_ShortcutNote())
         mShortcutFilter = ""
     Else
+        mShortcutChoice = ""
         frmShortcuts.Show
+        RunShortcutChoice
     End If
 End Sub
 

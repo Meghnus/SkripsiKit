@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from conftest import ROOT
+from conftest import ROOT, run
 
 
 def test_layouts_have_code_and_valid_types():
@@ -252,3 +252,75 @@ def test_ribbon_search_box_opens_the_filtered_list(word):
     word.Run("ShowShortcutsFiltered", "halaman romawi")
     msg = word.Run("SK_LastMessage")
     assert "romawi" in msg.lower() and "Ctrl+1	" not in msg
+
+
+# ---- owner feedback round 3: every action in Daftar Shortcut, also the ones without a key ---------
+
+def _lang(lang):
+    return json.loads((ROOT / "profiles" / "lang" / f"{lang}.json").read_text(encoding="utf-8"))
+
+
+def _actions():
+    return [a.strip() for a in (ROOT / "src" / "actions.txt").read_text().splitlines() if a.strip()]
+
+
+def test_shortcut_list_shows_every_action_keyless_ones_marked(word, new_doc):
+    new_doc(["x"])
+    run(word, "settings.langId")
+    rows = [r for r in word.Run("SK_ShortcutListFiltered", "").split("\n") if r]
+    keys = [r.split("\t")[0] for r in rows]
+    labels = [r.split("\t")[1] for r in rows]
+    for a in _actions():                                    # every action, each with a real label
+        assert word.Run("ActionLabel", a) != a, a
+        assert word.Run("ActionLabel", a) in labels, a
+    marker = _lang("id")["msg.shortcuts.noKey"]
+    assert marker == "(tanpa shortcut)"
+    roman_tr = _lang("id")["action.page.romanTopRight"]
+    assert f"{marker}\t{roman_tr}" in rows
+    assert "Ctrl+1\tBAB (judul bab)" in rows and "Alt+Shift+0\t" + labels[keys.index("Alt+Shift+0")] in rows
+    first_keyless = keys.index(marker)                       # keyed rows first, keyless after
+    assert all(k != marker for k in keys[:first_keyless]) and all(k == marker for k in keys[first_keyless:])
+    assert len(set(labels)) == len(labels)                   # no action twice
+
+
+def test_shortcut_search_finds_keyless_actions(word, new_doc):
+    new_doc(["x"])
+    run(word, "settings.langId")
+    roman_tr = _lang("id")["action.page.romanTopRight"]
+    found = word.Run("SK_FormProbe", "shortcutsearch:romawi").split("|")
+    assert f"(tanpa shortcut)\t{roman_tr}" in found[1:]
+    assert any(r.startswith("Alt+R\t") for r in found[1:])           # the keyed one still has its key
+    assert int(found[0]) >= 16
+    assert word.Run("SK_FormProbe", "shortcutsearch:romawi kanan atas").split("|")[0] == "2"
+    assert word.Run("SK_FormProbe", "shortcutsearch:tanpa shortcut").split("|")[0] != "0"   # by key text
+    assert f"(tanpa shortcut)\t{roman_tr}" in word.Run("SK_ShortcutListFiltered", "romawi kanan atas")
+    word.Run("SK_ClearLastMessage")
+    word.Run("ShowShortcutsFiltered", "romawi kanan atas")                # ribbon box, quiet mode
+    assert roman_tr in word.Run("SK_LastMessage")
+
+
+def test_shortcut_list_in_english(word, new_doc):
+    new_doc(["x"])
+    run(word, "settings.langEn")
+    try:
+        en = _lang("en")
+        roman_tr = en["action.page.romanTopRight"]
+        assert en["msg.shortcuts.noKey"] == "(no shortcut)"
+        found = word.Run("SK_FormProbe", "shortcutsearch:roman").split("|")
+        assert f"(no shortcut)\t{roman_tr}" in found[1:]
+        assert any(r.startswith("Alt+R\t") for r in found[1:])
+        assert f"(no shortcut)\t{roman_tr}" in word.Run("SK_ShortcutListFiltered", "roman top right")
+        assert word.Run("SK_FormProbe", "shortcuts").split("\n")[-2].startswith(en["msg.shortcuts.runHint"])
+    finally:
+        run(word, "settings.langId")
+
+
+def test_shortcut_list_row_runs_its_action(word, new_doc):
+    """Double-click / Enter on a row: the form closes and the row's action runs via SK_Run."""
+    doc = new_doc(["satu", "dua"])
+    word.Run("SK_SetTestAnswer", True)
+    assert word.Run("SK_FormProbe", "shortcutrun:romawi kecil kanan atas") == "page.romanTopRight"
+    sec = doc.Sections(doc.Sections.Count)
+    assert sec.Headers(1).PageNumbers.NumberStyle == 2                     # lower-case Roman
+    assert any(f.Type == 33 for f in sec.Headers(1).Range.Fields)         # PAGE field at the top
+    assert word.Run("SK_FormProbe", "shortcutrun:zzzz") == ""

@@ -116,7 +116,21 @@ Public Function SK_FormProbe(ByVal which As String) As String
         SK_FormProbe = s
         Exit Function
     End If
-    If Left$(which, 8) = "outline:" Then           ' Kerangka: outline:<id>:<row to untick or -1>
+    If Left$(which, 12) = "shortcutrun:" Then       ' Daftar Shortcut: search, pick the first row, run it
+        Load frmShortcuts
+        frmShortcuts.txtSearch.Text = Mid$(which, 13)
+        If frmShortcuts.lstKeys.ListCount > 0 Then
+            frmShortcuts.lstKeys.ListIndex = 0
+            s = frmShortcuts.lstKeys.List(0, 2)
+            frmShortcuts.RunSelected                  ' what double-click and Enter do; unloads the form
+        Else
+            Unload frmShortcuts
+        End If
+        RunShortcutChoice                             ' what ShowShortcuts does once the form is gone
+        SK_FormProbe = s
+        Exit Function
+    End If
+    If Left$(which, 8) = "outline:" Then          ' Kerangka: outline:<id>:<row to untick or -1>
         Dim bits() As String
         bits = Split(which, ":")
         Load frmOutline
