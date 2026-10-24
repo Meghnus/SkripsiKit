@@ -84,7 +84,7 @@ masuk lewat daftar kata tidak baku.
 
 Daftar kata tugas untuk HK-20/HK-21 (data `fungsi.tsv`): di, ke, dari, dan, yang, untuk, pada, dengan, atau,
 dalam, terhadap, oleh, bagi, sebagai, tentang, serta, akan, antara, kepada, daripada, hingga, sampai, tanpa, demi,
-melalui, menurut, secara, karena, agar, supaya, bahwa, ini, itu (dua yang terakhir: B, diskusi dengan pemilik).
+melalui, menurut, secara, karena, agar, supaya, bahwa. Kata tunjuk *ini* dan *itu* bukan kata tugas dan dikeluarkan dari daftar (keputusan pemilik, Tugas 12).
 
 ### 2.2 Huruf Miring — `penggunaan-huruf/huruf-miring/`
 
