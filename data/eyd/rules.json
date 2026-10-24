@@ -47,7 +47,7 @@
     "ab11Nomor": ["tabel", "gambar", "bab", "subbab", "bagian", "lampiran", "persamaan", "versi", "hlm", "halaman", "pukul", "jam", "grafik", "bagan", "rumus", "pasal", "ayat", "butir", "nomor", "no"],
     "ab11Sesudah": ["wib", "wita", "wit"],
     "ab11Sambung": ["dan", "atau", "sampai", "hingga", "serta", "s.d.", "s.d"],
-    "namaResmi": ["program studi", "prodi", "jurusan", "pendidikan", "fakultas", "sastra", "departemen", "mata kuliah", "balai", "badan", "pusat"],
+    "namaResmi": ["program studi", "prodi", "jurusan", "pendidikan", "fakultas", "sastra", "departemen", "mata kuliah", "balai", "badan", "pusat", "mata pelajaran", "pelajaran", "laboratorium", "kantor", "lembaga", "kelas", "kursus", "ujian", "tes", "olimpiade", "festival", "bulan", "guru", "dosen"],
     "angkaSesudah": ["detik", "menit", "jam", "hari", "pekan", "minggu", "bulan", "tahun", "windu", "dasawarsa", "dekade", "abad", "semester", "ribu", "juta", "miliar", "triliun"]
   },
   "rules": [
@@ -293,7 +293,7 @@
       "category": "B",
       "group": "hurufKapital",
       "eyd": "penggunaan-huruf/huruf-kapital/",
-      "zones": ["isi", "poin", "catatan", "tabel", "keterangan"],
+      "zones": ["isi", "poin", "catatan"],
       "message": "Kata bahasa di tengah kalimat ditulis dengan huruf kecil: {saran}.",
       "note": "Bahasa berhuruf kapital awal, bukan awal kalimat, sebelum nama bahasa berhuruf kapital. Tidak di zona judul, dan tidak sesudah frasa nama resmi (namaResmi: Program Studi Bahasa Inggris, Mata Kuliah Bahasa Indonesia).",
       "patterns": [
