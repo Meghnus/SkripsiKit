@@ -56,3 +56,13 @@ Ia bekerja di teknologi informasi.			neg:KT-01 F54 teknologi
 Ia tinggal di Surabaya.			neg:KT-01 huruf kapital
 Buku itu ada di atas meja.			neg:KT-01 kata depan tertutup
 Rapat dilakukan di sini.			neg:KT-01 dilakukan serangkai, di sini
+Ia berharap keluarpun tidak ada gunanya.			neg:KD-01 keluar + pun (kecuali berlaku untuk bentuk pun)
+Ke mana pun ia pergi, hasilnya sama.			neg:KD-01 sudah terpisah
+Kemanapun ia pergi hasilnya sama.		KD-01:"Kemanapun"→"Ke mana pun"	kemana bukan kecuali
+Analisis keruangan dipakai dalam penelitian ini.			neg:KD-02 keruangan (ke + ruangan, kata sah)
+Terdakwa disidang pekan depan.			neg:KD-02 disidang (pasif sah)
+Hasil dibahas di geografi.			neg:KT-01 akhiran -grafi
+Ia belajar di filosofi.			neg:KT-01 akhiran -sofi
+Rapat digelar di pekan ini.			neg:KT-01 batang kurang dari 3 huruf
+Ia bekerja di bagian humas.			neg:KT-01 bagian
+Ia duduk di tepi kolam.			neg:KT-01 tepi

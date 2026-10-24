@@ -1022,7 +1022,8 @@ End Function
 ' KT-01 (B, lexical): "di" + one plain space + a lower-case verb form is one word (di analisis ->
 ' dianalisis). The verb form X (letters a-z only) is either in @kt01Dasar (bare verb stems), or ends in
 ' "kan" / "i", has 5+ letters and its stem (X minus the suffix) is KnownWord. Never when X is in
-' @kt01Bukan (nouns that look like verbs: kursi, psikologi), in @kata-depan (tertutup or terbuka), or
+' @kt01Bukan (nouns that look like verbs: kursi, psikologi), ends in a @kt01Akhiran suffix (-logi,
+' -grafi, -asi, ...), has a stem under 3 letters, is in @kata-depan (tertutup or terbuka), or
 ' ends in "kan" while X minus "an" is itself known (pertunjukan = pertunjuk + an, a noun).
 Private Sub Native_KT01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
     Dim i As Long, ex As Object
@@ -1042,7 +1043,7 @@ Private Sub Native_KT01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
 End Sub
 
 Private Function Kt01Verb(ByRef tk As EydTok) As Boolean
-    Dim x As String, L As Long, i As Long, c As Long, stem As String, isKan As Boolean
+    Dim x As String, L As Long, i As Long, c As Long, stem As String, isKan As Boolean, sfx As Variant
     x = tk.t
     If x <> tk.lo Then Exit Function
     L = Len(x)
@@ -1064,7 +1065,13 @@ Private Function Kt01Verb(ByRef tk As EydTok) As Boolean
     Else
         Exit Function
     End If
+    If Len(stem) < 3 Then Exit Function
     If EydList("@kt01Bukan").Exists(x) Then Exit Function
+    For Each sfx In EydList("@kt01Akhiran").Keys
+        If Len(x) > Len(sfx) Then
+            If Right$(x, Len(sfx)) = sfx Then Exit Function
+        End If
+    Next sfx
     If EydList("@kdTempat").Exists(x) Then Exit Function
     If EydList("@kata-depan:kata?jenis=terbuka").Exists(x) Then Exit Function
     If isKan Then
@@ -1313,6 +1320,9 @@ Private Function SplitAt(ByVal p As Long, ByVal t As Long) As Boolean
                         key = Left$(rest, Len(rest) - 3)
                         If TailOk(p, key) Then tl = Right$(mT(t).t, Len(rest))
                     End If
+                End If
+                If Len(tl) > 0 And Not mP(p).notInL Is Nothing Then
+                    If mP(p).notInL.Exists(Left$(lo, L) & sp & key) Then tl = ""
                 End If
                 If Len(tl) > 0 Then
                     mCH(p) = Left$(mT(t).t, L)

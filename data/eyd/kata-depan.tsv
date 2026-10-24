@@ -22,7 +22,6 @@ muka	tertutup
 tepi	tertutup
 depannya	tertutup
 keluar	kecuali
-keluarnya	kecuali
 kemari	kecuali
 kepada	kecuali
 daripada	kecuali
@@ -39,6 +38,8 @@ kesepuluh	kecuali
 kesebelas	kecuali
 keseratus	kecuali
 keseribu	kecuali
+keruangan	kecuali
+disidang	kecuali
 rumah	terbuka
 sekolah	terbuka
 kampus	terbuka
