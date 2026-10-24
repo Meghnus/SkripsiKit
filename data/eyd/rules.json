@@ -116,6 +116,38 @@
       ]
     },
     {
+      "id": "LX-A",
+      "category": "A",
+      "group": "tidakBaku",
+      "eyd": "unsur-serapan/umum/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Bentuk baku menurut KBBI: {saran}.",
+      "note": "Native LX (satu lintasan untuk LX-A, LX-B dan LX-R; berjalan pada aturan pertama dari ketiganya yang aktif di zona itu). Satu kata dicari di baku.tsv lewat teks huruf kecil; baris frasa (tidak_baku berspasi) hanya cocok dengan kata berurutan yang dipisah tepat satu spasi biasa atau nbsp (bukan tab, bukan lewat tanda baca, x atau u), frasa terpanjang menang. LX-A: kategori A dan kbbi=ya (sudah dicek manual). LX-B: kategori B, atau A yang kbbi-nya kosong; kbbi kosong memakai pesan tanpaKbbi (F30), tidak pernah menyebut KBBI. LX-R: jenis=ragam, kategori B apa pun isi baris. Saran mengikuti huruf kata (Analisa jadi Analisis, ANALISA jadi ANALISIS); kata berkapital awal bukan di awal kalimat dilewati (nama diri) kecuali baris data itu sendiri berkapital (Nopember, Ramadhan, Al Qur'an): bentuk data dipakai. Kata huruf campuran dilewati. Menulis ctx ragam (jumlah kata yang kena baris ragam) dan words (jumlah kata) sebelum penyaring, apa pun kategori atau defaultOff LX-R. Kutipan dan zona lewat ditangani lapisan dokumen.",
+      "native": "LX",
+      "messages": {"tanpaKbbi": "Bentuk baku yang disarankan: {saran}."}
+    },
+    {
+      "id": "LX-B",
+      "category": "B",
+      "group": "tidakBaku",
+      "eyd": "unsur-serapan/umum/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Bentuk baku menurut KBBI: {saran}. Periksa dulu maknanya dalam kalimat.",
+      "messages": {"tanpaKbbi": "Bentuk baku yang disarankan: {saran}. Periksa dulu maknanya dalam kalimat."},
+      "note": "Dikerjakan oleh native LX (lihat LX-A); aturan ini hanya membawa pesan dan kategori B.",
+      "native": "LX"
+    },
+    {
+      "id": "LX-R",
+      "category": "B",
+      "group": "tidakBaku",
+      "eyd": "unsur-serapan/umum/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Ragam cakapan; dalam tulisan ilmiah pakai {saran}.",
+      "note": "Dikerjakan oleh native LX (lihat LX-A): baris baku.tsv dengan jenis=ragam. Aktif secara bawaan (P7). Kutipan langsung dan zona lewat tidak pernah memberi temuan karena lapisan dokumen (Tugas 22) membuang rentang itu.",
+      "native": "LX"
+    },
+    {
       "id": "KD-01",
       "category": "A",
       "group": "kataDepan",
@@ -263,6 +295,42 @@
         {"match": [{"k": "w", "eq": "et"}, {"k": "p", "eq": "."}, {"k": "s", "tab": false, "opt": 1}, {"k": "w", "eq": "al"}]},
         {"match": [{"k": "w", "eq": "et"}, {"k": "s", "tab": false}, {"k": "w", "eq": "al"}], "notAfter": [{"k": "p", "eq": "."}]}
       ]
+    },
+    {
+      "id": "US-01",
+      "category": "A",
+      "group": "tidakBaku",
+      "eyd": "unsur-serapan/umum/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Serapan -ivity ditulis -ivitas, bukan -ifitas: {saran}.",
+      "note": "Kata berakhir -ifitas jadi -ivitas (efektifitas jadi efektivitas). A hanya bila hasilnya dikenal leksikon (confirmLexicon), kalau tidak B. Kata yang ada di baku.tsv dikerjakan LX (F31), jadi korpus memakai kata di luar baku.tsv.",
+      "patterns": [
+        {"match": [{"like": "*ifitas"}], "fix": "{1:replace:ifitas:ivitas}", "confirmLexicon": true}
+      ]
+    },
+    {
+      "id": "US-03",
+      "category": "A",
+      "group": "tidakBaku",
+      "eyd": "unsur-serapan/umum/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Serapan qu ditulis ku, bukan kw: {saran}.",
+      "note": "Kata huruf kecil yang berisi kw + vokal di awal atau sesudah huruf (kwalitas jadi kualitas): kw pertama diganti ku. A hanya bila hasilnya dikenal leksikon (confirmLexicon), kalau tidak B. Kata yang ada di baku.tsv dikerjakan LX (F31). Kata Inggris (awkward) dikenali lapisan dokumen lewat bahasa paragraf.",
+      "patterns": [
+        {"match": [{"like": ["kw[aeiou]*", "*[a-z]kw[aeiou]*"], "case": "lower"}], "fix": "{1:replace:kw:ku}", "confirmLexicon": true}
+      ]
+    },
+    {
+      "id": "US-08",
+      "category": "B",
+      "group": "tidakBaku",
+      "eyd": "penggunaan-huruf/huruf-tebal/",
+      "zones": ["isi", "poin", "catatan", "tabel"],
+      "message": "Huruf gabungan ini tidak ada dalam ejaan Indonesia; bentuk bakunya {saran}.",
+      "contested": true,
+      "lexical": true,
+      "note": "Native US08 (diperdebatkan, P3: kategori B; transliterasi ilmiah studi Islam lazim memakai dh/dz/ts/sh, jadi pedoman kampus bisa mematikannya). Kata huruf a-z lima huruf atau lebih, huruf kecil atau berkapital awal di awal kalimat. Ganti sekali tiap pasangan (dh jadi d, dz jadi z, ts jadi s, sh jadi s, masing-masing sendiri); lapor hanya bila hasilnya KnownWord sedangkan kata aslinya bukan KnownWord dan bukan kata Inggris. Semua hasil yang lolos jadi saran. Kata di baku.tsv dikerjakan LX (F31). Belum ada pedoman kampus yang membahas transliterasi (Tugas 11), jadi tidak ada eyd.overrides.",
+      "native": "US08"
     },
     {
       "id": "HK-07a",
@@ -635,6 +703,17 @@
       "message": "Sebelum tanda kurung buka diberi satu spasi.",
       "note": "Native TKR01: kata huruf saja (panjang 2 atau lebih, tanpa kapital di tengah) rapat dengan (, kurung tertutup dalam paragraf tanpa x/u. Lewati rumus dan kode: kurung kosong; isi hanya 1-3 huruf kecil, satu huruf, atau satu angka (siswa(i), exp(x), Var(X); F28); koma rapat (Cov(X,Y)); operator; kata berangka atau berkapital tengah (A1:A10); ) rapat dengan kata/angka (Ca(OH)2).",
       "native": "TKR01"
+    },
+    {
+      "id": "HM-03",
+      "category": "B",
+      "group": "hurufMiring",
+      "eyd": "penggunaan-huruf/huruf-miring/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Kata asing ditulis miring.",
+      "lexical": true,
+      "note": "Native HM03. Kata huruf kecil a-z empat huruf atau lebih yang IsEnglishToken (ada di daftar Inggris, bukan KnownWord), bukan baris baku.tsv (milik LX) dan bukan kata di kamus saya. Kata berurutan (satu spasi biasa) digabung jadi satu temuan. Tanpa saran. cekMiring = true: lapisan dokumen (Tugas 23) membuang temuan di dalam rentang miring dari string ital paragraf, tanpa membaca COM per temuan. Nama diri, singkatan kapital dan kata berkapital tidak diperiksa.",
+      "native": "HM03"
     }
   ]
 }

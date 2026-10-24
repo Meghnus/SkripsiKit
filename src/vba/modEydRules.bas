@@ -71,6 +71,10 @@ Option Explicit
 ' stays. Only findings that will show take part: the settings / profile / kamus saya / ignore
 ' filter runs on the candidates first (FilterCandidates). Inside one rule, pattern findings come before native ones, then the earlier start wins.
 '
+' Lexical (Task 19): LX-A / LX-B / LX-R are one native pass (LX) that serves the first of the three rules
+' that is on in the zone; it looks tokens (and 2-4 word phrases) up in the "baku" / "bakuPhrases" tables of
+' EydData() and writes ctx("words") / ctx("ragam") for the data-quote hint. US-08 and HM-03 are natives too.
+'
 ' Natives: rule key "native": "<NAME>" runs, after all patterns and in rule order, as
 '   Private Sub Native_<NAME>(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, _
 '                             ByVal out As Collection)
@@ -193,6 +197,10 @@ Private mTd03Block As Boolean    ' this paragraph follows an open Keterangan / d
 Private mNoAnchor As Boolean     ' test hook: index every pattern by its first predicate (SK_EYD_SetAnchor)
 Private mAb01Src As Object       ' the @bilangan list mAb01Map was built from
 Private mAb01Map As Object       ' AB-01: digits -> number word ("3" -> "tiga")
+Private mLxFor As Object         ' the EydData() the rule indexes below were found for
+Private mLxA As Long             ' rule index of LX-A, LX-B, LX-R (0 = not in rules.json)
+Private mLxB As Long
+Private mLxR As Long
 
 ' ---------- entry points ----------
 
@@ -315,6 +323,14 @@ End Sub
 ' JSON array of findings. zone may be "judul:title": the part after the colon is ctx("headingCase").
 Public Function SK_EYD_CheckText(ByVal text As String, Optional ByVal zone As String = "isi") As String
     SK_EYD_CheckText = JsonConverter.ConvertToJson(EydCheckText(text, ZoneCtx(zone)))
+End Function
+
+' test hook (Task 19): the counts LX writes into ctx for the data-quote hint (Task 32), as JSON
+Public Function SK_EYD_LxCounts(ByVal text As String, Optional ByVal zone As String = "isi") As String
+    Dim ctx As Object
+    Set ctx = ZoneCtx(zone)
+    EydCheckText text, ctx
+    SK_EYD_LxCounts = "{""words"":" & CLng(ctx("words")) & ",""ragam"":" & CLng(ctx("ragam")) & "}"
 End Function
 
 ' texts separated by vbLf -> JSON array with one findings array per text. The texts are paragraphs
@@ -451,6 +467,9 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "AB01": Native_AB01 mT, mTN, ctx, mCand
     Case "AB04": Native_AB04 mT, mTN, ctx, mCand
     Case "AB11": Native_AB11 mT, mTN, ctx, mCand
+    Case "LX": Native_LX mT, mTN, ctx, mCand
+    Case "US08": Native_US08 mT, mTN, ctx, mCand
+    Case "HM03": Native_HM03 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
             mWarned(mR(r).native) = True
@@ -1448,6 +1467,284 @@ Private Function Ab11Labelled(ByRef toks() As EydTok, ByVal i As Long) As Boolea
     Next j
 End Function
 
+' ---------- lexical rules (Task 19) ----------
+
+' A lower-case word that is in the English list (en_US.txt) and is not Indonesian (KnownWord). HM-03 and
+' the document language detection (Task 22) both use this one predicate.
+Public Function IsEnglishToken(ByVal lower As String) As Boolean
+    If Len(lower) = 0 Then Exit Function
+    If Not EydEnglish().Exists(lower) Then Exit Function
+    IsEnglishToken = Not KnownWord(lower)
+End Function
+
+Public Function EydKbbiUrl(ByVal word As String) As String
+    ' TEMP stub: replaced by Task 28
+    Dim u As String
+    u = CStr(EydSetting("kbbiUrl"))
+    If Len(u) = 0 Then u = "https://kbbi.kemendikdasmen.go.id/entri/{0}"
+    EydKbbiUrl = Replace(u, "{0}", Replace(LCase$(Trim$(word)), " ", "%20"))
+End Function
+
+' The rule indexes of LX-A, LX-B and LX-R in the loaded rules.json (0 = absent).
+Private Sub LxRules()
+    Dim r As Long
+    If mLxFor Is mFor Then Exit Sub
+    mLxA = 0: mLxB = 0: mLxR = 0
+    For r = 1 To mRN
+        Select Case mR(r).id
+        Case "LX-A": mLxA = r
+        Case "LX-B": mLxB = r
+        Case "LX-R": mLxR = r
+        End Select
+    Next r
+    Set mLxFor = mFor
+End Sub
+
+' LX-A / LX-B / LX-R. One pass serves the three rules: it runs when mNatRule is the first of them that is
+' on in this zone. Single words are looked up in baku (lower text); a phrase row (tidak_baku with a space)
+' matches only consecutive word tokens joined by exactly one plain space, the longest phrase wins. Rule:
+' jenis=ragam gives LX-R (category B); kategori A with kbbi=ya gives LX-A; everything else LX-B, with the
+' tanpaKbbi message when kbbi is empty (F30). The suggestion copies the case of the token (Analisa ->
+' Analisis, ANALISA -> ANALISIS); a capitalised token that is not at a sentence start is a name and is
+' skipped, unless the row itself is capitalised (Nopember, Ramadhan, Al Qur'an), which keeps the data's
+' form. Writes ctx("words") and ctx("ragam") (word tokens that hit a ragam row) before the filters run,
+' whatever the category or defaultOff of LX-R.
+Private Sub Native_LX(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim d As Object, baku As Object, phr As Object, i As Long, e As Long, words As Long, rag As Long
+    Dim lead As Long, row As Object
+    LxRules
+    If mLxA > 0 Then
+        If mOn(mLxA) Then lead = mLxA
+    End If
+    If lead = 0 And mLxB > 0 Then
+        If mOn(mLxB) Then lead = mLxB
+    End If
+    If lead = 0 And mLxR > 0 Then
+        If mOn(mLxR) Then lead = mLxR
+    End If
+    If lead <> mNatRule Then Exit Sub
+    Set d = EydData()
+    Set baku = d("baku")
+    Set phr = d("bakuPhrases")
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Then words = words + 1
+    Next i
+    i = 0
+    Do While i < n
+        e = i + 1
+        If toks(i).k = EK_W Then
+            Set row = Nothing
+            If phr.Exists(toks(i).lo) Then
+                e = LxPhrase(toks, n, i, phr(toks(i).lo), row)
+                If e = 0 Then e = i + 1
+            End If
+            If row Is Nothing Then
+                If baku.Exists(toks(i).lo) Then Set row = baku(toks(i).lo)
+            End If
+            If Not row Is Nothing Then
+                If LxEmit(toks, i, e, row) Then rag = rag + 1
+            End If
+        End If
+        i = e
+    Loop
+    If Not ctx Is Nothing Then
+        ctx("words") = words
+        ctx("ragam") = rag
+    End If
+End Sub
+
+' Longest phrase of rows (first word = token i) that matches from token i; returns the token after it
+' (0 = none) and the row in hit.
+Private Function LxPhrase(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long, ByVal rows As Collection, _
+                          ByRef hit As Object) As Long
+    Dim row As Object, kw() As String, w As Long, j As Long, ok As Boolean, nw As Long, best As Long
+    For Each row In rows
+        kw = Split(LCase$(Trim$(CStr(row("tidak_baku")))), " ")
+        nw = UBound(kw) + 1
+        If nw > best Then
+            ok = True
+            j = i
+            For w = 0 To UBound(kw)
+                If w > 0 Then
+                    If j >= n Then ok = False: Exit For
+                    If toks(j).k <> EK_S Or toks(j).n <> 1 Or (toks(j).f And EF_TAB) <> 0 Then ok = False: Exit For
+                    j = j + 1
+                End If
+                If j >= n Then ok = False: Exit For
+                If toks(j).k <> EK_W Or toks(j).lo <> kw(w) Then ok = False: Exit For
+                j = j + 1
+            Next w
+            If ok Then
+                best = nw
+                LxPhrase = j
+                Set hit = row
+            End If
+        End If
+    Next row
+End Function
+
+Private Function RowCell(ByVal row As Object, ByVal col As String) As String
+    If row.Exists(col) Then RowCell = Trim$(CStr(row(col)))
+End Function
+
+' One LX finding over tokens [t0, t1) for baku row `row`. Returns True when the token(s) hit a ragam row
+' (counted in ctx("ragam") whether or not LX-R shows).
+Private Function LxEmit(ByRef toks() As EydTok, ByVal t0 As Long, ByVal t1 As Long, ByVal row As Object) As Boolean
+    Dim tidak As String, bk As String, saran As String, cap As Boolean, cls As Long, j As Long
+    Dim rule As Long, cat As String, msg As String, save As Long, ragam As Boolean, kb As Boolean
+    tidak = RowCell(row, "tidak_baku")
+    bk = RowCell(row, "baku")
+    If Len(tidak) = 0 Or Len(bk) = 0 Then Exit Function
+    cap = (Left$(tidak, 1) <> LCase$(Left$(tidak, 1)))
+    If toks(t0).t = toks(t0).lo Then
+        cls = 1
+    ElseIf (toks(t0).f And EF_UPPER1) <> 0 Then
+        cls = 2
+    ElseIf (toks(t0).f And EF_ALLCAPS) <> 0 Then
+        cls = 3
+    Else
+        Exit Function                                   ' mixed case (iPhone, aNalisa): not a plain word
+    End If
+    If t1 > t0 + 1 And Not cap Then
+        For j = t0 + 1 To t1 - 1
+            If toks(j).k = EK_W Then
+                If toks(j).t <> toks(j).lo Then Exit Function
+            End If
+        Next j
+    End If
+    If cls = 2 And Not cap Then
+        If Not IsSentenceStart(toks, t0) Then Exit Function     ' a name in mid-sentence
+    End If
+    saran = bk
+    If cls = 3 Then
+        saran = UCase$(bk)
+    ElseIf cls = 2 And Not cap Then
+        saran = UCase$(Left$(bk, 1)) & Mid$(bk, 2)
+    End If
+    ragam = (LCase$(RowCell(row, "jenis")) = "ragam")
+    kb = (LCase$(RowCell(row, "kbbi")) = "ya")
+    If ragam Then
+        rule = mLxR: cat = "B"
+        LxEmit = True
+    ElseIf UCase$(RowCell(row, "kategori")) = "A" And kb Then
+        rule = mLxA: cat = "A"
+    Else
+        rule = mLxB: cat = "B"
+        If Not kb Then msg = "tanpaKbbi"
+    End If
+    If rule = 0 Then Exit Function
+    If Not mOn(rule) Then Exit Function
+    save = mNatRule
+    mNatRule = rule
+    NativeFinding t0, t1, saran, cat, msg
+    mNatRule = save
+End Function
+
+' US-08 (B, contested): Arabic transliteration letters that EYD V does not have (dh dz ts sh) in a word that
+' is not Indonesian: replace the pair once (dh->d, dz->z, ts->s, sh->s, each on its own) and report only
+' when the result is KnownWord and the word is not. Plain letters a-z, 5 or more of them, lower case (or a
+' capital at a sentence start); not an English word. LX outranks it on every word of baku.tsv.
+Private Sub Native_US08(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, lo As String, p As Long, up As Boolean, sar As Collection, s As String
+    Dim pairs As Variant, reps As Variant, k As Long, dup As Boolean, v As Variant
+    pairs = Array("dh", "dz", "ts", "sh")
+    reps = Array("d", "z", "s", "s")
+    For i = 0 To n - 1
+        If toks(i).k = EK_W And Len(toks(i).t) >= 5 Then
+            lo = toks(i).lo
+            up = False
+            If toks(i).t <> lo Then
+                If (toks(i).f And EF_UPPER1) <> 0 Then
+                    up = IsSentenceStart(toks, i)
+                    If Not up Then lo = ""
+                Else
+                    lo = ""
+                End If
+            End If
+            If Len(lo) > 0 Then
+                If Us08Letters(lo) Then
+                    Set sar = Nothing
+                    For k = 0 To 3
+                        p = InStr(lo, pairs(k))
+                        If p > 0 Then
+                            If sar Is Nothing Then
+                                If KnownWord(lo) Then Exit For
+                                If IsEnglishToken(lo) Then Exit For
+                                Set sar = New Collection
+                            End If
+                            s = Left$(lo, p - 1) & reps(k) & Mid$(lo, p + 2)
+                            If Len(s) >= 4 Then
+                                If KnownWord(s) Then
+                                    If up Then s = UCase$(Left$(s, 1)) & Mid$(s, 2)
+                                    dup = False
+                                    For Each v In sar
+                                        If v = s Then dup = True
+                                    Next v
+                                    If Not dup Then sar.Add s
+                                End If
+                            End If
+                        End If
+                    Next k
+                    If Not sar Is Nothing Then
+                        If sar.Count > 0 Then NativeFinding i, i + 1, sar
+                    End If
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+' True when s holds only the letters a-z.
+Private Function Us08Letters(ByVal s As String) As Boolean
+    Dim i As Long, c As Long
+    For i = 1 To Len(s)
+        c = AscW(Mid$(s, i, 1))
+        If c < 97 Or c > 122 Then Exit Function
+    Next i
+    Us08Letters = True
+End Function
+
+' HM-03 (B): a foreign word that is not in italics. A lower-case word token of 4+ letters (a-z) that
+' IsEnglishToken and is neither in baku (LX owns it) nor in kamus saya. Adjacent hits (one plain space
+' between) are one finding. The finding only says "write it in italics" (no fix); cekMiring = True: the
+' document layer (Task 23) drops it where the paragraph's italic string says the text is already italic.
+Private Sub Native_HM03(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, e As Long, baku As Object, km As Object, found As Boolean
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Then
+            If Len(toks(i).t) >= 4 Then found = True: Exit For
+        End If
+    Next i
+    If Not found Then Exit Sub
+    Set baku = EydData()("baku")
+    Set km = KamusSaya()
+    i = 0
+    Do While i < n
+        If Hm03Hit(toks, i, baku, km) Then
+            e = i + 1
+            Do While e + 1 < n
+                If toks(e).k <> EK_S Or toks(e).n <> 1 Or (toks(e).f And EF_TAB) <> 0 Then Exit Do
+                If Not Hm03Hit(toks, e + 1, baku, km) Then Exit Do
+                e = e + 2
+            Loop
+            NativeFinding i, e, ""
+            i = e
+        Else
+            i = i + 1
+        End If
+    Loop
+End Sub
+
+Private Function Hm03Hit(ByRef toks() As EydTok, ByVal i As Long, ByVal baku As Object, ByVal km As Object) As Boolean
+    If toks(i).k <> EK_W Then Exit Function
+    If Len(toks(i).t) < 4 Then Exit Function
+    If toks(i).t <> toks(i).lo Then Exit Function
+    If Not Us08Letters(toks(i).lo) Then Exit Function
+    If baku.Exists(toks(i).lo) Then Exit Function
+    If km.Exists(toks(i).lo) Then Exit Function
+    Hm03Hit = IsEnglishToken(toks(i).lo)
+End Function
+
 ' Index of the last non-space token before i (-1 = none).
 Private Function PrevSolid(ByRef toks() As EydTok, ByVal i As Long) As Long
     Dim j As Long
@@ -1871,8 +2168,11 @@ Private Function FindingOf(ByRef c As Variant, ByVal n As Long) As Object
     f("pesan") = c(9)
     f("urlEyd") = mR(ri).url
     f("urlKbbi") = ""
+    If Left$(mR(ri).id, 3) = "LX-" Then
+        If c(7).Count > 0 Then f("urlKbbi") = EydKbbiUrl(CStr(c(7)(1)))
+    End If
     f("kelompok") = mR(ri).grp
-    f("cekMiring") = False
+    f("cekMiring") = (mR(ri).id = "HM-03")      ' the document layer drops it inside an italic run (Task 23)
     Set FindingOf = f
 End Function
 

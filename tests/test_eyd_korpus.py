@@ -16,6 +16,22 @@ ENGINE = ROOT / "src" / "vba" / "modEydRules.bas"
 NOT_BAKU_RULES = ("US-01", "US-03", "US-08", "LX-K")      # F31: LX outranks them on every baku row
 
 
+def baku_rows(path=BAKU):
+    """tidak_baku (lower) -> row dict of baku.tsv; the header names the columns (the first one is `id`)."""
+    out, head = {}, None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        cells = line.split("\t")
+        if head is None:
+            head = cells
+            assert "tidak_baku" in head, head
+            continue
+        row = dict(zip(head, cells))
+        out[row["tidak_baku"].strip().lower()] = row
+    return out
+
+
 def rule_ids():
     return [r["id"] for r in json.loads(RULES.read_text(encoding="utf-8"))["rules"]]
 
@@ -42,14 +58,7 @@ def test_coverage():
     assert not unknown, f"corpus names rules not in rules.json: {unknown}"
     short = [f"{i}: {pos[i]} positive, {neg[i]} neg rows" for i in ids if pos[i] < 3 or neg[i] < 3]
     assert not short, "\n".join(short)
-    baku = set()
-    for line in BAKU.read_text(encoding="utf-8").splitlines():
-        if line.startswith("#") or not line.strip():
-            continue
-        cells = line.split("\t")
-        if cells[0] == "tidak_baku":
-            continue
-        baku.add(cells[0].strip().lower())
+    baku = set(baku_rows())
     clash = [f"{r.where()}: {a} {t!r} is a tidak_baku of baku.tsv"
              for r in rows for a, t, _ in r.harapan if a in NOT_BAKU_RULES and t.lower() in baku]
     assert not clash, "\n".join(clash)
@@ -464,3 +473,132 @@ def test_number_categories(eyd):
                       ("Ia mencoba untuk ke 2 kalinya.", "A")):
         got = [(f["aturan"], f["kategori"]) for f in eyd.check(text)]
         assert got == [("AB-07", cat)], text
+
+
+# ---------- Task 19: lexical rules ----------
+
+def _baku_edit(eyd, word, **changes):
+    """Edits the temp-home baku.tsv row of `word` (column=value) and reloads."""
+    path = eyd.dir / "baku.tsv"
+    lines, head, done = [], None, False
+    for line in path.read_text(encoding="utf-8").split("\n"):
+        cells = line.rstrip("\r").split("\t")
+        if head is None and not line.startswith("#") and line.strip():
+            head = cells
+        elif head and len(cells) == len(head) and cells[head.index("tidak_baku")] == word:
+            for k, v in changes.items():
+                cells[head.index(k)] = v
+            line = "\t".join(cells)
+            done = True
+        lines.append(line)
+    assert done, word
+    path.write_text("\n".join(lines), encoding="utf-8")
+    eyd.reload()
+
+
+def test_baku_data_has_verified_rows():
+    """The KBBI merge is done (F30): LX-A has real rows to fire on."""
+    rows = baku_rows().values()
+    verified = [r for r in rows if r["kategori"] == "A" and r["kbbi"] == "ya"]
+    assert len(verified) >= 3
+    assert any(r["kategori"] == "B" and not r["kbbi"] and r["jenis"] != "ragam" for r in rows)
+
+
+def test_lx_messages_follow_kbbi_status(eyd):
+    """F30: a pair that nobody checked against KBBI never says 'menurut KBBI'."""
+    def lx(text):
+        return [(f["aturan"], f["kategori"], f["pesan"]) for f in eyd.check(text) if f["aturan"].startswith("LX-")]
+
+    assert baku_rows()["dianalisa"]["kategori"] == "B" and baku_rows()["dianalisa"]["kbbi"] == ""
+    assert lx("Data dianalisa lagi.") == [
+        ("LX-B", "B", "Bentuk baku yang disarankan: dianalisis. Periksa dulu maknanya dalam kalimat.")]
+    assert lx("Ada resiko lain.") == [("LX-A", "A", "Bentuk baku menurut KBBI: risiko.")]
+    assert lx("Hasil survey itu.") == [
+        ("LX-B", "B", "Bentuk baku menurut KBBI: survei. Periksa dulu maknanya dalam kalimat.")]
+    _baku_edit(eyd, "dianalisa", kategori="A", kbbi="ya")
+    assert lx("Data dianalisa lagi.") == [("LX-A", "A", "Bentuk baku menurut KBBI: dianalisis.")]
+    _baku_edit(eyd, "dianalisa", kategori="A", kbbi="")      # A that nobody checked is LX-B without KBBI
+    assert lx("Data dianalisa lagi.") == [
+        ("LX-B", "B", "Bentuk baku yang disarankan: dianalisis. Periksa dulu maknanya dalam kalimat.")]
+    for f in eyd.check("Ada tapi lain."):                     # ragam: B whatever the row says
+        assert (f["aturan"], f["kategori"]) == ("LX-R", "B") and f["pesan"].startswith("Ragam cakapan")
+
+
+def test_baku_phrase_lookup_is_explicit(eyd):
+    """Panel extra: a phrase row matches consecutive words joined by exactly one plain space."""
+    def lx(text):
+        return [(f["teks"], f["saran"]) for f in eyd.check(text) if f["aturan"].startswith("LX-")]
+
+    assert lx("Al Qur'an itu") == [("Al Qur'an", ["Al-Qur'an"])]
+    assert lx("Al Qur'an itu") == [("Al Qur'an", ["Al-Qur'an"])]
+    for no in ("Al  Qur'an itu", "Al, Qur'an itu", "Al ￼ Qur'an itu", "Al\tQur'an itu", "Al Qur itu"):
+        assert lx(no) == [], no
+    assert lx("Hasil foto copy dan foto copy") == [("foto copy", ["fotokopi"])] * 2
+    assert lx("foto  copy") == []                              # fuzzy spacing is not a match
+
+
+def test_lx_counts_ignore_lx_r_visibility(eyd):
+    """The data-quote hint counts ragam words even when LX-R is hidden (defaultOff)."""
+    text = "Hasil tapi nggak bagus dan udah selesai."
+    assert json.loads(eyd.word.Run("SK_EYD_LxCounts", text)) == {"words": 7, "ragam": 3}
+    doc = json.loads(RULES.read_text(encoding="utf-8"))
+    for r in doc["rules"]:
+        if r["id"] == "LX-R":
+            r["defaultOff"] = True
+    (eyd.dir / "rules.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    eyd.reload()
+    assert eyd.check(text) == []
+    assert json.loads(eyd.word.Run("SK_EYD_LxCounts", text)) == {"words": 7, "ragam": 3}
+    assert json.loads(eyd.word.Run("SK_EYD_LxCounts", "Analisa data resiko", "tabel")) == {"words": 3, "ragam": 0}
+
+
+def test_lx_suggestion_case_and_urls(eyd):
+    fs = eyd.check("Analisa dan ANALISA dan analisa")
+    assert [(f["teks"], f["saran"]) for f in fs] == [
+        ("Analisa", ["Analisis"]), ("ANALISA", ["ANALISIS"]), ("analisa", ["analisis"])]
+    assert all(f["urlKbbi"].lower().endswith("/analisis") for f in fs)
+    assert eyd.check("hasil  data")[0]["urlKbbi"] == ""
+    assert eyd.check("Penelitian oleh Analisa Putri") == []
+
+
+def test_us_categories(eyd):
+    """F4: A only when the suggestion is a known word; else B. US-08 is contested B."""
+    def one(text, rule):
+        return [(f["kategori"], f["saran"]) for f in eyd.check(text) if f["aturan"] == rule]
+
+    assert one("uji kolektifitas itu", "US-01") == [("A", ["kolektivitas"])]
+    assert one("uji adaptifitas itu", "US-01") == [("B", ["adaptivitas"])]
+    assert one("uji kwartet itu", "US-03") == [("A", ["kuartet"])]
+    assert one("uji sekwensial itu", "US-03") == [("B", ["sekuensial"])]
+    assert one("uji shahih itu", "US-08") == [("B", ["sahih"])]
+    assert one("uji dzalim itu", "US-08") == []                 # KnownWord already
+
+
+def test_hm03_flags_and_kamus_saya(eyd):
+    fs = eyd.check("Peserta memakai software dan hardware untuk uji.")
+    assert [(f["aturan"], f["kategori"], f["saran"], f["cekMiring"], f["pesan"]) for f in fs] == \
+        [("HM-03", "B", [], True, "Kata asing ditulis miring.")] * 2
+    eyd.word.Run("SK_EYD_AddKamusSaya", "software")
+    assert [f["teks"] for f in eyd.check("Peserta memakai software dan hardware untuk uji.")] == ["hardware"]
+    # a word of kamus saya inside a run of foreign words splits the run instead of hiding all of it
+    assert [f["teks"] for f in eyd.check("Metode machine learning dipakai.")] == ["machine learning"]
+    eyd.word.Run("SK_EYD_AddKamusSaya", "machine")
+    assert [f["teks"] for f in eyd.check("Metode machine learning dipakai.")] == ["learning"]
+
+
+def test_is_english_token_is_one_predicate(eyd):
+    """HM-03 takes IsEnglishToken as is: a word in the English list that Indonesian also knows is not foreign."""
+    assert eyd.check("Data dan media serta server dan platform diuji.") == []
+    assert [f["teks"] for f in eyd.check("Peserta memakai framework itu.")] == ["framework"]
+
+
+def test_leksikal_corpus_exists():
+    assert (KORPUS / "leksikal.tsv").exists()
+
+
+def test_us08_has_no_campus_override():
+    """Task 11 found no campus guideline on Arabic transliteration: no profile lowers US-08."""
+    import glob
+    for p in glob.glob(str(ROOT / "profiles" / "format" / "*.json")):
+        prof = json.loads(open(p, encoding="utf-8").read())
+        assert "US-08" not in (prof.get("eyd", {}).get("overrides", {})), p

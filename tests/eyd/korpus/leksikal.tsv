@@ -1,0 +1,68 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 19, keluarga leksikal: LX-A, LX-B, LX-R, US-01, US-03, US-08, HM-03). Kata positif US-01/US-03/US-08 dan LX-K tidak boleh ada di baku.tsv (F31).
+kalimat	zona	harapan	catatan
+Hasil analisa data menunjukkan resiko yang rendah.		LX-A:"analisa"→"analisis" | LX-A:"resiko"→"risiko"
+Hipotesa penelitian ini diuji dengan praktek lapangan.		LX-A:"Hipotesa"→"Hipotesis" | LX-A:"praktek"→"praktik"	kapital awal kalimat mengikuti kata
+Mereka menghitung frekwensi dan kwantitas kunjungan.		LX-A:"frekwensi"→"frekuensi" | LX-A:"kwantitas"→"kuantitas"
+ANALISA DATA DILAKUKAN SECARA BERTAHAP.		LX-A:"ANALISA"→"ANALISIS"	semua kapital
+Sintesa senyawa dilakukan di laboratorium kampus.		LX-A:"Sintesa"→"Sintesis"
+Penelitian dilakukan oleh Analisa Putri di Bandung.			neg:LX-A nama diri di tengah kalimat
+Hasil analisis data menunjukkan risiko yang rendah.			neg:LX-A sudah baku
+Aplikasi aNalisa dipakai oleh mahasiswa baru.			neg:LX-A huruf campuran
+Mereka dianalisa dan beresiko tinggi.		LX-B:"dianalisa"→"dianalisis" | LX-B:"beresiko"→"berisiko"	baris B tanpa kbbi
+Hasil survey menunjukkan hal yang serupa.		LX-B:"survey"→"survei"	baris B dengan kbbi=ya
+Hal itu terjadi pada jaman dahulu kala.		LX-B:"jaman"→"zaman"
+Responden mengisi Survey Monkey secara daring.			neg:LX-B kapital di tengah kalimat adalah nama
+Bulan Nopember tahun itu sangat hujan.		LX-B:"Nopember"→"November"	baris berkapital memakai bentuk data
+Ujian akhir diadakan pada bulan nopember.		LX-B:"nopember"→"November"	baris berkapital tetap berkapital walau token kecil
+Ibadah puasa dilakukan pada bulan Ramadhan.		LX-B:"Ramadhan"→"Ramadan"
+Mereka membaca Al Qur'an setiap pagi.		LX-B:"Al Qur'an"→"Al-Qur'an"	frasa dua kata
+Ia memakai foto copy dokumen itu.		LX-B:"foto copy"→"fotokopi"	frasa huruf kecil
+Tolak ukur keberhasilan program itu jelas.		LX-B:"Tolak ukur"→"Tolok ukur"	frasa di awal kalimat
+Mereka membaca Al, Qur'an setiap pagi.			neg:LX-B frasa tidak melewati tanda baca
+Mereka membaca Al ￼ Qur'an setiap pagi.			neg:LX-B frasa tidak melewati objek
+Mereka membaca Al\tQur'an setiap pagi.			neg:LX-B frasa tidak melewati tab
+Mereka membaca Al  Qur'an setiap pagi.		SP-04:"  "→" "	neg:LX-B dua spasi bukan satu
+Mereka membaca Qur'an setiap pagi.			neg:LX-B separuh frasa tidak cocok
+Hasilnya bagus tapi biayanya mahal sekali.		LX-R:"tapi"→"tetapi"
+Responden nggak mengisi angket itu sampai selesai.		LX-R:"nggak"→"tidak"
+Peneliti bikin instrumen sendiri untuk kelas itu.		LX-R:"bikin"→"membuat"
+Udah selesai pengumpulan data di sekolah itu.		LX-R:"Udah"→"Sudah"	kapital awal kalimat
+Nama pengarang buku itu adalah Tapi Santoso.			neg:LX-R nama diri di tengah kalimat
+Nama panggilannya adalah Gak Wijaya.			neg:LX-R nama diri di tengah kalimat
+Udah Selesai	judul		neg:LX-R zona judul tidak diperiksa LX-R
+Hasilnya bagus tapi biayanya mahal sekali.	tabel		neg:LX-R zona tabel tidak diperiksa LX-R
+Analisa Data	judul	LX-A:"Analisa"→"Analisis"	LX-A jalan di judul
+Subjektifitas peneliti memengaruhi hasil pengamatan.		US-01:"Subjektifitas"→"Subjektivitas"	
+Uji kolektifitas kelompok itu dilakukan setiap bulan.		US-01:"kolektifitas"→"kolektivitas"	
+Pengukuran reaktifitas bahan itu memakai alat baru.		US-01:"reaktifitas"→"reaktivitas"
+Ukuran adaptifitas sistem itu diuji ulang.		US-01:"adaptifitas"→"adaptivitas"	hasil tidak dikenal leksikon jadi B
+Efektifitas program dinilai oleh dosen.		LX-A:"Efektifitas"→"Efektivitas"	neg:US-01 baris baku.tsv dikerjakan LX
+Aktivitas dan efektivitas ditulis dengan benar.			neg:US-01 sudah benar
+Mereka memainkan kwartet di panggung kampus.		US-03:"kwartet"→"kuartet"	
+Laporan kwartal pertama sudah diserahkan kepada dosen.		US-03:"kwartal"→"kuartal"	
+Berat panen diukur dalam kwintal per hektare.		US-03:"kwintal"→"kuintal"
+Pengamatan sekwensial dilakukan setiap pekan.		US-03:"sekwensial"→"sekuensial"	hasil tidak dikenal leksikon jadi B
+Tokoh Kwaku Boateng hadir dalam seminar itu.			neg:US-03 nama diri berkapital
+Kualitas pelayanan diukur dengan kuesioner.			neg:US-03 sudah benar
+Mereka melihat kwalitas dan kwitansi itu.		LX-A:"kwalitas"→"kualitas" | LX-A:"kwitansi"→"kuitansi"	neg:US-03 baris baku.tsv dikerjakan LX
+Pengukuran daya 5 kWh dilakukan setiap hari.			neg:US-03 satuan huruf campuran
+Mereka shubuh dan shaum serta tsawab dilakukan.		US-08:"shubuh"→"subuh" | US-08:"shaum"→"saum" | US-08:"tsawab"→"sawab"
+Hadis shahih tentang dhuha dibahas dalam kajian.		US-08:"shahih"→"sahih" | US-08:"dhuha"→"duha"
+Dhuha adalah waktu yang dipakai peserta untuk belajar.		US-08:"Dhuha"→"Duha"	kapital awal kalimat
+Ibnu Dhuha dan Shalawat Putri hadir dalam acara itu.			neg:US-08 nama diri di tengah kalimat
+Tsunami melanda pantai itu pada malam hari.			neg:US-08 kata Indonesia yang dikenal
+Mereka sholat berjamaah di masjid kampus.		LX-B:"sholat"→"salat"	neg:US-08 baris baku.tsv dikerjakan LX
+Peserta memakai dashboard dan shopping bersama.		HM-03:"dashboard"→"" | HM-03:"shopping"→""	neg:US-08 kata Inggris tidak disarankan
+Peserta memakai software dan hardware untuk uji.		HM-03:"software"→"" | HM-03:"hardware"→""
+Metode machine learning dipakai dalam framework ini.		HM-03:"machine learning"→"" | HM-03:"framework"→""	kata berurutan jadi satu temuan
+Hasil feedback diuji secara online sebelum rapat.		HM-03:"feedback"→"" | HM-03:"online"→""
+Data dan media serta status diuji lewat Google dan SPSS.			neg:HM-03 kata serapan, nama diri, singkatan
+Software baru dipakai oleh peserta sendiri.			neg:HM-03 berkapital awal tidak diperiksa
+Hasil survey menunjukkan hal yang serupa.		LX-B:"survey"→"survei"	neg:HM-03 baris baku.tsv dikerjakan LX
+Peserta memakai software dan hardware untuk uji.	tabel		neg:HM-03 zona tabel tidak diperiksa
+Peserta memakai software dan hardware untuk uji	judul		neg:HM-03 zona judul tidak diperiksa
+Sistem big data itu bekerja dengan baik sekali.			neg:HM-03 kata tiga huruf dilewati
+Mereka memakai e-learning untuk belajar jarak jauh.			neg:HM-03 kata bertanda hubung dilewati
+Peserta memakai software, lalu hardware untuk uji.		HM-03:"software"→"" | HM-03:"hardware"→""	neg:HM-03 koma memisahkan dua temuan
+Kreativitas dan sensitivitas diukur lewat angket.			neg:US-01 sudah benar
