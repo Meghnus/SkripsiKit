@@ -35,7 +35,17 @@ from killauto import kill_pids  # noqa: E402
 from vbom import wait_exit, word_pids  # noqa: E402
 from wordsession import LeftoverGuard  # noqa: E402
 
-LOCK = ROOT / ".superpowers" / "word.lock"
+def _main_checkout() -> Path:
+    # One lock for every checkout: a git worktree resolves to the main repo, never its own copy.
+    try:
+        common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                                cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+        return Path(common).parent
+    except (OSError, subprocess.CalledProcessError):
+        return ROOT
+
+
+LOCK = _main_checkout() / ".superpowers" / "word.lock"
 DURATIONS = ROOT / "tools" / "test_durations.json"
 SEC_KEY = r"Software\Microsoft\Office\16.0\Word\Security"
 # Serial phase: the foreign_word files (conftest collects them first for the same reason).
