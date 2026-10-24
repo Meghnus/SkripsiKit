@@ -144,6 +144,7 @@ Private Sub Route(ByVal actionId As String)
         Case "format.copy": Selection.CopyFormat
         Case "format.paste": Selection.PasteFormat
         Case "settings.reset": ResetSettings
+        Case "settings.resetAnswers": ResetRememberedAnswers
         Case "help.tutorial": ShowTutorial
         Case Else
             Notify T("msg.dispatch.unknown", actionId), True

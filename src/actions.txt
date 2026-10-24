@@ -85,6 +85,7 @@ chapter.format
 export.pdf
 proofing.language
 settings.reset
+settings.resetAnswers
 settings.keysCtrl
 settings.keysAlt
 settings.langId

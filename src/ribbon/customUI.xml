@@ -124,6 +124,7 @@
             <toggleButton id="tAlt" getLabel="SK_GetLabel" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysAlt"/>
             <menuSeparator id="sepSettings"/>
             <button id="bTut" getLabel="SK_GetLabel" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
+            <button id="bResetAnswers" getLabel="SK_GetLabel" imageMso="Undo" onAction="SK_OnAction" tag="settings.resetAnswers"/>
             <button id="bReset" getLabel="SK_GetLabel" imageMso="ClearFormatting" onAction="SK_OnAction" tag="settings.reset"/>
           </menu>
         </group>

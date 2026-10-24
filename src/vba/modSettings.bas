@@ -92,6 +92,20 @@ Public Function SK_GetSetting(ByVal key As String) As Variant
     End If
 End Function
 
+' Removes every setting whose key starts with prefix (e.g. "askRemember."); returns how many.
+Public Function RemoveSettingsWithPrefix(ByVal prefix As String) As Long
+    Dim k As Variant, gone As New Collection
+    If mSettings Is Nothing Then LoadSettings
+    For Each k In mSettings.Keys
+        If Left$(CStr(k), Len(prefix)) = prefix Then gone.Add CStr(k)
+    Next k
+    For Each k In gone
+        mSettings.Remove CStr(k)
+    Next k
+    If gone.Count > 0 Then SaveSettings
+    RemoveSettingsWithPrefix = gone.Count
+End Function
+
 Public Sub SK_SetSetting(ByVal key As String, ByVal value As Variant)
     If mSettings Is Nothing Then LoadSettings
     mSettings(key) = value

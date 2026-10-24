@@ -95,6 +95,12 @@ Public Sub ForgetAnswer(ByVal key As String)
     SK_SetSetting "askRemember." & key, Empty
 End Sub
 
+' Pengaturan > Reset jawaban "Jangan tanya lagi": every remembered answer is forgotten (only the
+' askRemember.* settings; nothing else changes).
+Public Sub ResetRememberedAnswers()
+    Notify T("msg.settings.answersReset", RemoveSettingsWithPrefix("askRemember."))
+End Sub
+
 Public Sub SK_SetTestVerify(ByVal ticked As Boolean)
     mTestVerify = ticked
 End Sub
