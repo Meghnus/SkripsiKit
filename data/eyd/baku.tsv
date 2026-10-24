@@ -1,0 +1,320 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: baku-draft.tsv
+id	tidak_baku	baku	kategori	jenis	rujukan_eyd	kbbi	sumber	catatan
+KB0001	analisa	analisis	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0001	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0002	menganalisa	menganalisis	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0002	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0003	dianalisa	dianalisis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0003	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0004	hipotesa	hipotesis	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0004	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0005	sintesa	sintesis	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0005	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0006	diagnosa	diagnosis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0006	ragam medis lisan memakai diagnosa; tetap saran; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0007	prognosa	prognosis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0007	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0008	praktek	praktik	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0008	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0009	praktek-praktek	praktik-praktik	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0009	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0010	mempraktekkan	mempraktikkan	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0010	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0011	dipraktekkan	dipraktikkan	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0011	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0012	prakteknya	praktiknya	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0012	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0013	obyek	objek	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0013	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0014	obyektif	objektif	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0014	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0015	obyektifitas	objektivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0015	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0016	subyek	subjek	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0016	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0017	subyektif	subjektif	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0017	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0018	subyektifitas	subjektivitas	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0018	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0019	aktifitas	aktivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0019	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0020	efektifitas	efektivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0020	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0021	kreatifitas	kreativitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0021	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0022	produktifitas	produktivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0022	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0023	sensitifitas	sensitivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0023	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0024	selektifitas	selektivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0024	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0025	konduktifitas	konduktivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0025	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0026	objektifitas	objektivitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0026	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0027	relatifitas	relativitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0027	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0028	kwalitas	kualitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0028	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0029	kwalitatif	kualitatif	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0029	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0030	kwantitas	kuantitas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0030	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0031	kwantitatif	kuantitatif	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0031	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0032	kwitansi	kuitansi	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0032	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0033	frekwensi	frekuensi	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0033	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0034	konsekwensi	konsekuensi	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0034	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0035	konsekwen	konsekuen	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0035	EYD V serapan memberi contoh consequent -> konsekuen; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0036	ekwivalen	ekuivalen	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0036	EYD V serapan: equivalent -> ekuivalen; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0037	kuisioner	kuesioner	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0037	sering di bab metode; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0038	kwesioner	kuesioner	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0038	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0039	quisioner	kuesioner	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0039	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0040	sistim	sistem	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0040	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0041	sistimatis	sistematis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0041	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0042	tehnik	teknik	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0042	EYD V serapan: technique -> teknik; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0043	tehnis	teknis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0043	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0044	tehnologi	teknologi	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0044	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0045	tekhnologi	teknologi	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0045	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0046	teoritis	teoretis	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0046	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0047	metoda	metode	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0047	EYD V serapan: methode -> metode; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0048	standart	standar	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0048	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0049	standard	standar	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0049	bisa kutipan bahasa Inggris (standard deviation); saran saja; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0050	standarisasi	standardisasi	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0050	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0051	legalisir	legalisasi	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0051	bentuk verba: melegalisasi; konteks surat; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0052	dilegalisir	dilegalisasi	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0052	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0053	kongkrit	konkret	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0053	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0054	kongkret	konkret	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0054	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0055	konkrit	konkret	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0055	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0056	ekstrim	ekstrem	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0056	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0057	atmosfir	atmosfer	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0057	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0058	kharisma	karisma	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0058	EYD V serapan: charisma -> karisma; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0059	karir	karier	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0059	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0060	apotik	apotek	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0060	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0061	propinsi	provinsi	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0061	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0062	survey	survei	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0062	bisa nama/judul berbahasa Inggris; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0064	respon	respons	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0064	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0065	merespon	merespons	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0065	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0066	direspon	direspons	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0066	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0067	komoditi	komoditas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0067	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0068	kontinyu	kontinu	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0068	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0069	otentik	autentik	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0069	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0070	otentisitas	autentisitas	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0070	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0071	orisinil	orisinal	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0071	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0072	tradisionil	tradisional	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0072	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0073	formil	formal	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0073	istilah hukum (hukum formil) lazim; saran saja; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0074	materiil	materiel	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0074	istilah hukum; saran saja, cek KBBI; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0075	amandemen	amendemen	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0075	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0076	atlit	atlet	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0076	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0077	baterei	baterai	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0077	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0078	detil	detail	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0078	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0079	elit	elite	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0079	cek KBBI; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0080	esei	esai	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0080	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0082	frustasi	frustrasi	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0082	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0083	hirarki	hierarki	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0083	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0084	hirarkis	hierarkis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0084	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0086	non linier	nonlinear	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0086	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0087	multikolinieritas	multikolinearitas	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0087	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0088	realibilitas	reliabilitas	A	salah-eja	-	ya	KB0088	salah tik umum di bab metode; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0089	realita	realitas	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0089	cek KBBI; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0090	relijius	religius	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0090	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0091	sekular	sekuler	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0091	cek KBBI; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0092	asesoris	aksesori	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0092	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0093	ambulan	ambulans	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0093	KBBI VI: "bentuk tidak baku dari" bentuk baku, tetapi kata ini juga punya arti lain yang baku
+KB0094	saklar	sakelar	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0094	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0095	sertipikat	sertifikat	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0095	istilah pertanahan resmi memakai sertipikat; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0096	fotocopy	fotokopi	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0096	EYD V pemenggalan: foto-kopi; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0097	foto copy	fotokopi	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0097	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0098	photo	foto	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0098	bisa kutipan Inggris; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0099	komplit	komplet	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0099	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0101	enerji	energi	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0101	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0102	eksport	ekspor	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0102	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0103	import	impor	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0103	bisa istilah komputer/Inggris; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0104	katagori	kategori	A	salah-eja	-	ya	KB0104	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0105	koefisian	koefisien	B	salah-eja	-		KB0105	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0106	fenomina	fenomena	B	salah-eja	-		KB0106	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0107	difinisi	definisi	B	salah-eja	-		KB0107	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0108	sekertaris	sekretaris	A	salah-eja	-	ya	KB0108	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0109	prosentase	persentase	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0109	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0110	prosen	persen	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0110	KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0111	varitas	varietas	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0111	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0112	moderen	modern	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0112	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0113	managemen	manajemen	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0113	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0114	menejemen	manajemen	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0114	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0115	kalendar	kalender	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0115	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0116	kadaluarsa	kedaluwarsa	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0116	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0117	kadaluwarsa	kedaluwarsa	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0117	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0118	retsleting	ritsleting	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0118	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0119	sprei	seprai	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0119	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0120	milyar	miliar	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0120	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0121	milyard	miliar	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0121	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0122	trilyun	triliun	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0122	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0123	milyuner	miliuner	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0123	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0124	nomer	nomor	A	fonem	-	ya	KB0124	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0125	resiko	risiko	A	fonem	-	ya	KB0125	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0126	beresiko	berisiko	B	fonem	-		KB0126	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0127	nasehat	nasihat	A	fonem	-	ya	KB0127	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0128	menasehati	menasihati	B	fonem	-		KB0128	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0129	hakekat	hakikat	A	fonem	-	ya	KB0129	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0130	hakekatnya	hakikatnya	B	fonem	-		KB0130	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0131	sekedar	sekadar	A	fonem	-	ya	KB0131	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0132	seksama	saksama	A	fonem	-	ya	KB0132	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0133	jaman	zaman	B	fonem	-	ya	KB0133	KBBI VI: "bentuk tidak baku dari" bentuk baku, tetapi kata ini juga punya arti lain yang baku
+KB0134	ijin	izin	A	fonem	-	ya	KB0134	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0135	perijinan	perizinan	B	fonem	-		KB0135	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0136	ijasah	ijazah	A	fonem	-	ya	KB0136	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0137	jenasah	jenazah	A	fonem	-	ya	KB0137	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0138	azas	asas	A	fonem	-	ya	KB0138	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0139	akte	akta	A	fonem	-	ya	KB0139	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0140	hutang	utang	A	fonem	-	ya	KB0140	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0142	hembus	embus	A	fonem	-	ya	KB0142	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0143	hembusan	embusan	B	fonem	-		KB0143	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0144	himbau	imbau	A	fonem	-	ya	KB0144	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0145	himbauan	imbauan	A	fonem	-	ya	KB0145	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0146	menghimbau	mengimbau	A	fonem	-	ya	KB0146	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0147	hapal	hafal	A	fonem	-	ya	KB0147	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0148	menghapal	menghafal	B	fonem	-		KB0148	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0149	faham	paham	A	fonem	-	ya	KB0149	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0150	fikir	pikir	A	fonem	-	ya	KB0150	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0151	fikiran	pikiran	B	fonem	-		KB0151	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0152	pondasi	fondasi	A	fonem	-	ya	KB0152	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0153	silahkan	silakan	A	fonem	-	ya	KB0153	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0154	antri	antre	A	fonem	-	ya	KB0154	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0155	antrian	antrean	B	fonem	-		KB0155	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0157	cidera	cedera	A	fonem	-	ya	KB0157	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0158	cinderamata	cendera mata	A	gabungan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0158	EYD V kata turunan: cendera mata; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0159	cendikiawan	cendekiawan	A	fonem	-	ya	KB0159	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0160	indera	indra	A	fonem	-	ya	KB0160	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0161	isteri	istri	A	fonem	-	ya	KB0161	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0162	putera	putra	B	fonem	-		KB0162	KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0163	puteri	putri	A	fonem	-	ya	KB0163	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0164	samudera	samudra	A	fonem	-	ya	KB0164	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0165	sutera	sutra	A	fonem	-	ya	KB0165	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0166	bumiputera	bumiputra	B	gabungan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0166	EYD V gabungan serangkai: bumiputra; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0167	jadual	jadwal	A	fonem	-	ya	KB0167	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0168	jendral	jenderal	A	fonem	-	ya	KB0168	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0169	kaedah	kaidah	A	fonem	-	ya	KB0169	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0170	kaos	kaus	B	fonem	-	ya	KB0170	kaos juga dipakai untuk kata serapan chaos? cek…
+KB0171	lembab	lembap	A	fonem	-	ya	KB0171	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0172	kelembaban	kelembapan	B	fonem	-		KB0172	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0173	mantab	mantap	A	fonem	-	ya	KB0173	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0174	telor	telur	B	fonem	-	ya	KB0174	KBBI VI: "bentuk tidak baku dari" bentuk baku, tetapi kata ini juga punya arti lain yang baku
+KB0175	tentram	tenteram	A	fonem	-	ya	KB0175	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0176	terlanjur	telanjur	A	fonem	-	ya	KB0176	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0177	terlantar	telantar	A	fonem	-	ya	KB0177	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0178	trampil	terampil	A	fonem	-	ya	KB0178	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0179	ketrampilan	keterampilan	A	fonem	-	ya	KB0179	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0180	tauladan	teladan	A	fonem	-	ya	KB0180	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0181	lobang	lubang	A	fonem	-	ya	KB0181	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0182	mahluk	makhluk	A	fonem	-	ya	KB0182	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0183	merk	merek	B	fonem	-		KB0183	KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0184	materai	meterai	A	fonem	-	ya	KB0184	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0185	nampak	tampak	A	fonem	-	ya	KB0185	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0186	supir	sopir	A	fonem	-	ya	KB0186	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0187	sorga	surga	A	fonem	-	ya	KB0187	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0188	tahta	takhta	A	fonem	-	ya	KB0188	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0189	telpon	telepon	A	fonem	-	ya	KB0189	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0190	ruhani	rohani	A	fonem	-	ya	KB0190	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0191	rejeki	rezeki	A	fonem	-	ya	KB0191	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0192	rizki	rezeki	B	fonem	-		KB0192	Rizki lazim sebagai nama diri; abaikan bila kapital; KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0193	handal	andal	A	fonem	-	ya	KB0193	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0194	kehandalan	keandalan	B	fonem	-		KB0194	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0195	perduli	peduli	A	fonem	-	ya	KB0195	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0196	berobah	berubah	B	fonem	-		KB0196	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0197	derajad	derajat	B	fonem	-		KB0197	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku belum terbaca
+KB0198	insyaf	insaf	A	fonem	-	ya	KB0198	cek KBBI; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0199	kuatir	khawatir	A	fonem	-	ya	KB0199	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0200	hawatir	khawatir	B	fonem	-		KB0200	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0201	syaraf	saraf	A	fonem	-	ya	KB0201	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0202	sangsi	sanksi	B	fonem	-	ya	KB0202	sangsi = ragu (kata sah); hanya saran…
+KB0203	syah	sah	B	fonem	-		KB0203	Syah bisa nama/gelar; KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0204	gladi resik	gladi bersih	B	gabungan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0204	KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0205	tolak ukur	tolok ukur	B	gabungan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0205	sering di bab kajian pustaka; KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0206	Nopember	November	B	fonem	https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/		KB0206	EYD V huruf kapital: bulan; KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0207	Pebruari	Februari	B	fonem	-		KB0207	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0208	Febuari	Februari	B	salah-eja	-		KB0208	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0209	Jum'at	Jumat	B	fonem	https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/		KB0209	EYD V huruf kapital: hari Jumat; KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama)…
+KB0210	sholat	salat	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0210	KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0211	shalat	salat	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0211	KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0212	do'a	doa	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0212	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku belum terbaca
+KB0213	ustadz	ustaz	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0213	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0214	ustad	ustaz	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0214	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0215	ustadzah	ustazah	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0215	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0216	wudhu	wudu	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0216	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0217	adzan	azan	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0217	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0218	dzikir	zikir	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0218	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0219	hadist	hadis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0219	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0220	hadits	hadis	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0220	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0221	fiqih	fikih	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0221	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0222	fiqh	fikih	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0222	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0223	taqwa	takwa	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0223	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0224	infaq	infak	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0224	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0225	shodaqoh	sedekah	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0225	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0226	sodaqoh	sedekah	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0226	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0227	mushola	musala	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0227	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0228	musholla	musala	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0228	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0229	mesjid	masjid	A	fonem	-	ya	KB0229	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0230	syari'at	syariat	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0230	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0231	mahzab	mazhab	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0231	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0232	madzhab	mazhab	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0232	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0233	istighfar	istigfar	A	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0233	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0234	sholeh	saleh	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/	ya	KB0234	Sholeh lazim sebagai nama diri; abaikan bila kapital; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0235	Ramadhan	Ramadan	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-tebal/		KB0235	EYD V huruf tebal: dh tidak terdapat dalam EYD (contoh Ramadhan)…
+KB0238	Al Qur'an	Al-Qur'an	B	serapan	https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/		KB0238	EYD V huruf kapital memakai Al-Qur'an; pedoman kampus bisa beda…
+KB0240	mempengaruhi	memengaruhi	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0240	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0241	mempercayai	memercayai	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0241	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0242	mempesona	memesona	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0242	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0243	memperkosa	memerkosa	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0243	cek KBBI; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0244	mempopulerkan	memopulerkan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0244	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0245	mempublikasikan	memublikasikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0245	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0246	memposisikan	memosisikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0246	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0247	mempatenkan	mematenkan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0247	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0248	memparkir	memarkir	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0248	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0249	mempolitisasi	memolitisasi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0249	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0250	memproklamirkan	memproklamasikan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0250	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0251	mengkonsumsi	mengonsumsi	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0251	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0252	mengkoordinasikan	mengoordinasikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0252	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0253	mengkoordinir	mengoordinasikan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0253	bentuk -ir; saran; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0254	mengkomunikasikan	mengomunikasikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0254	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0255	mengkategorikan	mengategorikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0255	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0256	mengkonversi	mengonversi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0256	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0257	mengkonfirmasi	mengonfirmasi	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0257	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0258	mengkoreksi	mengoreksi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0258	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0259	mengkaitkan	mengaitkan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0259	sangat umum di skripsi; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0260	mengkonstruksi	mengonstruksi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0260	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0261	mengkomparasikan	mengomparasikan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0261	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0262	mengkombinasikan	mengombinasikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0262	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0263	mengkonsep	mengonsep	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0263	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0264	mengkalkulasi	mengalkulasi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0264	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0265	mengkampanyekan	mengampanyekan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0265	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0266	mengkonsultasikan	mengonsultasikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0266	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0267	mengkondisikan	mengondisikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0267	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0268	mengkoleksi	mengoleksi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0268	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0269	mengkomersialkan	mengomersialkan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0269	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0270	mengkolaborasikan	mengolaborasikan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0270	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0271	mengkompilasi	mengompilasi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0271	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0272	mengkontribusikan	mengontribusikan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0272	cek KBBI; KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0273	mentaati	menaati	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0273	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0274	mentargetkan	menargetkan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0274	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0276	menterjemahkan	menerjemahkan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0276	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0277	mentolerir	menoleransi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0277	bentuk -ir; saran; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0278	mensosialisasikan	menyosialisasikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0278	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0279	mensukseskan	menyukseskan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0279	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0280	mensuplai	menyuplai	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0280	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0281	mensubsidi	menyubsidi	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0281	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0282	mensurvei	menyurvei	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0282	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0283	mensimulasikan	menyimulasikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0283	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0284	mensinergikan	menyinergikan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0284	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0285	mensejahterakan	menyejahterakan	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0285	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0286	mensikapi	menyikapi	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0286	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0287	mensiasati	menyiasati	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0287	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0288	mensintesis	menyintesis	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0288	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0289	mensortir	menyortir	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0289	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0290	mensupervisi	menyupervisi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0290	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0291	mensuarakan	menyuarakan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0291	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0292	mensinyalir	menyinyalir	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0292	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0293	mencontek	menyontek	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0293	cek KBBI; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0294	merubah	mengubah	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0294	rubah = hewan; merubah hampir selalu maksudnya mengubah, tetap saran; KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0295	dirubah	diubah	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0295	KBBI VI: keduanya tidak terdaftar sebagai entri (turunan/frasa/nama); ditangani aturan lain
+KB0297	pengrajin	perajin	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0297	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0298	pengrusakan	perusakan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0298	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0299	penterjemah	penerjemah	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0299	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0300	pensuplai	penyuplai	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0300	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0301	pengkonsumsi	pengonsumsi	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0301	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0302	pengkoordinasian	pengoordinasian	A	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/	ya	KB0302	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0303	pengkategorian	pengategorian	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0303	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0304	pensosialisasian	penyosialisasian	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0304	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0305	mengenyampingkan	mengesampingkan	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0305	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0306	menyolok	mencolok	B	imbuhan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0306	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0329	prilaku	perilaku	A	fonem	-	ya	KB0329	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0343	belas sungkawa	belasungkawa	B	gabungan	https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/		KB0343	EYD V 3e; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0384	tapi	tetapi	B	ragam	-		KB0384	ragam cakapan; di tulisan ilmiah pakai tetapi; KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0385	gimana	bagaimana	B	ragam	-	ya	KB0385	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0386	udah	sudah	B	ragam	-		KB0386	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0387	nggak	tidak	B	ragam	-		KB0387	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0388	gak	tidak	B	ragam	-		KB0388	KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0389	enggak	tidak	B	ragam	-		KB0389	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0390	aja	saja	B	ragam	-		KB0390	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0391	kayak	seperti	B	ragam	-		KB0391	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0392	bikin	membuat	B	ragam	-		KB0392	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0393	dapet	dapat	B	ragam	-		KB0393	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0394	gede	besar	B	ragam	-		KB0394	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0395	pake	pakai	B	ragam	-	ya	KB0395	KBBI VI: "bentuk tidak baku dari" bentuk baku
+KB0396	ngga	tidak	B	ragam	-		KB0396	KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0397	karna	karena	B	salah-eja	-		KB0397	KBBI VI: kata ini terdaftar tanpa label tidak baku
+KB0398	krn	karena	B	ragam	-		KB0398	singkatan cakapan; KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0399	yg	yang	B	ragam	-		KB0399	singkatan cakapan; KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0400	dgn	dengan	B	ragam	-		KB0400	singkatan cakapan; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku belum terbaca
+KB0401	utk	untuk	B	ragam	-		KB0401	singkatan cakapan; KBBI VI: kata tidak baku tidak terdaftar; bentuk baku terdaftar
+KB0402	tsb	tersebut	B	ragam	-		KB0402	singkatan cakapan; KBBI VI: hasil tidak terbaca otomatis; perlu cek manual
+KB0403	spt	seperti	B	ragam	-		KB0403	singkatan cakapan; KBBI VI: hasil tidak terbaca otomatis; perlu cek manual

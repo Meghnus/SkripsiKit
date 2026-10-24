@@ -1,0 +1,62 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: baku-draft.tsv + src/gabungan-tangan.tsv
+salah	benar	aturan	kategori	sumber
+Idul Fitri	Idulfitri	KT-11	B	KB0236
+Idul Adha	Iduladha	KT-11	B	KB0237
+insya Allah	insyaallah	KT-11	B	KB0239
+ibukota	ibu kota	KT-08	A	KB0307
+walikota	wali kota	KT-08	A	KB0308
+dutabesar	duta besar	KT-08	B	KB0309
+rumahsakit	rumah sakit	KT-08	B	KB0310
+orangtua	orang tua	KT-08	B	KB0311
+kambinghitam	kambing hitam	KT-08	B	KB0312
+tanggungjawab	tanggung jawab	KT-08	A	KB0313
+bertanggungjawab	bertanggung jawab	KT-10	A	KB0314
+kerjasama	kerja sama	KT-08	A	KB0315
+bekerjasama	bekerja sama	KT-10	B	KB0316
+terimakasih	terima kasih	KT-08	A	KB0317
+tandatangan	tanda tangan	KT-08	A	KB0318
+bertandatangan	bertanda tangan	KT-10	B	KB0319
+seringkali	sering kali	KT-08	A	KB0320
+kadangkala	kadang kala	KT-08	B	KB0321
+olah raga	olahraga	KT-11	A	KB0322
+kosa kata	kosakata	KT-11	A	KB0323
+segi tiga	segitiga	KT-11	B	KB0324
+bea siswa	beasiswa	KT-11	A	KB0325
+pada hal	padahal	KT-11	B	KB0326
+bagai mana	bagaimana	KT-11	B	KB0327
+peri laku	perilaku	KT-11	B	KB0328
+duka cita	dukacita	KT-11	B	KB0330
+suka cita	sukacita	KT-11	B	KB0331
+kaca mata	kacamata	KT-11	A	KB0332
+kasat mata	kasatmata	KT-11	A	KB0333
+karya wisata	karyawisata	KT-11	A	KB0334
+suka rela	sukarela	KT-11	A	KB0335
+acap kali	acapkali	KT-11	B	KB0336
+sedia kala	sediakala	KT-11	B	KB0337
+bila mana	bilamana	KT-11	B	KB0338
+dari pada	daripada	KT-11	B	KB0339
+barang kali	barangkali	KT-11	B	KB0340
+apa lagi	apalagi	KT-11	B	KB0341
+mata hari	matahari	KT-11	B	KB0342
+peri bahasa	peribahasa	KT-11	B	KB0344
+sapu tangan	saputangan	KT-11	B	KB0345
+sub bab	subbab	KT-02	B	KB0346
+sub-bab	subbab	KT-02	B	KB0347
+non formal	nonformal	KT-02	B	KB0348
+non-formal	nonformal	KT-02	B	KB0349
+pasca sarjana	pascasarjana	KT-02	B	KB0350
+antar kelompok	antarkelompok	KT-02	B	KB0351
+ekstra kurikuler	ekstrakurikuler	KT-02	B	KB0352
+tuna netra	tunanetra	KT-02	B	KB0353
+anti korupsi	antikorupsi	KT-02	B	KB0354
+pro aktif	proaktif	KT-02	B	KB0355
+multi dimensi	multidimensi	KT-02	B	KB0356
+semi permanen	semipermanen	KT-02	B	KB0357
+pertanggung jawaban	pertanggungjawaban	KT-09	B	manual:KT-09
+penyalah gunaan	penyalahgunaan	KT-09	B	manual:KT-09
+di tanda tangani	ditandatangani	KT-09	B	manual:KT-09
+menggaris bawahi	menggarisbawahi	KT-09	B	manual:KT-09
+diberi tahukan	diberitahukan	KT-09	B	manual:KT-09
+pengambil alihan	pengambilalihan	KT-09	B	manual:KT-09
+tanggungjawabnya	tanggung jawabnya	KT-10	B	manual:KT-10
