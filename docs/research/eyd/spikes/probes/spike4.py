@@ -9,6 +9,9 @@ code.
   quits / waits for / kills that pid. No keyboard or mouse input. STARTUP templates are unloaded in this process
   only. Speller APIs are never called. No Word option is set except View.ShowFieldCodes, which is read first and
   put back (it persists app-wide); registry keys of Word options are compared before/after and reported.
+* Holds .superpowers/word.lock (house rule) for the whole run. %APPDATA%\\Microsoft\\Bibliography\\Sources.xml is
+  hashed, backed up (crash-safe) and put back byte for byte, or deleted when it did not exist. The probe never
+  calls Bibliography.Sources.Add (Word writes that file when a CITATION field is updated after it).
 * Fixture A holds every construct of question 5 (see build_constructs). Fixture B is a ~30,000-word document
   (question 1-4 timings).
 * The probe's segment walk (Spike4_Extract) returns, per paragraph, the engine text and its map. 100 spans in
@@ -20,6 +23,7 @@ Exit 0 = every pass criterion met. Results: OUT_DIR/spike4-results.json.
 from __future__ import annotations
 
 import argparse
+import base64
 import gc
 import hashlib
 import json
@@ -28,6 +32,7 @@ import random
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 import winreg
 import zlib
@@ -50,6 +55,8 @@ REC, FLD = "\ue000", "\ue001"                  # record / field separators of th
 APPDATA = Path(os.environ["APPDATA"])
 WORD_DIR = APPDATA / "Microsoft" / "Word"
 NORMAL = APPDATA / "Microsoft" / "Templates" / "Normal.dotm"
+SOURCES = APPDATA / "Microsoft" / "Bibliography" / "Sources.xml"   # Word's master source list (owner data)
+SOURCES_BACKUP = Path(tempfile.gettempdir()) / "skripsikit-spike4-sources-backup.json"
 REG_KEYS = [r"Software\Microsoft\Office\16.0\Word\Options",
             r"Software\Microsoft\Shared Tools\Proofing Tools\1.0\Office",
             r"Software\Microsoft\Office\16.0\Word\Security"]
@@ -62,10 +69,6 @@ CSL = ('{"citationID":"a1b2c3","properties":{"noteIndex":0},"citationItems":[{"i
 ZOT = '{"citationID":"z9","properties":{"formattedCitation":"(Budi, 2019)"},"citationItems":[{"id":7}]}'
 ENC = ('<EndNote><Cite><Author>Citra</Author><Year>2018</Year><RecNum>3</RecNum><DisplayText>(Citra, 2018)'
        '</DisplayText></Cite></EndNote>')
-SOURCE_XML = ('<b:Source xmlns:b="http://schemas.openxmlformats.org/officeDocument/2006/bibliography">'
-              '<b:Tag>Ali20</b:Tag><b:SourceType>Book</b:SourceType><b:Author><b:Author><b:NameList><b:Person>'
-              '<b:Last>Ali</b:Last><b:First>Ahmad</b:First></b:Person></b:NameList></b:Author></b:Author>'
-              '<b:Title>Metode Penelitian</b:Title><b:Year>2020</b:Year></b:Source>')
 SMART_PKG = ('<?xml version="1.0" standalone="yes"?><?mso-application progid="Word.Document"?>'
              '<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">'
              '<pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">'
@@ -136,7 +139,86 @@ def recovery_files() -> dict:
 
 
 def house() -> dict:
-    return {"normal": sha(NORMAL), "reg": {k: reg_values(k) for k in REG_KEYS}, "recovery": recovery_files()}
+    return {"normal": sha(NORMAL), "sources": sha(SOURCES), "reg": {k: reg_values(k) for k in REG_KEYS},
+            "recovery": recovery_files()}
+
+
+class WordLock:
+    """House rule "Word lock": .superpowers/word.lock is created exclusively before any Word use and deleted
+    afterwards. A lock older than 45 min while no WINWORD runs is stale and is taken over."""
+    PATH = ROOT / ".superpowers" / "word.lock"
+
+    def __init__(self, task: str):
+        self.text = f"{task} {time.strftime('%Y-%m-%d %H:%M:%S')} pid={os.getpid()}"
+        self.held = False
+
+    def acquire(self):
+        while True:
+            try:
+                fd = os.open(self.PATH, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    f.write(self.text + "\n")
+                self.held = True
+                return
+            except FileExistsError:
+                try:
+                    age = time.time() - self.PATH.stat().st_mtime
+                except OSError:
+                    continue                          # released between the two calls
+                if age > 45 * 60 and not word_pids():
+                    note(f"word.lock is stale ({age / 60:.0f} min, no WINWORD): taking it over")
+                    self.PATH.unlink(missing_ok=True)
+                    continue
+                note(f"word.lock held: {self.PATH.read_text(encoding='utf-8', errors='replace').strip()}; waiting")
+                time.sleep(30)
+
+    def release(self):
+        if self.held:
+            try:
+                if self.PATH.read_text(encoding="utf-8").strip() == self.text:
+                    self.PATH.unlink()
+            except OSError:
+                pass
+            self.held = False
+
+
+class SourcesGuard:
+    """%APPDATA%\\Microsoft\\Bibliography\\Sources.xml is backed up (memory + crash backup in %TEMP%) before any
+    Word starts and put back byte for byte afterwards (deleted when it did not exist). A run that was killed is
+    repaired by the next run before anything else, as the .lex / registry backups of Spikes 3 and 5 are. The probe
+    never calls Bibliography.Sources.Add, so this is a safety net only."""
+
+    def __init__(self):
+        self.recovered = None
+        if SOURCES_BACKUP.exists():
+            self.recovered = self._put(json.loads(SOURCES_BACKUP.read_text(encoding="utf-8")))
+            SOURCES_BACKUP.unlink()
+        self.state = {"existed": SOURCES.exists(),
+                      "b64": base64.b64encode(SOURCES.read_bytes()).decode() if SOURCES.exists() else None}
+        self.sha = sha(SOURCES)
+        SOURCES_BACKUP.write_text(json.dumps(self.state), encoding="utf-8")
+
+    @staticmethod
+    def _put(state: dict) -> str:
+        if state["existed"]:
+            data = base64.b64decode(state["b64"])
+            if not SOURCES.exists() or SOURCES.read_bytes() != data:
+                SOURCES.parent.mkdir(parents=True, exist_ok=True)
+                SOURCES.write_bytes(data)
+                return "restored"
+            return "unchanged"
+        if SOURCES.exists():
+            SOURCES.unlink()
+            return "deleted"
+        return "absent"
+
+    def restore(self) -> dict:
+        """Call only after our Word has exited (Word rewrites the file on exit)."""
+        action = self._put(self.state)
+        ok = sha(SOURCES) == self.sha
+        if ok:
+            SOURCES_BACKUP.unlink(missing_ok=True)
+        return {"action": action, "sha_ok": ok, "recovered_previous": self.recovered}
 
 
 def note(msg: str):
@@ -214,16 +296,12 @@ def build_constructs(w, d, scratch: Path) -> dict:
     b.field_with_result(s + 10, "ADDIN EN.CITE " + ENC, "(Citra, 2018)")
     s = b.para("Sitasi kosong  tetap aman di sini.")
     d.Fields.Add(b.rng(s + 14), WD_FIELD_EMPTY, "ADDIN CSL_CITATION " + CSL, False)
-    # 5 CITATION (Word's own source list)
+    # 5 CITATION: code swapped into a QUOTE field. Never Bibliography.Sources.Add: updating a CITATION field
+    # after it makes Word write the source into the owner's %APPDATA%\Microsoft\Bibliography\Sources.xml
+    # (runs 1-6 did, the controller removed the file). This path has no invisible SDT wrapper; the wrapper of a
+    # real Word citation was covered in runs 1-6 and is handled by ReadPiece's length bisection.
     s = b.para("Sumber bawaan  dikutip di sini.")
-    try:
-        d.Bibliography.Sources.Add(SOURCE_XML)
-        f = d.Fields.Add(b.rng(s + 14), WD_FIELD_EMPTY, "CITATION Ali20 \\l 1057", False)
-        f.Update()
-        info["citation_result"] = f.Result.Text
-    except Exception as exc:  # noqa: BLE001
-        info["notes"].append(f"CITATION via Sources failed ({exc}); code swapped into a QUOTE field")
-        b.field_with_result(s + 14, "CITATION Ali20 \\l 1057", "(Ali, 2020)")
+    b.field_with_result(s + 14, "CITATION Ali20 \\l 1057", "(Ali, 2020)")
     # 6 SEQ (shown and \h), 7 REF, 8 nested
     t6 = "Tabel  berisi data penelitian dan Gambar  tersembunyi nomornya."
     s = b.para(t6)
@@ -772,9 +850,11 @@ def run(out: Path, seed: int, keep_docs: bool) -> dict:
         res["dialogs"] = dog.messages
     after = house()
     res["house"] = {"normal_same": before["normal"] == after["normal"],
+                    "sources_same": before["sources"] == after["sources"],
                     "reg_diff": {k: {n: [before["reg"][k].get(n), after["reg"][k].get(n)]
                                      for n in set(before["reg"][k]) | set(after["reg"][k])
-                                     if before["reg"][k].get(n) != after["reg"][k].get(n)} for k in REG_KEYS},
+                                     if before["reg"][k].get(n) != after["reg"][k].get(n)
+                                     and n != "VisiFlm"} for k in REG_KEYS},   # Word rewrites it every session
                     "new_recovery_files": sorted(set(after["recovery"]) - set(before["recovery"])),
                     "vbom_present": "AccessVBOM" in after["reg"][REG_KEYS[2]],
                     "other_word_at_end": sorted(word_pids() - set(res["pids"]))}
@@ -823,6 +903,7 @@ def judge(res: dict) -> dict:
         "word_exited": res["exited"],
         "vbom_absent": not res["house"]["vbom_present"],
         "normal_unchanged": res["house"]["normal_same"],
+        "sources_xml_unchanged": res["house"]["sources_same"] and res["sources_xml"]["sha_ok"],
     }
     j["all"] = all(j.values())
     j["per_paragraph_reads_le_0_3ms_every_read (informative)"] = all(v <= 0.3 for v in per_para.values())
@@ -838,7 +919,18 @@ def main(argv=None) -> int:
     ap.add_argument("--keep-docs", action="store_true")
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
-    res = run(a.out.resolve(), a.seed, a.keep_docs)
+    lock = WordLock("Task 4 spike4")
+    src = None
+    restore = None
+    try:
+        lock.acquire()
+        src = SourcesGuard()                          # before make_probe: its build Word is a Word too
+        res = run(a.out.resolve(), a.seed, a.keep_docs)
+    finally:
+        if src is not None:
+            restore = src.restore()                   # every probe Word has exited (or was killed) by now
+        lock.release()
+    res["sources_xml"] = {**restore, "changed_during_run": not res["house"]["sources_same"]}
     try:
         res["judge"] = judge(res)
     except Exception as exc:  # noqa: BLE001

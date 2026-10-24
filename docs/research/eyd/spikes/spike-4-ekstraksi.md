@@ -29,6 +29,15 @@ python docs/research/eyd/spikes/probes/spike4.py <folder-keluaran> [--seed 4] [-
 
 Pengaman: `ShowFieldCodes` dibaca lalu dikembalikan karena tersimpan untuk seluruh aplikasi. Kunci registri
 opsi Word dibandingkan sebelum dan sesudah. `Normal.dotm`, berkas `.asd`/`~WRA` baru, dan sisa WINWORD juga dicek.
+Sejak putaran perbaikan 1:
+- probe memegang `.superpowers/word.lock` selama run;
+- `%APPDATA%\Microsoft\Bibliography\Sources.xml` di-hash dan dicadangkan (juga ke `%TEMP%`, untuk run yang
+  terbunuh), lalu dikembalikan bita demi bita, atau dihapus bila sebelumnya tidak ada.
+
+**Insiden run 1–6:** fixture CITATION waktu itu memakai `Bibliography.Sources.Add` lalu memperbarui field. Word
+menulis sumber palsu "Ali20" ke `Sources.xml` milik pemilik (berkas baru, dibuat 13:15). Controller sudah
+menghapusnya. Fixture sekarang hanya memakai jalur tukar-kode (`QUOTE` → kode `CITATION`). **Pelajaran untuk
+Tugas 22 dan semua fixture: jangan pernah memanggil `Bibliography.Sources.Add`.**
 
 ## Strategi baca yang terbukti ("segment walk") — untuk Tugas 22
 
@@ -55,11 +64,20 @@ opsi Word dibandingkan sebelum dan sesudah. `Normal.dotm`, berkas `.asd`/`~WRA` 
      teks. Satu posisi yang teksnya kosong menjadi celah. Begitulah teks tersembunyi dan pembungkus tak
      terlihat di sekitar field `CITATION` hilang dengan peta tetap tepat. Bila teks lebih panjang dari posisinya,
      paragraf dilewati (`peta`); tidak pernah terjadi di run 2–6.
+   - Untuk Tugas 22, tambahkan jalan pintas: bila `Len(t) = 0`, seluruh bagian itu langsung menjadi celah, tanpa
+     membelah dua sampai ke posisi tunggal. Bagian yang seluruhnya tersembunyi lalu cukup satu baca. Probe tidak
+     memakai jalan pintas ini; hasilnya sama, hanya lebih banyak baca.
 3. **Jenis keluaran (F7).**
    - Placeholder: field, content control, OMath dan bentuk menjadi **satu** U+FFFC per rentang.
    - Celah: teks tersembunyi, revisi terhapus dan penanda tak terlihat dibuang. Peta hanya melompat.
    - `Chr(2)` (tanda rujukan catatan kaki/akhir, juga di awal setiap catatan), `Chr(5)` dan `Chr(1)` di dalam
-     bagian polos diganti di tempat menjadi U+FFFC. Ini tetap 1:1.
+     bagian polos diganti di tempat menjadi U+FFFC. Ini tetap 1:1, jadi U+FFFC seperti ini berada **di dalam**
+     satu seg.
+   - Rentang khusus yang melewati batas paragraf dipotong per paragraf. Hasil field multi-paragraf (`TOC`,
+     `ADDIN CSL_BIBLIOGRAPHY`) dan content control blok menjadi satu U+FFFC di **setiap** paragrafnya, jadi
+     seluruh wilayah itu tidak diperiksa. Untuk daftar pustaka itu memang dikehendaki (zona `pustaka`). Untuk
+     content control blok yang membungkus teks biasa (misalnya templat kampus), wilayah itu terlewat; Tugas 22
+     mencatatnya di `skipped`. Ini tidak diuji di fixture: content control di fixture hanya sebaris.
 4. **Miring.** Dibaca hanya bila `story.Font.Italic <> False` (satu baca per story, 1–3 ms).
    - Per paragraf dibaca `Range.Font.Italic`. Paragraf campuran (`wdUndefined`) dibelah dua dengan
      `Font.Italic` pada sub-rentang, sekitar 2·log₂(panjang) baca per batas run.
@@ -155,7 +173,7 @@ pembacaan tidak pernah memuat field. Tambahan: 200/200 rentang acak di fixture B
 |---|---|---|
 | `ADDIN CSL_CITATION`, `ADDIN ZOTERO_ITEM CSL_CITATION`, `ADDIN EN.CITE` dengan hasil | `\x13 kode \x14 hasil \x15`. Mode biasa: hanya hasil. `IncludeFieldCodes`: kode tanpa pemisah dan tanpa hasil. Keduanya tidak 1:1. | `penelitian terdahulu ￼ hasilnya` |
 | `ADDIN` dari `Fields.Add(wdFieldEmpty)` saja | tanpa pemisah dan tanpa hasil; `Result` kosong di `Code.End + 1` | `Sitasi kosong ￼ tetap` |
-| `CITATION` (sumber Word) | dibungkus SDT tak terlihat: satu posisi sebelum awal field dan satu sesudah akhirnya; **tidak** ada di `ContentControls`. Posisi itu dibuang sebagai celah. | `Sumber bawaan ￼ dikutip` |
+| `CITATION` (sumber Word) | run 1–6 (jalur `Sources.Add`, kini dicabut): dibungkus SDT tak terlihat, satu posisi sebelum awal field dan satu sesudah akhirnya; **tidak** ada di `ContentControls`. Posisi itu dibuang sebagai celah. Fixture sekarang memakai tukar-kode, yang tidak membuat pembungkus; perilaku pembungkus tetap ditangani oleh pembelahan dua menurut panjang teks. | `Sumber bawaan ￼ dikutip` |
 | `SEQ`, `SEQ \h`, `REF`, bersarang (`QUOTE` berisi `SEQ`) | aturan akhir field di atas berlaku; field bersarang digabung | `Tabel ￼ berisi … Gambar ￼ tersembunyi` |
 | tanda rujukan catatan kaki/akhir | `Chr(2)`, satu posisi | `Pernyataan ini￼ didukung data￼ yang` |
 | sel tabel | tanda sel satu posisi, `Text` `\r\a`; baris kosong `\r\a` (akhir baris) tidak didaftar | `sel pertama berisi kata` |
@@ -172,9 +190,9 @@ pembacaan tidak pernah memuat field. Tambahan: 200/200 rentang acak di fixture B
 | kotak teks, header/footer | story 5 dan 6–11 tidak pernah dibaca; kata uji tidak muncul | — |
 | run miring dalam paragraf | `ital` tepat: `in situ` 8:7, `et al.` 20:6; potongan kata `pen`/`berda` | — |
 
-Pilihan untuk Tugas 22: dengan `hl = 1`, teks tampilan `HYPERLINK` dibaca sebagai teks (kode dan tanda field
-menjadi celah). Peta 3/3 rentang tetap tepat. Putusan panel tetap menjadikan hasil field (termasuk URL) rentang
-yang dilewati, jadi bawaannya placeholder.
+**Hanya untuk probe:** dengan `hl = 1`, teks tampilan `HYPERLINK` dibaca sebagai teks (kode dan tanda field
+menjadi celah), dan peta 3/3 rentang tetap tepat. Ini bukan pilihan produk. Putusan panel menjadikan semua hasil
+field (termasuk URL dan hyperlink) rentang yang dilewati, jadi Tugas 22 selalu memakai placeholder.
 
 ### 6. Jalan story (R1)
 
@@ -203,7 +221,7 @@ yang dilewati, jadi bawaannya placeholder.
 | ekstraksi 30 ribu kata ≤ 1,2 s | median 468 ms (run 6), 444 ms (run 4), 539 ms (run 3), 1.026 ms (run 5, CPU 71 %). Satu panggilan tunggal di run 5: 1.278 ms. |
 | baca per paragraf ≤ 0,3 ms | lulus untuk baca yang dipakai strategi: nama gaya, level lewat gaya, rentang tabel, NoProofing, Font.Hidden, Font.Italic. `Paragraph.OutlineLevel` dan `Information` gagal, tidak dipakai. |
 | teks mesin sesuai harapan untuk 21 paragraf konstruksi; `ital` tepat; 0 paragraf `peta` | lulus |
-| tanpa dialog; Word keluar; `AccessVBOM` absen; `Normal.dotm` sama; tanpa `.asd`/`~WRA` baru; tanpa selisih registri | lulus |
+| tanpa dialog; Word keluar; `AccessVBOM` absen; `Normal.dotm` sama; tanpa `.asd`/`~WRA` baru; tanpa selisih registri | lulus. **Tetapi `Sources.xml` tidak dicek di run 1–6, dan berubah (lihat insiden di atas).** Cek itu kini ada (`sources_xml_unchanged`), tetapi belum dijalankan dengan Word. |
 
 Rincian waktu ekstraksi:
 - Run 4: kumpul 181 ms, jalan 458 ms (fixture B; satu panggilan).
@@ -223,16 +241,18 @@ Rincian waktu ekstraksi:
   (`p.TextRetrievalMode.IncludeFieldCodes = True`) tidak berlaku; objek itu harus diberikan kembali ke Range. Di
   VBA, `q.TextRetrievalMode.IncludeHiddenText = False` pada satu Range tetap berlaku setelah `SetRange`; dari
   sinilah semua harapan teks tersembunyi lulus.
-- **Perbaikan tidak boleh melintasi batas field** (tambahan panel). Peta ini memberi batas itu: `ph` menyimpan
-  `docStart:docEnd` setiap placeholder. Sebuah rentang temuan yang dipetakan ke dua seg berbeda pasti
-  melintasi placeholder atau celah.
+- **Aturan batas perbaikan untuk Tugas 22** (tambahan panel: tidak ada perbaikan yang melintasi batas field):
+  sebuah temuan hanya boleh diperbaiki bila rentangnya **berada di dalam satu seg dan tidak memuat U+FFFC**.
+  - Syarat pertama menolak rentang yang melintasi placeholder atau celah.
+  - Syarat kedua perlu karena U+FFFC di tempat (dari `Chr(2)`, `Chr(1)`, `Chr(5)`) tetap 1:1 **di dalam** seg.
+    Perbaikan di atasnya akan menghapus rujukan catatan kaki, gambar atau tanda komentar.
+  - `ph` menyimpan `docStart:docEnd` setiap placeholder, untuk memangkas rentang temuan.
 - **Untuk tick langsung (F12, ≤ 50 ms per paragraf):** jangan memakai pengumpulan per story (fixture B, dengan
   110 field, 64 catatan dan 20 tabel: 67–348 ms). Kumpulkan rentang dari `p.Range.Fields`, `ContentControls`,
   `OMaths`, `InlineShapes` dan `Revisions` paragraf itu saja.
-- **Registri:** di run 1, `Word\Options\VisiFlm` berubah 0 → 3. Saat itu Word tersembunyi agen lain juga
-  hidup. Run 2–6 tidak mengubah nilai apa pun (sejak run 3 Word lain dicek di tiga titik: tidak ada).
-  Nilainya kembali 0 tanpa campur tangan probe ini. Penyebabnya tidak bisa dipastikan; probe ini tidak menulis
-  opsi Word.
+- **Registri `Word\Options\VisiFlm`:** Word sendiri menulis nilai ini di setiap sesi. Catatan controller: nilai
+  aslinya 3, dan nilainya berganti mengikuti sesi Word. Selisih 0 → 3 yang terlihat di run 1 bukan akibat probe
+  ini; pengecekan registri probe harus mengabaikan `VisiFlm`.
 
 ## Fallback untuk Tugas 22
 
@@ -263,7 +283,7 @@ Tidak ada fallback yang terpicu di fixture ini. Semuanya tetap dipasang sebagai 
 | 3 | lulus kecuali "hidden mid": spasi tersembunyi dibaca sendiri memberi `False` | teks tersembunyi lewat `IncludeHiddenText = False` dan panjang teks |
 | 4 | semua lulus, ekstraksi 444 ms | info kunci diganti nama (`absentPositions`), cek `doc.Saved` |
 | 5 | semua lulus, exit 0; CPU 71 % (beban agen lain), ekstraksi 1.026 ms | komentar dan pemotongan baris saja |
-| 6 | semua lulus, exit 0; ekstraksi 468 ms; kode akhir yang di-commit | — |
+| 6 | semua lulus, exit 0; ekstraksi 468 ms | putaran perbaikan 1 (tanpa run Word): `Sources.Add` dicabut, ditambah penjaga `Sources.xml` + `word.lock`, `VisiFlm` diabaikan dalam selisih registri |
 
 Sebelum run 1: satu percobaan berhenti di fixture (`Footnotes.Add` mengabaikan `Text`), dua percobaan berhenti
 karena makro tidak terkompilasi (nama `iS`, lalu `mE`; lihat temuan tambahan). `sgN` ditemukan setelah run 2.
