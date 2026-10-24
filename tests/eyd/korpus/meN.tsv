@@ -1,0 +1,48 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 20, keluarga meN-/peN-: MF-01, MF-02). Kata positif MF-01 tidak ada di baku.tsv; kata baku.tsv dikerjakan LX-A (rentang sama, LX menang).
+kalimat	zona	harapan	catatan
+Ketidak puasan responden terlihat jelas pada angket.		MF-02:"Ketidak puasan"→"Ketidakpuasan"	kapital awal dibawa
+Peneliti mencatat ketidak berhasilan program tersebut.		MF-02:"ketidak berhasilan"→"ketidakberhasilan"	
+Hasilnya menunjukkan ketidak-berhasilan intervensi itu.		MF-02:"ketidak-berhasilan"→"ketidakberhasilan"	bentuk dengan tanda hubung
+Ada ketidak pastian dalam data kuesioner itu.		MF-02:"ketidak pastian"→"ketidakpastian"	
+Ketidakpuasan responden terlihat jelas pada angket.			neg:MF-02 sudah serangkai
+Peneliti mencatat ketidak berhasil program tersebut.			neg:MF-02 kata sesudahnya tidak berakhir an
+Ketidakadilan itu dibahas dalam bab kedua.			neg:MF-02 ketidak serangkai dengan kata -an
+Peneliti mencatat ketidak  puasan responden itu.		SP-04:"  "→" "	neg:MF-02 dua spasi bukan satu
+Peneliti mencatat ketidak, puasan responden itu.			neg:MF-02 tanda baca di antara kata
+Anak itu mentertawakan temannya di kelas.		MF-01:"mentertawakan"→"menertawakan"	
+Mereka menteladani sikap guru yang sabar.		MF-01:"menteladani"→"meneladani"	
+Peneliti mengkonfigurasi perangkat lunak itu.		MF-01:"mengkonfigurasi"→"mengonfigurasi"	
+Teknisi mengkoneksikan alat ke jaringan kampus.		MF-01:"mengkoneksikan"→"mengoneksikan"	
+Guru mempublikasi hasil lomba di papan sekolah.		MF-01:"mempublikasi"→"memublikasi"	memp + vokal
+Penulis mensubstitusi variabel pada persamaan itu.		MF-01:"mensubstitusi"→"menyubstitusi"	mens + vokal jadi meny
+Pengkodean data dilakukan oleh dua orang.		MF-01:"Pengkodean"→"Pengodean"	peN- dan kapital awal kalimat
+Penterapan metode itu berlangsung selama sebulan.		MF-01:"Penterapan"→"Penerapan"	pent + vokal
+Mentertawakan teman bukan sikap yang baik.		MF-01:"Mentertawakan"→"Menertawakan"	kapital awal kalimat dibawa
+Faktor ini mempengaruhi hasil belajar siswa.		LX-A:"mempengaruhi"→"memengaruhi"	neg:MF-01 LX-A menang pada rentang yang sama
+Mereka mensosialisasikan program itu kepada warga.		LX-A:"mensosialisasikan"→"menyosialisasikan"	neg:MF-01 LX-A menang
+Penerjemah menterjemahkan naskah itu dalam sehari.		LX-A:"menterjemahkan"→"menerjemahkan"	neg:MF-01 LX-A menang
+Siswa mengkomunikasikan gagasannya secara lisan.		LX-A:"mengkomunikasikan"→"mengomunikasikan"	neg:MF-01 LX-A menang; EYD V mengomunikasikan
+Peneliti mengkaji dokumen kebijakan sekolah.			neg:MF-01 kecuali mengkaji
+Pengkajian dokumen dilakukan oleh tim peneliti.			neg:MF-01 kecuali pengkajian
+Sekolah itu mempunyai laboratorium yang lengkap.			neg:MF-01 kecuali mempunyai
+Guru memperhatikan siswa yang duduk di belakang.			neg:MF-01 memper- dilewati
+Perusahaan memproduksi alat peraga untuk sekolah.			neg:MF-01 gugus pr dilewati
+Mereka mentransfer data ke server kampus.			neg:MF-01 gugus tr dilewati
+Pak Budi pensiun dari sekolah itu tahun lalu.			neg:MF-01 pensiun kata leksikal
+Siswa tampil di pentas seni setiap akhir tahun.			neg:MF-01 pentas kata leksikal
+Kami berjalan di pantai sambil mencatat data.			neg:MF-01 pantai tidak berawalan pent
+Komputer itu memakai prosesor Pentium lama.			neg:MF-01 pentium nama
+Buah mentah tidak dipakai dalam percobaan itu.			neg:MF-01 mentah
+Kesehatan mental siswa diukur dengan skala itu.			neg:MF-01 mental
+Mentari terbit saat peneliti tiba di lokasi.			neg:MF-01 mentari
+Siswa membawa pensil dan penghapus ke ujian.			neg:MF-01 pensil
+Pedagang menjual pentol di depan sekolah.			neg:MF-01 pentol
+Penelitian ini penting bagi guru di sekolah.			neg:MF-01 penting
+Menteri pendidikan membuka acara itu.			neg:MF-01 menteri entri leksikon
+Siswa mempelajari bab terakhir buku itu.			neg:MF-01 mempelajari p tidak luluh
+Perusahaan mempekerjakan lulusan baru setiap tahun.			neg:MF-01 mempekerjakan
+Pohon mengkudu tumbuh di halaman sekolah.			neg:MF-01 mengkudu
+MENTERTAWAKAN TEMAN BUKAN SIKAP YANG BAIK.			neg:MF-01 semua kapital
+Kata Mentertawakan dipakai oleh Pak Budi di kelas.			neg:MF-01 kapital di tengah kalimat
+Dosen mengkritik metode penelitian itu.			neg:MF-01 gugus kr dilewati

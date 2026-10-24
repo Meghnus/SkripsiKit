@@ -471,6 +471,7 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "AB11": Native_AB11 mT, mTN, ctx, mCand
     Case "LX": Native_LX mT, mTN, ctx, mCand
     Case "US08": Native_US08 mT, mTN, ctx, mCand
+    Case "MF01": Native_MF01 mT, mTN, ctx, mCand
     Case "HM03": Native_HM03 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
@@ -1778,6 +1779,69 @@ Private Function Us08Letters(ByVal s As String) As Boolean
     Next i
     Us08Letters = True
 End Function
+
+' MF-01 (B, F60): meN-/peN- with a stem that melts its first letter (k p t s) but is written unmelted.
+' A word of letters a-z (lower case, or a capital at a sentence start) that begins mengk, pengk, memp,
+' pemp, ment, pent, mens or pens and then a vowel (so a consonant cluster after the initial - kr kl pr
+' pl tr sk sp st sl sw sy - never matches). memper-/pemper- are skipped. Stem = initial letter + rest;
+' it needs 5 or more letters and must be KnownWord. Skipped: a word that is itself a lexicon entry
+' (menteri, mentega, pentas) and a word that starts with an entry of @mf01Kecuali (mengkaji,
+' pengkaji(an), mempunyai, mentari, penting, pensiun, ...). Fix: mengk -> meng, memp -> mem,
+' ment -> men, mens -> meny (peN- alike). LX-A comes first in rules.json and wins on the same span.
+Private Sub Native_MF01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, k As Long, lo As String, up As Boolean, rest As String, stem As String, fx As String
+    Dim pres As Variant, reps As Variant, inits As Variant, lex As Object, kec As Object, e As Variant, skip As Boolean
+    pres = Array("mengk", "pengk", "memp", "pemp", "ment", "pent", "mens", "pens")
+    reps = Array("meng", "peng", "mem", "pem", "men", "pen", "meny", "peny")
+    inits = Array("k", "k", "p", "p", "t", "t", "s", "s")
+    Set lex = EydLexicon()
+    If lex.Count = 0 Then Exit Sub
+    Set kec = EydList("@mf01Kecuali")
+    For i = 0 To n - 1
+        If toks(i).k = EK_W And Len(toks(i).t) >= 7 Then
+            lo = toks(i).lo
+            up = False
+            If toks(i).t <> lo Then
+                If (toks(i).f And EF_UPPER1) <> 0 Then
+                    up = IsSentenceStart(toks, i)
+                    If Not up Then lo = ""
+                Else
+                    lo = ""
+                End If
+            End If
+            If Len(lo) > 0 Then
+                If Us08Letters(lo) Then
+                    For k = 0 To 7
+                        If Left$(lo, Len(pres(k))) = pres(k) Then
+                            rest = Mid$(lo, Len(pres(k)) + 1)
+                            If Len(rest) > 0 Then
+                                If InStr("aiueo", Left$(rest, 1)) > 0 Then
+                                    stem = inits(k) & rest
+                                    skip = (Len(stem) < 5)
+                                    If Not skip And (k = 2 Or k = 3) Then skip = (Left$(rest, 2) = "er")
+                                    If Not skip Then skip = lex.Exists(lo)
+                                    If Not skip Then
+                                        For Each e In kec.Keys
+                                            If Left$(lo, Len(e)) = e Then skip = True: Exit For
+                                        Next e
+                                    End If
+                                    If Not skip Then
+                                        If KnownWord(stem) Then
+                                            fx = reps(k) & rest
+                                            If up Then fx = UCase$(Left$(fx, 1)) & Mid$(fx, 2)
+                                            NativeFinding i, i + 1, fx
+                                        End If
+                                    End If
+                                End If
+                            End If
+                            Exit For
+                        End If
+                    Next k
+                End If
+            End If
+        End If
+    Next i
+End Sub
 
 ' HM-03 (B): a foreign word that is not in italics. A lower-case word token of 4+ letters (a-z) that
 ' IsEnglishToken and is neither in baku (LX owns it) nor in kamus saya. Adjacent hits (one plain space
