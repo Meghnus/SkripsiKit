@@ -46,6 +46,7 @@ SCHEMAS = {
     "src/turun.tsv": ["kata", "alasan"],
     "src/gabungan-aturan.tsv": ["id", "aturan"],
     "src/gabungan-tangan.tsv": ["salah", "benar", "aturan", "kategori", "sumber"],
+    "src/keluarkan.tsv": ["id", "alasan"],
 }
 
 # catalogue (docs/research/eyd/aturan-eyd-v.md) lists the closed lists must cover
@@ -105,8 +106,8 @@ DRAFT_HEAD = ["id", "tidak_baku", "baku", "kategori_usulan", "jenis", "ambigu", 
 def fixture_data(tmp_path, rows, aturan=None, tangan=None):
     """Copy the shipped lists to tmp_path/data, write a fixture draft; return (draft, data_dir).
 
-    aturan: rows for src/gabungan-aturan.tsv (default none, since fixture drafts have no gabungan rows);
-    "real" keeps the shipped file."""
+    aturan: rows for src/gabungan-aturan.tsv (default none, since fixture drafts have no gabungan rows;
+    src/keluarkan.tsv is emptied too); "real" keeps both shipped files."""
     data = tmp_path / "data"
     (data / "src").mkdir(parents=True)
     for p in DATA.glob("*.tsv"):
@@ -114,6 +115,8 @@ def fixture_data(tmp_path, rows, aturan=None, tangan=None):
     for p in SRC.glob("*.tsv"):
         shutil.copy(p, data / "src" / p.name)
     if aturan != "real":
+        (data / "src" / "keluarkan.tsv").write_text(
+            "\n".join([LICENCE_LINE, "# sumber: fixture", "id\talasan"]) + "\n", encoding="utf-8")
         aturan = aturan or {}
         (data / "src" / "gabungan-aturan.tsv").write_text(
             "\n".join([LICENCE_LINE, "# sumber: fixture", "id\taturan"] + [f"{k}\t{v}" for k, v in aturan.items()])
@@ -256,6 +259,36 @@ def test_turun_demotes_word(tmp_path):
     eyd_data.build(draft=draft, data_dir=data)
     _, rows = read_tsv(data / "baku.tsv")
     assert [(r["id"], r["kategori"], r["kbbi"]) for r in rows] == [("KB9040", "B", "ya")]
+
+
+def test_pada_hal_never_ships():
+    """Controller ruling: 'pada hal' -> 'padahal' (KB0326) was wrong 6 of 6 times in real theses."""
+    _, out = read_tsv(SRC / "keluarkan.tsv")
+    assert "KB0326" in {r["id"] for r in out}
+    words = "pada hal ini".split()
+    phrases = {" ".join(words[i:j]) for i in range(len(words)) for j in range(i + 1, len(words) + 1)}
+    _, baku = read_tsv(DATA / "baku.tsv")
+    _, gab = read_tsv(DATA / "gabungan.tsv")
+    shipped = {r["tidak_baku"].lower() for r in baku} | {r["salah"].lower() for r in gab}
+    assert not (phrases & shipped)
+    assert "KB0326" not in {r["sumber"] for r in baku} | {r["sumber"] for r in gab}
+
+
+def test_keluarkan_drops_row_and_checks_ids(tmp_path):
+    rows = [{"id": "KB9050", "tidak_baku": "resiko", "baku": "risiko", "jenis": "serapan", "kbbi_manual": "ya"},
+            {"id": "KB9051", "tidak_baku": "analisa", "baku": "analisis", "jenis": "serapan"}]
+    draft, data = fixture_data(tmp_path, rows)
+    keluar = data / "src" / "keluarkan.tsv"
+    keluar.write_text("\n".join([LICENCE_LINE, "# sumber: fixture", "id\talasan",
+                                 "KB9050\tfixture: positif palsu"]) + "\n", encoding="utf-8")
+    eyd_data.build(draft=draft, data_dir=data)
+    _, out = read_tsv(data / "baku.tsv")
+    assert [r["id"] for r in out] == ["KB9051"]
+    with open(keluar, "a", encoding="utf-8") as f:
+        f.write("KB9999\tno such row\n")
+    with pytest.raises(SystemExit) as e:
+        eyd_data.build(draft=draft, data_dir=data)
+    assert "KB9999" in str(e.value)
 
 
 def test_hand_gabungan_rows_survive_rebuild(tmp_path):

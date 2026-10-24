@@ -8,6 +8,7 @@ only rows that KBBI confirms (kbbi_manual=ya), proposed A, not ambiguous and not
 other kept row is B. Pairs that differ only in spaces/hyphens go to gabungan.tsv (KT-02 for bound forms,
 the hand-kept rule of src/gabungan-aturan.tsv for gabungan rows); kata-depan rows ship nowhere because
 KD-01/KD-02 serve them from kata-depan.tsv. Hand rows in src/gabungan-tangan.tsv are merged every time.
+Draft rows listed in src/keluarkan.tsv (id + reason, e.g. real-text false positives) never ship.
 Any problem stops the build with SystemExit naming the draft row id.
 
 fetch() downloads only from the official upstreams, checks every download against a pinned sha256
@@ -168,7 +169,7 @@ def build(draft: Path = DRAFT, data_dir: Path = DATA, quiet: bool = True) -> dic
     turun = {r["kata"].lower() for r in turun_rows}
     _, aturan_rows = read_tsv(src / "gabungan-aturan.tsv")
     aturan: dict[str, str] = {}
-    gab_ids = {r["id"] for r in rows if r["jenis"] == "gabungan"}
+    gab_ids = {r["id"] for r in rows if r["jenis"] == "gabungan"}   # entries for excluded rows are unused
     for r in aturan_rows:
         if r["aturan"] not in GABUNGAN_RULES:
             fail(f"src/gabungan-aturan.tsv: {r['id']} has rule {r['aturan']!r}, not one of KT-08..KT-11")
@@ -178,15 +179,29 @@ def build(draft: Path = DRAFT, data_dir: Path = DATA, quiet: bool = True) -> dic
             fail(f"src/gabungan-aturan.tsv: {r['id']} is not a jenis=gabungan row of the draft")
         aturan[r["id"]] = r["aturan"]
     _, hand = read_tsv(src / "gabungan-tangan.tsv")
+    _, out_rows = read_tsv(src / "keluarkan.tsv")
+    all_ids = {r["id"] for r in rows}
+    keluarkan: dict[str, str] = {}
+    for r in out_rows:
+        if r["id"] not in all_ids:
+            fail(f"src/keluarkan.tsv: {r['id']} is not a row of the draft")
+        if not r["alasan"].strip():
+            fail(f"src/keluarkan.tsv: {r['id']} needs an alasan")
+        keluarkan[r["id"]] = r["alasan"]
 
     baku_out: list[dict] = []
     gab_out: list[dict] = []
-    stats = {"dropped": 0, "kata-depan": 0}
+    stats = {"dropped": 0, "excluded": 0, "kata-depan": 0}
     for row in rows:
         rid = row["id"]
         m = row["kbbi_manual"].strip().lower()
         if m not in ("", "ya", "tidak"):
             fail(f"{rid}: kbbi_manual {row['kbbi_manual']!r} is not one of '', 'ya', 'tidak'")
+        if rid in keluarkan:          # owner/controller ruling: the pair never ships (src/keluarkan.tsv)
+            stats["excluded"] += 1
+            if not quiet:
+                print(f"eyd_data build: {rid} {row['tidak_baku']!r} excluded: {keluarkan[rid]}")
+            continue
         if m == "tidak":
             stats["dropped"] += 1
             continue

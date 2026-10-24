@@ -12,6 +12,7 @@ lisensinya. Lisensi data milik sendiri ada di `LICENSE-DATA.md`.
 | `src/gabungan-aturan.tsv` | katalog aturan KT-08/09/10/11 | ditulis tangan: satu baris per baris draf `jenis=gabungan` |
 | `src/gabungan-tangan.tsv` | contoh kaidah KT-09/KT-10 di katalog | ditulis tangan |
 | `src/turun.tsv` | gerbang positif palsu (P5) | ditulis tangan; penurunan kata ke B |
+| `src/keluarkan.tsv` | korpus skripsi nyata (P5a), putusan pengendali | ditulis tangan: `id` baris draf yang tidak pernah dikirim + alasan (mis. KB0326 *pada hal*) |
 | `kata-depan.tsv`, `terikat.tsv`, `pun.tsv`, `singkatan.tsv`, `singkatan-titik.tsv`, `satuan.tsv`, `gelar.tsv`, `fungsi.tsv`, `bangsa-bahasa.tsv`, `hari-bulan.tsv`, `penghubung.tsv`, `konsonan.tsv`, `urutan.tsv`, `angka-konteks.tsv` | kaidah EYD Edisi V, https://ejaan.kemendikdasmen.go.id/eyd/ (bagian per berkas di baris `# sumber:`) | ditulis sendiri dari kaidah; bukan salinan daftar orang lain |
 | `pustaka-judul.tsv` | keputusan pemilik (rancangan §10.13) | ditulis sendiri |
 

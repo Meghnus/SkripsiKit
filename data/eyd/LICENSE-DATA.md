@@ -7,7 +7,7 @@ Berkas-berkas berikut di `data/eyd/` adalah data milik sendiri:
 - `kata-depan.tsv`, `terikat.tsv`, `pun.tsv`, `singkatan.tsv`, `singkatan-titik.tsv`, `satuan.tsv`,
   `gelar.tsv`, `fungsi.tsv`, `bangsa-bahasa.tsv`, `hari-bulan.tsv`, `penghubung.tsv`, `pustaka-judul.tsv`,
   `konsonan.tsv`, `urutan.tsv`, `angka-konteks.tsv`
-- `src/gabungan-aturan.tsv`, `src/gabungan-tangan.tsv`, `src/turun.tsv`
+- `src/gabungan-aturan.tsv`, `src/gabungan-tangan.tsv`, `src/turun.tsv`, `src/keluarkan.tsv`
 - `SUMBER.md` dan berkas ini
 
 Copyright (c) 2026 Meghnus
