@@ -486,7 +486,7 @@ End Sub
 ' the focused button's face gets a ring (ThemeFocusMoved, clsThemeFocus).
 Private Sub FlatButtons(ByVal frm As Object, ByVal pal As Object)
     Dim ctl As Object, face As Object, cap As Object, list As New Collection, primary As Boolean
-    Dim h As clsThemeButton, fresh As Boolean, textH As Single
+    Dim h As clsThemeButton, fresh As Boolean, textH As Single, ring As Object
     On Error Resume Next
     If pal Is Nothing Then Exit Sub
     For Each ctl In frm.Controls
@@ -521,8 +521,15 @@ Private Sub FlatButtons(ByVal frm As Object, ByVal pal As Object)
         cap.Height = textH
         cap.Top = ctl.Top + (ctl.Height - textH) / 2
         cap.Visible = ctl.Visible
+        Set ring = AddThemeLabel(frm, "skRing" & ctl.Name)          ' focus ring (ThemeFocusMoved shows it)
+        ring.Left = ctl.Left - 1.5
+        ring.Top = ctl.Top - 1.5
+        ring.Width = ctl.Width + 3
+        ring.Height = ctl.Height + 3
+        ring.Visible = False
         If fresh Then
             ctl.ZOrder 1                                            ' the real button behind its face
+            ring.ZOrder 1                                           ' and the ring behind both
             Set h = New clsThemeButton
             Set h.Face = face
             Set h.Cap = cap
@@ -586,13 +593,10 @@ Public Sub ThemeFocusMoved(ByVal frm As Object)
     For Each ctl In frm.Controls
         If TypeName(ctl) = "CommandButton" Then
             Set face = Nothing
-            Set face = frm.Controls("skFace" & ctl.Name)
+            Set face = frm.Controls("skRing" & ctl.Name)               ' 1.5 pt ring around the face
             If Not face Is Nothing Then
-                If ctl.Name = active Then
-                    face.BorderColor = ThemeColor(CStr(pal(IIf(IsPrimary(ctl), "text", "accent"))))
-                Else
-                    face.BorderColor = ThemeColor(CStr(pal(IIf(IsPrimary(ctl), "accent", "border"))))
-                End If
+                face.BackColor = ThemeColor(CStr(pal(IIf(IsPrimary(ctl), "text", "accent"))))
+                face.Visible = (ctl.Name = active) And ctl.Visible
             End If
         End If
     Next ctl

@@ -269,7 +269,7 @@ def test_flat_buttons_keep_the_real_button_on_top(theme):
     assert props["btnApply"].get("Default") and props["btnCancel"].get("Cancel")   # Enter / Esc unchanged
     code = (ROOT / "src" / "vba" / "modTheme.bas").read_text(encoding="ascii")
     body = re.search(r"Private Sub FlatButtons\(.*?End Sub", code, re.S).group(0)
-    assert "ctl.ZOrder 1" in body and ".Visible = False" not in body      # real button behind its face
+    assert "ctl.ZOrder 1" in body and "ctl.Visible = False" not in body      # real button behind its face
     cls = (ROOT / "src" / "vba" / "clsThemeButton.cls").read_text(encoding="ascii")
     assert 'CallByName f, nm & "_Click", VbMethod' in cls and "If Not Btn.Enabled Then Exit Sub" in cls
     for p in (ROOT / "src" / "forms").glob("*.vba"):                     # the face can run every handler
