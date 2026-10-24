@@ -331,3 +331,44 @@ def test_reset_keeps_lex_keys(word, zz):
     assert _setting(word, "lexOwned") == ["id.lex"]
     assert _setting(word, "lexCreated") is True
     assert _setting(word, "live") is True                                        # everything else is reset
+
+
+# ---------------------------------------------------------------- Task 13 fix round 2 (M2)
+
+@pytest.fixture
+def same_span(word, eyd):
+    """Two rules on one span: a C rule first (it wins the dedupe when visible), then a B rule; and a
+    word rule (LX-) first, then a B rule, for kamus saya."""
+    doc = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+
+    def rule(rid, cat, word_):
+        return {"id": rid, "category": cat, "group": "ejaan", "eyd": "x/", "message": "uji " + rid,
+                "patterns": [{"match": [{"k": "w", "eq": [word_]}], "fix": "benar" + rid[-2:]}]}
+
+    doc["rules"] = [rule("ZZ-31", "C", "zzsama"), rule("ZZ-32", "B", "zzsama"),
+                    rule("LX-ZY", "B", "zzkamus"), rule("ZZ-33", "B", "zzkamus")]
+    (eyd.dir / "rules.json").write_text(json.dumps(doc), encoding="utf-8")
+    eyd.reload()
+    yield eyd
+    (_home(word) / "settings.json").unlink(missing_ok=True)
+    word.Run("SK_ReloadSettings")
+
+
+def _cats(findings):
+    return [(f["aturan"], f["kategori"]) for f in findings]
+
+
+def test_hidden_finding_never_wins_the_span(word, same_span):
+    """M2: the visibility filter runs before the overlap dedupe, so a hidden finding (C without
+    Saran lanjutan, disabled, profile off, kamus saya) never hides a visible one on the same span."""
+    assert _cats(same_span.check("zzsama")) == [("ZZ-32", "B")]                 # C hidden: B shows
+    _put_settings(word, {"eyd": {"advanced": True}})
+    assert _cats(same_span.check("zzsama")) == [("ZZ-31", "C")]                 # both visible: order decides
+    _put_settings(word, {"eyd": {"advanced": True, "disabledRules": ["ZZ-31"]}})
+    assert _cats(same_span.check("zzsama")) == [("ZZ-32", "B")]
+    _put_settings(word, {"eyd": {"advanced": True, "disabledRules": ["ZZ-31", "ZZ-32"]}})
+    assert same_span.check("zzsama") == []
+    assert _cats(same_span.check("zzkamus")) == [("LX-ZY", "B")]
+    word.Run("SK_EYD_AddKamusSaya", "zzkamus")
+    assert _cats(same_span.check("zzkamus")) == [("ZZ-33", "B")]               # kamus saya: the other rule shows
+    assert [f["id"] for f in same_span.check("zzkamus zzsama zzkamus")] == ["f1", "f2"]    # ids stay dense

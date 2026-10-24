@@ -66,7 +66,8 @@ Option Explicit
 '
 ' Dedupe (P12): two findings that share a raw character (or are both empty at one offset, or an
 ' empty one sits strictly inside the other) overlap; the one of the earlier rule in rules.json
-' stays. Inside one rule, pattern findings come before native ones, then the earlier start wins.
+' stays. Only findings that will show take part: the settings / profile / kamus saya / ignore
+' filter runs on the candidates first (FilterCandidates). Inside one rule, pattern findings come before native ones, then the earlier start wins.
 '
 ' Natives: rule key "native": "<NAME>" runs, after all patterns and in rule order, as
 '   Private Sub Native_<NAME>(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, _
@@ -249,7 +250,8 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
     For r = 1 To mRN
         If mOn(r) And Len(mR(r).native) > 0 Then RunNative r, ctx
     Next r
-    Set EydCheckText = EydFilterFindings(Resolve(), ctx)       ' Task 11: settings, campus profile, kamus saya, ignore
+    FilterCandidates ctx                ' Task 11 filters BEFORE the dedupe (fix round 2, M2)
+    Set EydCheckText = Resolve()
     Set mCand = Nothing
     Exit Function
 Fail:
@@ -263,6 +265,25 @@ Fail:
     On Error GoTo 0
     Set mCand = Nothing
 End Function
+
+' Drops every candidate that would not show (disabled, defaultOff, profile off, C without
+' eyd.advanced, kamus saya, ignored) and sets the category it shows with, before Resolve: a hidden
+' finding must never win a span over a visible one. mCand is replaced only at the end, so an error
+' here leaves the unfiltered candidates for the error path (SafeResolve + EydFilterFindings).
+Private Sub FilterCandidates(ByVal ctx As Object)
+    Dim st As Object, keep As Collection, v As Variant, cat As String
+    If mCand.Count = 0 Then Exit Sub
+    Set st = EydFindingFilter(ctx)
+    Set keep = New Collection
+    For Each v In mCand
+        cat = EydFindingCategory(st, mR(v(0)).id, CStr(v(8)), CStr(v(6)))
+        If Len(cat) > 0 Then
+            v(8) = cat
+            keep.Add v
+        End If
+    Next v
+    Set mCand = keep
+End Sub
 
 Private Function SafeResolve() As Collection
     On Error GoTo Fail

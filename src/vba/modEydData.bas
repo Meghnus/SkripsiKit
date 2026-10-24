@@ -849,11 +849,28 @@ End Function
 ' sets kategori to the effective category. ctx("doc") picks the campus profile; ctx("ignore") is a
 ' Dictionary whose keys are UCase(aturan) & "|" & LCase(teks) (Task 24 fills it). Ids are renumbered.
 Public Function EydFilterFindings(ByVal found As Collection, ByVal ctx As Object) As Collection
-    Dim st As Object, doc As Object, ign As Object, km As Object, f As Variant, out As New Collection
-    Dim id As String, cat As String, tx As String, n As Long
+    Dim st As Object, f As Variant, out As New Collection, cat As String, n As Long
     Set EydFilterFindings = out
     If found Is Nothing Then Exit Function
     If found.Count = 0 Then Exit Function
+    Set st = EydFindingFilter(ctx)
+    For Each f In found
+        cat = EydFindingCategory(st, CStr(f("aturan")), CStr(f("kategori")), CStr(f("teks")))
+        If Len(cat) > 0 Then
+            n = n + 1
+            f("kategori") = cat
+            f("id") = "f" & n
+            out.Add f
+        End If
+    Next f
+End Function
+
+' The filter state for one check (fix round 2, M2): EydFilterState of ctx("doc"), plus "km" (kamus
+' saya) and "ign" (ctx("ignore") or Nothing). Built once per paragraph; the engine applies
+' EydFindingCategory to every candidate BEFORE the overlap dedupe, so a hidden finding never wins
+' a span over a visible one.
+Public Function EydFindingFilter(ByVal ctx As Object) As Object
+    Dim st As Object, doc As Object, ign As Object
     If Not ctx Is Nothing Then
         If ctx.Exists("doc") Then
             If IsObject(ctx("doc")) Then Set doc = ctx("doc")
@@ -863,27 +880,30 @@ Public Function EydFilterFindings(ByVal found As Collection, ByVal ctx As Object
         End If
     End If
     Set st = EydFilterState(doc)
-    Set km = KamusSaya()
-    For Each f In found
-        id = UCase$(CStr(f("aturan")))
-        tx = LCase$(Trim$(CStr(f("teks"))))
-        cat = EffectiveWith(st, id, CStr(f("kategori")))
-        If cat = "off" Then GoTo NextF
-        If cat = "C" And Not st("adv") Then GoTo NextF
-        If km.Count > 0 Then
-            If IsWordRule(id) Then
-                If km.Exists(tx) Then GoTo NextF
-            End If
+    Set st("km") = KamusSaya()
+    Set st("ign") = ign
+    Set EydFindingFilter = st
+End Function
+
+' The category a finding shows with, or "" when it is hidden: rule disabled, defaultOff and not
+' enabled, profile "off", C without eyd.advanced, a word rule on a kamus-saya word, or ignored.
+Public Function EydFindingCategory(ByVal st As Object, ByVal aturan As String, ByVal kategori As String, _
+                                   ByVal teks As String) As String
+    Dim id As String, cat As String, tx As String
+    id = UCase$(aturan)
+    tx = LCase$(Trim$(teks))
+    cat = EffectiveWith(st, id, kategori)
+    If cat = "off" Then Exit Function
+    If cat = "C" And Not st("adv") Then Exit Function
+    If st("km").Count > 0 Then
+        If IsWordRule(id) Then
+            If st("km").Exists(tx) Then Exit Function
         End If
-        If Not ign Is Nothing Then
-            If ign.Exists(id & "|" & tx) Then GoTo NextF
-        End If
-        n = n + 1
-        f("kategori") = cat
-        f("id") = "f" & n
-        out.Add f
-NextF:
-    Next f
+    End If
+    If Not st("ign") Is Nothing Then
+        If st("ign").Exists(id & "|" & tx) Then Exit Function
+    End If
+    EydFindingCategory = cat
 End Function
 
 ' test hooks
