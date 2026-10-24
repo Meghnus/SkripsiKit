@@ -29,6 +29,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from crashguard import CrashGuard  # noqa: E402
+from killauto import OWN, register  # noqa: E402
 from vbom import started_pids, word_pids  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,7 +104,7 @@ def unregister_restart(pid: int) -> bool:
     return restart_command(pid) is None
 
 
-STARTED: set[int] = set()   # automation Word pids started by this Python process
+STARTED: set[int] = OWN     # automation Word pids started by this Python process (shared with killauto)
 CRASHED: list[str] = []     # crash descriptions of those pids
 REPAIRS: list[str] = []     # DEP faults repaired by their crash guards (shared list)
 
@@ -119,7 +120,8 @@ def start_word(log=_log):
     before = word_pids()
     app = win32com.client.DispatchEx("Word.Application")
     pids = started_pids(app, before)
-    STARTED.update(pids)
+    for pid in pids:
+        register(pid)
     guard = None
     for pid in pids:
         if not unregister_restart(pid):
@@ -242,6 +244,8 @@ class LeftoverGuard:
 
 
 def cleanup_since(start: float, files: dict, keys: list, pids: list, log=_log) -> list[str]:
+    """In a parallel worker (SK_PARALLEL) only its own processes are cleaned; recovery files/keys
+    may belong to a sibling worker, so the runner (its own LeftoverGuard) cleans those once."""
     actions: list[str] = []
     # 1. processes: our own leftover automation Word, or the WER restart of one that crashed
     for p in _word_processes():
@@ -258,6 +262,10 @@ def cleanup_since(start: float, files: dict, keys: list, pids: list, log=_log) -
                 pass
     # 2./3. recovery entries and files: left alone while the owner's own Word is running (or was
     # running when the session started), because its AutoRecover saves cannot be told apart
+    if os.environ.get("SK_PARALLEL"):
+        for a in actions:
+            log("wordsession cleanup: " + a)
+        return actions
     user = _user_word_running(pids)
     if user:
         log(f"wordsession cleanup: a user Word is running ({user}); recovery files/keys left untouched")

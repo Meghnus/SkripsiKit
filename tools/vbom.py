@@ -1,5 +1,6 @@
 """Temporarily allow programmatic access to the VBA project (dev build machine only)."""
 import contextlib
+import os
 import subprocess
 import sys
 import winreg
@@ -35,6 +36,9 @@ def recover(office_version: str = "16.0") -> None:
 
 @contextlib.contextmanager
 def vbom_enabled(office_version: str = "16.0"):
+    if os.environ.get("SK_PARALLEL"):   # parallel worker: tools/run_tests.py owns the value
+        yield []
+        return
     recover(office_version)
     key = _key(office_version)
     try:
@@ -65,19 +69,63 @@ def word_pids() -> set[int]:
             if line.startswith('"WINWORD.EXE"')}
 
 
-def app_pid(app) -> int | None:
-    """PID of the Word process behind a COM Application (race-free, unlike a before/after diff)."""
+def _pid_by_caption(app) -> int | None:
+    """Pid via a unique caption on the (possibly hidden) Word window; no snapshot diff."""
+    import uuid
+    import win32gui
+    import win32process
+    mark = "SKPID-" + uuid.uuid4().hex
     try:
-        import win32process
-        return win32process.GetWindowThreadProcessId(app.Hwnd)[1]
+        app.Caption = mark
     except Exception:
         return None
+    found: list[int] = []
+
+    def visit(hwnd, _):
+        try:
+            if mark in win32gui.GetWindowText(hwnd):
+                found.append(win32process.GetWindowThreadProcessId(hwnd)[1])
+        except Exception:
+            pass
+        return True
+    import time
+    deadline = time.monotonic() + 5
+    while not found and time.monotonic() < deadline:
+        try:
+            win32gui.EnumWindows(visit, None)
+        except Exception:
+            pass
+        if not found:
+            time.sleep(0.1)
+    try:
+        app.Caption = ""
+    except Exception:
+        pass
+    return found[0] if found else None
+
+
+def app_pid(app) -> int | None:
+    """PID of the Word process behind a COM Application: the window handle, else a unique caption
+    marker. Race-free, unlike a before/after diff."""
+    try:
+        import win32process
+        pid = win32process.GetWindowThreadProcessId(app.Hwnd)[1]
+        if pid:
+            return pid
+    except Exception:
+        pass
+    return _pid_by_caption(app)
 
 
 def started_pids(app, before) -> set[int]:
-    """Word pids this caller started: the COM app's own pid, else the snapshot diff."""
+    """Word pids this caller started: the COM app's own pid. A snapshot diff would also catch a
+    sibling worker's Word, so it is used only in serial mode and refused in parallel mode."""
     pid = app_pid(app)
-    return {pid} if pid else word_pids() - set(before)
+    if pid:
+        return {pid}
+    if os.environ.get("SK_PARALLEL"):
+        raise RuntimeError("cannot determine the pid of the Word this process started")
+    return word_pids() - set(before)
 
 
 def wait_exit(pids, timeout_ms: int = 60000) -> bool:

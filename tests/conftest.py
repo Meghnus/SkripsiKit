@@ -1,5 +1,6 @@
 import base64
 import gc
+import os
 import shutil
 import sys
 import time
@@ -17,7 +18,7 @@ PNG_1PX = base64.b64decode(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
-from killauto import kill_automation_word  # noqa: E402
+from killauto import kill_all_automation_word  # noqa: E402
 from vbom import BACKUP, ensure_exited  # noqa: E402
 from vbadialog import DialogWatchdog  # noqa: E402
 from wordsession import LeftoverGuard, _alive, note_crash, start_word  # noqa: E402
@@ -71,6 +72,8 @@ def _vbom_value():
 def _restore_vbom(old, pids):
     """A Word that lives across a build rewrites AccessVBOM when it exits; put the original back."""
     exited = ensure_exited(pids) if pids else True
+    if os.environ.get("SK_PARALLEL"):   # tools/run_tests.py owns AccessVBOM for the whole run
+        return
     if _vbom_value() != old:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, SEC_KEY, 0, winreg.KEY_SET_VALUE) as k:
             if old is None:
@@ -289,7 +292,8 @@ def word(tmp_path_factory):
     global SESSION_WORD_STARTED, _SESSION
     if not DOTM.exists():
         pytest.exit("dist/SkripsiKit.dotm missing - run: python tools/build.py")
-    kill_automation_word()
+    if not os.environ.get("SK_PARALLEL"):   # serial mode only: never sweep sibling workers' Words
+        kill_all_automation_word()
     SESSION_WORD_STARTED = True
     _SESSION = _Session(tmp_path_factory)
     _SESSION.launch()

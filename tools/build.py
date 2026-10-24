@@ -13,7 +13,7 @@ from pathlib import Path
 import pythoncom
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from killauto import kill_automation_word  # noqa: E402
+from killauto import kill_all_automation_word  # noqa: E402
 from vbom import vbom_enabled  # noqa: E402
 from wordsession import LeftoverGuard, note_crash, start_word  # noqa: E402
 from vbadialog import DialogWatchdog  # noqa: E402
@@ -384,8 +384,8 @@ def build() -> Path:
     if out.exists():
         out.unlink()
 
-    if not os.environ.get("SK_NO_KILL"):
-        kill_automation_word()
+    if not os.environ.get("SK_NO_KILL") and not os.environ.get("SK_PARALLEL"):
+        kill_all_automation_word()
     pythoncom.CoInitialize()
     for attempt in (1, 2):
         try:
