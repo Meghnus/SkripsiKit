@@ -58,12 +58,13 @@ Private Sub txtSearch_Change()
     If Not mRows Is Nothing Then FillList
 End Sub
 
-Private Sub btnClose_Click()
+Public Sub btnClose_Click()
     Unload Me
 End Sub
 
 ' Mouse wheel / touchpad scrolling while the form is shown (modWheel); every close path removes it.
 Private Sub UserForm_Activate()
+    ThemeActivate Me
     WheelOn Me
     txtSearch.SetFocus
 End Sub

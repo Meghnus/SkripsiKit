@@ -19,7 +19,7 @@ Private Sub UserForm_Initialize()
     lblNote.Caption = T("form.frmPageGen.lblNote")
 End Sub
 
-Private Sub btnRun_Click()
+Public Sub btnRun_Click()
     Dim startIdx As Long
     If lstTitles.ListIndex < 0 Then
         ShowMessage T("msg.pagegen.pickStartHint")
@@ -36,7 +36,7 @@ Private Sub btnRun_Click()
     End If
 End Sub
 
-Private Sub btnReset_Click()
+Public Sub btnReset_Click()
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String
     If Not Ask(T("msg.pagegen.resetAsk")) Then Exit Sub
     On Error GoTo Fail
@@ -54,12 +54,13 @@ Fail:
     Resume Done
 End Sub
 
-Private Sub btnClose_Click()
+Public Sub btnClose_Click()
     Unload Me
 End Sub
 
 ' Mouse wheel / touchpad scrolling while the form is shown (modWheel); every close path removes it.
 Private Sub UserForm_Activate()
+    ThemeActivate Me
     WheelOn Me
 End Sub
 

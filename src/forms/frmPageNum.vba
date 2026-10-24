@@ -57,7 +57,7 @@ Public Function RowsText() As String
     If Len(s) = 0 Then RowsText = Mid$(mBeyond, 2) Else RowsText = s & mBeyond
 End Function
 
-Private Sub btnApply_Click()
+Public Sub btnApply_Click()
     ' SK_PageNumApply supplies its own undo record and messages; the form stays open when rejected
     If SK_PageNumApply(CBool(chkCover.Value), RowsText()) Then
         Me.Hide
@@ -66,12 +66,13 @@ Private Sub btnApply_Click()
     End If
 End Sub
 
-Private Sub btnClose_Click()
+Public Sub btnClose_Click()
     Unload Me
 End Sub
 
 ' Mouse wheel / touchpad scrolling while the form is shown (modWheel); every close path removes it.
 Private Sub UserForm_Activate()
+    ThemeActivate Me
     WheelOn Me
 End Sub
 

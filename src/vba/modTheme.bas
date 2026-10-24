@@ -88,7 +88,8 @@ Private mMockDpi As Long
 Private mMocked As Boolean          ' mocked Office / Windows theme values instead of the registry
 Private mMockOffice As Long         ' -1 = value absent
 Private mMockApps As Long
-Private mDrops As Collection        ' clsThemeDrop handlers of the open forms' combo chevrons
+Private mHandlers As Object         ' form name -> Collection of its clsThemeButton/Drop/Focus handlers
+Private mLastFocus As String         ' control the last ThemeFocusMoved found focused (tests)
 Private mGlyphFont As String         ' font of the combo chevron (Segoe Fluent Icons / MDL2 Assets / Marlett)
 Private mDwmLogged As Boolean        ' a DWM failure is logged once per session
 Private mLastChrome As String        ' "hwnd found|dark-mode hr|caption hr" of the last form (tests)
@@ -313,8 +314,10 @@ Public Sub ApplyFormTheme(ByVal frm As Object)
     Next ctl
     If compact Then CompactLayout frm, CSng(th("compact")("scale"))
     SectionLines frm, pal
+    ResetHandlers frm
     FlatCombos frm, pal
     FlatButtons frm, pal
+    If Not pal Is Nothing Then TrackFocus frm
     PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
     mLastScroll = False
     If avail > 0 And frm.Height > avail Then                        ' still too tall: scroll
@@ -476,20 +479,27 @@ Private Sub PlaceButtonBar(ByVal frm As Object, ByVal pal As Object, ByVal pad A
     bar.ZOrder 1                                                    ' then the bar behind it
 End Sub
 
-' Flat buttons (mockup B/C): MSForms draws a CommandButton with a 3D edge, so the real button stays
-' (Default/Cancel, Tab order, accelerator, focus rectangle, Enter/Esc and its Click handler all keep
-' working) with a transparent face, and a flat label behind it draws the fill and the 1 px border:
-' primary = accent fill, the others = button fill with the border colour.
+' Flat buttons (mockup B/C). MSForms draws a CommandButton with a 3D edge even when transparent,
+' so the real button goes behind a flat face (skFace<name>: fill and 1 px border; primary = accent
+' fill) with its caption on top (skCap<name>). The real button keeps Default/Cancel (Enter/Esc), Tab
+' order, Space and accelerators; a click on the face runs its Public <name>_Click (clsThemeButton);
+' the focused button's face gets a ring (ThemeFocusMoved, clsThemeFocus).
 Private Sub FlatButtons(ByVal frm As Object, ByVal pal As Object)
-    Dim ctl As Object, face As Object, list As New Collection, primary As Boolean
+    Dim ctl As Object, face As Object, cap As Object, list As New Collection, primary As Boolean
+    Dim h As clsThemeButton, fresh As Boolean, textH As Single
     On Error Resume Next
     If pal Is Nothing Then Exit Sub
     For Each ctl In frm.Controls
         If Not IsThemeControl(ctl) And TypeName(ctl) = "CommandButton" Then list.Add ctl
     Next ctl
     For Each ctl In list
-        primary = ctl.Default Or ControlRole(ctl) = "primary"
+        primary = IsPrimary(ctl)
+        Err.Clear
+        fresh = (frm.Controls("skFace" & ctl.Name) Is Nothing)
+        If Err.Number <> 0 Then fresh = True
+        Err.Clear
         Set face = AddThemeLabel(frm, "skFace" & ctl.Name)
+        Set cap = AddThemeLabel(frm, "skCap" & ctl.Name)
         face.Left = ctl.Left
         face.Top = ctl.Top
         face.Width = ctl.Width
@@ -498,23 +508,129 @@ Private Sub FlatButtons(ByVal frm As Object, ByVal pal As Object)
         face.BackColor = ThemeColor(CStr(pal(IIf(primary, "accent", "button"))))
         face.BorderStyle = 1
         face.BorderColor = ThemeColor(CStr(pal(IIf(primary, "accent", "border"))))
-        ctl.BackStyle = 0                                           ' fmBackStyleTransparent
-        face.ZOrder 1
+        cap.BackStyle = 0
+        cap.Caption = ctl.Caption
+        cap.Font.Name = ctl.Font.Name
+        cap.Font.Size = ctl.Font.Size
+        cap.Font.Bold = ctl.Font.Bold
+        cap.ForeColor = ThemeColor(CStr(pal(IIf(primary, "onAccent", "text"))))
+        cap.TextAlign = 2                                           ' fmTextAlignCenter
+        textH = ctl.Font.Size * 1.4
+        cap.Left = ctl.Left + 2
+        cap.Width = ctl.Width - 4
+        cap.Height = textH
+        cap.Top = ctl.Top + (ctl.Height - textH) / 2
+        cap.Visible = ctl.Visible
+        If fresh Then
+            ctl.ZOrder 1                                            ' the real button behind its face
+            Set h = New clsThemeButton
+            Set h.Face = face
+            Set h.Cap = cap
+            Set h.Btn = ctl
+            Set h.Frm = frm
+            KeepHandler frm, h
+        End If
     Next ctl
 End Sub
 
+Private Function IsPrimary(ByVal btn As Object) As Boolean
+    On Error Resume Next
+    IsPrimary = btn.Default Or ControlRole(btn) = "primary"
+End Function
+
+' Handlers (clsThemeButton / clsThemeDrop / clsThemeFocus) live as long as their form's entry.
+Private Sub KeepHandler(ByVal frm As Object, ByVal h As Object)
+    On Error Resume Next
+    If mHandlers Is Nothing Then Set mHandlers = CreateObject("Scripting.Dictionary")
+    If Not mHandlers.Exists(frm.Name) Then mHandlers.Add frm.Name, New Collection
+    mHandlers(frm.Name).Add h
+End Sub
+
+Private Sub ResetHandlers(ByVal frm As Object)
+    On Error Resume Next
+    If mHandlers Is Nothing Then Set mHandlers = CreateObject("Scripting.Dictionary")
+    If mHandlers.Exists(frm.Name) Then mHandlers.Remove frm.Name
+End Sub
+
+' Focus tracking for the button faces: every focusable control reports keys and clicks.
+Private Sub TrackFocus(ByVal frm As Object)
+    Dim ctl As Object, f As clsThemeFocus
+    On Error Resume Next
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) Then
+            Set f = New clsThemeFocus
+            Set f.Frm = frm
+            Select Case TypeName(ctl)
+                Case "CommandButton": Set f.Btn = ctl
+                Case "TextBox": Set f.Txt = ctl
+                Case "ComboBox": Set f.Cbo = ctl
+                Case "ListBox": Set f.Lst = ctl
+                Case "CheckBox": Set f.Chk = ctl
+                Case "OptionButton": Set f.Opt = ctl
+                Case Else: Set f = Nothing
+            End Select
+            If Not f Is Nothing Then KeepHandler frm, f
+        End If
+    Next ctl
+End Sub
+
+' The face of the focused button gets a ring (text colour on the accent face, accent on the others).
+Public Sub ThemeFocusMoved(ByVal frm As Object)
+    Dim th As Object, pal As Object, tname As String, ctl As Object, active As String, face As Object
+    On Error Resume Next
+    tname = CurrentThemeName()
+    If tname = "system" Then Exit Sub
+    Set th = ThemeTable()
+    Set pal = th("palettes")(tname)
+    active = frm.ActiveControl.Name
+    For Each ctl In frm.Controls
+        If TypeName(ctl) = "CommandButton" Then
+            Set face = Nothing
+            Set face = frm.Controls("skFace" & ctl.Name)
+            If Not face Is Nothing Then
+                If ctl.Name = active Then
+                    face.BorderColor = ThemeColor(CStr(pal(IIf(IsPrimary(ctl), "text", "accent"))))
+                Else
+                    face.BorderColor = ThemeColor(CStr(pal(IIf(IsPrimary(ctl), "accent", "border"))))
+                End If
+            End If
+        End If
+    Next ctl
+    mLastFocus = active
+End Sub
+
+' From every form's UserForm_Activate (the form is on screen now): title bar colours on the shown
+' window, the focus ring, and no pre-selected text in the focused field.
+Public Sub ThemeActivate(ByVal frm As Object)
+    Dim th As Object, pal As Object, tname As String, ac As Object
+    On Error Resume Next
+    tname = CurrentThemeName()
+    Set th = ThemeTable()
+    If tname <> "system" Then Set pal = th("palettes")(tname)
+    WindowChrome frm, tname, pal
+    Set ac = frm.ActiveControl
+    If TypeName(ac) = "TextBox" Or TypeName(ac) = "ComboBox" Then
+        ac.SelStart = 0
+        ac.SelLength = 0
+    End If
+    ThemeFocusMoved frm
+End Sub
+
+
 ' Flat combo boxes: the native drop button is hidden and a flat chevron (clsThemeDrop) opens the list.
 Private Sub FlatCombos(ByVal frm As Object, ByVal pal As Object)
-    Dim ctl As Object, g As Object, list As New Collection, h As clsThemeDrop, sz As Single
+    Dim ctl As Object, g As Object, list As New Collection, h As clsThemeDrop, sz As Single, fresh As Boolean
     On Error Resume Next
     If pal Is Nothing Then Exit Sub
-    If mDrops Is Nothing Then Set mDrops = New Collection
-    If mDrops.Count > 100 Then Set mDrops = New Collection
     For Each ctl In frm.Controls
         If Not IsThemeControl(ctl) And TypeName(ctl) = "ComboBox" Then list.Add ctl
     Next ctl
     For Each ctl In list
         ctl.ShowDropButtonWhen = 0                                  ' fmShowDropButtonWhenNever
+        Err.Clear
+        fresh = (frm.Controls("skDrop" & ctl.Name) Is Nothing)
+        If Err.Number <> 0 Then fresh = True
+        Err.Clear
         Set g = AddThemeLabel(frm, "skDrop" & ctl.Name)
         g.BackStyle = 0
         g.Font.Name = GlyphFont()
@@ -528,12 +644,12 @@ Private Sub FlatCombos(ByVal frm As Object, ByVal pal As Object)
         g.Left = ctl.Left + ctl.Width - g.Width - 2
         g.Top = ctl.Top + (ctl.Height - g.Height) / 2 + 1
         g.Visible = ctl.Visible
-        Set h = New clsThemeDrop
-        Set h.Glyph = g
-        Set h.Combo = ctl
-        mDrops.Remove frm.Name & "." & ctl.Name
-        Err.Clear
-        mDrops.Add h, frm.Name & "." & ctl.Name
+        If fresh Then
+            Set h = New clsThemeDrop
+            Set h.Glyph = g
+            Set h.Combo = ctl
+            KeepHandler frm, h
+        End If
     Next ctl
 End Sub
 

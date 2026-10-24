@@ -13,7 +13,7 @@ Private Sub UserForm_Initialize()
     txtPeriods.Text = "6"
 End Sub
 
-Private Sub btnInsert_Click()
+Public Sub btnInsert_Click()
     Dim msg As String
     msg = GanttInputError(txtRows.Text, txtPeriods.Text)
     If Len(msg) > 0 Then
@@ -25,6 +25,11 @@ Private Sub btnInsert_Click()
     Unload Me
 End Sub
 
-Private Sub btnCancel_Click()
+Public Sub btnCancel_Click()
     Unload Me
+End Sub
+
+' Title bar colours and the focus ring of the form theme (modTheme), once the form is shown.
+Private Sub UserForm_Activate()
+    ThemeActivate Me
 End Sub

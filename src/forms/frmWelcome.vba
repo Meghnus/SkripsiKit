@@ -12,7 +12,7 @@ Private Sub UserForm_Initialize()
     Next i
 End Sub
 
-Private Sub btnOk_Click()
+Public Sub btnOk_Click()
     Dim lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
     SK_SetSetting "formatProfile", ComboChoiceId(cboProfile)
@@ -28,4 +28,9 @@ Fail:
     WriteLog "ERROR frmWelcome err=" & lErrNum & " " & sErrDesc
     Notify T("msg.err.welcome", sErrDesc), True
     Unload Me
+End Sub
+
+' Title bar colours and the focus ring of the form theme (modTheme), once the form is shown.
+Private Sub UserForm_Activate()
+    ThemeActivate Me
 End Sub

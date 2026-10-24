@@ -56,6 +56,7 @@ Public Sub FitLayout()
 End Sub
 
 Private Sub UserForm_Activate()
+    ThemeActivate Me
     FitLayout
     WheelOn Me                          ' mouse wheel / touchpad scrolling of the list (modWheel)
 End Sub
@@ -80,7 +81,7 @@ Fail:
     mReady = True
 End Sub
 
-Private Sub btnApply_Click()
+Public Sub btnApply_Click()
     Dim sel As New Collection, i As Long
     Dim lErrNum As Long, sErrDesc As String
     For i = 0 To lstItems.ListCount - 1
@@ -104,7 +105,7 @@ Fail:
     Unload Me
 End Sub
 
-Private Sub btnCancel_Click()
+Public Sub btnCancel_Click()
     Unload Me
 End Sub
 

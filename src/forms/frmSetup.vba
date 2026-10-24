@@ -178,7 +178,7 @@ Private Function BuildSpecJson() As String
         BuildSetupSpec(ActiveDocument, ComboId(cboProfile), ChosenPresets(), FieldValues()))
 End Function
 
-Private Sub btnApply_Click()
+Public Sub btnApply_Click()
     Dim specText As String, problem As String
     Dim lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
@@ -203,7 +203,7 @@ Fail:
     Notify T("msg.err.setupForm", sErrDesc), True
 End Sub
 
-Private Sub btnSaveProfile_Click()
+Public Sub btnSaveProfile_Click()
     Dim profName As String, id As String, problem As String, i As Long
     On Error GoTo Fail
     problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
@@ -238,12 +238,13 @@ Fail:
     Notify T("msg.err.profileSave", Err.Description), True
 End Sub
 
-Private Sub btnCancel_Click()
+Public Sub btnCancel_Click()
     Unload Me
 End Sub
 
 ' Mouse wheel / touchpad scrolling while the form is shown (modWheel); every close path removes it.
 Private Sub UserForm_Activate()
+    ThemeActivate Me
     WheelOn Me
 End Sub
 

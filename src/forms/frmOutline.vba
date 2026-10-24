@@ -69,11 +69,11 @@ Private Sub SetAll(ByVal value As Boolean)
     mFilling = False
 End Sub
 
-Private Sub btnAll_Click()
+Public Sub btnAll_Click()
     SetAll True
 End Sub
 
-Private Sub btnNone_Click()
+Public Sub btnNone_Click()
     SetAll False
 End Sub
 
@@ -85,7 +85,7 @@ Public Function PartsMask() As String
     Next i
 End Function
 
-Private Sub btnInsert_Click()
+Public Sub btnInsert_Click()
     Dim id As String, mask As String
     id = ComboChoiceId(lstOutlines)
     If Len(id) = 0 Then Exit Sub
@@ -99,12 +99,13 @@ Private Sub btnInsert_Click()
     Unload Me
 End Sub
 
-Private Sub btnCancel_Click()
+Public Sub btnCancel_Click()
     Unload Me
 End Sub
 
 ' Mouse wheel / touchpad scrolling while the form is shown (modWheel); every close path removes it.
 Private Sub UserForm_Activate()
+    ThemeActivate Me
     WheelOn Me
 End Sub
 

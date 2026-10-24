@@ -10,17 +10,17 @@ Private Sub UserForm_Initialize()
     Choice = "c"
 End Sub
 
-Private Sub btnRemap_Click()
+Public Sub btnRemap_Click()
     Choice = "a"
     Me.Hide
 End Sub
 
-Private Sub btnOwn_Click()
+Public Sub btnOwn_Click()
     Choice = "b"
     Me.Hide
 End Sub
 
-Private Sub btnCancel_Click()
+Public Sub btnCancel_Click()
     Choice = "c"
     Me.Hide
 End Sub
@@ -31,4 +31,9 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
         Choice = "c"
         Me.Hide
     End If
+End Sub
+
+' Title bar colours and the focus ring of the form theme (modTheme), once the form is shown.
+Private Sub UserForm_Activate()
+    ThemeActivate Me
 End Sub

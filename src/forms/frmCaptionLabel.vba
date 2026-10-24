@@ -15,12 +15,12 @@ Private Sub UserForm_Initialize()
     If Len(cboLabel.Text) = 0 And cboLabel.ListCount > 0 Then cboLabel.ListIndex = 0
 End Sub
 
-Private Sub btnOk_Click()
+Public Sub btnOk_Click()
     Chosen = Trim$(cboLabel.Text)
     Me.Hide
 End Sub
 
-Private Sub btnCancel_Click()
+Public Sub btnCancel_Click()
     Chosen = ""
     Me.Hide
 End Sub
@@ -31,4 +31,9 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
         Chosen = ""
         Me.Hide
     End If
+End Sub
+
+' Title bar colours and the focus ring of the form theme (modTheme), once the form is shown.
+Private Sub UserForm_Activate()
+    ThemeActivate Me
 End Sub

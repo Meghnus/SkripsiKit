@@ -269,7 +269,28 @@ def test_flat_buttons_keep_the_real_button_on_top(theme):
     assert props["btnApply"].get("Default") and props["btnCancel"].get("Cancel")   # Enter / Esc unchanged
     code = (ROOT / "src" / "vba" / "modTheme.bas").read_text(encoding="ascii")
     body = re.search(r"Private Sub FlatButtons\(.*?End Sub", code, re.S).group(0)
-    assert "face.ZOrder 1" in body and "ctl.BackStyle = 0" in body and ".Visible = False" not in body
+    assert "ctl.ZOrder 1" in body and ".Visible = False" not in body      # real button behind its face
+    cls = (ROOT / "src" / "vba" / "clsThemeButton.cls").read_text(encoding="ascii")
+    assert 'CallByName f, nm & "_Click", VbMethod' in cls and "If Not Btn.Enabled Then Exit Sub" in cls
+    for p in (ROOT / "src" / "forms").glob("*.vba"):                     # the face can run every handler
+        src = p.read_text(encoding="ascii")
+        assert not re.search(r"^Private Sub btn\w+_Click\(", src, re.M), p.name
+        act = re.search(r"Private Sub UserForm_Activate\(\)(.*?)End Sub", src, re.S)
+        assert act and "ThemeActivate Me" in act.group(1), p.name
+
+
+def test_button_captions_sit_centred_on_their_faces(theme):
+    word = theme
+    for form in FORMS:
+        _, ctls = probe(word, form)
+        by = {c["name"]: c for c in ctls}
+        for c in ctls:
+            if c["type"] != "CommandButton":
+                continue
+            cap = by["skCap" + c["name"]]
+            assert c["left"] <= cap["left"] and cap["left"] + cap["w"] <= c["left"] + c["w"], (form, c["name"])
+            assert c["top"] <= cap["top"] and cap["top"] + cap["h"] <= c["top"] + c["h"] + TOL, (form, c["name"])
+            assert cap["need_w"] <= cap["w"] + TOL and cap["need_h"] <= cap["h"] + TOL, (form, c["name"])
 
 
 def test_flat_combo_chevrons(theme):
