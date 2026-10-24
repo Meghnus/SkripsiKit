@@ -9,8 +9,10 @@
 *.ps1 text eol=crlf
 *.iss text eol=crlf
 # EYD data: pinned third-party files must stay byte-exact (sha256 in data/eyd/SUMBER.md)
-data/eyd/id_ID.dic -text
-data/eyd/id_ID.aff -text
-data/eyd/en_US.txt -text
 data/eyd/*.tsv text eol=lf
 data/eyd/src/*.tsv text eol=lf
+data/eyd/*.md text eol=lf
+data/eyd/*.txt text eol=lf
+data/eyd/en_US.txt -text
+data/eyd/id_ID.dic -text
+data/eyd/id_ID.aff -text

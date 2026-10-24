@@ -249,6 +249,9 @@ def test_ragam_rows_never_A(tmp_path):
     _, shipped = read_tsv(DATA / "baku.tsv")
     ragam = [r for r in shipped if r["jenis"] == "ragam"]
     assert ragam and all(r["kategori"] == "B" for r in ragam)
+    # ledger ruling: the informal register stays B as LX-R (jenis=ragam)
+    informal = {"tapi", "udah", "nggak", "enggak", "aja", "kayak", "bikin", "gede", "karna"}
+    assert informal <= {r["tidak_baku"] for r in ragam}
 
 
 def test_turun_demotes_word(tmp_path):
