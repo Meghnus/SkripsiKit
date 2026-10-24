@@ -18,6 +18,7 @@ LicenseFile=..\LICENSE
 ; Brand assets: built by assets/brand/build_brand.py (logo B2). Wizard images follow the image-area
 ; sizes in the Inno Setup 6.7 help (100..250 % DPI); Setup picks the closest one.
 WizardStyle=modern
+DisableWelcomePage=no
 SetupIconFile=SkripsiKit.ico
 UninstallDisplayIcon={app}\SkripsiKit.ico
 WizardImageFile=wizard\wizard-164x314.bmp,wizard\wizard-202x386.bmp,wizard\wizard-269x515.bmp,wizard\wizard-336x643.bmp,wizard\wizard-403x772.bmp,wizard\wizard-430x824.bmp,wizard\wizard-498x953.bmp,wizard\wizard-534x1022.bmp

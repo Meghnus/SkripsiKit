@@ -17,10 +17,11 @@ It needs Python with Pillow and fontTools, Google Chrome (used headless to turn 
 | Bookmark | #2B579A | #4A90E2 | #FFFFFF |
 | Check mark | #FFFFFF | #FFFFFF | #2B579A |
 | Heading bar | #E3A21A | #F2B94B | #F2B94B |
-| Page outline, lines | #9FB7DA | #7FA6D9 | #AFC6E8 |
+| Page outline | #5677B0 | #7FA6D9 | #AFC6E8 |
+| Text lines | #9FB7DA | #7FA6D9 | #AFC6E8 |
 | Wordmark "Skripsi" / "Kit" | #1F1F1F / #2B579A | #FFFFFF / #4A90E2 | #FFFFFF / #AFC6E8 |
 
-The small drawings use #2B579A for the page outline (light), #4A90E2 (dark) and #FFFFFF (inverse), with #7F9CC9 lines in light mode, so the page still reads at 16 px. Mono files use `currentColor`.
+The light page outline was darkened from the approved #9FB7DA to #5677B0 so there is no visible jump between the 24 px and 32 px icons. The small drawings use #2B579A for the page outline (light), #4A90E2 (dark) and #FFFFFF (inverse), with #7F9CC9 lines in light mode, so the page still reads at 16 px. Mono files use `currentColor`.
 
 ## Files
 

@@ -35,7 +35,7 @@ DARK_BLUE, DARK_GOLD = "#4A90E2", "#F2B94B"
 
 # colour sets: outline, heading bar, text lines, bookmark, check mark
 PALETTES = {
-    "light": dict(page="#9FB7DA", bar=GOLD, lines="#9FB7DA", mark=BLUE, check="#FFFFFF"),
+    "light": dict(page="#5677B0", bar=GOLD, lines="#9FB7DA", mark=BLUE, check="#FFFFFF"),
     "dark": dict(page="#7FA6D9", bar=DARK_GOLD, lines="#7FA6D9", mark=DARK_BLUE, check="#FFFFFF"),
     "inverse": dict(page="#AFC6E8", bar=DARK_GOLD, lines="#AFC6E8", mark="#FFFFFF", check=BLUE),
 }
