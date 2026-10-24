@@ -472,6 +472,7 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "LX": Native_LX mT, mTN, ctx, mCand
     Case "US08": Native_US08 mT, mTN, ctx, mCand
     Case "MF01": Native_MF01 mT, mTN, ctx, mCand
+    Case "LXK": Native_LXK mT, mTN, ctx, mCand
     Case "HM03": Native_HM03 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
@@ -1842,6 +1843,96 @@ Private Sub Native_MF01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
         End If
     Next i
 End Sub
+
+' LX-K (B, Task 21): a similar-consonant slip. A lower-case word token of 4+ letters (a-z) that is not in
+' baku (LX owns it), not in kamus saya, not KnownWord and not an English word (HM-03 owns it). For every
+' pair of konsonan.tsv (dari -> ke) and every place where `dari` occurs, the swapped word that is KnownWord
+' (4+ letters) is a suggestion; at most 3, no duplicates. Each hit adds one item "kata<TAB>saran1,saran2" to the
+' Collection ctx("kandidat") (Task 23 writes kandidat.tsv from it; the engine writes no file, F57).
+Private Sub Native_LXK(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim pf() As String, pt() As String, np As Long, rows As Collection, r As Object, k As Long
+    Dim i As Long, lo As String, baku As Object, km As Object, p As Long, s As String
+    Dim sar As Collection, v As Variant, dup As Boolean, hit As Boolean, items() As String, m As Long
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Then
+            If Len(toks(i).t) >= 4 Then hit = True: Exit For
+        End If
+    Next i
+    If Not hit Then Exit Sub
+    Set rows = EydTsv("konsonan")
+    If rows Is Nothing Then Exit Sub
+    If rows.Count = 0 Then Exit Sub
+    ReDim pf(1 To rows.Count)
+    ReDim pt(1 To rows.Count)
+    For Each r In rows
+        If Len(CStr(r("dari"))) > 0 Then
+            np = np + 1
+            pf(np) = CStr(r("dari"))
+            pt(np) = CStr(r("ke"))
+        End If
+    Next r
+    If np = 0 Then Exit Sub
+    Set baku = EydData()("baku")
+    Set km = KamusSaya()
+    For i = 0 To n - 1
+        If toks(i).k = EK_W And Len(toks(i).t) >= 4 Then
+            lo = toks(i).lo
+            If toks(i).t = lo Then
+                If Us08Letters(lo) Then
+                    hit = False
+                    For k = 1 To np
+                        If InStr(lo, pf(k)) > 0 Then hit = True: Exit For
+                    Next k
+                    If hit Then hit = Not (baku.Exists(lo) Or km.Exists(lo))
+                    If hit Then hit = Not KnownWord(lo)
+                    If hit Then hit = Not EydEnglish().Exists(lo)
+                    If hit Then
+                        Set sar = New Collection
+                        For k = 1 To np
+                            p = InStr(lo, pf(k))
+                            Do While p > 0 And sar.Count < 3
+                                s = Left$(lo, p - 1) & pt(k) & Mid$(lo, p + Len(pf(k)))
+                                If Len(s) >= 4 Then
+                                    If KnownWord(s) Then
+                                        dup = False
+                                        For Each v In sar
+                                            If v = s Then dup = True
+                                        Next v
+                                        If Not dup Then sar.Add s
+                                    End If
+                                End If
+                                p = InStr(p + 1, lo, pf(k))
+                            Loop
+                            If sar.Count >= 3 Then Exit For
+                        Next k
+                        If sar.Count > 0 Then
+                            NativeFinding i, i + 1, sar
+                            If Not ctx Is Nothing Then
+                                If Not ctx.Exists("kandidat") Then Set ctx("kandidat") = New Collection
+                                ReDim items(1 To sar.Count)
+                                m = 0
+                                For Each v In sar
+                                    m = m + 1
+                                    items(m) = CStr(v)
+                                Next v
+                                ctx("kandidat").Add lo & vbTab & Join(items, ",")
+                            End If
+                        End If
+                    End If
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+' test hook (Task 21): ctx("kandidat") of a text as a JSON array of "kata<TAB>saran1,saran2"
+Public Function SK_EYD_Kandidat(ByVal text As String, Optional ByVal zone As String = "isi") As String
+    Dim ctx As Object, c As New Collection
+    Set ctx = ZoneCtx(zone)
+    EydCheckText text, ctx
+    If ctx.Exists("kandidat") Then Set c = ctx("kandidat")
+    SK_EYD_Kandidat = JsonConverter.ConvertToJson(c)
+End Function
 
 ' HM-03 (B): a foreign word that is not in italics. A lower-case word token of 4+ letters (a-z) that
 ' IsEnglishToken and is neither in baku (LX owns it) nor in kamus saya. Adjacent hits (one plain space

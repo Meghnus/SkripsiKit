@@ -731,6 +731,17 @@
       "native": "TKR01"
     },
     {
+      "id": "LX-K",
+      "category": "B",
+      "group": "tidakBaku",
+      "eyd": "unsur-serapan/umum/",
+      "zones": ["isi", "poin", "catatan", "tabel"],
+      "message": "Mungkin maksud Anda: {saran}.",
+      "lexical": true,
+      "note": "Native LXK (Tugas 21, katalog 10.14). Kata huruf kecil a-z empat huruf atau lebih yang bukan baris baku.tsv (milik LX), bukan kata kamus saya, bukan KnownWord dan bukan kata Inggris (milik HM-03). Tiap pasangan konsonan.tsv (dari ke) ditukar di tiap tempat kemunculannya; hasil yang KnownWord (4 huruf atau lebih) jadi saran, paling banyak 3. Kategori B, tidak pernah apply-safe. Tiap temuan menambah item kata+TAB+saran ke Collection ctx(kandidat); mesin tidak menulis berkas (F57), Tugas 23 menulis kandidat.tsv dari eyd.check saja. Kata berkapital (nama diri) tidak diperiksa.",
+      "native": "LXK"
+    },
+    {
       "id": "HM-03",
       "category": "B",
       "group": "hurufMiring",

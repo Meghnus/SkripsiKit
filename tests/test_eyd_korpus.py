@@ -602,3 +602,22 @@ def test_us08_has_no_campus_override():
     for p in glob.glob(str(ROOT / "profiles" / "format" / "*.json")):
         prof = json.loads(open(p, encoding="utf-8").read())
         assert "US-08" not in (prof.get("eyd", {}).get("overrides", {})), p
+
+
+def test_lxk_candidates_and_no_file(eyd):
+    """Task 21 / F57: LX-K fills ctx("kandidat") (kata TAB saran), the engine writes no kandidat.tsv."""
+    fs = eyd.check("Mereka berbelanja di fasar pagi hari.")
+    assert [(f["aturan"], f["kategori"], f["saran"], f["pesan"]) for f in fs] == \
+        [("LX-K", "B", ["pasar"], "Mungkin maksud Anda: pasar.")]
+    assert json.loads(eyd.word.Run("SK_EYD_Kandidat", "Sambal fedas dan fasar pagi.")) == \
+        ["fedas\tpedas", "fasar\tpasar"]
+    assert json.loads(eyd.word.Run("SK_EYD_Kandidat", "Teks fakta dan visi.")) == []
+    assert not (eyd.dir / "kandidat.tsv").exists()
+    assert not (eyd.dir.parent / "kandidat.tsv").exists()
+
+
+def test_lxk_never_apply_safe_and_max_three(eyd):
+    fs = eyd.check("Mereka berbelanja di fasar pagi hari.")
+    assert fs and all(f["kategori"] == "B" for f in fs)
+    for f in eyd.check("Teks fasar kharga syabun qamar."):
+        assert len(f["saran"]) <= 3

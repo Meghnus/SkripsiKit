@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 21, keluarga konsonan: LX-K). Kata positif LX-K tidak boleh ada di baku.tsv (F31).
+kalimat	zona	harapan	catatan
+Mereka berbelanja di fasar pagi hari.		LX-K:"fasar"→"pasar"	f jadi p
+Sambal itu rasanya fedas sekali.		LX-K:"fedas"→"pedas"	f jadi p
+Panitia mengurus zenazah di rumah duka.		LX-K:"zenazah"→"jenazah"	z jadi j
+Ia membeli syabun di toko dekat kampus.		LX-K:"syabun"→"sabun"	sy jadi s
+Rencana kharga baru disetujui pengurus.		LX-K:"kharga"→"harga"	kh jadi h
+Mereka masuk ke qamar tamu yang luas.		LX-K:"qamar"→"kamar"	q jadi k
+Sambal itu rasanya fedas dan fasar pagi ramai.		LX-K:"fedas"→"pedas" | LX-K:"fasar"→"pasar"	dua temuan
+Teks itu memuat fakta yang mudah dibaca.			neg:LX-K kata sudah dikenal
+Ia memeriksa kondisi fisik pasien dengan teliti.			neg:LX-K kata sudah dikenal
+Visi lembaga ini disusun bersama.			neg:LX-K kata sudah dikenal
+Mereka membahas visi dan misi lembaga.			neg:LX-K kata sudah dikenal
+Ada Fasar Putri yang datang ke kampus.			neg:LX-K huruf kapital adalah nama diri
+Mereka memakai phase baru dalam uji coba.		HM-03:"phase"→""	neg:LX-K kata Inggris milik HM-03
+Ia faham maksud dosen itu.		LX-A:"faham"→"paham"	neg:LX-K kata di baku.tsv milik LX
+Ia menyebut mahluk hidup di sana.		LX-A:"mahluk"→"makhluk"	neg:LX-K kata di baku.tsv milik LX
+Kita harus berfikir dulu sebelum bertindak.		LX-K:"berfikir"→"berpikir"	f jadi p dalam kata berimbuhan
+Fikir sehat perlu dijaga.		LX-A:"Fikir"→"Pikir"	neg:LX-K kata di baku.tsv milik LX
+Kwalitas layanan itu diperiksa tiap bulan.		LX-A:"Kwalitas"→"Kualitas"	neg:LX-K kata di baku.tsv milik LX
