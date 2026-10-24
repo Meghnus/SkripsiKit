@@ -29,6 +29,7 @@ Private Function DefaultSettings() As Object
     d("lastCustomLabel") = ""
     d("exportDir") = ""
     d("uiLanguage") = "id"
+    Set d("eyd") = EydDefaultSettings()
     Set DefaultSettings = d
 End Function
 
@@ -111,6 +112,64 @@ Public Sub SK_SetSetting(ByVal key As String, ByVal value As Variant)
     mSettings(key) = value
     SaveSettings
 End Sub
+
+' ---------- EYD settings (Task 11) ----------
+
+' settings.json "eyd.<name>". A partial "eyd" block (loaded over the defaults as one key) falls back
+' per key to EydDefaultSettings; a missing or null key gives the default. Unknown name -> Empty.
+Public Function EydSetting(ByVal name As String) As Variant
+    Dim e As Object, dflt As Object
+    If mSettings Is Nothing Then LoadSettings
+    Set e = EydSettingsObj(False)
+    If Not e Is Nothing Then
+        If e.Exists(name) Then
+            If IsObject(e(name)) Then
+                Set EydSetting = e(name)
+                Exit Function
+            ElseIf Not IsNull(e(name)) And Not IsEmpty(e(name)) Then
+                EydSetting = e(name)
+                Exit Function
+            End If
+        End If
+    End If
+    Set dflt = EydDefaultSettings()
+    If dflt.Exists(name) Then
+        If IsObject(dflt(name)) Then Set EydSetting = dflt(name) Else EydSetting = dflt(name)
+    End If
+End Function
+
+Public Sub SetEydSetting(ByVal name As String, ByVal value As Variant)
+    Dim e As Object
+    If mSettings Is Nothing Then LoadSettings
+    Set e = EydSettingsObj(True)
+    If IsObject(value) Then Set e(name) = value Else e(name) = value
+    SaveSettings
+End Sub
+
+' test hook: eyd.<name> as JSON
+Public Function SK_EYD_Setting(ByVal name As String) As String
+    SK_EYD_Setting = JsonConverter.ConvertToJson(EydSetting(name))
+End Function
+
+' test hook: SetEydSetting with a JSON value
+Public Sub SK_EYD_SetSetting(ByVal name As String, ByVal json As String)
+    Dim d As Object
+    Set d = JsonConverter.ParseJson("{""v"":" & json & "}")
+    If IsObject(d("v")) Then SetEydSetting name, d("v") Else SetEydSetting name, d("v")
+End Sub
+
+Private Function EydSettingsObj(ByVal create As Boolean) As Object
+    If mSettings.Exists("eyd") Then
+        If TypeName(mSettings("eyd")) = "Dictionary" Then
+            Set EydSettingsObj = mSettings("eyd")
+            Exit Function
+        End If
+    End If
+    If create Then
+        Set EydSettingsObj = EydDefaultSettings()
+        Set mSettings("eyd") = EydSettingsObj
+    End If
+End Function
 
 ' ---------- JSON resources (user file overrides embedded) ----------
 

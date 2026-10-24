@@ -125,3 +125,17 @@ def test_resolved_covers_every_profile():
 def test_resolved_value(word, pid, path, expected):
     got = word.Run("SK_ProfileValue", pid, path)
     assert got == expected
+
+
+def test_eyd_overrides_shape():
+    """Task 11 (P3): `eyd.overrides` of every format profile names shipped rule ids and only lowers
+    (off, B, C; never A). Passes with no overrides now; guards the Task 17 (AB-06) and Task 19 (US-08) edits."""
+    rules = json.loads((ROOT / "data" / "eyd" / "rules.json").read_text(encoding="utf-8"))
+    ids = {r["id"] for r in rules["rules"]}
+    for path in sorted((ROOT / "profiles" / "format").glob("*.json")):
+        data = json.loads(path.read_text(encoding="utf-8"))
+        eyd = data.get("eyd", {})
+        assert set(eyd) <= {"overrides"}, path.name
+        for rid, val in eyd.get("overrides", {}).items():
+            assert rid in ids, f"{path.name}: unknown rule {rid}"
+            assert val in {"off", "B", "C"}, f"{path.name}: {rid}={val!r}"

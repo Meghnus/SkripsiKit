@@ -212,7 +212,7 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
     For r = 1 To mRN
         If mOn(r) And Len(mR(r).native) > 0 Then RunNative r, ctx
     Next r
-    Set EydCheckText = Resolve()
+    Set EydCheckText = EydFilterFindings(Resolve(), ctx)       ' Task 11: settings, campus profile, kamus saya, ignore
     Set mCand = Nothing
     Exit Function
 Fail:
@@ -221,6 +221,9 @@ Fail:
         WriteLog "ERROR EYD: check stopped (" & Err.Number & " " & Err.Description & "); findings so far kept"
     End If
     Set EydCheckText = SafeResolve()
+    On Error Resume Next
+    Set EydCheckText = EydFilterFindings(EydCheckText, ctx)
+    On Error GoTo 0
     Set mCand = Nothing
 End Function
 

@@ -17,6 +17,11 @@ Private mDir As String           ' EydDataDir() the cache was loaded from
 Private mTsv As Object           ' stem -> Collection of row Dictionaries (this load)
 Private mRefs As Object          ' list ref -> resolved Dictionary (refs that are not list names)
 Private mCats As Object          ' CStr(ObjPtr(list)) -> Dictionary lowerKey -> category (categoryCol)
+Private mMeta As Object          ' UCase rule id -> Dictionary(id, cat, defaultOff) of EydData()
+Private mMetaDir As String
+Private mKamus As Object         ' lower word -> True (kamus-saya.tsv)
+Private mKamusStamp As String
+Private mOvWarned As Object      ' profile override warnings already logged (this load)
 Private mDepth As Long           ' list ref nesting guard
 Private mLex As Object           ' stem -> True: id_ID.dic minus the tidak_baku forms (this load)
 Private mEng As Object           ' lower word -> True: en_US.txt (this load)
@@ -46,6 +51,9 @@ Public Sub SK_EYD_Reload()
     Set mEng = Nothing
     mLexMs = 0
     Set mKnown = Nothing
+    Set mMeta = Nothing
+    Set mKamus = Nothing
+    Set mOvWarned = Nothing
     mDir = ""
 End Sub
 
@@ -574,4 +582,319 @@ End Function
 
 Private Function NewDict() As Object
     Set NewDict = CreateObject("Scripting.Dictionary")
+End Function
+
+' ---------- settings, campus overrides, finding filters (Task 11) ----------
+
+' The eyd.* defaults of settings.json (Task 11). Arrays are Collections.
+Public Function EydDefaultSettings() As Object
+    Dim d As Object
+    Set d = NewDict()
+    d("live") = True
+    d("advanced") = False
+    d("skipItalic") = False
+    Set d("disabledRules") = New Collection
+    d("lexConsent") = ""
+    Set d("lexOwned") = New Collection
+    d("lexCreated") = False                 ' True only when SkripsiKit created the .lex file (F40)
+    d("lexDataVersion") = ""
+    d("kbbiUrl") = "https://kbbi.kemendikdasmen.go.id/entri/{0}"
+    d("tickSeconds") = 1
+    d("pendingUserName") = ""
+    Set d("enabledRules") = New Collection
+    d("shortcut") = ""                      ' user choice (P11); "-" = none
+    d("shortcutChosen") = ""                ' the auto pick (Task 29)
+    d("noIdNotice") = False
+    Set EydDefaultSettings = d
+End Function
+
+' UCase rule id -> Dictionary(id, cat, defaultOff) for the loaded rules.json.
+Private Function EydRuleMeta() As Object
+    Dim r As Variant, m As Object, id As String
+    If Not mMeta Is Nothing Then
+        If mMetaDir = EydDataDir() Then
+            Set EydRuleMeta = mMeta
+            Exit Function
+        End If
+    End If
+    Set m = NewDict()
+    For Each r In EydData()("rules")
+        If r.Exists("id") Then
+            id = UCase$(CStr(r("id")))
+            Set m(id) = NewDict()
+            m(id)("id") = CStr(r("id"))
+            If r.Exists("category") Then m(id)("cat") = UCase$(CStr(r("category"))) Else m(id)("cat") = "B"
+            m(id)("defaultOff") = False
+            If r.Exists("defaultOff") Then
+                If VarType(r("defaultOff")) = vbBoolean Then m(id)("defaultOff") = r("defaultOff")
+            End If
+        End If
+    Next r
+    Set mMeta = m
+    mMetaDir = EydDataDir()
+    Set EydRuleMeta = m
+End Function
+
+Private Function IdSet(ByVal name As String) As Object
+    Dim d As Object, v As Variant, c As Object
+    Set d = NewDict()
+    Set IdSet = d
+    Set c = EydSetting(name)
+    If TypeName(c) <> "Collection" Then Exit Function
+    For Each v In c
+        If Not IsObject(v) Then d(UCase$(Trim$(CStr(v)))) = True
+    Next v
+End Function
+
+Private Function EydFlag(ByVal name As String) As Boolean
+    Dim v As Variant
+    v = EydSetting(name)
+    If VarType(v) = vbBoolean Then EydFlag = v
+End Function
+
+' The campus profile's eyd.overrides (UCase id -> value as written); the profile of doc, or the
+' global default profile when doc is Nothing.
+Private Function ProfileOverrides(ByVal doc As Object) As Object
+    Dim p As Object, e As Object, o As Object, k As Variant, out As Object
+    Set out = NewDict()
+    Set ProfileOverrides = out
+    On Error GoTo Fail
+    If doc Is Nothing Then
+        Set p = ResolveFormatProfile(CStr(SK_GetSetting("formatProfile")))
+    Else
+        Set p = GetDocProfile(doc)
+    End If
+    If p Is Nothing Then Exit Function
+    If Not p.Exists("eyd") Then Exit Function
+    If TypeName(p("eyd")) <> "Dictionary" Then Exit Function
+    Set e = p("eyd")
+    If Not e.Exists("overrides") Then Exit Function
+    If TypeName(e("overrides")) <> "Dictionary" Then Exit Function
+    Set o = e("overrides")
+    For Each k In o.Keys
+        If Not IsObject(o(k)) Then out(UCase$(Trim$(CStr(k)))) = CStr(o(k))
+    Next k
+    Exit Function
+Fail:
+    WriteLog "WARN  EYD: campus profile overrides unreadable (" & Err.Description & ")"
+End Function
+
+' Settings snapshot for one filter pass: dis, en (UCase id sets), adv, ov, meta.
+Private Function EydFilterState(ByVal doc As Object) As Object
+    Dim st As Object
+    Set st = NewDict()
+    Set st("dis") = IdSet("disabledRules")
+    Set st("en") = IdSet("enabledRules")
+    st("adv") = EydFlag("advanced")
+    Set st("ov") = ProfileOverrides(doc)
+    Set st("meta") = EydRuleMeta()
+    Set EydFilterState = st
+End Function
+
+Private Function CatRank(ByVal c As String) As Long
+    Select Case c
+    Case "A": CatRank = 3
+    Case "B": CatRank = 2
+    Case "C": CatRank = 1
+    Case Else: CatRank = 0
+    End Select
+End Function
+
+Private Sub WarnOverride(ByVal id As String, ByVal v As String, ByVal why As String)
+    Dim k As String
+    If mOvWarned Is Nothing Then Set mOvWarned = NewDict()
+    k = id & "|" & v & "|" & why
+    If mOvWarned.Exists(k) Then Exit Sub
+    mOvWarned(k) = True
+    WriteLog "WARN  EYD: campus profile override " & id & "=" & v & " ignored (" & why & ")"
+End Sub
+
+' The category after the campus profile's override for rule id. Overrides only lower (P3): off, B or
+' C below base; an A, a raise or an unknown value is ignored and logged once.
+Private Function ProfileCategory(ByVal st As Object, ByVal id As String, ByVal base As String) As String
+    Dim v As String, nv As String
+    ProfileCategory = base
+    If Not st("ov").Exists(id) Then Exit Function
+    v = Trim$(CStr(st("ov")(id)))
+    Select Case UCase$(v)
+    Case "OFF": nv = "off"
+    Case "B": nv = "B"
+    Case "C": nv = "C"
+    Case "A"
+        WarnOverride id, v, "a profile never sets A"
+        Exit Function
+    Case Else
+        WarnOverride id, v, "unknown value"
+        Exit Function
+    End Select
+    If CatRank(nv) < CatRank(base) Then
+        ProfileCategory = nv
+    ElseIf CatRank(nv) > CatRank(base) Then
+        WarnOverride id, v, "a profile never raises the category"
+    End If
+End Function
+
+Private Function EffectiveWith(ByVal st As Object, ByVal ruleId As String, ByVal base As String) As String
+    Dim id As String
+    id = UCase$(Trim$(ruleId))
+    base = UCase$(Trim$(base))
+    If base <> "A" And base <> "B" And base <> "C" Then base = "B"
+    If st("dis").Exists(id) Then EffectiveWith = "off": Exit Function
+    If st("meta").Exists(id) Then
+        If st("meta")(id)("defaultOff") And Not st("en").Exists(id) Then EffectiveWith = "off": Exit Function
+    End If
+    EffectiveWith = ProfileCategory(st, id, base)
+End Function
+
+' A|B|C|off for rule ruleId whose own category is base: disabled -> off; defaultOff and not in
+' enabledRules -> off; then the campus profile of doc (Nothing = the default profile) may lower it.
+' "C" stays C here; the filter hides C unless eyd.advanced is on.
+Public Function EffectiveCategory(ByVal ruleId As String, ByVal base As String, ByVal doc As Object) As String
+    EffectiveCategory = EffectiveWith(EydFilterState(doc), ruleId, base)
+End Function
+
+' P3: rule id -> "<base><arrow><effective>" (arrow = ChrW(&H2192)) for every rule the profile lowered.
+Public Function ProfileLowered(ByVal doc As Object) As Object
+    Dim st As Object, out As Object, k As Variant, base As String, eff As String
+    Set out = NewDict()
+    Set ProfileLowered = out
+    Set st = EydFilterState(doc)
+    For Each k In st("ov").Keys
+        If st("meta").Exists(CStr(k)) Then
+            base = st("meta")(CStr(k))("cat")
+            eff = ProfileCategory(st, CStr(k), base)
+            If eff <> base Then out(st("meta")(CStr(k))("id")) = base & ChrW(&H2192) & eff
+        End If
+    Next k
+End Function
+
+Public Function SK_EYD_ProfileLowered() As String
+    SK_EYD_ProfileLowered = JsonConverter.ConvertToJson(ProfileLowered(Nothing))
+End Function
+
+' ---------- kamus saya ----------
+
+Private Function KamusPath() As String
+    KamusPath = EydDataDir() & "\kamus-saya.tsv"
+End Function
+
+' Lower-case words of kamus-saya.tsv (column "kata"); re-read when the file changes.
+Public Function KamusSaya() As Object
+    Dim path As String, stamp As String, rows As Collection, r As Object, w As String
+    path = KamusPath()
+    If FileExists(path) Then
+        stamp = path & "|" & Format$(FileDateTime(path), "yyyymmddhhnnss") & "|" & CStr(FileLen(path))
+    Else
+        stamp = path & "|none"
+    End If
+    If Not mKamus Is Nothing Then
+        If mKamusStamp = stamp Then
+            Set KamusSaya = mKamus
+            Exit Function
+        End If
+    End If
+    Set mKamus = NewDict()
+    mKamusStamp = stamp
+    If FileExists(path) Then
+        On Error Resume Next
+        Set rows = ReadTsvText(ReadTextUtf8(path))
+        If Err.Number <> 0 Then
+            Err.Clear
+            WriteLog "WARN  EYD: kamus-saya.tsv unreadable"
+        End If
+        On Error GoTo 0
+        If Not rows Is Nothing Then
+            For Each r In rows
+                If r.Exists("kata") Then
+                    w = LCase$(Trim$(CStr(r("kata"))))
+                    If Len(w) > 0 Then mKamus(w) = True
+                End If
+            Next r
+        End If
+    End If
+    Set KamusSaya = mKamus
+End Function
+
+Public Sub AddKamusSaya(ByVal entry As String)
+    Dim w As String, path As String, text As String
+    w = LCase$(Trim$(entry))
+    If Len(w) = 0 Then Exit Sub
+    If InStr(w, vbTab) > 0 Or InStr(w, vbCr) > 0 Or InStr(w, vbLf) > 0 Then Exit Sub
+    If KamusSaya().Exists(w) Then Exit Sub
+    path = KamusPath()
+    EnsureFolder EydDataDir()
+    If FileExists(path) Then
+        text = ReadTextUtf8(path)
+        If Len(text) > 0 And Right$(text, 1) <> vbLf Then text = text & vbCrLf
+    Else
+        text = "# kamus saya SkripsiKit: kata yang dianggap benar di semua dokumen" & vbCrLf & "kata" & vbCrLf
+    End If
+    WriteTextUtf8 path, text & w & vbCrLf
+    Set mKamus = Nothing
+End Sub
+
+' ---------- the filter pass at the end of EydCheckText ----------
+
+' Rules whose finding is a word: LX-*, US-*, HM-03, MF-01 (kamus saya makes the word correct).
+Private Function IsWordRule(ByVal id As String) As Boolean
+    Select Case Left$(id, 3)
+    Case "LX-", "US-"
+        IsWordRule = True
+    Case Else
+        IsWordRule = (id = "HM-03" Or id = "MF-01")
+    End Select
+End Function
+
+' Drops disabled, default-off, profile-off, C (unless advanced), kamus-saya and ignored findings and
+' sets kategori to the effective category. ctx("doc") picks the campus profile; ctx("ignore") is a
+' Dictionary whose keys are UCase(aturan) & "|" & LCase(teks) (Task 24 fills it). Ids are renumbered.
+Public Function EydFilterFindings(ByVal found As Collection, ByVal ctx As Object) As Collection
+    Dim st As Object, doc As Object, ign As Object, km As Object, f As Variant, out As New Collection
+    Dim id As String, cat As String, tx As String, n As Long
+    Set EydFilterFindings = out
+    If found Is Nothing Then Exit Function
+    If found.Count = 0 Then Exit Function
+    If Not ctx Is Nothing Then
+        If ctx.Exists("doc") Then
+            If IsObject(ctx("doc")) Then Set doc = ctx("doc")
+        End If
+        If ctx.Exists("ignore") Then
+            If IsObject(ctx("ignore")) Then Set ign = ctx("ignore")
+        End If
+    End If
+    Set st = EydFilterState(doc)
+    Set km = KamusSaya()
+    For Each f In found
+        id = UCase$(CStr(f("aturan")))
+        tx = LCase$(Trim$(CStr(f("teks"))))
+        cat = EffectiveWith(st, id, CStr(f("kategori")))
+        If cat = "off" Then GoTo NextF
+        If cat = "C" And Not st("adv") Then GoTo NextF
+        If km.Count > 0 Then
+            If IsWordRule(id) Then
+                If km.Exists(tx) Then GoTo NextF
+            End If
+        End If
+        If Not ign Is Nothing Then
+            If ign.Exists(id & "|" & tx) Then GoTo NextF
+        End If
+        n = n + 1
+        f("kategori") = cat
+        f("id") = "f" & n
+        out.Add f
+NextF:
+    Next f
+End Function
+
+' test hooks
+Public Sub SK_EYD_AddKamusSaya(ByVal entry As String)
+    AddKamusSaya entry
+End Sub
+
+Public Function SK_EYD_KamusJson() As String
+    Dim c As New Collection, k As Variant
+    For Each k In KamusSaya().Keys
+        c.Add CStr(k)
+    Next k
+    SK_EYD_KamusJson = JsonConverter.ConvertToJson(c)
 End Function

@@ -132,7 +132,11 @@ End Sub
 
 Public Sub ResetSettings()
     Dim f As String, files As New Collection, x As Variant
+    Dim lexConsent As String, lexOwned As Object, lexCreated As Boolean
     If Not Ask(T("msg.reset.ask")) Then Exit Sub
+    lexConsent = CStr(EydSetting("lexConsent"))                 ' F40: the Word-dictionary bookkeeping survives a reset
+    Set lexOwned = EydSetting("lexOwned")
+    lexCreated = CBool(EydSetting("lexCreated"))
     If FileExists(SettingsPath()) Then Kill SettingsPath()
     f = Dir$(UserProfileDir() & "\format\custom-*.json")
     Do While Len(f) > 0
@@ -143,6 +147,9 @@ Public Sub ResetSettings()
         Kill CStr(x)
     Next x
     SK_ReloadSettings
+    If Len(lexConsent) > 0 Then SetEydSetting "lexConsent", lexConsent
+    If lexOwned.Count > 0 Then SetEydSetting "lexOwned", lexOwned
+    If lexCreated Then SetEydSetting "lexCreated", True
     BindProfile CStr(SK_GetSetting("keysProfile"))
     SK_InvalidateRibbon
     Notify T("msg.reset.done")

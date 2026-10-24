@@ -4,6 +4,7 @@ Drives the hidden session Word (tests/conftest.py); the `eyd` fixture copies dat
 <SK_HomeDir()>\\eyd. Later tasks (10, 11) add their tests here.
 """
 import json
+import pytest
 import shutil
 import time
 from pathlib import Path
@@ -182,3 +183,151 @@ def test_confirm_lexicon_demotes_unknown_suggestion(word, eyd):
     eyd.reload()
     assert [f["kategori"] for f in eyd.check("aaa")] == ["A"]
     assert [f["kategori"] for f in eyd.check("bbb")] == ["B"]
+
+
+# ---------------------------------------------------------------- Task 11: settings, overrides, filters
+
+def _home(word):
+    return Path(word.Run("SK_HomeDir"))
+
+
+def _put_settings(word, obj):
+    (_home(word) / "settings.json").write_text(json.dumps(obj), encoding="utf-8")
+    word.Run("SK_ReloadSettings")
+
+
+def _use_profile(word, overrides, **eyd_settings):
+    """A temp-home format profile carrying eyd.overrides, made the default profile."""
+    prof = _home(word) / "profiles" / "format"
+    prof.mkdir(parents=True, exist_ok=True)
+    (prof / "uji-eyd.json").write_text(json.dumps(
+        {"id": "uji-eyd", "extends": "umum", "name": "Uji", "eyd": {"overrides": overrides}}), encoding="utf-8")
+    _put_settings(word, {"formatProfile": "uji-eyd", "eyd": eyd_settings} if eyd_settings
+                  else {"formatProfile": "uji-eyd"})
+    word.Run("SK_EYD_Reload")
+
+
+@pytest.fixture
+def zz(word, eyd):
+    """Synthetic ZZ rules in <home>/eyd/rules.json; settings and the test profile are removed after."""
+    doc = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+
+    def rule(rid, cat, word_, **extra):
+        r = {"id": rid, "category": cat, "group": "ejaan", "eyd": "x/", "message": "uji " + rid,
+             "patterns": [{"match": [{"k": "w", "eq": [word_]}], "fix": "benar"}]}
+        r.update(extra)
+        return r
+
+    doc["rules"] = [rule("ZZ-01", "A", "zzsatu"), rule("ZZ-02", "B", "zzdua"), rule("ZZ-03", "C", "zztiga"),
+                    rule("ZZ-04", "B", "tapi", defaultOff=True), rule("LX-ZZ", "B", "zzkata")]
+    (eyd.dir / "rules.json").write_text(json.dumps(doc), encoding="utf-8")
+    eyd.reload()
+    yield eyd
+    home = _home(word)
+    (home / "settings.json").unlink(missing_ok=True)
+    (home / "profiles" / "format" / "uji-eyd.json").unlink(missing_ok=True)
+    word.Run("SK_ReloadSettings")
+
+
+def _ids(findings):
+    return [f["aturan"] for f in findings]
+
+
+def _setting(word, name):
+    return json.loads(word.Run("SK_EYD_Setting", name))
+
+
+def test_default_settings_values(word, zz):
+    assert [_setting(word, n) for n in ("live", "advanced", "skipItalic", "disabledRules", "lexConsent",
+                                        "lexOwned", "lexCreated", "lexDataVersion", "tickSeconds",
+                                        "pendingUserName", "enabledRules", "shortcut", "shortcutChosen",
+                                        "noIdNotice")] == \
+        [True, False, False, [], "", [], False, "", 1, "", [], "", "", False]
+    assert _setting(word, "kbbiUrl") == "https://kbbi.kemendikdasmen.go.id/entri/{0}"
+
+
+def test_partial_eyd_settings_fall_back(word, zz):
+    _put_settings(word, {"eyd": {"live": False}})
+    assert _setting(word, "live") is False
+    assert _setting(word, "kbbiUrl") == "https://kbbi.kemendikdasmen.go.id/entri/{0}"
+    assert _setting(word, "lexCreated") is False
+    assert _setting(word, "disabledRules") == []
+    word.Run("SK_EYD_SetSetting", "advanced", "true")
+    assert _setting(word, "advanced") is True
+    assert _setting(word, "live") is False                      # the partial block is kept
+
+
+def test_disabled_rule_hidden(word, zz):
+    assert _ids(zz.check("zzsatu")) == ["ZZ-01"]
+    _put_settings(word, {"eyd": {"disabledRules": ["ZZ-01"]}})
+    assert zz.check("zzsatu") == []
+    assert _ids(zz.check("zzdua")) == ["ZZ-02"]
+
+
+def _log(word):
+    p = _home(word) / "log.txt"
+    return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+
+
+def test_override_lowers_never_raises(word, zz):
+    _use_profile(word, {"ZZ-01": "B", "ZZ-02": "A", "ZZ-03": "B"}, advanced=True)
+    before = _log(word).count("WARN  EYD: campus profile override ZZ-02")
+    got = {f["aturan"]: f["kategori"] for f in zz.check("zzsatu zzdua zztiga")}
+    assert got == {"ZZ-01": "B", "ZZ-02": "B", "ZZ-03": "C"}
+    zz.check("zzdua")                                           # logged once, not per check
+    assert _log(word).count("WARN  EYD: campus profile override ZZ-02") == before + 1
+    assert zz.check("zzsatu")[0]["kategori"] == "B"
+
+
+def test_override_off_hides(word, zz):
+    _use_profile(word, {"ZZ-02": "off"})
+    assert zz.check("zzdua") == []
+    assert _ids(zz.check("zzsatu")) == ["ZZ-01"]
+
+
+def test_profile_lowered_list(word, zz):
+    assert json.loads(word.Run("SK_EYD_ProfileLowered")) == {}                  # Umum
+    _use_profile(word, {"ZZ-02": "off"})
+    assert json.loads(word.Run("SK_EYD_ProfileLowered")) == {"ZZ-02": "B→off"}
+    _use_profile(word, {"ZZ-02": "A", "ZZ-03": "B", "ZZ-01": "C", "ZZ-99": "off"})   # raise, unknown id
+    assert json.loads(word.Run("SK_EYD_ProfileLowered")) == {"ZZ-01": "A→C"}
+
+
+def test_default_off_rule_hidden_until_enabled(word, zz):
+    assert zz.check("tapi hasilnya") == []
+    _put_settings(word, {"eyd": {"enabledRules": ["ZZ-04"]}})
+    assert _ids(zz.check("tapi hasilnya")) == ["ZZ-04"]
+    _put_settings(word, {"eyd": {"enabledRules": ["ZZ-04"], "disabledRules": ["ZZ-04"]}})
+    assert zz.check("tapi hasilnya") == []                                     # disabled wins
+
+
+def test_c_only_when_advanced(word, zz):
+    assert zz.check("zztiga") == []
+    _put_settings(word, {"eyd": {"advanced": True}})
+    got = zz.check("zztiga")
+    assert [(f["aturan"], f["kategori"]) for f in got] == [("ZZ-03", "C")]
+
+
+def test_kamus_saya_suppresses_word_findings(word, zz):
+    assert _ids(zz.check("zzkata zzsatu")) == ["LX-ZZ", "ZZ-01"]
+    word.Run("SK_EYD_AddKamusSaya", "ZZKata")
+    assert _ids(zz.check("zzkata zzsatu")) == ["ZZ-01"]
+    assert _ids(zz.check("ZZKATA")) == []
+    kamus = (zz.dir / "kamus-saya.tsv").read_text(encoding="utf-8").splitlines()
+    assert kamus.count("zzkata") == 1 and "kata" in kamus
+    word.Run("SK_EYD_AddKamusSaya", "zzkata")                                    # no duplicate row
+    assert (zz.dir / "kamus-saya.tsv").read_text(encoding="utf-8").splitlines().count("zzkata") == 1
+    assert json.loads(word.Run("SK_EYD_KamusJson")) == ["zzkata"]
+
+
+def test_reset_keeps_lex_keys(word, zz):
+    from conftest import run
+    _put_settings(word, {"keysProfile": "alt",
+                         "eyd": {"lexConsent": "ya", "lexOwned": ["id.lex"], "lexCreated": True, "live": False}})
+    word.Run("SK_SetTestAnswer", True)
+    run(word, "settings.reset")
+    assert word.Run("SK_GetSetting", "keysProfile") == "ctrl"
+    assert _setting(word, "lexConsent") == "ya"
+    assert _setting(word, "lexOwned") == ["id.lex"]
+    assert _setting(word, "lexCreated") is True
+    assert _setting(word, "live") is True                                        # everything else is reset
