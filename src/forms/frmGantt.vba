@@ -17,7 +17,7 @@ Private Sub btnInsert_Click()
     Dim msg As String
     msg = GanttInputError(txtRows.Text, txtPeriods.Text)
     If Len(msg) > 0 Then
-        MsgBox msg, vbInformation, "SkripsiKit"
+        ShowMessage msg
         Exit Sub
     End If
     Me.Hide

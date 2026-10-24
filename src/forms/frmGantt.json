@@ -9,7 +9,7 @@
     { "type": "Label", "name": "lblPeriods", "left": 6, "top": 61, "width": 150, "height": 18,
       "props": { "Caption": "Jumlah bulan / minggu:" } },
     { "type": "TextBox", "name": "txtPeriods", "left": 160, "top": 58, "width": 60, "height": 20, "props": {} },
-    { "type": "Label", "name": "lblNote", "left": 6, "top": 88, "width": 278, "height": 50, "props": { "WordWrap": true } },
+    { "type": "Label", "name": "lblNote", "left": 6, "top": 88, "width": 278, "height": 50, "props": { "Tag": "note", "WordWrap": true } },
     { "type": "CommandButton", "name": "btnInsert", "left": 108, "top": 144, "width": 85, "height": 24,
       "props": { "Caption": "Sisipkan", "Default": true } },
     { "type": "CommandButton", "name": "btnCancel", "left": 199, "top": 144, "width": 85, "height": 24,

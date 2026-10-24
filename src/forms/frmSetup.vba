@@ -185,7 +185,7 @@ Private Sub btnApply_Click()
     ' validate before anything is built or saved; the form stays open on invalid input
     problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
     If Len(problem) > 0 Then
-        MsgBox problem, vbInformation, "SkripsiKit"
+        ShowMessage problem
         Exit Sub
     End If
     specText = BuildSpecJson()
@@ -208,7 +208,7 @@ Private Sub btnSaveProfile_Click()
     On Error GoTo Fail
     problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
     If Len(problem) > 0 Then
-        MsgBox problem, vbInformation, "SkripsiKit"
+        ShowMessage problem
         Exit Sub
     End If
     profName = Trim$(InputBox(T("msg.setup.profileName"), "SkripsiKit"))

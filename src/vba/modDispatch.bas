@@ -247,7 +247,7 @@ Private Function PauseTracking(ByVal doc As Document) As Boolean
     key = doc.FullName
     If mTrackAnswer Is Nothing Then Set mTrackAnswer = CreateObject("Scripting.Dictionary")
     If Not mTrackAnswer.Exists(key) Then
-        mTrackAnswer(key) = Ask(T("msg.doc.track"))
+        mTrackAnswer(key) = AskRemember("trackPause", T("msg.doc.track"))   ' "do not ask again" box
     End If
     If mTrackAnswer(key) Then
         doc.TrackRevisions = False

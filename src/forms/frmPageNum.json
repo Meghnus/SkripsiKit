@@ -20,6 +20,6 @@
     {"type": "TextBox", "name": "txtPage5", "left": 6, "top": 190, "width": 80, "height": 20, "props": {}},
     {"type": "ComboBox", "name": "cboKind5", "left": 96, "top": 190, "width": 130, "height": 20, "props": {"Style": 2}},
     {"type": "ComboBox", "name": "cboPos5", "left": 236, "top": 190, "width": 170, "height": 20, "props": {"Style": 2}},
-    {"type": "Label", "name": "lblNote", "left": 6, "top": 222, "width": 400, "height": 30, "props": {"WordWrap": true, "Caption": "Halaman diisi urut dari kecil ke besar. Pola BAB: halaman pertama tiap BAB di bawah tengah, halaman lain sesuai profil."}},
+    {"type": "Label", "name": "lblNote", "left": 6, "top": 222, "width": 400, "height": 30, "props": {"Tag": "note", "WordWrap": true, "Caption": "Halaman diisi urut dari kecil ke besar. Pola BAB: halaman pertama tiap BAB di bawah tengah, halaman lain sesuai profil."}},
     {"type": "CommandButton", "name": "btnApply", "left": 230, "top": 262, "width": 85, "height": 24, "props": {"Caption": "Terapkan", "Default": true}},
     {"type": "CommandButton", "name": "btnClose", "left": 321, "top": 262, "width": 85, "height": 24, "props": {"Caption": "Tutup", "Cancel": true}} ] }

@@ -1,0 +1,25 @@
+{
+  "about": "SkripsiKit form theme 'Office modern' (docs/superpowers/specs/2026-10-24-form-theme-design.md). One table for the build (tools/build.py, light palette at design time) and the runtime (modTheme: light/dark from the Office theme, compact spacing on small screens). Colours are RGB hex; a string value in 'controls' names a palette entry, any other value is set as it is.",
+  "font": { "name": "Segoe UI", "fallback": "Tahoma", "size": 9, "compactSize": 8.5, "sectionCompactSize": 7.5 },
+  "compact": { "scale": 0.75, "margin": 8 },
+  "bar": { "pad": 6 },
+  "palettes": {
+    "light": { "surface": "FFFFFF", "bar": "F3F3F3", "border": "C8C8C8", "separator": "E1E1E1", "text": "1F1F1F",
+               "muted": "605E5C", "accent": "2B579A", "onAccent": "FFFFFF", "input": "FFFFFF", "button": "F3F3F3" },
+    "dark": { "surface": "1F1F1F", "bar": "2B2B2B", "border": "505050", "separator": "3C3C3C", "text": "E0E0E0",
+              "muted": "A0A0A0", "accent": "4A90E2", "onAccent": "FFFFFF", "input": "2B2B2B", "button": "3A3A3A" }
+  },
+  "controls": {
+    "Form": { "BackColor": "surface", "ForeColor": "text" },
+    "Label": { "BackStyle": 0, "ForeColor": "text" },
+    "TextBox": { "SpecialEffect": 0, "BorderStyle": 1, "BorderColor": "border", "BackColor": "input", "ForeColor": "text" },
+    "ComboBox": { "SpecialEffect": 0, "BorderStyle": 1, "BorderColor": "border", "BackColor": "input", "ForeColor": "text" },
+    "ListBox": { "IntegralHeight": false, "SpecialEffect": 0, "BorderStyle": 1, "BorderColor": "border", "BackColor": "input", "ForeColor": "text" },
+    "CommandButton": { "BackColor": "button", "ForeColor": "text", "Font.Bold": false },
+    "CheckBox": { "SpecialEffect": 0, "BackStyle": 0, "ForeColor": "text" },
+    "OptionButton": { "SpecialEffect": 0, "BackStyle": 0, "ForeColor": "text" },
+    "primary": { "BackColor": "accent", "ForeColor": "onAccent", "Font.Bold": true },
+    "section": { "ForeColor": "accent", "Font.Bold": true },
+    "note": { "ForeColor": "muted" }
+  }
+}

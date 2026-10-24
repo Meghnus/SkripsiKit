@@ -52,6 +52,7 @@ Public Sub FitLayout()
     btnApply.Top = lstItems.Top + h + 8
     btnCancel.Top = btnApply.Top
     Me.Height = btnApply.Top + btnApply.Height + 42
+    ThemeRefit Me                       ' the button bar follows the buttons
 End Sub
 
 Private Sub UserForm_Activate()

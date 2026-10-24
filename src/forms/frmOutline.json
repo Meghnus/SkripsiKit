@@ -1,4 +1,4 @@
-{ "name": "frmOutline", "caption": "Kerangka Dokumen", "width": 420, "height": 452,
+{ "name": "frmOutline", "caption": "Kerangka Dokumen", "width": 420, "height": 466,
   "controls": [
     { "type": "Label", "name": "lblInfo", "left": 6, "top": 6, "width": 400, "height": 30, "props": { "WordWrap": true } },
     { "type": "ListBox", "name": "lstOutlines", "left": 6, "top": 40, "width": 400, "height": 84, "props": {} },
@@ -10,8 +10,8 @@
       "props": { "Caption": "Centang semua" } },
     { "type": "CommandButton", "name": "btnNone", "left": 100, "top": 338, "width": 90, "height": 22,
       "props": { "Caption": "Kosongkan" } },
-    { "type": "Label", "name": "lblNote", "left": 6, "top": 366, "width": 400, "height": 44, "props": { "WordWrap": true } },
-    { "type": "CommandButton", "name": "btnInsert", "left": 230, "top": 398, "width": 85, "height": 24,
+    { "type": "Label", "name": "lblNote", "left": 6, "top": 366, "width": 400, "height": 40, "props": { "Tag": "note", "WordWrap": true } },
+    { "type": "CommandButton", "name": "btnInsert", "left": 230, "top": 412, "width": 85, "height": 24,
       "props": { "Caption": "Sisipkan", "Default": true } },
-    { "type": "CommandButton", "name": "btnCancel", "left": 321, "top": 398, "width": 85, "height": 24,
+    { "type": "CommandButton", "name": "btnCancel", "left": 321, "top": 412, "width": 85, "height": 24,
       "props": { "Caption": "Batal", "Cancel": true } } ] }

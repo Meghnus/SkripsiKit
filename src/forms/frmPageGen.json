@@ -10,7 +10,7 @@
       "props": { "Caption": "Daftar Pustaka dan sesudahnya: nomor di bawah tengah" } },
     { "type": "CheckBox", "name": "chkOddEven", "left": 6, "top": 272, "width": 400, "height": 18,
       "props": { "Caption": "Halaman ganjil-genap (cetak bolak-balik)" } },
-    { "type": "Label", "name": "lblNote", "left": 6, "top": 296, "width": 400, "height": 30, "props": { "WordWrap": true } },
+    { "type": "Label", "name": "lblNote", "left": 6, "top": 296, "width": 400, "height": 30, "props": { "Tag": "note", "WordWrap": true } },
     { "type": "CommandButton", "name": "btnReset", "left": 6, "top": 336, "width": 120, "height": 24,
       "props": { "Caption": "Hapus Semua Nomor" } },
     { "type": "CommandButton", "name": "btnRun", "left": 230, "top": 336, "width": 85, "height": 24,

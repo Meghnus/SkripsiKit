@@ -1,0 +1,508 @@
+Attribute VB_Name = "modTheme"
+Option Explicit
+
+' Form theme "Office modern" (docs/superpowers/specs/2026-10-24-form-theme-design.md). One table,
+' profiles/ui/theme.json (embedded as "ui/theme"), gives the palettes and the style of every control
+' type; tools/build.py sets its light palette at design time and ApplyFormTheme (called once per form
+' by ApplyFormCaptions, at UserForm_Initialize) sets the palette chosen now:
+'   - light (B) or dark (C) from the user's Office UI theme (read only, HKCU\...\Common\UI Theme;
+'     "use system setting" follows Windows' AppsUseLightTheme); Windows high contrast keeps the
+'     system colours;
+'   - compact spacing (D) when the form is taller than the work area of the monitor Word is on;
+'     a form that is still too tall gets a vertical scroll bar.
+' Roles: the Default button is "primary"; a control's Tag may name "section" or "note".
+' Controls the theme adds are named sk*; nothing here raises (a form must always open).
+
+Private Type THEME_RECT
+    Left As Long
+    Top As Long
+    Right As Long
+    Bottom As Long
+End Type
+
+Private Type MONITORINFO
+    cbSize As Long
+    rcMonitor As THEME_RECT
+    rcWork As THEME_RECT
+    dwFlags As Long
+End Type
+
+Private Const HKEY_CURRENT_USER As Long = &H80000001
+Private Const KEY_READ As Long = &H20019
+Private Const MONITOR_DEFAULTTONEAREST As Long = 2
+Private Const LOGPIXELSY As Long = 90
+Private Const SPI_GETHIGHCONTRAST As Long = &H42
+Private Const HCF_HIGHCONTRASTON As Long = 1
+
+#If VBA7 Then
+Private Type HIGHCONTRAST
+    cbSize As Long
+    dwFlags As Long
+    lpszDefaultScheme As LongPtr
+End Type
+Private Declare PtrSafe Function RegOpenKeyExW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpSubKey As LongPtr, _
+    ByVal ulOptions As Long, ByVal samDesired As Long, ByRef phkResult As LongPtr) As Long
+Private Declare PtrSafe Function RegQueryValueExW Lib "advapi32" (ByVal hKey As LongPtr, ByVal lpValueName As LongPtr, _
+    ByVal lpReserved As LongPtr, ByRef lpType As Long, ByRef lpData As Long, ByRef lpcbData As Long) As Long
+Private Declare PtrSafe Function RegCloseKey Lib "advapi32" (ByVal hKey As LongPtr) As Long
+Private Declare PtrSafe Function MonitorFromWindow Lib "user32" (ByVal hwnd As LongPtr, ByVal dwFlags As Long) As LongPtr
+Private Declare PtrSafe Function GetMonitorInfoW Lib "user32" (ByVal hMonitor As LongPtr, ByRef lpmi As MONITORINFO) As Long
+Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
+Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
+Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
+Private Declare PtrSafe Function SystemParametersInfoHC Lib "user32" Alias "SystemParametersInfoW" ( _
+    ByVal uAction As Long, ByVal uParam As Long, ByRef lpvParam As HIGHCONTRAST, ByVal fuWinIni As Long) As Long
+#Else
+Private Type HIGHCONTRAST
+    cbSize As Long
+    dwFlags As Long
+    lpszDefaultScheme As Long
+End Type
+Private Declare Function RegOpenKeyExW Lib "advapi32" (ByVal hKey As Long, ByVal lpSubKey As Long, _
+    ByVal ulOptions As Long, ByVal samDesired As Long, ByRef phkResult As Long) As Long
+Private Declare Function RegQueryValueExW Lib "advapi32" (ByVal hKey As Long, ByVal lpValueName As Long, _
+    ByVal lpReserved As Long, ByRef lpType As Long, ByRef lpData As Long, ByRef lpcbData As Long) As Long
+Private Declare Function RegCloseKey Lib "advapi32" (ByVal hKey As Long) As Long
+Private Declare Function MonitorFromWindow Lib "user32" (ByVal hwnd As Long, ByVal dwFlags As Long) As Long
+Private Declare Function GetMonitorInfoW Lib "user32" (ByVal hMonitor As Long, ByRef lpmi As MONITORINFO) As Long
+Private Declare Function GetDC Lib "user32" (ByVal hwnd As Long) As Long
+Private Declare Function ReleaseDC Lib "user32" (ByVal hwnd As Long, ByVal hdc As Long) As Long
+Private Declare Function GetDeviceCaps Lib "gdi32" (ByVal hdc As Long, ByVal nIndex As Long) As Long
+Private Declare Function SystemParametersInfoHC Lib "user32" Alias "SystemParametersInfoW" ( _
+    ByVal uAction As Long, ByVal uParam As Long, ByRef lpvParam As HIGHCONTRAST, ByVal fuWinIni As Long) As Long
+#End If
+
+' test hooks (per Word session, never persisted)
+Private mOverride As String         ' "" = follow Office, "light", "dark"
+Private mCompactMode As String      ' "" / "auto", "on", "off"
+Private mMockWorkPx As Long         ' > 0: work-area height in pixels instead of the real monitor
+Private mMockDpi As Long
+Private mMocked As Boolean          ' mocked Office / Windows theme values instead of the registry
+Private mMockOffice As Long         ' -1 = value absent
+Private mMockApps As Long
+Private mFontName As String         ' Segoe UI, or the fallback when it is not installed
+
+' what the last ApplyFormTheme did (SK_ThemeProbe)
+Private mLastTheme As String
+Private mLastCompact As Boolean
+Private mLastScroll As Boolean
+
+' ---- choosing the palette --------------------------------------------------------------------
+
+' Light or dark from the Office UI theme value (registry "UI Theme"; -1 = absent) and Windows'
+' AppsUseLightTheme (-1 = absent). Office 2016+: 3 Dark Gray, 4 Black = dark; 6 "use system
+' setting" = Windows' app mode; 0 Colorful, 5 White and anything else = light. Office 2013: 2 Dark
+' Gray = dark. Older versions: light.
+Public Function ThemeFromValues(ByVal ver As String, ByVal officeValue As Long, ByVal appsLight As Long) As String
+    Dim major As Long
+    ThemeFromValues = "light"
+    major = CLng(Val(ver))
+    If major >= 16 Then
+        Select Case officeValue
+            Case 3, 4: ThemeFromValues = "dark"
+            Case 6: If appsLight = 0 Then ThemeFromValues = "dark"
+        End Select
+    ElseIf major = 15 Then
+        If officeValue = 2 Then ThemeFromValues = "dark"
+    End If
+End Function
+
+' "light", "dark" or "system" (Windows high contrast: the form keeps the system colours).
+Public Function CurrentThemeName() As String
+    Dim office As Long, apps As Long
+    On Error Resume Next
+    If mOverride = "light" Or mOverride = "dark" Then CurrentThemeName = mOverride: Exit Function
+    If HighContrastOn() Then CurrentThemeName = "system": Exit Function
+    If mMocked Then
+        office = mMockOffice
+        apps = mMockApps
+    Else
+        office = RegDword("Software\Microsoft\Office\" & Application.Version & "\Common", "UI Theme")
+        apps = RegDword("Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme")
+    End If
+    CurrentThemeName = ThemeFromValues(Application.Version, office, apps)
+End Function
+
+Private Function HighContrastOn() As Boolean
+    Dim hc As HIGHCONTRAST
+    On Error Resume Next
+    If mMocked Then Exit Function
+    hc.cbSize = LenB(hc)
+    If SystemParametersInfoHC(SPI_GETHIGHCONTRAST, LenB(hc), hc, 0) <> 0 Then
+        HighContrastOn = ((hc.dwFlags And HCF_HIGHCONTRASTON) <> 0)
+    End If
+End Function
+
+' A DWORD under HKEY_CURRENT_USER, read only; -1 when the key or the value is absent.
+Private Function RegDword(ByVal subKey As String, ByVal valueName As String) As Long
+#If VBA7 Then
+    Dim hk As LongPtr
+#Else
+    Dim hk As Long
+#End If
+    Dim kind As Long, data As Long, size As Long
+    RegDword = -1
+    On Error GoTo Done
+    If RegOpenKeyExW(HKEY_CURRENT_USER, StrPtr(subKey), 0, KEY_READ, hk) <> 0 Then Exit Function
+    size = 4
+    If RegQueryValueExW(hk, StrPtr(valueName), 0, kind, data, size) = 0 Then
+        If kind = 4 Then RegDword = data                  ' REG_DWORD
+    End If
+    RegCloseKey hk
+Done:
+End Function
+
+' ---- the screen ------------------------------------------------------------------------------
+
+' Height of the work area (screen minus taskbar) of the monitor Word is on, in points; 0 = unknown.
+Public Function WorkAreaPt() As Single
+    Dim px As Long, dpi As Long
+    On Error Resume Next
+    If mMockWorkPx > 0 Then
+        px = mMockWorkPx
+        dpi = mMockDpi
+    Else
+        px = WorkAreaPx()
+        dpi = ScreenDpi()
+    End If
+    If dpi <= 0 Then dpi = 96
+    If px > 0 Then WorkAreaPt = px * 72 / dpi
+End Function
+
+Private Function WorkAreaPx() As Long
+#If VBA7 Then
+    Dim hwnd As LongPtr, hMon As LongPtr
+#Else
+    Dim hwnd As Long, hMon As Long
+#End If
+    Dim mi As MONITORINFO
+    On Error Resume Next
+    hwnd = Application.ActiveWindow.hwnd
+    Err.Clear
+    hMon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST)       ' hwnd 0: the primary monitor
+    If hMon = 0 Then Exit Function
+    mi.cbSize = LenB(mi)
+    If GetMonitorInfoW(hMon, mi) <> 0 Then WorkAreaPx = mi.rcWork.Bottom - mi.rcWork.Top
+End Function
+
+Private Function ScreenDpi() As Long
+#If VBA7 Then
+    Dim hdc As LongPtr
+#Else
+    Dim hdc As Long
+#End If
+    On Error Resume Next
+    hdc = GetDC(0)
+    If hdc = 0 Then Exit Function
+    ScreenDpi = GetDeviceCaps(hdc, LOGPIXELSY)
+    ReleaseDC 0, hdc
+End Function
+
+' ---- applying it -----------------------------------------------------------------------------
+
+Public Function ThemeTable() As Object
+    On Error Resume Next
+    Set ThemeTable = LoadJsonResource("ui/theme")
+End Function
+
+' "RRGGBB" -> OLE colour (&HBBGGRR).
+Public Function ThemeColor(ByVal hex6 As String) As Long
+    On Error Resume Next
+    ThemeColor = CLng("&H" & Mid$(hex6, 5, 2) & Mid$(hex6, 3, 2) & Left$(hex6, 2))
+End Function
+
+Private Function ThemeFontName(ByVal th As Object) As String
+    Dim f As Variant, want As String
+    On Error Resume Next
+    If Len(mFontName) = 0 Then
+        want = CStr(th("font")("name"))
+        mFontName = CStr(th("font")("fallback"))
+        For Each f In Application.FontNames
+            If StrComp(CStr(f), want, vbTextCompare) = 0 Then mFontName = want: Exit For
+        Next f
+        If Len(mFontName) = 0 Then mFontName = "Tahoma"
+    End If
+    ThemeFontName = mFontName
+End Function
+
+' Sets "Prop" or "Font.Prop" on a control; a palette name becomes its colour.
+Private Sub SetThemeProp(ByVal obj As Object, ByVal key As String, ByVal value As Variant, ByVal pal As Object)
+    On Error Resume Next
+    If VarType(value) = vbString Then
+        If pal Is Nothing Then Exit Sub                     ' high contrast: colours stay the system ones
+        value = ThemeColor(CStr(pal(CStr(value))))
+    ElseIf pal Is Nothing Then
+        If key = "BackStyle" Then Exit Sub                  ' keep the system face behind captions
+    End If
+    If Left$(key, 5) = "Font." Then
+        CallByName obj.Font, Mid$(key, 6), VbLet, value
+    Else
+        CallByName obj, key, VbLet, value
+    End If
+End Sub
+
+Private Sub ApplyRole(ByVal obj As Object, ByVal rules As Object, ByVal role As String, ByVal pal As Object)
+    Dim k As Variant
+    On Error Resume Next
+    If Len(role) = 0 Then Exit Sub
+    If Not rules.Exists(role) Then Exit Sub
+    For Each k In rules(role).Keys
+        SetThemeProp obj, CStr(k), rules(role)(k), pal
+    Next k
+End Sub
+
+Private Function IsThemeControl(ByVal ctl As Object) As Boolean
+    IsThemeControl = (LCase$(Left$(ctl.Name, 2)) = "sk")
+End Function
+
+Public Function ControlRole(ByVal ctl As Object) As String
+    On Error Resume Next
+    ControlRole = LCase$(CStr(ctl.Tag))
+End Function
+
+' From ApplyFormCaptions (UserForm_Initialize of every SkripsiKit form).
+Public Sub ApplyFormTheme(ByVal frm As Object)
+    Dim th As Object, pal As Object, rules As Object, ctl As Object, name As String
+    Dim fontName As String, size As Single, compact As Boolean, avail As Single, tname As String
+    On Error Resume Next
+    Set th = ThemeTable()
+    If th Is Nothing Then Exit Sub
+    tname = CurrentThemeName()
+    If tname <> "system" Then Set pal = th("palettes")(tname)
+    Set rules = th("controls")
+    avail = WorkAreaPt() - CSng(th("compact")("margin"))
+    Select Case mCompactMode
+        Case "on": compact = True
+        Case "off": compact = False
+        Case Else: compact = (avail > 0 And frm.Height > avail)
+    End Select
+    fontName = ThemeFontName(th)
+    size = CSng(th("font")(IIf(compact, "compactSize", "size")))
+    frm.Font.Name = fontName
+    frm.Font.Size = size
+    ApplyRole frm, rules, "Form", pal
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) Then
+            name = TypeName(ctl)
+            ctl.Font.Name = fontName
+            ctl.Font.Size = size
+            ApplyRole ctl, rules, name, pal
+            If name = "CommandButton" Then
+                If ctl.Default Then ApplyRole ctl, rules, "primary", pal
+            End If
+            ApplyRole ctl, rules, ControlRole(ctl), pal
+            If compact And ControlRole(ctl) = "section" Then
+                ctl.Caption = UCase$(ctl.Caption)
+                ctl.Font.Size = CSng(th("font")("sectionCompactSize"))
+            End If
+        End If
+    Next ctl
+    If compact Then CompactLayout frm, CSng(th("compact")("scale"))
+    If Not compact Then SectionLines frm, pal
+    PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
+    mLastScroll = False
+    If avail > 0 And frm.Height > avail Then                        ' still too tall: scroll
+        frm.ScrollHeight = frm.InsideHeight
+        frm.ScrollBars = 2                                          ' fmScrollBarsVertical
+        frm.Width = frm.Width + 14
+        frm.Height = avail
+        mLastScroll = True
+    End If
+    mLastTheme = tname
+    mLastCompact = compact
+End Sub
+
+' After a form moved its own buttons (frmRemap.FitLayout): the button bar follows.
+Public Sub ThemeRefit(ByVal frm As Object)
+    Dim th As Object, pal As Object, tname As String
+    On Error Resume Next
+    Set th = ThemeTable()
+    If th Is Nothing Then Exit Sub
+    tname = CurrentThemeName()
+    If tname <> "system" Then Set pal = th("palettes")(tname)
+    PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
+End Sub
+
+' Compact (D): every vertical gap and single-line control shrinks by factor; a wrapped label keeps
+' its height (its text needs it) and so does everything beside it. The map is monotonic, so
+' controls that did not overlap still do not, and the order and alignment stay.
+Private Sub CompactLayout(ByVal frm As Object, ByVal factor As Single)
+    Dim ctl As Object, n As Long, i As Long, a() As Single, b() As Single, t As Single, bt As Single
+    Dim chrome As Single
+    On Error Resume Next
+    If factor <= 0 Or factor >= 1 Then Exit Sub
+    ReDim a(0 To frm.Controls.Count)
+    ReDim b(0 To frm.Controls.Count)
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) And TypeName(ctl) = "Label" Then
+            If ctl.WordWrap And ctl.Height > 24 Then
+                a(n) = ctl.Top: b(n) = ctl.Top + ctl.Height: n = n + 1
+            End If
+        End If
+    Next ctl
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) Then
+            t = CompactY(ctl.Top, a, b, n, factor)
+            bt = CompactY(ctl.Top + ctl.Height, a, b, n, factor)
+            ctl.Top = t
+            ctl.Height = bt - t
+        End If
+    Next ctl
+    chrome = frm.Height - frm.InsideHeight
+    frm.Height = CompactY(frm.InsideHeight, a, b, n, factor) + chrome
+End Sub
+
+' y after compacting: the part of [0, y] outside the kept intervals shrinks by factor.
+Private Function CompactY(ByVal y As Single, ByRef a() As Single, ByRef b() As Single, ByVal n As Long, _
+                          ByVal factor As Single) As Single
+    Dim kept As Single, i As Long, cur As Single, lo As Single, hi As Single, best As Long
+    ' length of the union of [a(i), b(i)] inside [0, y]: walk the intervals by start (few of them)
+    cur = 0
+    Do
+        best = -1
+        For i = 0 To n - 1
+            If b(i) > cur And a(i) < y Then
+                If best < 0 Then
+                    best = i
+                ElseIf a(i) < a(best) Then
+                    best = i
+                End If
+            End If
+        Next i
+        If best < 0 Then Exit Do
+        lo = a(best): If lo < cur Then lo = cur
+        hi = b(best): If hi > y Then hi = y
+        If hi > lo Then kept = kept + (hi - lo)
+        If hi > cur Then cur = hi
+    Loop While cur < y
+    CompactY = kept + (y - kept) * factor
+End Function
+
+Private Function AddThemeLabel(ByVal frm As Object, ByVal name As String) As Object
+    Dim lbl As Object
+    On Error Resume Next
+    Set lbl = frm.Controls(name)
+    If lbl Is Nothing Then
+        Err.Clear
+        Set lbl = frm.Controls.Add("Forms.Label.1", name, True)
+    End If
+    lbl.Caption = ""
+    lbl.BackStyle = 1
+    lbl.TabStop = False
+    lbl.WordWrap = False
+    lbl.AutoSize = False
+    Set AddThemeLabel = lbl
+End Function
+
+' A 1 px separator under every "section" label (B/C; the compact layout has none).
+Private Sub SectionLines(ByVal frm As Object, ByVal pal As Object)
+    Dim ctl As Object, ln As Object, list As New Collection
+    On Error Resume Next
+    If pal Is Nothing Then Exit Sub
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) Then
+            If ControlRole(ctl) = "section" Then list.Add ctl
+        End If
+    Next ctl
+    For Each ctl In list
+        Set ln = AddThemeLabel(frm, "skSec" & ctl.Name)
+        ln.Left = ctl.Left
+        ln.Top = ctl.Top + ctl.Height - 1
+        ln.Width = frm.InsideWidth - 2 * ctl.Left
+        ln.Height = 0.75
+        ln.BackColor = ThemeColor(CStr(pal("separator")))
+    Next ctl
+End Sub
+
+' The bottom row of buttons sits on a bar the width of the form (B/C/D), with a 1 px line on top.
+Private Sub PlaceButtonBar(ByVal frm As Object, ByVal pal As Object, ByVal pad As Single)
+    Dim ctl As Object, rowTop As Single, above As Single, barTop As Single, found As Boolean
+    Dim bar As Object, ln As Object
+    On Error Resume Next
+    If pal Is Nothing Then Exit Sub
+    rowTop = -1
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) And TypeName(ctl) = "CommandButton" Then
+            If ctl.Visible And ctl.Top > rowTop Then rowTop = ctl.Top
+        End If
+    Next ctl
+    If rowTop < 0 Then Exit Sub
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) And ctl.Visible Then
+            If ctl.Top > rowTop + 2 Then Exit Sub                   ' something under the buttons: no bar
+            If TypeName(ctl) = "CommandButton" And Abs(ctl.Top - rowTop) <= 2 Then
+                found = True
+            ElseIf ctl.Top + ctl.Height > above Then
+                above = ctl.Top + ctl.Height
+            End If
+        End If
+    Next ctl
+    If Not found Then Exit Sub
+    barTop = rowTop - pad
+    If barTop < above + 1 Then barTop = above + 1
+    If barTop > rowTop - 1 Then barTop = rowTop - 1
+    Set ln = AddThemeLabel(frm, "skBarLine")
+    Set bar = AddThemeLabel(frm, "skBar")
+    bar.Left = 0
+    bar.Top = barTop
+    bar.Width = frm.InsideWidth
+    bar.Height = frm.InsideHeight - barTop
+    If frm.ScrollBars <> 0 Then bar.Height = frm.ScrollHeight - barTop
+    bar.BackColor = ThemeColor(CStr(pal("bar")))
+    ln.Left = 0
+    ln.Top = barTop
+    ln.Width = frm.InsideWidth
+    ln.Height = 0.75
+    ln.BackColor = ThemeColor(CStr(pal("separator")))
+    ln.ZOrder 1                                                     ' fmZOrderBack: the line first,
+    bar.ZOrder 1                                                    ' then the bar behind it
+End Sub
+
+' ---- test hooks ------------------------------------------------------------------------------
+
+Public Sub SK_SetThemeOverride(ByVal themeName As String)
+    mOverride = LCase$(themeName)
+End Sub
+
+Public Sub SK_SetThemeCompact(ByVal mode As String)
+    mCompactMode = LCase$(mode)
+End Sub
+
+' Work area of a simulated monitor (pixels, dpi); 0 = the real one.
+Public Sub SK_SetThemeScreen(ByVal workPx As Long, ByVal dpi As Long)
+    mMockWorkPx = workPx
+    mMockDpi = dpi
+End Sub
+
+' Mocked registry values for the theme choice (-1 = value absent); mocked=False reads the registry.
+Public Sub SK_SetThemeMock(ByVal mocked As Boolean, Optional ByVal officeValue As Long = -1, _
+                           Optional ByVal appsLight As Long = -1)
+    mMocked = mocked
+    mMockOffice = officeValue
+    mMockApps = appsLight
+End Sub
+
+Public Sub SK_ThemeReset()
+    mOverride = ""
+    mCompactMode = ""
+    mMockWorkPx = 0
+    mMockDpi = 0
+    mMocked = False
+End Sub
+
+Public Function SK_ThemeName() As String
+    SK_ThemeName = CurrentThemeName()
+End Function
+
+Public Function SK_ThemeFromValues(ByVal ver As String, ByVal officeValue As Long, ByVal appsLight As Long) As String
+    SK_ThemeFromValues = ThemeFromValues(ver, officeValue, appsLight)
+End Function
+
+Public Function SK_WorkAreaPt() As Single
+    SK_WorkAreaPt = WorkAreaPt()
+End Function
+
+' What the last ApplyFormTheme did: "theme|compact 1/0|scroll 1/0" (modThemeProbe).
+Public Function ThemeLastState() As String
+    ThemeLastState = mLastTheme & "|" & IIf(mLastCompact, "1", "0") & "|" & IIf(mLastScroll, "1", "0")
+End Function

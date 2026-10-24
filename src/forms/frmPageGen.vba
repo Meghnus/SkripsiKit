@@ -22,8 +22,7 @@ End Sub
 Private Sub btnRun_Click()
     Dim startIdx As Long
     If lstTitles.ListIndex < 0 Then
-        MsgBox T("msg.pagegen.pickStartHint"), _
-               vbInformation, "SkripsiKit"
+        ShowMessage T("msg.pagegen.pickStartHint")
         Exit Sub
     End If
     startIdx = lstTitles.ListIndex + 1

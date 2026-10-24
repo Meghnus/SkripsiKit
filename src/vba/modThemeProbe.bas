@@ -1,0 +1,84 @@
+Attribute VB_Name = "modThemeProbe"
+Option Explicit
+
+' Test hooks of the form theme (modTheme): the layout probe used by tests/test_theme.py and the form
+' opener of the real-Word screenshots. Kept out of modTheme, whose code every form compiles.
+
+' Real-Word screenshots: shows one form modally (the caller closes it).
+Public Sub SK_ShowFormForShot(ByVal formName As String)
+    VBA.UserForms.Add(formName).Show
+End Sub
+
+Private Function Num(ByVal v As Double) As String
+    Num = Replace(CStr(Round(v, 2)), ",", ".")
+End Function
+
+' Size a caption needs: the hidden AutoSize label m with the control's font, wrapped at wrapWidth
+' (0 = one line). Returns "width|height".
+Private Function NeedSize(ByVal m As Object, ByVal ctl As Object, ByVal text As String, _
+                          ByVal wrapWidth As Single) As String
+    On Error Resume Next
+    m.AutoSize = False
+    m.Font.Name = ctl.Font.Name
+    m.Font.Size = ctl.Font.Size
+    m.Font.Bold = ctl.Font.Bold
+    m.WordWrap = (wrapWidth > 0)
+    m.Width = IIf(wrapWidth > 0, wrapWidth, 2000)
+    m.Height = 10
+    m.Caption = text
+    m.AutoSize = True
+    NeedSize = Num(m.Width) & "|" & Num(m.Height)
+End Function
+
+' Test hook: one form as the theme leaves it. First line:
+'   form|Width|Height|InsideWidth|InsideHeight|theme|compact|scroll|ScrollHeight|BackColor|workAreaPt
+' then one line per control:
+'   name|type|left|top|width|height|visible|wordwrap|needW|needH|lineH|BackColor|ForeColor|font|size|bold|role
+' needW/needH: what the caption needs (wrapped at the control's text width when it wraps);
+' lineH: the height of one line of text in the control's font.
+Public Function SK_ThemeProbe(ByVal formName As String) As String
+    Dim frm As Object, ctl As Object, s As String, wrap As Boolean, need As String, lineH As String
+    Dim textW As Single, cap As String, kind As String, list As New Collection, m As Object
+    On Error GoTo Fail
+    Set frm = VBA.UserForms.Add(formName)
+    If formName = "frmRemap" Then frm.FitLayout                  ' what UserForm_Activate does
+    s = "form|" & Num(frm.Width) & "|" & Num(frm.Height) & "|" & Num(frm.InsideWidth) & "|" & _
+        Num(frm.InsideHeight) & "|" & ThemeLastState() & "|" & Num(frm.ScrollHeight) & "|" & frm.BackColor & "|" & Num(WorkAreaPt())
+    For Each ctl In frm.Controls                                 ' the list first: measuring adds a control
+        list.Add ctl
+    Next ctl
+    Set m = frm.Controls.Add("Forms.Label.1", "skMeasure", False)
+    For Each ctl In list
+        kind = TypeName(ctl)
+        cap = ""
+        wrap = False
+        textW = 0
+        need = "0|0"
+        On Error Resume Next
+        cap = ctl.Caption
+        wrap = ctl.WordWrap
+        On Error GoTo Fail
+        Select Case kind
+            Case "Label": textW = ctl.Width
+            Case "CheckBox", "OptionButton": textW = ctl.Width - 16          ' the box / circle and its gap
+            Case "CommandButton": textW = 0: wrap = False
+        End Select
+        If Len(cap) > 0 Then need = NeedSize(m, ctl, cap, IIf(wrap, textW, 0))
+        lineH = Split(NeedSize(m, ctl, "Ag", 0), "|")(1)
+        s = s & vbLf & ctl.Name & "|" & kind & "|" & Num(ctl.Left) & "|" & Num(ctl.Top) & "|" & _
+            Num(ctl.Width) & "|" & Num(ctl.Height) & "|" & IIf(ctl.Visible, "1", "0") & "|" & _
+            IIf(wrap, "1", "0") & "|" & need & "|" & lineH & "|" & ctl.BackColor & "|" & ctl.ForeColor & _
+            "|" & ctl.Font.Name & "|" & Num(ctl.Font.Size) & "|" & IIf(ctl.Font.Bold, "1", "0") & "|" & _
+            ControlRole(ctl)
+    Next ctl
+    Set m = Nothing
+    frm.Controls.Remove "skMeasure"
+    Set list = Nothing
+    Unload frm
+    SK_ThemeProbe = s
+    Exit Function
+Fail:
+    SK_ThemeProbe = "ERROR " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    Unload frm
+End Function

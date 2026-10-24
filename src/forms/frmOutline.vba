@@ -91,7 +91,7 @@ Private Sub btnInsert_Click()
     If Len(id) = 0 Then Exit Sub
     mask = PartsMask()
     If InStr(mask, "1") = 0 Then
-        MsgBox T("msg.outline.nothingTicked"), vbInformation, "SkripsiKit"
+        ShowMessage T("msg.outline.nothingTicked")
         Exit Sub
     End If
     Me.Hide

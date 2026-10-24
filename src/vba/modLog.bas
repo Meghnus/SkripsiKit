@@ -4,10 +4,12 @@ Option Explicit
 Private mTestMode As Boolean
 Private mTestAnswer As Boolean
 Private mLastMessage As String
+Private mTestVerify As Boolean     ' test mode: the "do not ask again" box of AskRemember is ticked
 
 Public Sub SK_SetTestMode(ByVal enabled As Boolean)
     mTestMode = enabled
     mTestAnswer = True
+    mTestVerify = False
     SK_SetTestChoice ""
 End Sub
 
@@ -35,7 +37,16 @@ Public Sub Notify(ByVal msg As String, Optional ByVal isError As Boolean = False
     mLastMessage = msg
     WriteLog IIf(isError, "ERROR ", "INFO  ") & Replace(msg, vbCr, " | ")
     If SK_IsQuiet() Then Exit Sub
-    MsgBox msg, IIf(isError, vbExclamation, vbInformation), "SkripsiKit"
+    ShowMessage msg, IIf(isError, TD_ICON_WARN, TD_ICON_INFO)
+End Sub
+
+' A message with an OK button in the task dialog (MsgBox when it is not available); no log, no
+' quiet check: Notify does both. Also for the validation messages of an open form.
+Public Sub ShowMessage(ByVal msg As String, Optional ByVal icon As Long = 1)
+    Dim mainText As String, content As String, verify As Boolean
+    SplitMessage msg, mainText, content
+    TaskMessage mainText, content, TD_ID_OK & "=" & T("msg.td.ok"), TD_ID_OK, icon, "", verify, "", _
+        IIf(icon = TD_ICON_WARN, vbExclamation, vbInformation)
 End Sub
 
 Public Function Ask(ByVal msg As String) As Boolean
@@ -43,8 +54,64 @@ Public Function Ask(ByVal msg As String) As Boolean
     If SK_IsQuiet() Then
         Ask = mTestAnswer
     Else
-        Ask = (MsgBox(msg, vbQuestion + vbYesNo, "SkripsiKit") = vbYes)
+        Ask = (AskDialog(msg, "", False) = TD_ID_YES)
     End If
+End Function
+
+' Yes/No in the task dialog (no icon for a question); verifyText "" = no check box.
+Private Function AskDialog(ByVal msg As String, ByVal verifyText As String, ByRef verifyChecked As Boolean) As Long
+    Dim mainText As String, content As String
+    SplitMessage msg, mainText, content
+    AskDialog = TaskMessage(mainText, content, TD_ID_YES & "=" & T("msg.td.yes") & "|" & TD_ID_NO & "=" & _
+        T("msg.td.no"), TD_ID_YES, TD_ICON_NONE, verifyText, verifyChecked, "", vbQuestion + vbYesNo)
+End Function
+
+' Ask with a "do not ask again" check box: a ticked answer is kept in the settings
+' ("askRemember.<key>") and given back from then on without a question. The MsgBox fallback has no
+' check box and keeps nothing. Test mode: the SK_SetTestAnswer answer, kept when SK_SetTestVerify
+' ticked the box.
+Public Function AskRemember(ByVal key As String, ByVal msg As String) As Boolean
+    Dim v As Variant, ticked As Boolean, id As Long
+    v = SK_GetSetting("askRemember." & key)
+    If Not IsEmpty(v) And Not IsNull(v) Then
+        WriteLog "ASK   (remembered " & key & "=" & CBool(v) & ") " & Replace(msg, vbCr, " | ")
+        AskRemember = CBool(v)
+        Exit Function
+    End If
+    If SK_IsQuiet() Then
+        AskRemember = Ask(msg)
+        ticked = mTestVerify
+    Else
+        WriteLog "ASK   " & Replace(msg, vbCr, " | ")
+        id = AskDialog(msg, T("msg.td.dontAsk"), ticked)
+        AskRemember = (id = TD_ID_YES)
+        If id <> TD_ID_YES And id <> TD_ID_NO Then ticked = False      ' Esc / close box: nothing kept
+    End If
+    If ticked Then SK_SetSetting "askRemember." & key, AskRemember
+End Function
+
+' Forgets a remembered answer (the question is asked again).
+Public Sub ForgetAnswer(ByVal key As String)
+    SK_SetSetting "askRemember." & key, Empty
+End Sub
+
+Public Sub SK_SetTestVerify(ByVal ticked As Boolean)
+    mTestVerify = ticked
+End Sub
+
+' Test hook: how Notify ("notify", "error"), Ask ("ask") and AskRemember ("remember") would show msg
+' outside test mode, without showing it (SK_LastMessagePlan).
+Public Function SK_MessageDryRun(ByVal kind As String, ByVal msg As String) As String
+    Dim v As Boolean
+    SetTaskDryRun True
+    Select Case kind
+        Case "notify": ShowMessage msg, TD_ICON_INFO
+        Case "error": ShowMessage msg, TD_ICON_WARN
+        Case "ask": AskDialog msg, "", v
+        Case "remember": AskDialog msg, T("msg.td.dontAsk"), v
+    End Select
+    SetTaskDryRun False
+    SK_MessageDryRun = SK_LastMessagePlan()
 End Function
 
 Public Sub WriteLog(ByVal line As String)
