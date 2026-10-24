@@ -1123,15 +1123,16 @@ End Sub
 ' AB-01 (B, P9): a single cardinal in prose that one word can write is written in letters
 ' ("terdapat 3 kelas" -> "tiga kelas"). The number token is plain digits and a key of @bilangan
 ' (entries "<digits> <word>": 1-9, 10, 11, 100, 1000); then one space (no tab) and a lower-case word
-' of 2+ letters that is not a unit (@satuan), a day or month (@hari-bulan: a date), a dotted
-' abbreviation or a word with digits. Skipped (catalogue Kecuali; a miss is better than a false
+' of 2+ letters that is not a unit (@satuan), a day or month (@hari-bulan: a date), a time unit or
+' large-number word (@angkaSesudah: hari, bulan, tahun, ribu, juta, ...), a dotted abbreviation or
+' a word with digits. Skipped (catalogue Kecuali; a miss is better than a false
 ' positive):
 ' - the previous word is a number label (@angkaNomor: bab, halaman, tabel, ke, pukul, ...), also with
 '   a dot (No. 3, hlm. 5);
 ' - the previous non-space token is Rp, $, an operator (= < > + - / * ^, times, plus-minus, minus, en
 '   dash, <=, >=), a statistics symbol (@angkaStatistik: n, p, r, ...), a placeholder or a URL;
 ' - the number sits inside ( ) or [ ] that also hold a 4-digit number or a placeholder (a citation);
-' - the sentence holds another number token (a series or list; the walk stops at x/u);
+' - the sentence holds another number token (a series or list; x/u tokens are stepped over);
 ' - the number starts the sentence (AB-04 owns it);
 ' - the number is glued to the token before it, except an opening bracket or quote (Ca(OH)2, .5).
 ' Fix: the number word.
@@ -1180,6 +1181,7 @@ Private Function Ab01Single(ByRef toks() As EydTok, ByVal n As Long, ByVal i As 
     lo = toks(w).lo
     If EydList("@satuan").Exists(lo) Then Exit Function
     If EydList("@hari-bulan").Exists(lo) Then Exit Function
+    If EydList("@angkaSesudah").Exists(lo) Then Exit Function      ' time, ribu/juta (EYD V butir 3)
     If IsSentenceStart(toks, i) Then Exit Function                ' AB-04 owns it
     If i > 0 Then                                                  ' glued: Ca(OH)2, .5, x2
         If toks(i - 1).k <> EK_S Then
@@ -1221,7 +1223,9 @@ Private Function LabelBefore(ByRef toks() As EydTok, ByVal pv As Long, ByVal lst
 End Function
 
 ' Token i sits inside ( ) or [ ] that also hold a 4-digit number or a placeholder (a citation such
-' as "(Wijaya, 2020, 5 hlm.)"). An unclosed bracket counts up to the paragraph end.
+' as "(Wijaya, 2020, 5 hlm.)"). An unclosed bracket counts up to the paragraph end. The 4-digit
+' branch is mostly a backstop: a year in the same bracket is normally in the same sentence, so
+' OtherNumberInSentence already vetoes; the placeholder branch is the one that decides alone.
 Private Function InCitationBracket(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
     Dim j As Long, depth As Long, ob As Long, hit As Boolean
     ob = -1
@@ -1270,37 +1274,39 @@ Private Function InCitationBracket(ByRef toks() As EydTok, ByVal n As Long, ByVa
     Next j
 End Function
 
-' The sentence of token i holds another number token. The walk stops at a sentence boundary and at
-' an x/u token (what lies behind it is not read).
+' The sentence of token i holds another number token. The walk stops only at a sentence boundary;
+' an x/u token (a citation field, an equation, a URL) is not a number and is stepped over, so
+' "3 kelompok <field> dan ... 12 kelompok" is still a series.
 Private Function OtherNumberInSentence(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
     Dim j As Long
     For j = i - 1 To 0 Step -1
-        If toks(j).k = EK_X Or toks(j).k = EK_U Then Exit For
-        If toks(j).k = EK_N Then
+        Select Case toks(j).k
+        Case EK_N
             OtherNumberInSentence = True
             Exit Function
-        End If
-        If toks(j).k <> EK_S Then
+        Case EK_S, EK_X, EK_U
+        Case Else
             If IsSentenceStart(toks, j) Then Exit For
-        End If
+        End Select
     Next j
     For j = i + 1 To n - 1
-        If toks(j).k = EK_X Or toks(j).k = EK_U Then Exit For
-        If toks(j).k <> EK_S Then
+        Select Case toks(j).k
+        Case EK_S, EK_X, EK_U
+        Case Else
             If IsSentenceStart(toks, j) Then Exit For
-        End If
-        If toks(j).k = EK_N Then
-            OtherNumberInSentence = True
-            Exit Function
-        End If
+            If toks(j).k = EK_N Then
+                OtherNumberInSentence = True
+                Exit Function
+            End If
+        End Select
     Next j
 End Function
 
 ' AB-04 (B): a sentence starts with a number token ("25 siswa menjawab" -> "Sebanyak 25 siswa").
 ' Skipped: a number with a dot (a typed section number 1.1, F29); the next non-space token is "." or
 ' ")" (typed numbering 1. / 1)), a placeholder or URL, a word glued to the number (1990an, AB-08),
-' or missing; a number glued to the token before it or after "Rp." (Ab04Opens). A year (19xx, 20xx) gets the message only: "Sebanyak 2020"
-' would be wrong.
+' or missing; a number glued to the token before it or after "Rp." (Ab04Opens). A year (19xx, 20xx)
+' gets the message "tahun" only: "Sebanyak 2020" would be wrong.
 Private Sub Native_AB04(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
     Dim i As Long, j As Long, t As String, ok As Boolean, ex As Object
     For i = 0 To n - 1
@@ -1323,7 +1329,7 @@ Private Sub Native_AB04(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
                     End If
                     If ok Then
                         If t Like "19##" Or t Like "20##" Then
-                            NativeFinding i, i + 1, ""
+                            NativeFinding i, i + 1, "", , "tahun"
                         Else
                             Set ex = NewDict()
                             ex("1") = RawTokens(i, i + 1)
@@ -1356,9 +1362,10 @@ End Function
 ' AB-11 (B, message only, F5): a decimal written with a point ("rata-rata 3.45"). The number token
 ' has no comma or colon, exactly one "." and 1-2 digits after it (3 digits is a thousands separator:
 ' 13.000). Skipped: a dotted series (1.2.3, or a "." glued before the token, or "." + digits glued
-' after it), the paragraph's first token (a section number), Rp, $, a placeholder or URL before it,
-' a label word before it (@ab11Nomor: tabel, gambar, bab, subbab, versi, pukul, ...; also "hlm. 1.30")
-' and a time zone word after it (@ab11Sesudah: WIB).
+' after it), the paragraph's first token (a section number), a labelled number (Ab11Labelled: Rp, $,
+' a placeholder or URL, a label word such as tabel, versi, pukul, a product name such as SPSS 25.0,
+' or a continued labelled series such as Tabel 4.1 dan 4.2) and a time zone word after it
+' (@ab11Sesudah: WIB).
 Private Sub Native_AB11(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
     Dim i As Long, t As String, d As Long, first As Long
     first = NextSolid(toks, n, -1)
@@ -1377,7 +1384,7 @@ Private Sub Native_AB11(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
 End Sub
 
 Private Function Ab11Decimal(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
-    Dim pv As Long, nx As Long
+    Dim nx As Long
     If toks(i - 1).k = EK_P Then
         If toks(i - 1).t = "." And toks(i - 1).s + 1 = toks(i).s Then Exit Function
     End If
@@ -1387,18 +1394,7 @@ Private Function Ab11Decimal(ByRef toks() As EydTok, ByVal n As Long, ByVal i As
                And toks(i + 2).s = toks(i + 1).s + 1 Then Exit Function
         End If
     End If
-    pv = PrevSolid(toks, i)
-    If pv >= 0 Then
-        Select Case toks(pv).k
-        Case EK_X, EK_U
-            Exit Function
-        Case EK_W
-            If toks(pv).lo = "rp" Then Exit Function
-        Case EK_P
-            If toks(pv).t = "$" Then Exit Function
-        End Select
-        If LabelBefore(toks, pv, EydList("@ab11Nomor")) Then Exit Function
-    End If
+    If Ab11Labelled(toks, i) Then Exit Function
     nx = NextSolid(toks, n, i)
     If nx >= 0 Then
         If toks(nx).k = EK_W Then
@@ -1406,6 +1402,50 @@ Private Function Ab11Decimal(ByRef toks() As EydTok, ByVal n As Long, ByVal i As
         End If
     End If
     Ab11Decimal = True
+End Function
+
+' AB-11: what stands before number token i marks it as a number that is not a decimal:
+' - Rp, $, a placeholder or URL;
+' - a label word (@ab11Nomor, also with a dot: hlm. 1.30);
+' - a product name: a word in capitals (SPSS), with a digit (Python3), or with a capital in the middle
+'   of a sentence (SmartPLS 3.0, Lisrel 8.80);
+' - a continued series: going back over spaces, ",", "-", en dash and @ab11Sambung words (dan, atau,
+'   sampai, hingga) only, the nearest token is a dotted number that is itself labelled
+'   (Tabel 4.1 dan 4.2, Gambar 2.1 sampai 2.3).
+Private Function Ab11Labelled(ByRef toks() As EydTok, ByVal i As Long) As Boolean
+    Dim pv As Long, j As Long, sambung As Object
+    pv = PrevSolid(toks, i)
+    If pv < 0 Then Exit Function
+    Ab11Labelled = True
+    Select Case toks(pv).k
+    Case EK_X, EK_U
+        Exit Function
+    Case EK_W
+        If toks(pv).lo = "rp" Then Exit Function
+        If (toks(pv).f And (EF_ALLCAPS Or EF_DIGIT)) <> 0 Then Exit Function
+        If toks(pv).t <> toks(pv).lo Then
+            If Not IsSentenceStart(toks, pv) Then Exit Function
+        End If
+    Case EK_P
+        If toks(pv).t = "$" Then Exit Function
+    End Select
+    If LabelBefore(toks, pv, EydList("@ab11Nomor")) Then Exit Function
+    Ab11Labelled = False
+    Set sambung = EydList("@ab11Sambung")
+    For j = i - 1 To 0 Step -1
+        Select Case toks(j).k
+        Case EK_S
+        Case EK_P
+            If toks(j).t <> "," And toks(j).t <> "-" And AscW(toks(j).t) <> &H2013 Then Exit Function
+        Case EK_W
+            If Not sambung.Exists(toks(j).lo) Then Exit Function
+        Case EK_N
+            If InStr(toks(j).t, ".") > 0 Then Ab11Labelled = Ab11Labelled(toks, j)
+            Exit Function
+        Case Else
+            Exit Function
+        End Select
+    Next j
 End Function
 
 ' Index of the last non-space token before i (-1 = none).

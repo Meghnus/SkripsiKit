@@ -456,3 +456,11 @@ def test_number_categories(eyd):
     assert got == [("AB-06", "B", ["Rp25.000,00", "Rp25.000"])]
     got = [(f["aturan"], f["kategori"], f["saran"]) for f in eyd.check("25 siswa menjawab dengan benar.")]
     assert got == [("AB-04", "B", ["Sebanyak 25"])]
+    fs = eyd.check("2020 merupakan tahun pertama penelitian.")       # M1: a year gets its own message
+    assert [(f["aturan"], f["saran"]) for f in fs] == [("AB-04", [])]
+    assert "Tahun 2020" in fs[0]["pesan"] and "Sebanyak" not in fs[0]["pesan"]
+    # M4: "ke + number" after a sebelum word is A only when no word follows ("ke" may be a preposition)
+    for text, cat in (("Hasil itu dicapai pada tahap ke 2.", "A"), ("Kegiatan tahap ke 2 dimulai besok.", "B"),
+                      ("Ia mencoba untuk ke 2 kalinya.", "A")):
+        got = [(f["aturan"], f["kategori"]) for f in eyd.check(text)]
+        assert got == [("AB-07", cat)], text

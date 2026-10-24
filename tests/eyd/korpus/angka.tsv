@@ -6,8 +6,26 @@ Peneliti mengunjungi sebanyak 10 sekolah di kota itu.		AB-01:"10"→"sepuluh"
 Mahasiswa itu menulis 100 halaman laporan.		AB-01:"100"→"seratus"
 Acara itu dihadiri 1000 peserta dari berbagai daerah.		AB-01:"1000"→"seribu"
 Setiap kelompok terdiri atas 5 orang siswa.		AB-01:"5"→"lima"
-Kegiatan itu berlangsung selama 11 hari.		AB-01:"11"→"sebelas"
+Tim itu mengunjungi 11 sekolah di desa.		AB-01:"11"→"sebelas"
 Hasil: 2 sekolah tidak mengembalikan angket.		AB-01:"2"→"dua"	titik dua bukan awal kalimat
+Kegiatan itu berlangsung selama 11 hari.			neg:AB-01 satuan waktu (angkaSesudah, EYD V butir 3)
+Proses itu memakan waktu 3 bulan.			neg:AB-01 satuan waktu
+Kota itu dihuni 2 juta penduduk.			neg:AB-01 bilangan besar (juta)
+Kelas eksperimen terdiri atas 3 kelompok \uFFFC dan kelas kontrol atas 12 kelompok.			neg:AB-01 deret melewati placeholder (I1)
+Dalam model ini variabel 1 berpengaruh positif.			neg:AB-01 label variabel
+Hasil uji menunjukkan hipotesis 3 diterima.			neg:AB-01 label hipotesis
+Pada analisis ini faktor 2 memiliki muatan tinggi.			neg:AB-01 label faktor
+Jawaban pertanyaan 5 berbunyi singkat.			neg:AB-01 label pertanyaan
+Data dari partisipan 2 menunjukkan pola serupa.			neg:AB-01 label partisipan
+Warga RT 3 mengikuti kegiatan itu.			neg:AB-01 label RT
+Hasil pada tingkat 3 terlihat jelas.			neg:AB-01 label tingkat
+Selisih nilainya ± 3 kelas saja.			neg:AB-01 operator plus-minus sebelum angka
+Sampel dengan nilai > 5 kelompok diolah.			neg:AB-01 operator > sebelum angka
+Jarak itu < 3 langkah dari pintu.			neg:AB-01 operator < sebelum angka
+Mereka membayar $ 5 tiket saja.			neg:AB-01 $ sebelum angka
+Bagian itu sebesar 3/4 bagian dari sampel.			neg:AB-01 / sesudah dan sebelum angka (rasio)
+Kelas yang diamati ada 3.			neg:AB-01 titik sesudah angka
+Jumlahnya ada 3: guru, siswa, dan orang tua.			neg:AB-01 titik dua sesudah angka
 Kenaikan itu sebesar 5 % dari tahun lalu.		AB-03:"5 %"→"5%"	neg:AB-01 persen
 Kenaikan itu sebesar 5% dari tahun lalu.			neg:AB-01 neg:AB-03 persen rapat
 Harga buku itu Rp 5 ribu per eksemplar.		AB-06:"Rp 5"→"Rp5"	neg:AB-01 mata uang
@@ -21,7 +39,7 @@ Tabel 3 menunjukkan hasil uji.			neg:AB-01 nomor tabel
 Hal itu pada bab 2 dibahas lebih rinci.			neg:AB-01 nomor bab
 Bagian awal halaman 5 memuat daftar isi.			neg:AB-01 nomor halaman
 Data ini dikutip dari No. 3 tahun lalu.			neg:AB-01 label bertitik
-Temuan itu sejalan dengan kajian sebelumnya (Wijaya, 2020, 5 hlm.).			neg:AB-01 sitasi dalam kurung
+Temuan itu sejalan dengan kajian sebelumnya (Wijaya, 2020, 5 hlm.).			neg:AB-01 sitasi dalam kurung (tahun di kurung juga tertangkap oleh pemeriksaan deret; baris placeholder di bawah menguji kurung saja)
 Temuan itu sejalan dengan kajian sebelumnya (￼, 5 hlm.).			neg:AB-01 kurung berisi placeholder
 Persamaan x + 2 = 5 kali lebih sederhana.			neg:AB-01 rumus
 Jumlah siswa antara 1, 2, dan 3 kelas.			neg:AB-01 deret
@@ -61,6 +79,8 @@ Tim itu meraih peringkat ke 3 nasional.		AB-07:"ke 3"→"ke-3"
 Bab ke2 membahas kajian teori.		AB-07:"ke2"→"ke-2"
 Pada hari ke-dua kegiatan dimulai.		AB-07:"ke-dua"→"kedua"
 Ke-tiga kelompok itu hadir.		AB-07:"Ke-tiga"→"Ketiga"
+Hasil itu dicapai pada tahap ke 2.		AB-07:"ke 2"→"ke-2"	A: tidak ada kata sesudah angka
+Setiap tahun ke 3 negara dikunjungi.		AB-07:"ke 3"→"ke-3"	B: ke bisa kata depan (M4)
 Mereka pergi ke 2 kota besar.			neg:AB-07 neg:AB-01 tanpa kata konteks
 Bantuan dikirim ke 3 sekolah.			neg:AB-07 neg:AB-01
 Kegiatan tahap ke-2 dimulai besok.			neg:AB-07 sudah benar
@@ -75,6 +95,13 @@ Angka 1990 dan 2000 dibandingkan.			neg:AB-08
 Skor rata-rata 3.45 poin pada tes itu.		AB-11:"3.45"→""
 Nilai signifikansi sebesar 0.05 dipakai.		AB-11:"0.05"→""
 Suhu ruangan naik 1.5 derajat.		AB-11:"1.5"→""
+Skor rata-rata 3.45 dan 3.50 pada dua tes itu.		AB-11:"3.45"→"" | AB-11:"3.50"→""	deret tanpa label tetap dilaporkan
+Data diolah dengan SPSS 25.0 untuk uji regresi.			neg:AB-11 nama perangkat lunak huruf kapital
+Model diuji dengan SmartPLS 3.0 pada akhir kajian.			neg:AB-11 nama perangkat lunak berkapital di tengah
+Analisis memakai Lisrel 8.80 dari laboratorium.			neg:AB-11 nama perangkat lunak berkapital awal
+Hasilnya ada pada Tabel 4.1 dan 4.2 berikut.			neg:AB-11 deret label berlanjut
+Alurnya tampak pada Gambar 2.1 sampai 2.3 berikut.			neg:AB-11 deret label berlanjut
+Uraiannya ada pada subbab 2.1, 2.2, dan 2.3 berikut.			neg:AB-11 deret label berlanjut
 Indonesia memiliki 13.000 pulau.			neg:AB-11 pemisah ribuan
 Harganya Rp5.000 saja.			neg:AB-11
 Harganya Rp 2.50 saja.		AB-06:"Rp 2.50"→"Rp2.50"	neg:AB-11 mata uang
