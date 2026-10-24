@@ -31,7 +31,8 @@ Private Function NeedSize(ByVal m As Object, ByVal ctl As Object, ByVal text As 
 End Function
 
 ' Test hook: one form as the theme leaves it. First line:
-'   form|Width|Height|InsideWidth|InsideHeight|theme|compact|scroll|ScrollHeight|BackColor|workAreaPt
+'   form|Width|Height|InsideWidth|InsideHeight|theme|compact|scroll|ScrollHeight|BackColor|workAreaPt|
+'   hwnd found|dark-mode hr|caption colour hr
 ' then one line per control:
 '   name|type|left|top|width|height|visible|wordwrap|needW|needH|lineH|BackColor|ForeColor|font|size|bold|role
 ' needW/needH: what the caption needs (wrapped at the control's text width when it wraps);
@@ -43,7 +44,7 @@ Public Function SK_ThemeProbe(ByVal formName As String) As String
     Set frm = VBA.UserForms.Add(formName)
     If formName = "frmRemap" Then frm.FitLayout                  ' what UserForm_Activate does
     s = "form|" & Num(frm.Width) & "|" & Num(frm.Height) & "|" & Num(frm.InsideWidth) & "|" & _
-        Num(frm.InsideHeight) & "|" & ThemeLastState() & "|" & Num(frm.ScrollHeight) & "|" & frm.BackColor & "|" & Num(WorkAreaPt())
+        Num(frm.InsideHeight) & "|" & ThemeLastState() & "|" & Num(frm.ScrollHeight) & "|" & frm.BackColor & "|" & Num(WorkAreaPt()) & "|" & ThemeLastChrome()
     For Each ctl In frm.Controls                                 ' the list first: measuring adds a control
         list.Add ctl
     Next ctl

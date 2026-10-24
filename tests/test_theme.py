@@ -28,7 +28,8 @@ def probe(word, form):
     lines = text.split("\n")
     f = lines[0].split("|")
     head = dict(width=num(f[1]), height=num(f[2]), iw=num(f[3]), ih=num(f[4]), theme=f[5], compact=f[6] == "1",
-                scroll=f[7] == "1", sh=num(f[8]), back=int(f[9]), work=num(f[10]))
+                scroll=f[7] == "1", sh=num(f[8]), back=int(f[9]), work=num(f[10]), hwnd=f[11] == "1",
+                hr_dark=f[12], hr_caption=f[13])
     ctls = []
     for ln in lines[1:]:
         c = ln.split("|")
@@ -182,7 +183,8 @@ def test_remap_bar_follows_its_fitted_buttons(theme):
 
 @pytest.mark.parametrize("ver, office, apps, expect", [
     ("16.0", 0, 1, "light"), ("16.0", 5, 0, "light"), ("16.0", 3, 1, "dark"), ("16.0", 4, 1, "dark"),
-    ("16.0", 6, 0, "dark"), ("16.0", 6, 1, "light"), ("16.0", 6, -1, "light"), ("16.0", -1, 0, "light"),
+    ("16.0", 6, 0, "dark"), ("16.0", 6, 1, "light"), ("16.0", 6, -1, "light"), ("16.0", -1, 0, "dark"), ("16.0", -1, 1, "light"),
+    ("16.0", -1, -1, "light"),
     ("16.0", 7, 0, "light"), ("15.0", 2, 0, "dark"), ("15.0", 0, 0, "light"), ("14.0", 3, 0, "light"),
 ])
 def test_theme_from_office_value(word, ver, office, apps, expect):
@@ -235,8 +237,101 @@ def test_every_form_applies_the_theme_once():
 def test_theme_reads_the_registry_only():
     code = (ROOT / "src" / "vba" / "modTheme.bas").read_text(encoding="ascii")
     assert "RegOpenKeyExW" in code and "KEY_READ" in code
+    assert r'"Software\Policies\Microsoft\Office\" & Application.Version & "\Common", "UI Theme"' in code   # policy first
     for bad in ("RegSetValue", "RegCreateKey", "RegDeleteValue", "SaveSetting", "WScript.Shell"):
         assert bad not in code, bad
     vba7 = code.split("#If VBA7 Then", 1)[1].split("#Else", 1)[0]
     decls = re.findall(r"^Private Declare .*$", vba7, re.M)
     assert decls and all("PtrSafe" in d for d in decls)
+
+
+# ---- polish round (owner: match mockup B/C) ------------------------------------------------------
+
+def test_flat_buttons_keep_the_real_button_on_top(theme):
+    """Every CommandButton gets a flat face (accent fill for the primary one, button fill + border for
+    the others) at exactly its rectangle; the real button stays (Default/Cancel/Tab/accelerator/focus)."""
+    word = theme
+    for name in ("light", "dark"):
+        pal = THEME["palettes"][name]
+        word.Run("SK_SetThemeOverride", name)
+        for form in FORMS:
+            _, ctls = probe(word, form)
+            by = {c["name"]: c for c in ctls}
+            for c in ctls:
+                if c["type"] != "CommandButton":
+                    continue
+                face = by["skFace" + c["name"]]
+                assert (face["left"], face["top"], face["w"], face["h"]) == (c["left"], c["top"], c["w"], c["h"])
+                primary = c["role"] == "primary" or c["back"] == ole(pal["accent"])
+                assert face["back"] == ole(pal["accent" if primary else "button"]), (name, form, c["name"])
+    spec = json.loads((ROOT / "src" / "forms" / "frmSetup.json").read_text(encoding="utf-8"))
+    props = {c["name"]: c.get("props", {}) for c in spec["controls"]}
+    assert props["btnApply"].get("Default") and props["btnCancel"].get("Cancel")   # Enter / Esc unchanged
+    code = (ROOT / "src" / "vba" / "modTheme.bas").read_text(encoding="ascii")
+    body = re.search(r"Private Sub FlatButtons\(.*?End Sub", code, re.S).group(0)
+    assert "face.ZOrder 1" in body and "ctl.BackStyle = 0" in body and ".Visible = False" not in body
+
+
+def test_flat_combo_chevrons(theme):
+    word = theme
+    for form in FORMS:
+        _, ctls = probe(word, form)
+        by = {c["name"]: c for c in ctls}
+        for c in ctls:
+            if c["type"] != "ComboBox":
+                continue
+            g = by["skDrop" + c["name"]]
+            assert c["left"] < g["left"] and g["left"] + g["w"] <= c["left"] + c["w"], (form, c["name"])
+            assert c["top"] <= g["top"] and g["top"] + g["h"] <= c["top"] + c["h"] + TOL, (form, c["name"])
+    code = (ROOT / "src" / "vba" / "clsThemeDrop.cls").read_text(encoding="ascii")
+    assert "WithEvents Glyph As MSForms.Label" in code and "Combo.DropDown" in code
+    assert "ShowDropButtonWhen = 0" in (ROOT / "src" / "vba" / "modTheme.bas").read_text(encoding="ascii")
+
+
+def test_no_auto_selection_and_visible_separators():
+    for t in ("TextBox", "ComboBox"):
+        assert THEME["controls"][t]["EnterFieldBehavior"] == 1          # recall selection, never select all
+    for name in ("light", "dark"):                                   # separator contrast against the surface
+        pal = THEME["palettes"][name]
+        lum = lambda h: sum(int(h[i:i + 2], 16) for i in (0, 2, 4)) / 3  # noqa: E731
+        assert abs(lum(pal["separator"]) - lum(pal["surface"])) >= 40, name
+
+
+def test_separators_in_every_mode(theme):
+    word = theme
+    for compact in ("off", "on"):
+        word.Run("SK_SetThemeCompact", compact)
+        _, ctls = probe(word, "frmSetup")
+        by = {c["name"]: c for c in ctls}
+        for sec in ("secDoc", "secPage", "secHead", "secFont"):
+            ln = by["skSec" + sec]
+            assert ln["top"] >= by[sec]["top"] + by[sec]["h"] - TOL, (compact, sec)
+
+
+def test_setup_and_shortcuts_follow_the_mockup_grid():
+    """Mockup B: 12 pt margins, 24 pt rows, 18 pt fields, 114 pt label column, 21 pt buttons."""
+    for form in ("frmSetup", "frmShortcuts"):
+        spec = json.loads((ROOT / "src" / "forms" / f"{form}.json").read_text(encoding="utf-8"))
+        for c in spec["controls"]:
+            assert c["left"] >= 12, (form, c["name"])
+            if c["type"] in ("TextBox", "ComboBox"):
+                assert c["height"] == 18, (form, c["name"])
+            if c["type"] == "CommandButton":
+                assert c["height"] == 21, (form, c["name"])
+    spec = json.loads((ROOT / "src" / "forms" / "frmSetup.json").read_text(encoding="utf-8"))
+    tops = sorted(c["top"] for c in spec["controls"] if c["type"] == "ComboBox")
+    assert {b - a for a, b in zip(tops, tops[1:])} <= {24, 50}           # 24 pt rows, sections in between
+    assert {c["width"] for c in spec["controls"] if c["name"].startswith("lbl") and c["name"] != "lblSource"} == {114}
+
+
+def test_window_chrome_follows_the_theme(theme):
+    """Title bar: dark mode attribute (20, else 19) and on Windows 11 caption/text/border colours."""
+    import sys
+    word = theme
+    for name in ("light", "dark"):
+        word.Run("SK_SetThemeOverride", name)
+        head, _ = probe(word, "frmShortcuts")
+        assert head["hwnd"], "form window not found at Initialize"
+        assert head["hr_dark"] == "0"
+        if sys.getwindowsversion().build >= 22000:
+            assert head["hr_caption"] == "0"

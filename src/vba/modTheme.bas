@@ -52,6 +52,10 @@ Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, 
 Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
 Private Declare PtrSafe Function SystemParametersInfoHC Lib "user32" Alias "SystemParametersInfoW" ( _
     ByVal uAction As Long, ByVal uParam As Long, ByRef lpvParam As HIGHCONTRAST, ByVal fuWinIni As Long) As Long
+Private Declare PtrSafe Function ThemeFindWindow Lib "user32" Alias "FindWindowW" (ByVal lpClassName As LongPtr, _
+    ByVal lpWindowName As LongPtr) As LongPtr
+Private Declare PtrSafe Function DwmSetWindowAttribute Lib "dwmapi" (ByVal hwnd As LongPtr, _
+    ByVal dwAttribute As Long, ByRef pvAttribute As Long, ByVal cbAttribute As Long) As Long
 #Else
 Private Type HIGHCONTRAST
     cbSize As Long
@@ -70,6 +74,10 @@ Private Declare Function ReleaseDC Lib "user32" (ByVal hwnd As Long, ByVal hdc A
 Private Declare Function GetDeviceCaps Lib "gdi32" (ByVal hdc As Long, ByVal nIndex As Long) As Long
 Private Declare Function SystemParametersInfoHC Lib "user32" Alias "SystemParametersInfoW" ( _
     ByVal uAction As Long, ByVal uParam As Long, ByRef lpvParam As HIGHCONTRAST, ByVal fuWinIni As Long) As Long
+Private Declare Function ThemeFindWindow Lib "user32" Alias "FindWindowW" (ByVal lpClassName As Long, _
+    ByVal lpWindowName As Long) As Long
+Private Declare Function DwmSetWindowAttribute Lib "dwmapi" (ByVal hwnd As Long, _
+    ByVal dwAttribute As Long, ByRef pvAttribute As Long, ByVal cbAttribute As Long) As Long
 #End If
 
 ' test hooks (per Word session, never persisted)
@@ -80,6 +88,10 @@ Private mMockDpi As Long
 Private mMocked As Boolean          ' mocked Office / Windows theme values instead of the registry
 Private mMockOffice As Long         ' -1 = value absent
 Private mMockApps As Long
+Private mDrops As Collection        ' clsThemeDrop handlers of the open forms' combo chevrons
+Private mGlyphFont As String         ' font of the combo chevron (Segoe Fluent Icons / MDL2 Assets / Marlett)
+Private mDwmLogged As Boolean        ' a DWM failure is logged once per session
+Private mLastChrome As String        ' "hwnd found|dark-mode hr|caption hr" of the last form (tests)
 Private mFontName As String         ' Segoe UI, or the fallback when it is not installed
 
 ' what the last ApplyFormTheme did (SK_ThemeProbe)
@@ -91,8 +103,9 @@ Private mLastScroll As Boolean
 
 ' Light or dark from the Office UI theme value (registry "UI Theme"; -1 = absent) and Windows'
 ' AppsUseLightTheme (-1 = absent). Office 2016+: 3 Dark Gray, 4 Black = dark; 6 "use system
-' setting" = Windows' app mode; 0 Colorful, 5 White and anything else = light. Office 2013: 2 Dark
-' Gray = dark. Older versions: light.
+' setting" and an absent value (newer Office follows Windows without writing it) = Windows' app
+' mode; 0 Colorful, 5 White and anything else = light. Office 2013: 2 Dark Gray = dark. Older
+' versions: light.
 Public Function ThemeFromValues(ByVal ver As String, ByVal officeValue As Long, ByVal appsLight As Long) As String
     Dim major As Long
     ThemeFromValues = "light"
@@ -100,7 +113,7 @@ Public Function ThemeFromValues(ByVal ver As String, ByVal officeValue As Long, 
     If major >= 16 Then
         Select Case officeValue
             Case 3, 4: ThemeFromValues = "dark"
-            Case 6: If appsLight = 0 Then ThemeFromValues = "dark"
+            Case 6, -1: If appsLight = 0 Then ThemeFromValues = "dark"     ' -1: never set = follows Windows
         End Select
     ElseIf major = 15 Then
         If officeValue = 2 Then ThemeFromValues = "dark"
@@ -117,7 +130,8 @@ Public Function CurrentThemeName() As String
         office = mMockOffice
         apps = mMockApps
     Else
-        office = RegDword("Software\Microsoft\Office\" & Application.Version & "\Common", "UI Theme")
+        office = RegDword("Software\Policies\Microsoft\Office\" & Application.Version & "\Common", "UI Theme")
+        If office = -1 Then office = RegDword("Software\Microsoft\Office\" & Application.Version & "\Common", "UI Theme")
         apps = RegDword("Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme")
     End If
     CurrentThemeName = ThemeFromValues(Application.Version, office, apps)
@@ -298,7 +312,9 @@ Public Sub ApplyFormTheme(ByVal frm As Object)
         End If
     Next ctl
     If compact Then CompactLayout frm, CSng(th("compact")("scale"))
-    If Not compact Then SectionLines frm, pal
+    SectionLines frm, pal
+    FlatCombos frm, pal
+    FlatButtons frm, pal
     PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
     mLastScroll = False
     If avail > 0 And frm.Height > avail Then                        ' still too tall: scroll
@@ -310,6 +326,7 @@ Public Sub ApplyFormTheme(ByVal frm As Object)
     End If
     mLastTheme = tname
     mLastCompact = compact
+    WindowChrome frm, tname, pal
 End Sub
 
 ' After a form moved its own buttons (frmRemap.FitLayout): the button bar follows.
@@ -320,6 +337,7 @@ Public Sub ThemeRefit(ByVal frm As Object)
     If th Is Nothing Then Exit Sub
     tname = CurrentThemeName()
     If tname <> "system" Then Set pal = th("palettes")(tname)
+    FlatButtons frm, pal
     PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
 End Sub
 
@@ -407,7 +425,7 @@ Private Sub SectionLines(ByVal frm As Object, ByVal pal As Object)
     For Each ctl In list
         Set ln = AddThemeLabel(frm, "skSec" & ctl.Name)
         ln.Left = ctl.Left
-        ln.Top = ctl.Top + ctl.Height - 1
+        ln.Top = ctl.Top + ctl.Height + 1
         ln.Width = frm.InsideWidth - 2 * ctl.Left
         ln.Height = 0.75
         ln.BackColor = ThemeColor(CStr(pal("separator")))
@@ -457,6 +475,128 @@ Private Sub PlaceButtonBar(ByVal frm As Object, ByVal pal As Object, ByVal pad A
     ln.ZOrder 1                                                     ' fmZOrderBack: the line first,
     bar.ZOrder 1                                                    ' then the bar behind it
 End Sub
+
+' Flat buttons (mockup B/C): MSForms draws a CommandButton with a 3D edge, so the real button stays
+' (Default/Cancel, Tab order, accelerator, focus rectangle, Enter/Esc and its Click handler all keep
+' working) with a transparent face, and a flat label behind it draws the fill and the 1 px border:
+' primary = accent fill, the others = button fill with the border colour.
+Private Sub FlatButtons(ByVal frm As Object, ByVal pal As Object)
+    Dim ctl As Object, face As Object, list As New Collection, primary As Boolean
+    On Error Resume Next
+    If pal Is Nothing Then Exit Sub
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) And TypeName(ctl) = "CommandButton" Then list.Add ctl
+    Next ctl
+    For Each ctl In list
+        primary = ctl.Default Or ControlRole(ctl) = "primary"
+        Set face = AddThemeLabel(frm, "skFace" & ctl.Name)
+        face.Left = ctl.Left
+        face.Top = ctl.Top
+        face.Width = ctl.Width
+        face.Height = ctl.Height
+        face.Visible = ctl.Visible
+        face.BackColor = ThemeColor(CStr(pal(IIf(primary, "accent", "button"))))
+        face.BorderStyle = 1
+        face.BorderColor = ThemeColor(CStr(pal(IIf(primary, "accent", "border"))))
+        ctl.BackStyle = 0                                           ' fmBackStyleTransparent
+        face.ZOrder 1
+    Next ctl
+End Sub
+
+' Flat combo boxes: the native drop button is hidden and a flat chevron (clsThemeDrop) opens the list.
+Private Sub FlatCombos(ByVal frm As Object, ByVal pal As Object)
+    Dim ctl As Object, g As Object, list As New Collection, h As clsThemeDrop, sz As Single
+    On Error Resume Next
+    If pal Is Nothing Then Exit Sub
+    If mDrops Is Nothing Then Set mDrops = New Collection
+    If mDrops.Count > 100 Then Set mDrops = New Collection
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) And TypeName(ctl) = "ComboBox" Then list.Add ctl
+    Next ctl
+    For Each ctl In list
+        ctl.ShowDropButtonWhen = 0                                  ' fmShowDropButtonWhenNever
+        Set g = AddThemeLabel(frm, "skDrop" & ctl.Name)
+        g.BackStyle = 0
+        g.Font.Name = GlyphFont()
+        sz = IIf(GlyphFont() = "Marlett", 9, 7)
+        g.Font.Size = sz
+        g.Caption = IIf(GlyphFont() = "Marlett", "6", ChrW(&HE70D))   ' down arrow / ChevronDown
+        g.TextAlign = 2                                             ' fmTextAlignCenter
+        g.ForeColor = ThemeColor(CStr(pal("muted")))
+        g.Width = 15
+        g.Height = sz * 1.5
+        g.Left = ctl.Left + ctl.Width - g.Width - 2
+        g.Top = ctl.Top + (ctl.Height - g.Height) / 2 + 1
+        g.Visible = ctl.Visible
+        Set h = New clsThemeDrop
+        Set h.Glyph = g
+        Set h.Combo = ctl
+        mDrops.Remove frm.Name & "." & ctl.Name
+        Err.Clear
+        mDrops.Add h, frm.Name & "." & ctl.Name
+    Next ctl
+End Sub
+
+Private Function GlyphFont() As String
+    Dim f As Variant, want As Variant
+    On Error Resume Next
+    If Len(mGlyphFont) = 0 Then
+        mGlyphFont = "Marlett"
+        For Each want In Array("Segoe Fluent Icons", "Segoe MDL2 Assets")
+            For Each f In Application.FontNames
+                If StrComp(CStr(f), CStr(want), vbTextCompare) = 0 Then
+                    mGlyphFont = CStr(want)
+                    GlyphFont = mGlyphFont
+                    Exit Function
+                End If
+            Next f
+        Next want
+    End If
+    GlyphFont = mGlyphFont
+End Function
+
+' Window chrome follows the theme: dark title bar (DWMWA_USE_IMMERSIVE_DARK_MODE 20, 19 on older
+' Windows 10) and on Windows 11 caption / text / border colours equal to the form's own, so the
+' caption and the body match. Fails silently on older Windows (logged once).
+Private Sub WindowChrome(ByVal frm As Object, ByVal tname As String, ByVal pal As Object)
+#If VBA7 Then
+    Dim hwnd As LongPtr
+#Else
+    Dim hwnd As Long
+#End If
+    Dim v As Long, hrDark As Long, hrCap As Long, cls As String, cap As String
+    On Error GoTo Fail
+    mLastChrome = "0||"
+    If pal Is Nothing Then Exit Sub
+    cls = "ThunderDFrame"
+    cap = CStr(frm.Caption)
+    hwnd = ThemeFindWindow(StrPtr(cls), StrPtr(cap))
+    If hwnd = 0 Then Exit Sub
+    v = IIf(tname = "dark", 1, 0)
+    hrDark = DwmSetWindowAttribute(hwnd, 20, v, 4)
+    If hrDark <> 0 Then hrDark = DwmSetWindowAttribute(hwnd, 19, v, 4)
+    v = ThemeColor(CStr(pal("surface")))
+    hrCap = DwmSetWindowAttribute(hwnd, 35, v, 4)                   ' DWMWA_CAPTION_COLOR (Windows 11)
+    v = ThemeColor(CStr(pal("text")))
+    DwmSetWindowAttribute hwnd, 36, v, 4                            ' DWMWA_TEXT_COLOR
+    v = ThemeColor(CStr(pal("border")))
+    DwmSetWindowAttribute hwnd, 34, v, 4                            ' DWMWA_BORDER_COLOR
+    mLastChrome = "1|" & hrDark & "|" & hrCap
+    If (hrDark <> 0 Or hrCap <> 0) And Not mDwmLogged Then
+        mDwmLogged = True
+        WriteLog "INFO theme: window chrome colours not supported here (dark " & hrDark & ", caption " & hrCap & ")"
+    End If
+    Exit Sub
+Fail:
+    If Not mDwmLogged Then
+        mDwmLogged = True
+        WriteLog "INFO theme: window chrome not themed (err " & Err.Number & " " & Err.Description & ")"
+    End If
+End Sub
+
+Public Function ThemeLastChrome() As String
+    ThemeLastChrome = mLastChrome
+End Function
 
 ' ---- test hooks ------------------------------------------------------------------------------
 
