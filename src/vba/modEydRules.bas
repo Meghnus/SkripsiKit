@@ -184,6 +184,7 @@ Private mNatRule As Long         ' rule of the native running now
 Private mCapLabels As Object     ' ctx("captionLabels") of the check in progress, or Nothing
 Private mUmumLabels As Object    ' labels of the umum profile (SK_EYD_CheckText has no document)
 Private mTd03Block As Boolean    ' this paragraph follows an open Keterangan / dengan block (scan state)
+Private mNoAnchor As Boolean     ' test hook: index every pattern by its first predicate (SK_EYD_SetAnchor)
 
 ' ---------- entry points ----------
 
@@ -272,6 +273,12 @@ Fail:
     Set SafeResolve = New Collection
 End Function
 
+' test hook (M3): enabled = False indexes every pattern by its first predicate (no anchor); recompiles.
+Public Sub SK_EYD_SetAnchor(ByVal enabled As Boolean)
+    mNoAnchor = Not enabled
+    Set mFor = Nothing
+End Sub
+
 ' test hook: the next check raises an error when it reaches token index n (-1 = off)
 Public Sub SK_EYD_TestFault(ByVal n As Long)
     mFaultAt = n + 1
@@ -333,11 +340,24 @@ Public Sub EydScanFeed(ByVal scan As Object, ByVal raw As String, ByVal zone As 
     ScanAdvance scan, toks, n, zone
 End Sub
 
+' A copy of a scan state. EydCheckText advances the ctx("scan") it gets, so a one-paragraph re-check
+' passes a copy of the document's state (or a state rebuilt with EydScanFeed), never the original.
+Public Function EydScanCopy(ByVal scan As Object) As Object
+    Dim d As Object, k As Variant
+    Set d = EydNewScanState()
+    If Not scan Is Nothing Then
+        For Each k In scan.Keys
+            d(k) = scan(k)
+        Next k
+    End If
+    Set EydScanCopy = d
+End Function
+
 ' TD-03 block (Q6): a paragraph of at most TD03_SHORT_WORDS words that begins with a word of
-' @td03Pembuka (Keterangan, dengan) opens a block; a longer paragraph or a heading closes it; other
-' short paragraphs (and empty ones) leave it as it is.
+' @td03Pembuka (Keterangan, dengan) and holds a ":" opens a block; a longer paragraph or a heading
+' closes it; other short paragraphs (and empty ones) leave it as it is.
 Private Sub ScanAdvance(ByVal scan As Object, ByRef toks() As EydTok, ByVal n As Long, ByVal zone As String)
-    Dim i As Long, words As Long, first As String, seen As Boolean
+    Dim i As Long, words As Long, first As String, seen As Boolean, colon As Boolean
     If zone = "judul" Then
         scan("td03Block") = False
         Exit Sub
@@ -349,10 +369,13 @@ Private Sub ScanAdvance(ByVal scan As Object, ByRef toks() As EydTok, ByVal n As
                 If toks(i).k = EK_W Then first = toks(i).lo
             End If
             If toks(i).k = EK_W Or toks(i).k = EK_N Then words = words + 1
+            If toks(i).k = EK_P Then
+                If toks(i).t = ":" Then colon = True
+            End If
         End If
     Next i
     If words = 0 Then Exit Sub
-    If words <= TD03_SHORT_WORDS And Len(first) > 0 Then
+    If words <= TD03_SHORT_WORDS And Len(first) > 0 And colon Then
         If EydList("@td03Pembuka").Exists(first) Then
             scan("td03Block") = True
             Exit Sub
@@ -392,6 +415,7 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "TT10": Native_TT10 mT, mTN, ctx, mCand
     Case "HK21": Native_HK21 mT, mTN, ctx, mCand
     Case "TK01": Native_TK01 mT, mTN, ctx, mCand
+    Case "TK02": Native_TK02 mT, mTN, ctx, mCand
     Case "TK03": Native_TK03 mT, mTN, ctx, mCand
     Case "TD03": Native_TD03 mT, mTN, ctx, mCand
     Case Else
@@ -641,10 +665,13 @@ End Function
 ' (@tk01Hubung): "observasi, wawancara dan dokumentasi". In one sentence: a lower-case word glued
 ' to ",", then 1-3 lower-case words (X) joined by spaces, then the conjunction, then a lower-case
 ' word. Skipped (a miss is better than a false positive): a capital anywhere in those words (official
-' names), a word of @tk01Henti in X (yang, antara, a conjunction: no plain list item), a tab, and a
-' comma that closes an opening phrase or clause: no other comma between the sentence start and this
-' one, and the sentence begins with a word of @tk01Pembuka or @tk03Awal ("Selain itu, guru dan
-' siswa"). The finding is the last word of X; fix: that word plus ",".
+' names); a tab; a list inside brackets that hold a year (a citation); a comma that closes an opening
+' phrase or clause: the segment before it (from the previous comma or the sentence start) begins
+' with a word of @tk01Pembuka or @tk03Awal ("Selain itu, guru dan siswa"). A word or two-word phrase
+' of @tk01Henti (kemudian, untuk, seperti, yang, antara lain, a conjunction, ...) RESETS the start of
+' the list: items count only after it. So one in X, or as the word before the comma, leaves fewer
+' than three items ("Data dikumpulkan, kemudian diolah dan dianalisis"), while one before the first
+' item does not matter ("seperti A, B dan C"). The finding is the last word of X; fix: word plus ",".
 Private Sub Native_TK01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
     Dim i As Long, c As Long, conj As Object, stopW As Object, ex As Object, found As Boolean
     For i = 0 To n - 1
@@ -673,13 +700,13 @@ End Sub
 
 ' True when the conjunction at token c ends a list as Native_TK01 describes.
 Private Function Tk01List(ByRef toks() As EydTok, ByVal n As Long, ByVal c As Long, ByVal stopW As Object) As Boolean
-    Dim k As Long, words As Long, cm As Long, j As Long, opener As Boolean
+    Dim k As Long, words As Long, cm As Long, j As Long, opener As Boolean, sg As Long
     If Not IsGap(toks(c + 1)) Or Not IsGap(toks(c - 1)) Then Exit Function
     If Not LowerWord(toks(c + 2)) Then Exit Function
     k = c - 2
     Do
         If Not LowerWord(toks(k)) Then Exit Function
-        If stopW.Exists(toks(k).lo) Then Exit Function
+        If IsStopAt(toks, n, k, stopW) Then Exit Function      ' the list restarts after it: < 3 items
         words = words + 1
         If k < 3 Then Exit Function
         If Not IsGap(toks(k - 1)) Then Exit Function
@@ -693,20 +720,166 @@ Private Function Tk01List(ByRef toks() As EydTok, ByVal n As Long, ByVal c As Lo
     Loop
     If Not LowerWord(toks(cm - 1)) Then Exit Function
     If toks(cm - 1).s + toks(cm - 1).n <> toks(cm).s Then Exit Function
+    If IsStopAt(toks, n, cm - 1, stopW) Then Exit Function
+    If InYearBracket(toks, n, c) Then Exit Function
+    ' the segment that ends at this comma starts after an earlier comma or at the sentence start; when
+    ' its first word opens a phrase or clause (Selain itu, ...; Pada tahun 2020, di kota itu, ...)
+    ' the comma closes that phrase, not a list item
+    sg = -1
     For j = cm - 1 To 0 Step -1
         Select Case toks(j).k
         Case EK_X, EK_U
             Exit Function                               ' unknown context
         Case EK_P
-            If toks(j).t = "," Then Exit For            ' an earlier comma: the opening phrase is closed
+            If toks(j).t = "," Then Exit For            ' an earlier comma: the segment starts after it
         Case EK_W
-            If IsSentenceStart(toks, j) Then
-                opener = EydList("@tk01Pembuka").Exists(toks(j).lo) Or EydList("@tk03Awal").Exists(toks(j).lo)
-                Exit For
-            End If
+            sg = j
+            If IsSentenceStart(toks, j) Then Exit For
         End Select
     Next j
+    If sg >= 0 Then
+        opener = EydList("@tk01Pembuka").Exists(toks(sg).lo) Or EydList("@tk03Awal").Exists(toks(sg).lo)
+    End If
     Tk01List = Not opener
+End Function
+
+' Word k is a @tk01Henti word, or starts a two-word @tk01Henti phrase with the next word.
+Private Function IsStopAt(ByRef toks() As EydTok, ByVal n As Long, ByVal k As Long, ByVal stopW As Object) As Boolean
+    If stopW.Exists(toks(k).lo) Then
+        IsStopAt = True
+    ElseIf k + 2 < n Then
+        If IsGap(toks(k + 1)) And toks(k + 2).k = EK_W Then
+            IsStopAt = stopW.Exists(toks(k).lo & " " & toks(k + 2).lo)
+        End If
+    End If
+End Function
+
+' Token c sits inside a bracket that holds a 4-digit year 1900-2099 (a citation such as
+' "(Putri, 2019, dan Dewi, 2020)").
+Private Function InYearBracket(ByRef toks() As EydTok, ByVal n As Long, ByVal c As Long) As Boolean
+    Dim j As Long, depth As Long, ob As Long, t As String
+    ob = -1
+    For j = c - 1 To 0 Step -1
+        If toks(j).k = EK_P Then
+            If toks(j).t = ")" Then depth = depth + 1
+            If toks(j).t = "(" Then
+                If depth = 0 Then
+                    ob = j
+                    Exit For
+                End If
+                depth = depth - 1
+            End If
+        End If
+    Next j
+    If ob < 0 Then Exit Function
+    For j = ob + 1 To n - 1
+        If toks(j).k = EK_P Then
+            If toks(j).t = ")" Then Exit For
+        ElseIf toks(j).k = EK_N Then
+            t = toks(j).t
+            If Len(t) = 4 And (t Like "19##" Or t Like "20##") Then
+                InYearBracket = True
+                Exit Function
+            End If
+        End If
+    Next j
+End Function
+
+' TK-02 (I1, panel ruling): a comma before tetapi / sedangkan / melainkan inside a sentence.
+' - Not at a sentence start (TK-02b), not after "," ";" ":" "(" or a dash (the token before the word
+'   must be a word and one space), not after a word of @tk02Kecuali (akan tetapi).
+' - melainkan (@tk02Koreksi): a finding only after a negation of @tk02Negasi (bukan, tidak, ...)
+'   earlier in the sentence, always B; none in the "kecuali" sense (@tk02Eksklusif earlier: tiada,
+'   tidak ada, seorang pun, ...: "Tiada Tuhan melainkan Allah").
+' - tetapi / sedangkan (@tk02Setara): none inside tidak hanya / bukan hanya ... tetapi
+'   (@tk02Korelatif); none when either side has fewer than 2 words (a phrase: "murah tetapi bagus").
+'   A only with >= 3 words on both sides in the sentence and no @tk02Lanjut word (juga) right after;
+'   otherwise B.
+' Fix: "<word>, <conjunction>".
+Private Sub Native_TK02(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim c As Long, setara As Object, koreksi As Object, ex As Object, cat As String
+    Set setara = EydList("@tk02Setara")
+    Set koreksi = EydList("@tk02Koreksi")
+    For c = 2 To n - 1
+        If toks(c).k = EK_W Then
+            If setara.Exists(toks(c).lo) Or koreksi.Exists(toks(c).lo) Then
+                cat = Tk02Category(toks, n, c, koreksi.Exists(toks(c).lo))
+                If Len(cat) > 0 Then
+                    Set ex = NewDict()
+                    ex("1") = RawTokens(c - 2, c - 1)
+                    ex("3") = RawTokens(c, c + 1)
+                    NativeFinding c - 2, c + 1, "{1}, {3}", cat, , ex
+                End If
+            End If
+        End If
+    Next c
+End Sub
+
+' "A", "B", or "" (no finding) for the conjunction at token c.
+Private Function Tk02Category(ByRef toks() As EydTok, ByVal n As Long, ByVal c As Long, _
+                              ByVal isKoreksi As Boolean) As String
+    Dim j As Long, L As Long, R As Long, sentStart As Long, nx As Long
+    If IsSentenceStart(toks, c) Then Exit Function
+    If Not IsGap(toks(c - 1)) Or toks(c - 2).k <> EK_W Then Exit Function
+    If EydList("@tk02Kecuali").Exists(toks(c - 2).lo) Then Exit Function
+    sentStart = c - 2
+    For j = c - 2 To 0 Step -1
+        Select Case toks(j).k
+        Case EK_X, EK_U
+            Exit Function
+        Case EK_W, EK_N
+            L = L + 1
+            sentStart = j
+            If IsSentenceStart(toks, j) Then Exit For
+        Case Else
+            If IsSentenceStart(toks, j) Then Exit For
+        End Select
+    Next j
+    If isKoreksi Then
+        If WordsHave(toks, sentStart, c, EydList("@tk02Eksklusif")) Then Exit Function
+        If WordsHave(toks, sentStart, c, EydList("@tk02Negasi")) Then Tk02Category = "B"
+        Exit Function
+    End If
+    If WordsHave(toks, sentStart, c, EydList("@tk02Korelatif")) Then Exit Function
+    nx = -1
+    For j = c + 1 To n - 1
+        If toks(j).k = EK_W Or toks(j).k = EK_N Then
+            If IsSentenceStart(toks, j) Then Exit For
+            If nx < 0 Then nx = j
+            R = R + 1
+        ElseIf toks(j).k = EK_P Then
+            If IsSentenceStart(toks, j) Then Exit For
+        End If
+    Next j
+    If L < 2 Or R < 2 Then Exit Function
+    Tk02Category = "B"
+    If L >= 3 And R >= 3 Then
+        Tk02Category = "A"
+        If nx = c + 2 Then
+            If EydList("@tk02Lanjut").Exists(toks(nx).lo) Then Tk02Category = "B"
+        End If
+    End If
+End Function
+
+' A word in tokens [a, b) is in lst, or two words joined by one space form a key of lst.
+Private Function WordsHave(ByRef toks() As EydTok, ByVal a As Long, ByVal b As Long, ByVal lst As Object) As Boolean
+    Dim j As Long
+    For j = a To b - 1
+        If toks(j).k = EK_W Then
+            If lst.Exists(toks(j).lo) Then
+                WordsHave = True
+                Exit Function
+            End If
+            If j + 2 < b Then
+                If IsGap(toks(j + 1)) And toks(j + 2).k = EK_W Then
+                    If lst.Exists(toks(j).lo & " " & toks(j + 2).lo) Then
+                        WordsHave = True
+                        Exit Function
+                    End If
+                End If
+            End If
+        End If
+    Next j
 End Function
 
 ' TK-03 (B): a sentence that begins with a word of @tk03Awal (jika, karena, setelah, ...) and has
@@ -1778,6 +1951,7 @@ End Sub
 ' exactly one token. TryPattern then starts the match q tokens before the anchor token.
 Private Function AnchorOf(ByVal pi As Long) As Long
     Dim m0 As Long, q As Long, p As Long
+    If mNoAnchor Then Exit Function
     m0 = mPt(pi).m0
     If Indexable(m0) Or mP(m0).opt Or mP(m0).isSplit Or Not mP(m0).phr Is Nothing Then Exit Function
     For q = 1 To mPt(pi).mN - 1

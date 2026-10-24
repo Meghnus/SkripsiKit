@@ -265,6 +265,10 @@ def test_td03_block_follows_batch_order(eyd):
     assert [_ids(fs) for fs in eyd.batch(legend)] == [[], [], []]
     assert [_ids(fs) for fs in eyd.batch(list(reversed(legend)))] == [["TD-03"], [], []]
     assert [_ids(fs) for fs in eyd.batch(["dengan:", "Motivasi belajar : skor angket"])] == [[], []]
+    assert [_ids(fs) for fs in eyd.batch(["dimana:", "Motivasi belajar : skor angket"])] == [[], []]
+    # M4: an opener paragraph without ":" opens no block
+    assert [_ids(fs) for fs in eyd.batch(["Dengan demikian, hipotesis diterima.", "Tujuan : menguji"])] == \
+        [[], ["TD-03"]]
     long = ("Paragraf ini menjelaskan hasil uji regresi dengan jumlah kata yang jauh lebih banyak "
             "dari dua belas kata.")
     assert [_ids(fs) for fs in eyd.batch(["Keterangan:", long, "Tujuan : menguji"])] == [[], [], ["TD-03"]]
@@ -287,6 +291,12 @@ def test_deletion_fix(eyd):
     fs = eyd.check(text)
     assert [(f["aturan"], f["teks"], f["saran"]) for f in fs] == [("TD-01", ":", [""])]
     assert _apply(text, fs[0]) == "Kegiatan ini meliputi persiapan dan pelaksanaan."
+    for text, want in (("Kegiatan ini meliputi:persiapan dan evaluasi.", "Kegiatan ini meliputi persiapan dan evaluasi."),
+                       ("Data penelitian ini berupa :skor angket.", "Data penelitian ini berupa skor angket."),
+                       ("Kegiatan ini meliputi : persiapan.", "Kegiatan ini meliputi persiapan."),
+                       ("Jumlah sampel adalah:30 siswa.", "Jumlah sampel adalah 30 siswa.")):
+        fs = eyd.check(text)                                           # I3: never glues two words
+        assert _ids(fs) == ["TD-01"] and _apply(text, fs[0]) == want, (text, fs)
     text = "Data penelitian ini berupa : skor angket."                  # TD-01 deletion wins over TD-03
     fs = eyd.check(text)
     assert [(f["aturan"], f["teks"], f["saran"]) for f in fs] == [("TD-01", " :", [""])]
@@ -308,6 +318,36 @@ def test_deletion_fix(eyd):
 def test_anchor_index_matches_like_a_scan(eyd):
     """Patterns indexed by a later eq predicate still match at the paragraph start and next to it."""
     assert [(f["aturan"], f["teks"]) for f in eyd.check(" ,lalu")] == [("SP-01", " ,")]
-    assert [(f["aturan"], f["teks"]) for f in eyd.check("sudah diuji tetapi belum")] == [("TK-02", "diuji tetapi")]
-    assert eyd.check("belum tetapi sudah") == []                       # the word before starts the sentence
+    assert [(f["aturan"], f["teks"]) for f in eyd.check(" )lalu")] == [("SP-03", " )")]
     assert [(f["aturan"], f["teks"]) for f in eyd.check("a ,b ,c")] == [("SP-01", " ,"), ("SP-01", " ,")]
+
+
+def test_anchor_index_gives_the_same_findings_as_without(eyd):
+    """M3: the whole corpus gives identical findings with the index anchor on and off."""
+    rows = all_rows()
+    try:
+        eyd.word.Run("SK_EYD_SetAnchor", False)
+        off = check_rows(eyd, rows)
+    finally:
+        eyd.word.Run("SK_EYD_SetAnchor", True)
+    on = check_rows(eyd, rows)
+    bad = [r.where() for r in rows if on[id(r)] != off[id(r)]]
+    assert not bad, "\n".join(bad)
+
+
+def test_tk02_categories(eyd):
+    """I1 (panel): tetapi / sedangkan are A only with >= 3 words on both sides and no juga after;
+    melainkan is always B; phrases, correlatives and the "kecuali" sense give nothing."""
+    cases = [
+        ("Model ini sudah diuji tetapi hasilnya belum diterapkan.", [("TK-02", "A")]),
+        ("Kelas A memakai media sedangkan kelas B tidak.", [("TK-02", "A")]),
+        ("Model ini sudah diuji tetapi belum diterapkan.", [("TK-02", "B")]),
+        ("Model ini sangat sederhana tetapi juga efektif dipakai.", [("TK-02", "B")]),
+        ("Hasilnya bukan kenaikan melainkan penurunan.", [("TK-02", "B")]),
+        ("Harganya murah tetapi bagus.", []),
+        ("Siswa tidak hanya membaca tetapi juga menulis.", []),
+        ("Tiada Tuhan melainkan Allah.", []),
+        ("Model itu murah akan tetapi kurang tahan lama sekali.", []),
+    ]
+    for text, want in cases:
+        assert [(f["aturan"], f["kategori"]) for f in eyd.check(text)] == want, text

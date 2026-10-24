@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
 # sumber: kalimat buatan sendiri (Task 13, keluarga koma dan titik dua TK-01..TK-05b, TD-01, TD-03)
 # Korpus berjalan dengan Saran lanjutan menyala (kategori C tampil); penyaringnya diuji terpisah.
+# Korpus tidak membandingkan kategori; kategori A/B TK-02 diuji di test_tk02_categories.
 kalimat	zona	harapan	catatan
 Data dikumpulkan melalui observasi, wawancara dan dokumentasi.		TK-01:"wawancara"→"wawancara,"	contoh katalog
 Peneliti menyiapkan angket, pedoman wawancara atau lembar observasi.		TK-01:"wawancara"→"wawancara,"	unsur dua kata, atau
@@ -87,3 +88,42 @@ Tujuan : menguji	tabel		neg:TD-03 tabel (format tanda tangan)
 Tujuan: menguji model pembelajaran			neg:TD-03 sudah rapat
 Nama\t: Rina			neg:TD-03 tab perataan
 pukul 10 : 30			neg:TD-03 bukan sesudah kata
+Model ini sudah diuji tetapi hasilnya belum diterapkan.		TK-02:"diuji tetapi"→"diuji, tetapi"	I1: A, tiga kata atau lebih di kiri dan kanan
+Model ini sangat sederhana tetapi juga efektif dipakai.		TK-02:"sederhana tetapi"→"sederhana, tetapi"	I1: B, diikuti juga
+Peneliti tidak memakai angket melainkan wawancara mendalam.		TK-02:"angket melainkan"→"angket, melainkan"	I1: B, melainkan sesudah negasi
+Harganya murah tetapi bagus.			neg:TK-02 I1: koordinasi frasa
+Siswa tidak hanya membaca tetapi juga menulis.			neg:TK-02 I1: tidak hanya ... tetapi juga
+Tiada Tuhan melainkan Allah.			neg:TK-02 I1: melainkan = kecuali
+Tidak ada yang tahu melainkan Dia.			neg:TK-02 I1: melainkan = kecuali
+Hasilnya berbeda melainkan sedikit.			neg:TK-02 I1: melainkan tanpa negasi
+Sedangkan data sekunder diperoleh dari dokumen sekolah.		TK-02b:"Sedangkan"→""	neg:TK-02 I1: awal kalimat milik TK-02b
+Hasil ini cukup baik — tetapi belum dapat dipakai.			neg:TK-02 I1: tanda pisah sebelum tetapi
+Data diolah (tetapi tidak semua data dipakai).			neg:TK-02 I1: kurung sebelum tetapi
+Data dikumpulkan, kemudian diolah dan dianalisis.			neg:TK-01 I2: kemudian mengulang awal rincian
+Media pembelajaran, seperti video dan gambar, membantu siswa.			neg:TK-01 I2: seperti
+Angket disebarkan kepada siswa, untuk mengukur minat dan motivasi.			neg:TK-01 I2: untuk
+Hal ini penting, terutama bagi guru dan siswa.			neg:TK-01 I2: terutama
+Penelitian ini memakai, antara lain angket dan wawancara.			neg:TK-01 I2: antara lain (frasa)
+Data dicatat, ketika siswa membaca dan menulis.			neg:TK-01 I2: ketika
+Pada tahun 2020, di kota itu, pemerintah menerbitkan buku dan majalah.			neg:TK-01 I2: keterangan pembuka sesudah koma
+Pada tahun 2020, di Jakarta, pemerintah menerbitkan buku dan majalah.			neg:TK-01 panel: keterangan pembuka
+Data diambil dari arsip sekolah (angket, wawancara dan observasi tahun 2019).			neg:TK-01 I2: kurung bertahun (sitasi)
+Nilai signifikansi 0,05 dan 0,01 dipakai.			neg:TK-01 panel: koma desimal
+Peserta terdiri atas guru, siswa dan/atau orang tua.			neg:TK-01 panel: dan/atau
+Media yang dipakai seperti video, gambar dan bagan.		TK-01:"gambar"→"gambar,"	I2: seperti sebelum unsur pertama tidak menghalangi
+Selain itu, guru, siswa dan orang tua hadir.		TK-01:"siswa"→"siswa,"	I2: rincian sesudah ungkapan pembuka berkoma
+Kegiatan ini meliputi:persiapan dan evaluasi.		TD-01:":"→" "	I3: kata rapat sesudah titik dua: ganti spasi
+Data penelitian ini berupa :skor angket.		TD-01:" :"→" "	I3: spasi sebelum, kata rapat sesudah
+Jumlah sampel penelitian adalah:30 siswa.		TD-01:":"→" "	I3: angka rapat sesudah titik dua
+Kegiatan ini meliputi : persiapan dan evaluasi.		TD-01:" :"→∅	I3: hapus spasi dan titik dua, satu spasi tersisa
+Kegiatan ini meliputi:		TD-01:":"→∅	I3: akhir paragraf (daftar vertikal, B)
+Langkah penelitian meliputi: a. persiapan		TD-01:":"→∅	I3: penanda daftar (B)
+Tahapan meliputi: - persiapan		TD-01:":"→∅	I3: penanda daftar tanda hubung (B)
+Kegiatan ini meliputi: Persiapan dan Evaluasi.		TD-01:":"→∅	I3: huruf kapital sesudahnya tidak diubah
+Langkahnya adalah sebagai berikut: persiapan dan evaluasi.			neg:TD-01 I3: sebagai berikut sah
+Kegiatan ini dimeliputi: persiapan dan evaluasi.			neg:TD-01 I3: pemicu kata utuh
+Pukul 10:30 kegiatan dimulai.			neg:TD-01 panel: waktu
+Data dianalisis ulang, jika perlu, dengan uji lanjutan.			neg:TK-04 M6: koma pembuka sisipan
+Data, jika ada, dicatat.			neg:TK-04 M6: koma pembuka sisipan
+Nilai naik, sehingga perlu, katanya, dicek.			neg:TK-04b M6: koma pembuka sisipan
+Di samping itu terdapat sebuah masjid.			neg:TK-05 M7: keterangan tempat

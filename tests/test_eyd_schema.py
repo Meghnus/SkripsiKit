@@ -550,5 +550,28 @@ def test_rule_order_compound_before_lexical():
         pytest.skip(f"{len(order) - len(present)} ids not added yet")
 
 
+CAT_RANK = {"A": 3, "B": 2, "C": 1}
+
+
+def test_categories_follow_catalogue():
+    """M1 (Task 13): the corpus runs with Saran lanjutan on and never compares kategori, so this guards
+    it: each rule's category equals the catalogue's Kat. column (rows whose cell is not a plain A, B
+    or C are skipped), and a pattern-level category may only lower it."""
+    kat = {}
+    for line in CATALOGUE.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\|\s*([A-Z]{2,3}-[0-9A-Z]{1,3}[a-z]?)\s*\|", line)
+        if m and m.group(1) not in kat:
+            kat[m.group(1)] = [c.strip() for c in line.split("|")][3]
+    bad = []
+    for r in load_rules()["rules"]:
+        want = kat.get(r["id"], "")
+        if want in CAT_RANK and r["category"] != want:
+            bad.append(f"{r['id']}: rules.json {r['category']}, catalogue {want}")
+        for p in r.get("patterns", []):
+            if "category" in p and CAT_RANK[p["category"]] > CAT_RANK[r["category"]]:
+                bad.append(f"{r['id']}: a pattern raises {r['category']} to {p['category']}")
+    assert not bad, "\n".join(bad)
+
+
 def test_licence_key_present():
     assert load_rules()["licence"] == LICENCE
