@@ -321,6 +321,7 @@ Public Sub ApplyFormTheme(ByVal frm As Object)
         End If
     Next ctl
     If compact Then CompactLayout frm, CSng(th("compact")("scale"))
+    EnsureTextFits frm
     SectionLines frm, pal
     ResetHandlers frm
     FlatCombos frm, pal
@@ -351,6 +352,33 @@ Public Sub ThemeRefit(ByVal frm As Object)
     FlatButtons frm, pal
     PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
     ThemeFocusMoved frm                                             ' FlatButtons hid the ring
+End Sub
+
+' Line height of a font in points (Segoe UI and Tahoma: about 1.36 x the size, as an AutoSize label
+' measures it).
+Public Function ThemeLineHeight(ByVal fontSize As Single) As Single
+    ThemeLineHeight = fontSize * 1.36
+End Function
+
+' Owner report (round 4): a field is never shorter than one text line plus the MSForms text inset
+' (FIELD_INSET: top inset + bottom border, measured in real Word: 3 pt above the line box, 1.5 pt
+' below), and a one-line label is never shorter than its line; in compact and normal mode alike, so
+' descenders (j p y g) are never cut. Grows the control downwards only.
+Private Sub EnsureTextFits(ByVal frm As Object)
+    Const FIELD_INSET As Single = 4.5
+    Dim ctl As Object, need As Single
+    On Error Resume Next
+    For Each ctl In frm.Controls
+        If Not IsThemeControl(ctl) Then
+            need = 0
+            Select Case TypeName(ctl)
+                Case "TextBox", "ComboBox": need = ThemeLineHeight(ctl.Font.Size) + FIELD_INSET
+                Case "Label", "CheckBox", "OptionButton"
+                    If ctl.Height < 2 * ThemeLineHeight(ctl.Font.Size) Then need = ThemeLineHeight(ctl.Font.Size) + 0.5
+            End Select
+            If need > 0 And ctl.Height < need Then ctl.Height = need + 0.5     ' + pixel snapping
+        End If
+    Next ctl
 End Sub
 
 ' Compact (D): every vertical gap and single-line control shrinks by factor; a wrapped label keeps

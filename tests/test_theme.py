@@ -10,6 +10,7 @@ from conftest import ROOT, run
 
 FORMS = sorted(p.stem for p in (ROOT / "src" / "forms").glob("*.json"))
 THEME = json.loads((ROOT / "profiles" / "ui" / "theme.json").read_text(encoding="utf-8"))
+FIELD_INSET = 4.5             # pt: MSForms TextBox/ComboBox text inset (top + bottom) around one line
 TOL = 1.0                         # pt: MSForms snaps positions to whole pixels (0.75 pt at 96 dpi)
 WORK_768 = 768 - 40               # work area of a 1366x768 screen with the taskbar
 
@@ -73,13 +74,16 @@ def check_layout(form, head, ctls, where):
         tag = f"{where} {form}.{c['name']}"
         if c["type"] in ("Label", "CheckBox", "OptionButton") and c["need_h"] > 0:
             room_w = c["w"] - (16 if c["type"] != "Label" else 0)
-            assert c["need_h"] <= c["h"] + TOL, (tag, "height", c["need_h"], c["h"])
+            assert c["need_h"] <= c["h"] + 0.3, (tag, "height", c["need_h"], c["h"])
+            assert c["line_h"] <= c["h"] + 0.3, (tag, "shorter than one line", c["line_h"], c["h"])
             assert c["need_w"] <= room_w + TOL, (tag, "width", c["need_w"], room_w)
         elif c["type"] == "CommandButton" and c["need_h"] > 0:
             assert c["need_w"] + 6 <= c["w"] + TOL, (tag, "width", c["need_w"], c["w"])
             assert c["need_h"] + 2 <= c["h"] + TOL, (tag, "height", c["need_h"], c["h"])
         elif c["type"] in ("TextBox", "ComboBox"):
-            assert c["line_h"] + 2 <= c["h"] + TOL, (tag, "line", c["line_h"], c["h"])
+            # owner report round 4: one text line + the MSForms text inset (3 pt above the line box,
+            # 1.5 pt below, measured in real Word), or descenders (j p y g) are cut off
+            assert c["line_h"] + FIELD_INSET <= c["h"] + 0.3, (tag, "field too short", c["line_h"], c["h"])
         elif c["type"] == "ListBox":
             assert c["line_h"] <= c["h"], tag
 
