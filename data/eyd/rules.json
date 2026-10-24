@@ -14,5 +14,75 @@
     "kdTempat": "@kata-depan:kata?jenis=tertutup",
     "gab11": "@gabungan:salah>benar?aturan=KT-11"
   },
-  "rules": []
+  "rules": [
+    {
+      "id": "SP-01",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Tanda baca ditulis rapat dengan kata sebelumnya, tanpa spasi.",
+      "note": "Spasi sebelum ) milik SP-03. Tidak saat titik diikuti titik (elipsis) atau angka (.5), dan tidak sesudah tempat field/URL (notBefore x; batas keras juga memveto u).",
+      "patterns": [
+        {"match": [{"k": "s", "tab": false}, {"k": "p", "eq": [",", ".", ";", ":", "?", "!"]}], "notBefore": [{"k": "x"}], "notAfter": [{"k": "*", "like": ["#*", "."]}], "fix": "{2}"}
+      ]
+    },
+    {
+      "id": "SP-02",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Sesudah tanda baca ini diberi satu spasi.",
+      "note": "Angka (12,5; 10:30), singkatan bertitik dan URL sudah satu token. Titik hanya di antara kata huruf kecil (bukan singkatan) dan kata berhuruf awal kapital.",
+      "patterns": [
+        {"match": [{"k": "p", "eq": [",", ";", ":"]}, {"k": "w"}], "span": [1, 1], "fix": "{1} "},
+        {"match": [{"k": "w", "case": "lower", "notLike": "*.*"}, {"k": "p", "eq": "."}, {"k": "w", "case": "upper1", "minLen": 2}], "span": [2, 2], "fix": "{2} "}
+      ]
+    },
+    {
+      "id": "SP-03",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-kurung/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Tanda kurung ditulis rapat dengan kata yang diapitnya, tanpa spasi di dalam kurung.",
+      "patterns": [
+        {"match": [{"k": "p", "eq": "("}, {"k": "s", "tab": false}], "notAfter": [{"k": "x"}], "fix": "{1}"},
+        {"match": [{"k": "s", "tab": false}, {"k": "p", "eq": ")"}], "notBefore": [{"k": "x"}], "fix": "{2}"}
+      ]
+    },
+    {
+      "id": "SP-04",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/",
+      "message": "Antarkata cukup satu spasi, dan paragraf tidak diawali spasi.",
+      "note": "Dua spasi U+0020/nbsp di antara dua token = A; tiga spasi atau lebih = B; spasi di awal paragraf = B. Tab tidak pernah; tidak di samping x/u; nbsp tidak di antara dua angka atau angka dan satuan (F6): pola nbsp dipecah menurut token sebelum dan sesudahnya.",
+      "patterns": [
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": false}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*", "notLike": "#*", "notIn": "@satuan"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*", "notLike": "#*", "notIn": "@satuan"}], "span": [1, 1], "before": [{"k": "n"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*", "notLike": "#*"}], "span": [1, 1], "before": [{"k": "*", "in": "@satuan"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": false}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*", "notLike": "#*", "notIn": "@satuan"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*", "notLike": "#*", "notIn": "@satuan"}], "span": [1, 1], "before": [{"k": "n"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*", "notLike": "#*"}], "span": [1, 1], "before": [{"k": "*", "in": "@satuan"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false}, {"k": "*"}], "notBefore": [{"k": "*"}], "fix": "{2}", "category": "B"}
+      ]
+    },
+    {
+      "id": "TKR-01",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-kurung/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Sebelum tanda kurung buka diberi satu spasi.",
+      "note": "Kata huruf saja, panjang 2 atau lebih. Lewati bila kurung hanya berisi 1-3 huruf kecil, satu huruf, atau satu angka sebelum ) (siswa(i), exp(x), Var(X); F28). Pola 1 menangkap isi kapital 2 huruf atau lebih (PBB).",
+      "patterns": [
+        {"match": [{"k": "w", "minLen": 2, "notLike": ["*#*", "*-*", "*'*", "*.*"]}, {"k": "p", "eq": "("}, {"k": "w", "case": "notLower", "minLen": 2}], "span": [1, 2], "fix": "{1} ("},
+        {"match": [{"k": "w", "minLen": 2, "notLike": ["*#*", "*-*", "*'*", "*.*"]}, {"k": "p", "eq": "("}], "notAfter": [{"k": "*", "like": ["[a-z]", "[a-z][a-z]", "[a-z][a-z][a-z]", "#"]}, {"k": "p", "eq": ")"}], "fix": "{1} ("}
+      ]
+    }
+  ]
 }

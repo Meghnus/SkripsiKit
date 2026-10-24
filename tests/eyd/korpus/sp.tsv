@@ -1,0 +1,56 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 9, keluarga spasi SP-01..04 dan TKR-01)
+kalimat	zona	harapan	catatan
+variabel X ,Y		SP-01:" ,"→","	P12: SP-01 menang atas SP-02 pada koma yang sama
+Hasil penelitian ini baik .		SP-01:" ."→"."	
+Apakah hipotesis diterima ?		SP-01:" ?"→"?"	
+Data dikumpulkan , lalu diolah ; kemudian dianalisis		SP-01:" ,"→"," | SP-01:" ;"→";"	
+Benarkah demikian !		SP-01:" !"→"!"	
+nilai .5 pada rumus			neg:SP-01 desimal .5 dalam rumus
+Nama\t\t: Rina			neg:SP-04 neg:SP-01 F6: tab perataan
+Nama \t: Rina			neg:SP-01 F6: tab sebelum titik dua
+data \uFFFC.			neg:SP-01 F7: placeholder
+lihat \uFFFC , lalu			neg:SP-01 F7: spasi sesudah placeholder
+Ia berkata ... lalu pergi			neg:SP-01 elipsis berspasi di depan (TE-01)
+lihat www.contoh.ac.id .			neg:SP-01 URL di depan
+data,kemudian diolah		SP-02:","→", "	
+tujuan;manfaat penelitian		SP-02:";"→"; "	
+Keterangan:data primer		SP-02:":"→": "	
+hasilnya baik.Kemudian peneliti menulis		SP-02:"."→". "	
+nilai 12,5 dan pukul 10:30			neg:SP-02 angka satu token
+S.Pd., M.Pd.			neg:SP-02 neg:SP-01 singkatan bertitik
+tahun 2019 s.d 2021			neg:SP-02 s.d satu token
+lihat https://contoh.ac.id/a,b			neg:SP-02 URL
+biaya Rp5.000,00 per orang			neg:SP-02 nominal
+( lihat Tabel 2 )		SP-03:"( "→"(" | SP-03:" )"→")"	P12: tanpa SP-01 pada spasi sebelum )
+hasil uji ( Tabel 3) menunjukkan		SP-03:"( "→"("	
+data primer (wawancara ) dianalisis		SP-03:" )"→")"	
+Latar Belakang ( Masalah )	judul	SP-03:"( "→"(" | SP-03:" )"→")"	zona judul
+Uji Kemahiran( UKBI)		SP-03:"( "→"("	P12: SP-03 menang atas TKR-01 pada (
+lihat (Tabel 2) berikut			neg:SP-03
+sitasi ( \uFFFC) dalam teks			neg:SP-03 F7: placeholder sesudah spasi
+sumber (\uFFFC ) dalam teks			neg:SP-03 F7: placeholder sebelum spasi
+(\tlihat) tabel			neg:SP-03 F6: tab
+hasil  penelitian		SP-04:"  "→" "	A
+data  primer dan data sekunder		SP-04:"  "→" "	A
+berat 5  kg		SP-04:"  "→" "	A: spasi biasa, bukan nbsp
+hasil\u00a0\u00a0penelitian		SP-04:"  "→" "	A: nbsp antarkata
+hasil   penelitian		SP-04:"   "→" "	B: tiga spasi
+   Hasil penelitian		SP-04:"   Hasil"→"Hasil"	B: awal paragraf
+berat 5\u00a0\u00a0kg			neg:SP-04 F6: angka dan satuan
+jumlah 10\u00a0\u00a0000			neg:SP-04 F6: dua angka
+biaya Rp\u00a0\u00a05.000			neg:SP-04 F6: satuan dan angka
+hasil  \uFFFC tinggi			neg:SP-04 F7: placeholder
+Hasil  Penelitian	judul		neg:SP-04 zona judul
+hasil penelitian			neg:SP-04 satu spasi
+Uji Kemahiran(UKBI)		TKR-01:"Kemahiran("→"Kemahiran ("	
+organisasi dunia(PBB)		TKR-01:"dunia("→"dunia ("	isi kapital 3 huruf
+menurut Wijaya(2020)		TKR-01:"Wijaya("→"Wijaya ("	
+responden(lihat Lampiran 2)		TKR-01:"responden("→"responden ("	
+lihat f(x) berikut			neg:TKR-01 fungsi satu huruf
+siswa(i) hadir			neg:TKR-01 F28
+nilai exp(x) naik			neg:TKR-01 F28
+hitung log(x) dulu			neg:TKR-01 F28
+nilai Var(X) dihitung			neg:TKR-01 satu huruf kapital
+pada langkah(1) dan			neg:TKR-01 satu angka
+Uji Kemahiran (UKBI)			neg:TKR-01 sudah benar

@@ -33,7 +33,7 @@ End Sub
 
 ' Keys: "rules" (Collection, file order = priority), "lists" (name -> Dictionary), "baku" (lower
 ' tidak_baku -> row), "bakuPhrases" (first word -> Collection of rows), "settings", "source"
-' ("file" or "embedded"), "version", "listDefs" (the raw rules.json "lists").
+' ("file" or "embedded"), "version", "eydBase", "listDefs" (the raw rules.json "lists").
 Public Function EydData() As Object
     If Not mData Is Nothing Then
         If mDir = EydDataDir() Then
@@ -195,6 +195,7 @@ Private Sub LoadEydData()
     Set mData = d                      ' before the lists: ResolveList reads mData
     If doc.Exists("rules") Then Set d("rules") = doc("rules") Else Set d("rules") = New Collection
     If doc.Exists("version") Then d("version") = doc("version") Else d("version") = 0
+    If doc.Exists("eydBase") Then d("eydBase") = CStr(doc("eydBase")) Else d("eydBase") = ""
     Set d("settings") = ObjOr(doc, "settings")
     Set d("listDefs") = ObjOr(doc, "lists")
     Set d("lists") = NewDict()
