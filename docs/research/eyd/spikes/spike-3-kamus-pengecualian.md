@@ -14,19 +14,25 @@ Melanjutkan uji `.lex` di `docs/research/2026-10-24-eyd-research.md` §1.5.
 ```
 python docs/research/eyd/spikes/probes/spike3.py <folder-keluaran>                  # exit 0 = semua kriteria lulus
 python docs/research/eyd/spikes/probes/spike3.py <folder-keluaran> --only live,size400
-python docs/research/eyd/spikes/probes/spike3.py <folder-keluaran> --fi-dialog      # + uji bahasa tanpa proofing
 ```
 
 `probes/spike3.py` (hanya Word tersembunyi, tanpa input):
 1. Menolak jalan bila ada WINWORD apa pun: Word pemilik akan ikut membaca `.lex` uji. Sebelum tiap tulis `.lex`
    dicek lagi bahwa tidak ada WINWORD selain milik probe.
-2. Bita `.lex` asli disimpan di memori dan sebagai cadangan darurat di `%TEMP%\skripsikit-spike3-lex-backup.json`.
-   Run berikutnya memulihkan dari cadangan ini lebih dulu bila run sebelumnya terbunuh.
-3. Per kasus: tulis entri uji (UTF-16 LE + BOM, satu entri per baris CRLF), mulai satu Word tersembunyi privat
+2. Cadangan darurat di `%TEMP%`, dipulihkan oleh run berikutnya sebelum hal lain bila run sebelumnya terbunuh
+   (seperti run 2):
+   - potret registri `Word\Options` dan `Proofing Tools\1.0\Office` di `skripsikit-spike3-reg-backup.json`;
+   - bita `.lex` asli di `skripsikit-spike3-lex-backup.json` (juga disimpan di memori).
+
+   Bila di akhir masih ada WINWORD, pemulihan registri tidak dijalankan: hasil mencatat `registry_restore_skipped`,
+   berkas cadangan dibiarkan untuk run berikutnya, dan run dinyatakan gagal.
+3. Setiap Word probe dicek dulu: bila `Languages(1057).ActiveSpellingDictionary` Nothing, probe menutup Word dan
+   berhenti sebelum pemeriksaan ejaan apa pun (lihat pertanyaan 6).
+4. Per kasus: tulis entri uji (UTF-16 LE + BOM, satu entri per baris CRLF), mulai satu Word tersembunyi privat
    (`start_word`), lepas template STARTUP untuk proses itu saja, nyalakan "Check spelling as you type", buat dokumen
    id-ID dan baca `doc.Content.SpellingErrors`. Lalu kembalikan opsi, Quit, tunggu proses keluar, tulis kembali
    bita asli dan cek sha256-nya. Bila berkas tadinya tidak ada, berkas dihapus.
-4. Setelah semua kasus: nilai registri `Word\Options` dan `Proofing Tools\1.0\Office` dikembalikan ke potret
+5. Setelah semua kasus: nilai registri `Word\Options` dan `Proofing Tools\1.0\Office` dikembalikan ke potret
    awal (lihat temuan 3), lalu dibandingkan bersama Normal.dotm, settings.json, seluruh isi `UProof`, AccessVBOM
    dan sisa WINWORD.
 
@@ -151,8 +157,10 @@ belum diuji. `SpellingDictionaryType` tidak berguna untuk ini.
 "Cannot find the proofing tools for Finnish. Check your Office Language Preferences…".
 - Dialog tetap muncul di Word tersembunyi dengan `DisplayAlerts = 0`, dan **terlihat** di layar.
 - Panggilan COM menunggu sampai OK ditekan, lalu tidak mengembalikan galat apa pun.
-- `--fi-dialog` (run 8): dialog muncul 0,6 dtk setelah panggilan dan ditutup oleh probe dengan UI Automation
-  Invoke pada tombol OK.
+- Di run 8 dialog muncul 0,6 dtk setelah panggilan.
+- Perilaku ini didokumentasikan dari run 1–3 dan 8. Dialog itu muncul di layar pemilik pada keempat run tersebut.
+  Probe sekarang tidak lagi memicunya: uji Finlandia (`--fi-dialog`) sudah dihapus, dan untuk bahasa tanpa
+  proofing hanya properti `Languages(n)` yang dibaca.
 
 Jadi SkripsiKit tidak boleh memanggil `SpellingErrors`/pemeriksaan ejaan Word pada rentang id-ID bila kamus
 Indonesia tidak ada. `Application.CheckSpelling` belum diuji untuk kasus ini; perlakukan sama.
@@ -204,7 +212,7 @@ registry_restore_actions ["deleted Software\\Microsoft\\Shared Tools\\Proofing T
 3. **Mengubah opsi lewat COM menulis registri, walau nilainya dikembalikan.**
    - `Options.IgnoreUppercase` diubah lalu dikembalikan → muncul nilai baru
      `HKCU\Software\Microsoft\Shared Tools\Proofing Tools\1.0\Office\IgnoreUpperCase = 1` (sebelumnya tidak ada).
-   - Run yang terbunuh sebelum opsi dikembalikan meninggalkan `WordSpellingOptions` = 7 (aslinya 6). Bit 0
+   - Run yang terbunuh sebelum opsi dikembalikan meninggalkan `HKCU\Software\Microsoft\Shared Tools\Proofing Tools\1.0\Office\WordSpellingOptions` = 7 (aslinya 6, sudah ada sebelum run pertama; nilai ini tidak ada di `Word\Options`). Bit 0
      tampaknya "Check spelling as you type", karena `Word\Options\AutoSpell` tidak berubah.
    - Probe sekarang memotret dan memulihkan kedua kunci. Tes Tugas 26/39 yang mengubah opsi ejaan juga harus begitu,
      dan `AutoSpell` saja tidak cukup untuk memeriksa opsi "as you type".
@@ -247,11 +255,20 @@ Tambahan untuk Tugas 26:
 |---|---|---|
 | 1 | `--only lower` | Pertanyaan 1, 2, 5, 7 terjawab. `base` makan 274 dtk: dialog proofing Finlandia (pertanyaan 6) menunggu OK dan tertutup oleh pihak lain, kemungkinan pemilik. Registri `IgnoreUpperCase` tertinggal; dihapus manual, lalu pemulihan registri ditambahkan ke probe. |
 | 2 | `--only none` di bawah `timeout 590` | Terbunuh saat dialog Finlandia terbuka. Word itu keluar belakangan tanpa tindakan saya. `WordSpellingOptions` tertinggal 7 → dikembalikan manual ke 6. `.lex` tidak tersentuh (kasus `base` tidak menulis). Run dengan `timeout` tidak dipakai lagi; run berikutnya di latar belakang dengan log progres. |
-| 3 | `--only none` | Dialog diidentifikasi lewat dump UIA dan ditutup dengan UIA Invoke OK. Uji Finlandia dijadikan opsional (`--fi-dialog`). |
+| 3 | `--only none` | Dialog diidentifikasi lewat dump UIA dan ditutup dengan UIA Invoke OK. Uji Finlandia dijadikan opsional (`--fi-dialog`, kemudian dihapus). |
 | 4 | penuh | Bukti di atas, `all_pass true`. |
 | 5 | `live` dengan langkah tambahan + ukuran | Jawaban pertanyaan 3 (jeda 3 dtk). |
 | 6, 7 | ukuran saja | Pengulangan untuk rentang waktu. |
-| 8 | `--fi-dialog` | Penutup dialog otomatis bekerja (muncul 0,6 dtk, tertutup 2,5 dtk). Teks dialog di hasil kosong karena dibaca setelah Invoke; sudah diperbaiki (dibaca sebelum Invoke), tidak dijalankan ulang agar dialog tidak muncul lagi di layar. Teks dialog dari dump UIA run 3. |
+| 8 | `--fi-dialog` | Dialog muncul 0,6 dtk setelah panggilan dan ditutup otomatis lewat UIA dalam 2,5 dtk. Teks dialog diambil dari dump UIA run 3. Setelah review, jalur `--fi-dialog` dihapus dari probe: tidak boleh ada probe yang menampilkan dialog ini di layar pemilik. |
+
+Perbaikan setelah review (ronde 1, tanpa run Word baru):
+- potret registri disimpan ke berkas dan dipulihkan saat start berikutnya;
+- `registry_restore_skipped` dicatat bila masih ada WINWORD di akhir;
+- probe berhenti bila kamus Indonesia tidak ada;
+- jalur `--fi-dialog` dihapus.
+
+Pemulihan registri dari berkas diuji tanpa Word, dengan `winreg` palsu: potret ditulis, nilai diubah seperti oleh
+Word, run "terbunuh", lalu start berikutnya mengembalikan semua nilai.
 
 Setelah tiap run (kecuali sisa run 1 dan 2 yang sudah dipulihkan):
 - tidak ada WINWORD tersisa;

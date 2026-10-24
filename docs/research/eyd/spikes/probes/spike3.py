@@ -1,7 +1,7 @@
 """EYD checker Spike 3 driver: behaviour of the Indonesian exclusion dictionary
 %APPDATA%\\Microsoft\\UProof\\ExcludeDictionaryID0421.lex (questions 1-7 of Task 3). Findings, not product code.
 
-    python docs/research/eyd/spikes/probes/spike3.py OUT_DIR [--only CASE[,CASE...]] [--fi-dialog]
+    python docs/research/eyd/spikes/probes/spike3.py OUT_DIR [--only CASE[,CASE...]]
 
 Hidden private Word only (start_word / DispatchEx, no input). The run refuses to start while any WINWORD is
 running, because a running Word of the owner would read the test .lex.
@@ -14,6 +14,10 @@ not exist before). STARTUP templates are unloaded for each probe Word process on
 (off in the owner's Word, Spike 2) and "Ignore words in UPPERCASE" are switched for the run and put back before
 Quit; the registry values under Word\\Options and Proofing Tools\\1.0\\Office are compared before/after the run
 and put back to the snapshot (Word writes a value when an option is set through COM, even to its old value).
+The snapshot is also persisted in %TEMP% and put back by the next start when a run was killed (run 2); when a
+WINWORD is still running at the end, the restore is skipped (registry_restore_skipped) and the backup kept.
+Each probe Word stops the run when Languages(1057).ActiveSpellingDictionary is Nothing: the speller is never run
+on a language without proofing tools (a modal, visible dialog in runs 1-3 and 8).
 Exit 0 = every pass criterion met.
 """
 from __future__ import annotations
@@ -25,10 +29,8 @@ import gc
 import hashlib
 import json
 import os
-import subprocess
 import sys
 import tempfile
-import threading
 import time
 import winreg
 from pathlib import Path
@@ -51,6 +53,7 @@ NORMAL = APPDATA / "Microsoft" / "Templates" / "Normal.dotm"
 SETTINGS = APPDATA / "SkripsiKit" / "settings.json"
 OURS: set = set()                                # pids of the probe Words started by this run
 CRASH_BACKUP = Path(tempfile.gettempdir()) / "skripsikit-spike3-lex-backup.json"
+REG_BACKUP = Path(tempfile.gettempdir()) / "skripsikit-spike3-reg-backup.json"
 TSV = ROOT / "docs" / "research" / "eyd" / "baku-draft.tsv"
 REG_KEYS = [r"Software\Microsoft\Office\16.0\Word\Options",
             r"Software\Microsoft\Shared Tools\Proofing Tools\1.0\Office"]
@@ -184,6 +187,34 @@ def reg_restore(raw: dict) -> list[str]:
     return actions
 
 
+def _enc(v):
+    return {"b64": base64.b64encode(v).decode()} if isinstance(v, bytes) else v
+
+
+def _dec(v):
+    return base64.b64decode(v["b64"]) if isinstance(v, dict) else v
+
+
+def reg_backup_write(raw: dict):
+    """Persist the snapshot, so that a run killed before its finally (run 2) is undone by the next start."""
+    data = {path: {n: [_enc(v), t] for n, (v, t) in vals.items()} for path, vals in raw.items()}
+    REG_BACKUP.write_text(json.dumps(data), encoding="utf-8")
+
+
+def reg_backup_read() -> dict:
+    data = json.loads(REG_BACKUP.read_text(encoding="utf-8"))
+    return {path: {n: (_dec(v), t) for n, (v, t) in vals.items()} for path, vals in data.items()}
+
+
+def reg_recover_previous() -> list[str] | None:
+    """At start, before anything else: put back the snapshot of a run that was killed (no WINWORD running)."""
+    if not REG_BACKUP.exists():
+        return None
+    actions = reg_restore(reg_backup_read())
+    REG_BACKUP.unlink()
+    return actions
+
+
 def vbom_present() -> bool:
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, VBOM_KEY) as k:
@@ -201,7 +232,6 @@ def house_snapshot() -> dict:
 
 
 # ------------------------------------------------------------------ Word helpers
-FI_DIALOG: list = [False]                         # --fi-dialog
 PROGRESS: list = [None]                           # progress log path (a COM call that hangs shows here)
 
 
@@ -297,43 +327,7 @@ def suggestions(doc, forms: list[str]) -> dict:
     return out
 
 
-DISMISS_PS = r"""
-param([int]$ProcId)
-Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
-$A=[Windows.Automation.AutomationElement]
-$root=$A::RootElement
-$pc=New-Object Windows.Automation.PropertyCondition($A::ProcessIdProperty,$ProcId)
-foreach($t in $root.FindAll('Children',$pc)){
-  $txt=$t.FindFirst('Descendants',(New-Object Windows.Automation.PropertyCondition($A::AutomationIdProperty,'4001')))
-  if($txt -and $txt.Current.Name -like 'Cannot find the proofing tools*'){
-    $name=$txt.Current.Name
-    $b=$t.FindFirst('Descendants',(New-Object Windows.Automation.PropertyCondition($A::AutomationIdProperty,'2')))
-    $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
-    "OK|" + $name
-  }
-}
-"""
-
-
-def dismiss_proofing_dialog(pid: int, stop: threading.Event, seen: dict):
-    """Close Word's 'Cannot find the proofing tools' NUIDialog of OUR Word process (text checked first)."""
-    import vq
-    ps1 = Path(tempfile.gettempdir()) / "skripsikit-spike3-dismiss.ps1"
-    ps1.write_text(DISMISS_PS, encoding="utf-8")
-    t0 = time.perf_counter()
-    while not stop.is_set():
-        if any(c == "NUIDialog" for _, c, _ in vq.word_windows(pid)):
-            seen.setdefault("appeared_ms", ms_since(t0))
-            out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ps1),
-                                  "-ProcId", str(pid)], capture_output=True, text=True, timeout=60).stdout
-            if out.startswith("OK|"):
-                seen["text"] = out[3:].strip()
-                seen["dismissed_ms"] = ms_since(t0)
-                return
-        time.sleep(0.3)
-
-
-def proofing_info(w, pids) -> dict:
+def proofing_info(w) -> dict:
     res = {"app_path": str(w.Path)}
     proof = Path(str(w.Path)) / "PROOF"
     res["proof_dir"] = str(proof)
@@ -354,24 +348,9 @@ def proofing_info(w, pids) -> dict:
         except Exception as exc:  # noqa: BLE001
             row["error"] = str(exc)
         res[str(code)] = row
-    # A language without proofing tools: runs 1-3 showed that SpellingErrors on Finnish text opens a modal,
-    # VISIBLE NUIDialog "Cannot find the proofing tools for Finnish..." even in a hidden Word with
-    # DisplayAlerts = 0, and the COM call waits until OK is pressed (then it returns no errors). Only with
-    # --fi-dialog; the dialog is then closed by UI Automation Invoke on its OK button (no input sent).
-    if FI_DIALOG[0]:
-        note("  Finnish text (dialog expected)")
-        stop = threading.Event()
-        seen: dict = {}
-        th = threading.Thread(target=dismiss_proofing_dialog, args=(sorted(pids)[0], stop, seen), daemon=True)
-        th.start()
-        fi = make_doc(w, f"Tämä on suomenkielinen lause ja {MISSPELT} on väärin.", FI_FI)
-        t = time.perf_counter()
-        res["fi_errors"] = errors(fi)["texts"]
-        res["fi_ms"] = ms_since(t)
-        stop.set()
-        th.join(30)
-        res["fi_dialog"] = seen
-        fi.Close(0)
+    # No speller call on a language without proofing tools: SpellingErrors on Finnish text opened a modal,
+    # VISIBLE dialog "Cannot find the proofing tools for Finnish..." even in a hidden Word with
+    # DisplayAlerts = 0, and the COM call waited for OK (runs 1-3 and 8). Only the properties are read.
     return res
 
 
@@ -402,6 +381,12 @@ class Session:
                         "IgnoreUppercase": bool(w.Options.IgnoreUppercase)}
         self.info["options_found"] = dict(self.opt_old)
         self.info["word"] = f"{w.Version}.{w.Build}"
+        # Never run the speller on id-ID text without Indonesian proofing tools: Word then shows a modal,
+        # visible "Cannot find the proofing tools" dialog and the COM call blocks (runs 1-3, Finnish).
+        if w.Languages(ID_ID).ActiveSpellingDictionary is None:
+            self.close()
+            raise SystemExit("Indonesian proofing tools not installed (Languages(1057).ActiveSpellingDictionary "
+                             "is Nothing): probe stopped before any spelling check")
 
     def set_opt(self, name: str, value: bool):
         setattr(self.w.Options, name, value)
@@ -499,7 +484,7 @@ def case_base(lex: Lex) -> dict:
         res["big"] = big_count(w)
         res["t"]["big"] = ms_since(t)
         t = time.perf_counter()
-        res["proofing"] = proofing_info(w, s.pids)
+        res["proofing"] = proofing_info(w)
         res["t"]["proofing"] = ms_since(t)
     return with_session(fn)
 
@@ -689,19 +674,18 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
     ap.add_argument("--only", default="", help="comma-separated case names (base always runs)")
-    ap.add_argument("--fi-dialog", action="store_true", help="also run SpellingErrors on Finnish text (no "
-                    "proofing tools): shows a visible modal dialog, closed by UI Automation")
     a = ap.parse_args(argv)
-    FI_DIALOG[0] = a.fi_dialog
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     PROGRESS[0] = out / "progress.log"
     foreign = word_pids()
     if foreign:
         raise SystemExit(f"WINWORD running {sorted(foreign)}: it would read the test .lex; run paused")
+    reg_recovered = reg_recover_previous()        # a killed earlier run: registry first, then the .lex
+    lex = Lex()
     before = house_snapshot()
     reg_before = {k: reg_raw(k) for k in REG_KEYS}
-    lex = Lex()
+    reg_backup_write(reg_before)
     (out / "lex-original.bin").write_bytes(lex.orig or b"")
     cases = {
         "base": lambda: case_base(lex),
@@ -719,7 +703,8 @@ def main(argv=None) -> int:
         cases[f"size{n}"] = (lambda n=n: case_size(lex, n))
     only = {x.strip() for x in a.only.split(",") if x.strip()}
     r: dict = {"lex_original": {"existed": lex.existed, "sha": lex.orig_sha, "bytes": len(lex.orig or b""),
-                                "recovered": lex.recovered}}
+                                "recovered": lex.recovered},
+               "registry_recovered_from_crash_backup": reg_recovered}
     with LeftoverGuard("spike3"):
         try:
             for name, fn in cases.items():
@@ -734,11 +719,20 @@ def main(argv=None) -> int:
                     raise SystemExit(f"Word still running after case {name}")
         finally:
             lex.final()
-            if not word_pids():
+            left = word_pids()
+            if left:                              # Word may still write options: keep the backup for next start
+                r["registry_restore_skipped"] = f"WINWORD {sorted(left)} still running; {REG_BACKUP} kept"
+                note("registry_restore_skipped: " + r["registry_restore_skipped"])
+            else:
                 r["registry_restore"] = reg_restore(reg_before)
+                REG_BACKUP.unlink(missing_ok=True)
     after = house_snapshot()
     verdict = judge(r, before, after, lex)
     verdict["registry_restore_actions"] = r.get("registry_restore")
+    verdict["registry_recovered_from_crash_backup"] = r.get("registry_recovered_from_crash_backup")
+    if "registry_restore_skipped" in r:
+        verdict["registry_restore_skipped"] = r["registry_restore_skipped"]
+        verdict["all_pass"] = False
     (out / "results.json").write_text(json.dumps(r, indent=1, default=str, ensure_ascii=False), encoding="utf-8")
     (out / "verdict.json").write_text(json.dumps(verdict, indent=1, default=str, ensure_ascii=False),
                                       encoding="utf-8")
