@@ -22,7 +22,7 @@ SETTING_KEYS = {"englishRatio", "shortParaWords", "ignoreContext", "dataHintCoun
 RULE_KEYS = {"id", "category", "group", "eyd", "zones", "message", "patterns", "native", "messages",
              "note", "contested", "defaultOff", "demoted", "lexical"}
 PATTERN_KEYS = {"match", "notBefore", "notAfter", "before", "span", "fix", "category", "categoryFrom",
-                "confirmLexicon", "requireConfirm"}
+                "confirmLexicon", "requireConfirm", "message"}
 PRED_KEYS = {"k", "eq", "in", "notIn", "like", "notLike", "case", "minLen", "maxLen", "tab", "nbsp",
              "bos", "notBos", "lex", "split", "phrase", "opt"}
 SPLIT_KEYS = {"head", "sep", "tail", "pun", "nya"}
@@ -253,7 +253,7 @@ def check_template(text, lists, native, errors, where, extra=()):
             errors.append(f"{where}: unknown modifier in {{{tok}}}")
 
 
-def check_pattern(pat, lists, native, errors, where):
+def check_pattern(pat, lists, native, errors, where, messages=()):
     if not isinstance(pat, dict):
         errors.append(f"{where}: pattern must be an object")
         return
@@ -301,6 +301,9 @@ def check_pattern(pat, lists, native, errors, where):
             check_ref(cl, lists, errors, f"{where}.confirmLexicon")
         elif cl is not True:
             errors.append(f"{where}.confirmLexicon: must be true or a list ref")
+    if "message" in pat:
+        if not (isinstance(pat["message"], str) and pat["message"] in messages):
+            errors.append(f"{where}.message: must name a key of the rule's messages")
     if "requireConfirm" in pat:
         if pat["requireConfirm"] is not True:
             errors.append(f"{where}.requireConfirm: must be true")
@@ -384,7 +387,8 @@ def validate(doc):
             errors.append(f"{where}: patterns must be a non-empty array")
             pats = []
         for i, pat in enumerate(pats):
-            check_pattern(pat, lists, native is not None, errors, f"{where}.patterns[{i}]")
+            check_pattern(pat, lists, native is not None, errors, f"{where}.patterns[{i}]",
+                          r.get("messages") or {})
         msgs = {"message": r.get("message", "")}
         if "messages" in r:
             if not (isinstance(r["messages"], dict) and r["messages"]
@@ -486,6 +490,7 @@ def test_validator_accepts_full_schema_fixture():
     (lambda d: d["rules"][0]["patterns"][1].update(requireConfirm=False), "requireConfirm: must be true"),
     (lambda d: d["rules"][0]["patterns"][1].pop("confirmLexicon"), "requireConfirm: needs confirmLexicon"),
     (lambda d: d["rules"][3].pop("patterns"), "needs patterns and/or native"),
+    (lambda d: d["rules"][0]["patterns"][0].update(message="tidakada"), "must name a key of the rule's messages"),
 ])
 def test_validator_rejects(mutate, needle):
     bad = copy.deepcopy(FIXTURE)

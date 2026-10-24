@@ -13,6 +13,7 @@
     "agama": ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu", "alkitab", "allah"],
     "captionLabels": ["gambar", "tabel", "lampiran", "bagan", "grafik", "rumus", "kode", "peta"],
     "kdTempat": "@kata-depan:kata?jenis=tertutup",
+    "sing04b": "@singkatan:salah>benar?aturan=SA-04b",
     "gab08": "@gabungan:salah>benar?aturan=KT-08&categoryCol=kategori",
     "gab09": "@gabungan:salah>benar?aturan=KT-09&categoryCol=kategori",
     "gab10": "@gabungan:salah>benar?aturan=KT-10&categoryCol=kategori",
@@ -159,6 +160,97 @@
       "native": "KT06",
       "patterns": [
         {"match": [{"phrase": "@ulang"}], "fix": "{ph:replace: :-}"}
+      ]
+    },
+    {
+      "id": "PR-02",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/partikel/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Partikel pun ditulis terpisah dari kata ganti, kata tanya atau kata tunjuk: {saran}.",
+      "note": "Kata dari pun.tsv (jenis ganti) serangkai dengan pun (apapun jadi apa pun, siapapun, manapun, satupun, itupun). Kepala harus persis entri daftar, jadi rumpun, ampun, himpun, tampun tidak cocok. Konjungsi serangkai (adapun, maupun, meskipun, walaupun, bagaimanapun, sekalipun, ...) ditolak (jenis konjungsi). dimanapun milik KD-01 (di atas PR-02 pada urutan): satu temuan saja. PR-02b (sekalipun/sekali pun, C) belum dibangun.",
+      "patterns": [
+        {"match": [{"k": "w", "split": {"head": "@pun:kata?jenis=ganti", "tail": ["pun"]}, "notIn": "@pun:kata?jenis=konjungsi"}],
+         "fix": "{h} pun"}
+      ]
+    },
+    {
+      "id": "SA-04a",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/singkatan-dan-akronim/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Singkatan ini diakhiri titik: {saran}.",
+      "note": "dkk, dll, dsb, dst, hlm, sda, ttd, ybs, yth huruf kecil tanpa titik. Huruf kapital semua (DLL file) dan kata yang sudah bertitik tidak cocok; URL dan kode adalah token x/u. Tanpa titik, kata sesudahnya (Wijaya dkk Pengaruh) tetap bukan awal kalimat bagi aturan lain (IsSentenceStart hanya membaca token titik).",
+      "patterns": [
+        {"match": [{"k": "w", "eq": ["dkk", "dll", "dsb", "dst", "hlm", "sda", "ttd", "ybs", "yth"], "case": "lower"}],
+         "notAfter": [{"k": "p", "eq": "."}], "fix": "{1}."}
+      ]
+    },
+    {
+      "id": "SA-04b",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/singkatan-dan-akronim/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Singkatan ini ditulis dengan titik: {saran}.",
+      "note": "s/d, a/n, d/a, u/p, u/b menjadi s.d., a.n., d.a., u.p., u.b. (lima pola tetap, huruf kecil; S/D dan U/P huruf kapital dilewati karena bisa kode atau nama pengguna/kata sandi). Pola terakhir: token singkatan s.d, a.n, d.a, u.p, u.b tanpa titik akhir (EF_ABBR, F24) menjadi bentuk bertitik dari singkatan.tsv. S.D (huruf kapital, Sekolah Dasar) dilewati.",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "s", "case": "lower"}, {"k": "p", "eq": "/"}, {"k": "w", "eq": "d", "case": "lower"}],
+         "notBefore": [{"k": "p", "eq": "/"}], "notAfter": [{"k": "p", "eq": "/"}], "fix": "s.d."},
+        {"match": [{"k": "w", "eq": "a", "case": "lower"}, {"k": "p", "eq": "/"}, {"k": "w", "eq": "n", "case": "lower"}],
+         "notBefore": [{"k": "p", "eq": "/"}], "notAfter": [{"k": "p", "eq": "/"}], "fix": "a.n."},
+        {"match": [{"k": "w", "eq": "d", "case": "lower"}, {"k": "p", "eq": "/"}, {"k": "w", "eq": "a", "case": "lower"}],
+         "notBefore": [{"k": "p", "eq": "/"}], "notAfter": [{"k": "p", "eq": "/"}], "fix": "d.a."},
+        {"match": [{"k": "w", "eq": "u", "case": "lower"}, {"k": "p", "eq": "/"}, {"k": "w", "eq": "p", "case": "lower"}],
+         "notBefore": [{"k": "p", "eq": "/"}], "notAfter": [{"k": "p", "eq": "/"}], "fix": "u.p."},
+        {"match": [{"k": "w", "eq": "u", "case": "lower"}, {"k": "p", "eq": "/"}, {"k": "w", "eq": "b", "case": "lower"}],
+         "notBefore": [{"k": "p", "eq": "/"}], "notAfter": [{"k": "p", "eq": "/"}], "fix": "u.b."},
+        {"match": [{"k": "w", "in": "@sing04b", "case": "lower"}], "fix": "{map:sing04b:1}"}
+      ]
+    },
+    {
+      "id": "SA-05",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/singkatan-dan-akronim/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Lambang mata uang Rp ditulis tanpa titik: {saran}.",
+      "note": "Rp. jadi Rp. Spasi sesudahnya tidak diubah (AB-06 yang mengurusnya: Rp. 5.000 jadi Rp 5.000, Rp.5.000 jadi Rp5.000).",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "rp", "case": "upper1"}, {"k": "p", "eq": "."}], "fix": "{1}"}
+      ]
+    },
+    {
+      "id": "SA-07",
+      "category": "B",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/singkatan-dan-akronim/",
+      "zones": ["isi", "catatan"],
+      "message": "Sitasi halaman ditulis hlm. diikuti spasi dan angka, misalnya hlm. 20.",
+      "messages": {
+        "spasi": "Tambahkan spasi sesudah titik pada sitasi halaman: hlm. 20.",
+        "hal": "Gunakan hlm., bukan hal., untuk halaman pada sitasi."
+      },
+      "note": "NB-11, panel 3 Q7. Hanya pesan, tanpa perbaikan. hlm.20 (tanpa spasi) dan hal. + angka (dengan atau tanpa spasi). hal yang tidak langsung diikuti titik dan angka (kata hal, hal ini, pada hal) tidak cocok; hlm tanpa titik milik SA-04a. Zona isi dan catatan saja: zona Daftar Pustaka tidak ada pada mesin (bagian itu dilewati pemindai).",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "hlm"}, {"k": "p", "eq": "."}, {"k": "n"}], "message": "spasi"},
+        {"match": [{"k": "w", "eq": "hal"}, {"k": "p", "eq": "."}, {"k": "s", "tab": false, "opt": 1}, {"k": "n"}], "message": "hal"}
+      ]
+    },
+    {
+      "id": "SA-08",
+      "category": "B",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/singkatan-dan-akronim/",
+      "zones": ["isi", "poin", "catatan", "tabel"],
+      "message": "Tulis et al. (et, spasi, al, titik).",
+      "note": "NB-10, panel 3 Q7. Hanya pesan, tanpa perbaikan; huruf miring tidak diperiksa. et.al. (satu token singkatan), et.al tanpa titik akhir, et. al dan et. al. (titik sesudah et), dan et al tanpa titik. et al. yang benar tidak cocok.",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "et.al."}]},
+        {"match": [{"k": "w", "eq": "et"}, {"k": "p", "eq": "."}, {"k": "s", "tab": false, "opt": 1}, {"k": "w", "eq": "al"}]},
+        {"match": [{"k": "w", "eq": "et"}, {"k": "s", "tab": false}, {"k": "w", "eq": "al"}], "notAfter": [{"k": "p", "eq": "."}]}
       ]
     },
     {

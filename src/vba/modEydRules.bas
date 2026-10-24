@@ -130,6 +130,7 @@ Private Type EPat
     confirm As Integer           ' 0 none, 1 lexicon, 2 lexicon or list
     confirmReq As Boolean        ' requireConfirm: no finding unless the suggestion is confirmed
     confirmL As Object
+    msgKey As String             ' "message": key of the rule's messages ("" = the rule's message)
     splitP As Long               ' match predicate (mP index) holding a split, 0 = none
     phrP As Long                 ' match predicate holding a phrase, 0 = none
     anc As Long                  ' index anchor: match predicates before the indexed one (0 = first)
@@ -1148,7 +1149,7 @@ End Sub
 ' One pattern at token i. An error inside switches the pattern off until the next data load
 ' (logged once); the other patterns go on.
 Private Sub TryPattern(ByVal pi As Long, ByVal i As Long)
-    Dim e As Long, d As Long, t0 As Long, t1 As Long, m0 As Long, cat As String, rc As String
+    Dim e As Long, d As Long, t0 As Long, t1 As Long, m0 As Long, cat As String, rc As String, msgT As String
     On Error GoTo Fail
     i = i - mPt(pi).anc                                       ' indexed by a later predicate
     If i < 0 Then Exit Sub
@@ -1180,8 +1181,12 @@ Private Sub TryPattern(ByVal pi As Long, ByVal i As Long)
         rc = RowCategory(pi)
         If Len(rc) > 0 Then cat = rc
     End If
+    msgT = mR(mPt(pi).rule).msg
+    If Len(mPt(pi).msgKey) > 0 Then
+        If mR(mPt(pi).rule).msgs.Exists(mPt(pi).msgKey) Then msgT = CStr(mR(mPt(pi).rule).msgs(mPt(pi).msgKey))
+    End If
     AddFinding mPt(pi).rule, pi, 0, t0, t1, mPt(pi).fixes, mPt(pi).nFix, cat, mPt(pi).confirm, _
-               mPt(pi).confirmReq, mPt(pi).confirmL, mR(mPt(pi).rule).msg, Nothing
+               mPt(pi).confirmReq, mPt(pi).confirmL, msgT, Nothing
     Exit Sub
 Fail:
     mDead(pi) = True
@@ -1935,6 +1940,7 @@ Private Sub CompilePattern(ByVal j As Object, ByVal ri As Long)
             pt.confirm = 1
         End If
     End If
+    If j.Exists("message") Then pt.msgKey = CStr(j("message"))
     If j.Exists("requireConfirm") Then pt.confirmReq = CBool(j("requireConfirm"))
     If pt.confirmReq And pt.confirm = 0 Then Err.Raise vbObjectError + 606, , "requireConfirm needs confirmLexicon"
     For p = pt.m0 To pt.m0 + pt.mN - 1

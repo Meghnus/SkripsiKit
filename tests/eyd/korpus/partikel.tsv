@@ -1,0 +1,71 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 16, keluarga partikel dan singkatan: PR-02, SA-04a, SA-04b, SA-05, SA-07, SA-08)
+kalimat	zona	harapan	catatan
+Apapun hasilnya akan dicatat oleh peneliti.		PR-02:"Apapun"→"Apa pun"	huruf kapital awal dibawa
+Siapapun boleh mengikuti kegiatan itu.		PR-02:"Siapapun"→"Siapa pun"	
+Kegiatan itu dapat dilakukan kapanpun oleh mahasiswa.		PR-02:"kapanpun"→"kapan pun"	
+Berapapun biayanya akan ditanggung lembaga.		PR-02:"Berapapun"→"Berapa pun"	
+Satupun peserta tidak hadir dalam rapat.		PR-02:"Satupun"→"Satu pun"	
+Data dikumpulkan di manapun responden berada.		PR-02:"manapun"→"mana pun"	di terpisah: hanya PR-02
+Data dikumpulkan dimanapun responden berada.		KD-01:"dimanapun"→"di mana pun"	KD-01 menang atas PR-02: satu temuan
+Saya kira itupun sudah cukup bagi penguji.		PR-02:"itupun"→"itu pun"	
+Mereka datang karena ada rumpun ilmu baru.			neg:PR-02 rumpun berakhir -pun
+Penulis mohon ampun atas segala kekurangan.			neg:PR-02 ampun
+Mereka menghimpun himpun data sampel.			neg:PR-02 himpun
+Walaupun hujan, penelitian tetap berjalan.			neg:PR-02 konjungsi
+Meskipun kecil, hasilnya berarti bagi lembaga.			neg:PR-02 konjungsi
+Baik mahasiswa maupun dosen hadir dalam acara itu.			neg:PR-02 konjungsi
+Bagaimanapun juga, data harus diperiksa ulang.			neg:PR-02 konjungsi
+Adapun hasilnya dijelaskan pada bab berikutnya.			neg:PR-02 konjungsi
+Apa pun hasilnya akan dicatat oleh peneliti.			neg:PR-02 sudah terpisah
+Buku, majalah, dll disimpan di rak itu.		SA-04a:"dll"→"dll."	
+Penelitian Wijaya dkk (2020) memakai survei.		SA-04a:"dkk"→"dkk."	
+Tambahkan alat tulis, kertas, dsb untuk peserta.		SA-04a:"dsb"→"dsb."	
+Lihat tabel berikut pada hlm 20 laporan.		SA-04a:"hlm"→"hlm."	neg:SA-07 hlm tanpa titik milik SA-04a
+Surat itu ditandatangani oleh ybs sendiri.		SA-04a:"ybs"→"ybs."	
+Daftar hadir dan ttd peserta dilampirkan.		SA-04a:"ttd"→"ttd."	
+Hasil dibahas lagi di bab ini dst untuk seterusnya.		SA-04a:"dst"→"dst."	
+Wijaya dkk Kerjasama itu berjalan baik.		SA-04a:"dkk"→"dkk."	dkk tanpa titik tidak membuat Kerjasama awal kalimat bagi aturan lain
+Buku, majalah, dll. disimpan di rak itu.			neg:SA-04a sudah bertitik
+Berkas DLL sistem itu hilang dari komputer.			neg:SA-04a huruf kapital semua
+Unduh berkas dari https://contoh.id/dkk/laporan sekarang.			neg:SA-04a bagian URL
+Wijaya dkk. meneliti hal itu pada tahun lalu.			neg:SA-04a sudah bertitik
+Kata dll disebut dalam daftar singkatan.		SA-04a:"dll"→"dll."	
+Kegiatan berlangsung Senin s/d Jumat pekan ini.		SA-04b:"s/d"→"s.d."	
+Surat a/n Rina Sari sudah diterima kantor.		SA-04b:"a/n"→"a.n."	
+Berkas dikirim d/a kantor pusat di kota itu.		SA-04b:"d/a"→"d.a."	
+Kirim surat u/p bagian umum segera.		SA-04b:"u/p"→"u.p."	
+Surat ditandatangani u/b ketua panitia kegiatan.		SA-04b:"u/b"→"u.b."	
+Penelitian berlangsung tahun 2019 s.d 2021 di kampus.		SA-04b:"s.d"→"s.d."	
+Surat a.n Rina Sari sudah diterima kantor.		SA-04b:"a.n"→"a.n."	
+Kegiatan berlangsung Senin s.d. Jumat pekan ini.			neg:SA-04b sudah bertitik
+Penelitian berlangsung tahun 2019 s.d. 2021 di kampus.			neg:SA-04b sudah bertitik
+Kecepatan angin mencapai 5 m/s saat pengukuran.			neg:SA-04b satuan
+Siswa dan/atau orang tua hadir dalam pertemuan.			neg:SA-04b dan/atau
+Lulusan S.D Negeri itu melanjutkan sekolah.			neg:SA-04b huruf kapital
+Sandi S/D dipakai pada sistem lama itu.			neg:SA-04b huruf kapital
+Harganya Rp. 5.000 per buah di toko.		SA-05:"Rp."→"Rp"	spasi dibiarkan; AB-06 (Task 17) yang mengurusnya
+Biaya total mencapai Rp. 1.500.000 untuk kegiatan.		SA-05:"Rp."→"Rp"	
+Iuran sebesar Rp.5.000 dibayar tiap bulan.		SA-05:"Rp."→"Rp"	
+Harganya Rp5.000 per buah di toko.			neg:SA-05 sudah benar
+Harganya Rp 5.000 per buah di toko.			neg:SA-05 sudah benar
+Kode RP. 5 dipakai pada berkas lama.			neg:SA-05 bukan Rp
+(2011, hlm.20)		SA-07:"hlm.20"→""	B tanpa saran: tambahkan spasi
+(2011, hal. 20)		SA-07:"hal. 20"→""	B tanpa saran: gunakan hlm.
+(2011, hal.20)		SA-07:"hal.20"→""	
+(2011, hlm.20)	catatan	SA-07:"hlm.20"→""	
+hal ini penting			neg:SA-07 kata hal
+pada hal ini			neg:SA-07 kata hal
+(2011, hlm. 20)			neg:SA-07 sudah benar
+Hal itu sudah dibahas pada bab dua.			neg:SA-07 kata hal
+(2011, hlm.20)	tabel		neg:SA-07 zona tabel bukan zona SA-07
+(Pengarang et.al. 2020)		SA-08:"et.al."→""	B tanpa saran
+(Pengarang et. al 2020)		SA-08:"et. al"→""	
+(Pengarang et al 2020)		SA-08:"et al"→""	
+(Pengarang et.al 2020)		SA-08:"et.al"→""	
+(Pengarang et. al. 2020)		SA-08:"et. al"→""	
+(Pengarang et al. 2020)			neg:SA-08 sudah benar
+Pengarang et al., 2020, menyebut hal itu.			neg:SA-08 sudah benar
+Pengarang et al. (2020) menulis hal itu.			neg:SA-08 sudah benar
+(Pengarang dkk., 2020)			neg:SA-08 bukan et al
+Kata alat dan et cetera tidak dibahas di sini.			neg:SA-08 et tanpa al

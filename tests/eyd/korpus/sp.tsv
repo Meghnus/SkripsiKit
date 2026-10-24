@@ -23,7 +23,7 @@ Keterangan:data primer		SP-02:":"→": "
 hasilnya baik.Kemudian peneliti menulis		SP-02:"."→". "	
 nilai 12,5 dan pukul 10:30			neg:SP-02 angka satu token
 S.Pd., M.Pd.			neg:SP-02 neg:SP-01 singkatan bertitik
-tahun 2019 s.d 2021			neg:SP-02 s.d satu token
+tahun 2019 s.d 2021		SA-04b:"s.d"→"s.d."	neg:SP-02 s.d satu token
 lihat https://contoh.ac.id/a,b			neg:SP-02 URL
 biaya Rp5.000,00 per orang			neg:SP-02 nominal
 ( lihat Tabel 2 )		SP-03:"( "→"(" | SP-03:" )"→")"	P12: tanpa SP-01 pada spasi sebelum )
