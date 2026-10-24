@@ -1,0 +1,50 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 18, keluarga huruf kapital: HK-07a, HK-11, HK-11b, HK-13, HK-20)
+kalimat	zona	harapan	catatan
+Nilai-nilai islam menjadi dasar penelitian ini.		HK-07a:"islam"→"Islam"	
+Penelitian dilakukan di sekolah kristen swasta.		HK-07a:"kristen"→"Kristen"	
+Ajaran hindu dan buddha dibahas pada bab dua.		HK-07a:"hindu"→"Hindu" | HK-07a:"buddha"→"Buddha"	
+Mereka membaca alkitab setiap pekan.		HK-07a:"alkitab"→"Alkitab"	
+Umat katolik beribadah di gereja itu.		HK-07a:"katolik"→"Katolik"	
+Responden berdoa kepada allah sebelum ujian.		HK-07a:"allah"→"Allah"	
+Studi keislaman itu membahas kekristenan di desa.			neg:HK-07a bentuk turunan
+Para mahasiswa mengislamkan istilah itu dalam kajian.			neg:HK-07a bentuk turunan
+Setiap tuhan dalam mitologi kuno memiliki tugas berbeda.			neg:HK-07a tuhan bermakna umum, sengaja tidak ada di daftar
+Islam dan Kristen menjadi topik bab ini.			neg:HK-07a sudah kapital
+Naskah ditulis dalam bahasa inggris dan bahasa arab.		HK-11:"inggris"→"Inggris" | HK-11:"arab"→"Arab"	
+Suku jawa dan suku sunda menjadi sampel penelitian.		HK-11:"jawa"→"Jawa" | HK-11:"sunda"→"Sunda"	
+Bangsa indonesia memiliki ragam budaya.		HK-11:"indonesia"→"Indonesia"	awal kalimat tetap ditandai pada kata nama
+Surat itu memakai aksara jawa pada bagian tepi.		HK-11:"jawa"→"Jawa"	
+Kami mewawancarai orang batak di kota itu.		HK-11:"batak"→"Batak"	
+Mereka belajar bahasa pemrograman yang baru.			neg:HK-11 bukan nama bangsa atau bahasa
+Orang tua siswa hadir dalam rapat itu.			neg:HK-11 orang tua
+Toko itu menjual suku cadang mesin.			neg:HK-11 suku cadang
+Bahasa Indonesia dipakai dalam seluruh kuesioner.			neg:HK-11 sudah kapital
+Mahasiswa menggunakan Bahasa Indonesia dalam skripsi.		HK-11b:"Bahasa"→"bahasa"	
+Data ditulis dalam Bahasa Inggris oleh peneliti.		HK-11b:"Bahasa"→"bahasa"	
+Materi disampaikan dengan Bahasa Jawa kepada warga.		HK-11b:"Bahasa"→"bahasa"	
+Bahasa Indonesia adalah bahasa resmi negara.			neg:HK-11b awal kalimat
+Ia kuliah di Program Studi Bahasa Inggris sejak tahun lalu.			neg:HK-11b nama resmi program studi
+Ia mengambil mata kuliah Bahasa Indonesia pada semester ini.			neg:HK-11b nama mata kuliah
+Kakak mendaftar ke Jurusan Bahasa Arab di kampus itu.			neg:HK-11b nama jurusan
+Penggunaan Bahasa Indonesia dalam Skripsi	judul		neg:HK-11b zona judul
+Mahasiswa menggunakan bahasa Indonesia dalam skripsi.			neg:HK-11b sudah benar
+Rapat dilaksanakan pada hari senin pagi.		HK-13:"senin"→"Senin"	
+Penelitian dimulai pada bulan maret tahun lalu.		HK-13:"maret"→"Maret"	
+Data dikumpulkan sejak januari sampai juni.		HK-13:"januari"→"Januari" | HK-13:"juni"→"Juni"	
+Libur jatuh pada bulan agustus dan mei.		HK-13:"agustus"→"Agustus" | HK-13:"mei"→"Mei"	
+Ujian diadakan pada hari jumat dan sabtu.		HK-13:"jumat"→"Jumat" | HK-13:"sabtu"→"Sabtu"	
+Kegiatan berlangsung pada bulan ramadan tahun 1445 hijriah.		HK-13:"ramadan"→"Ramadan" | HK-13:"hijriah"→"Hijriah"	
+Pertemuan diadakan pada hari minggu pagi.		HK-13:"minggu"→"Minggu"	B: minggu sesudah hari
+Pengumpulan data memakan waktu satu minggu.			neg:HK-13 minggu berarti pekan
+Hasil dilaporkan minggu depan kepada pembimbing.			neg:HK-13 minggu berarti pekan
+Responden dengan rabun jauh dikeluarkan dari sampel.			neg:HK-13 rabu dalam kata lain
+Rapat diadakan pada hari Senin, 3 Maret.			neg:HK-13 sudah kapital
+Perayaan natal diikuti oleh seluruh warga desa.			neg:HK-13 natal kategori B tidak dibangun
+Undang-Undang Nomor 20 Tahun 2003 Tentang Sistem Pendidikan menjadi acuan.		HK-20:"Tentang"→"tentang"	
+Peraturan Menteri Nomor 3 Tahun 2020 Tentang Standar Isi dikutip.		HK-20:"Tentang"→"tentang"	
+Keputusan Rektor Nomor 5 Tahun 2021 Tentang Pedoman Skripsi berlaku.		HK-20:"Tentang"→"tentang"	
+Tentang pengertian itu dibahas pada bab dua.			neg:HK-20 kata tugas di posisi pertama
+Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan menjadi acuan.			neg:HK-20 sudah kecil
+Buku Tentang Cinta ditulis oleh dosen itu.			neg:HK-20 tanpa tahun
+Peraturan itu terbit pada Tahun 20 Tentang masalah gizi.			neg:HK-20 tahun bukan empat angka

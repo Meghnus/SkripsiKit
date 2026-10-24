@@ -47,6 +47,7 @@
     "ab11Nomor": ["tabel", "gambar", "bab", "subbab", "bagian", "lampiran", "persamaan", "versi", "hlm", "halaman", "pukul", "jam", "grafik", "bagan", "rumus", "pasal", "ayat", "butir", "nomor", "no"],
     "ab11Sesudah": ["wib", "wita", "wit"],
     "ab11Sambung": ["dan", "atau", "sampai", "hingga", "serta", "s.d.", "s.d"],
+    "namaResmi": ["program studi", "prodi", "jurusan", "pendidikan", "fakultas", "sastra", "departemen", "mata kuliah", "balai", "badan", "pusat"],
     "angkaSesudah": ["detik", "menit", "jam", "hari", "pekan", "minggu", "bulan", "tahun", "windu", "dasawarsa", "dekade", "abad", "semester", "ribu", "juta", "miliar", "triliun"]
   },
   "rules": [
@@ -261,6 +262,67 @@
         {"match": [{"k": "w", "eq": "et.al."}]},
         {"match": [{"k": "w", "eq": "et"}, {"k": "p", "eq": "."}, {"k": "s", "tab": false, "opt": 1}, {"k": "w", "eq": "al"}]},
         {"match": [{"k": "w", "eq": "et"}, {"k": "s", "tab": false}, {"k": "w", "eq": "al"}], "notAfter": [{"k": "p", "eq": "."}]}
+      ]
+    },
+    {
+      "id": "HK-07a",
+      "category": "B",
+      "group": "hurufKapital",
+      "eyd": "penggunaan-huruf/huruf-kapital/",
+      "zones": ["isi", "poin", "catatan", "tabel", "keterangan", "judul"],
+      "message": "Nama agama dan kitab suci diawali huruf kapital: {saran}.",
+      "note": "Daftar tertutup agama (islam, kristen, katolik, hindu, buddha, konghucu, alkitab, allah). tuhan sengaja tidak ada: kata tuhan bermakna umum (tuhan-tuhan) tetap kecil. Bentuk turunan (keislaman, mengislamkan, kekristenan) tidak cocok karena kata harus persis entri daftar.",
+      "patterns": [
+        {"match": [{"k": "w", "in": "@agama", "case": "lower"}], "fix": "{1:upper1}"}
+      ]
+    },
+    {
+      "id": "HK-11",
+      "category": "A",
+      "group": "hurufKapital",
+      "eyd": "penggunaan-huruf/huruf-kapital/",
+      "zones": ["isi", "poin", "catatan", "tabel", "keterangan", "judul"],
+      "message": "Nama bangsa, suku, dan bahasa diawali huruf kapital: {saran}.",
+      "note": "bangsa, suku, bahasa, aksara atau orang, satu spasi, lalu nama dari bangsa-bahasa.tsv (daftar tertutup) berhuruf kecil. Awal kata pertama dibawa apa adanya.",
+      "patterns": [
+        {"match": [{"k": "w", "eq": ["bangsa", "suku", "bahasa", "aksara", "orang"]}, {"k": "s", "tab": false}, {"k": "w", "in": "@bangsa-bahasa", "case": "lower"}], "span": [3, 3], "fix": "{3:upper1}"}
+      ]
+    },
+    {
+      "id": "HK-11b",
+      "category": "B",
+      "group": "hurufKapital",
+      "eyd": "penggunaan-huruf/huruf-kapital/",
+      "zones": ["isi", "poin", "catatan", "tabel", "keterangan"],
+      "message": "Kata bahasa di tengah kalimat ditulis dengan huruf kecil: {saran}.",
+      "note": "Bahasa berhuruf kapital awal, bukan awal kalimat, sebelum nama bahasa berhuruf kapital. Tidak di zona judul, dan tidak sesudah frasa nama resmi (namaResmi: Program Studi Bahasa Inggris, Mata Kuliah Bahasa Indonesia).",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "bahasa", "case": "upper1", "notBos": true}, {"k": "s", "tab": false}, {"k": "w", "in": "@bangsa-bahasa", "case": "upper1"}], "notBefore": [{"phrase": "@namaResmi"}, {"k": "s", "tab": false}], "span": [1, 1], "fix": "bahasa"}
+      ]
+    },
+    {
+      "id": "HK-13",
+      "category": "A",
+      "group": "hurufKapital",
+      "eyd": "penggunaan-huruf/huruf-kapital/",
+      "zones": ["isi", "poin", "catatan", "tabel", "keterangan", "judul"],
+      "message": "Nama hari, bulan, hari raya, dan tahun diawali huruf kapital: {saran}.",
+      "note": "Entri kategori A dari hari-bulan.tsv berhuruf kecil. minggu (pekan) hanya ditandai sesudah kata hari, sebagai B. ahad, safar dan natal (B) tidak dibangun.",
+      "patterns": [
+        {"match": [{"k": "w", "in": "@hari-bulan:kata?kategori=A", "case": "lower"}], "fix": "{1:upper1}"},
+        {"match": [{"k": "w", "eq": "hari"}, {"k": "s", "tab": false}, {"k": "w", "eq": "minggu", "case": "lower"}], "span": [3, 3], "fix": "{3:upper1}", "category": "B"}
+      ]
+    },
+    {
+      "id": "HK-20",
+      "category": "A",
+      "group": "hurufKapital",
+      "eyd": "penggunaan-huruf/huruf-kapital/",
+      "zones": ["isi", "poin", "catatan", "tabel", "keterangan", "judul"],
+      "message": "Kata tugas tentang dalam nama dokumen resmi ditulis dengan huruf kecil: {saran}.",
+      "note": "Hanya pola Tahun YYYY Tentang (empat angka). Tentang di awal kalimat tidak ditandai.",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "tentang", "case": "upper1", "notBos": true}], "before": [{"k": "w", "eq": "tahun"}, {"k": "s", "tab": false}, {"k": "n", "like": "####"}, {"k": "s", "tab": false}], "fix": "tentang"}
       ]
     },
     {

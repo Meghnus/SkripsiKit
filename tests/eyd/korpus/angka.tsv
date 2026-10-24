@@ -30,7 +30,7 @@ Kenaikan itu sebesar 5 % dari tahun lalu.		AB-03:"5 %"→"5%"	neg:AB-01 persen
 Kenaikan itu sebesar 5% dari tahun lalu.			neg:AB-01 neg:AB-03 persen rapat
 Harga buku itu Rp 5 ribu per eksemplar.		AB-06:"Rp 5"→"Rp5"	neg:AB-01 mata uang
 Ujian dilaksanakan pada 3 Maret di aula.			neg:AB-01 tanggal
-Ujian dilaksanakan pada 3 maret di aula.			neg:AB-01 tanggal (bulan huruf kecil, hari-bulan)
+Ujian dilaksanakan pada 3 maret di aula.		HK-13:"maret"→"Maret"	neg:AB-01 tanggal (bulan huruf kecil, hari-bulan)
 Besarnya nilai 2,5 kali lipat dari semula.			neg:AB-01 desimal
 Sampel dibagi dengan p = 5 kelompok.			neg:AB-01 rumus
 Ukuran sampel n = 9 sekolah.			neg:AB-01 statistik
