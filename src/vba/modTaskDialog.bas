@@ -70,10 +70,14 @@ End Function
 ' Main instruction and text from one message. The main instruction is short (MAIN_MAX characters at
 ' most): the first paragraph when it is that short, else the first short question of the message
 ' (taken out of the text), else none; a short one-paragraph message is the main instruction alone.
-Public Sub SplitMessage(ByVal msg As String, ByRef mainText As String, ByRef content As String)
+Public Sub SplitMessage(ByVal msg As String, ByRef mainText As String, ByRef content As String, _
+                        Optional ByVal question As Boolean = False)
     Const MAIN_MAX As Long = 90
     Dim p As Long, q As Long, st As Long, k As Long, c As String
     msg = Replace(Replace(msg, vbCrLf, vbLf), vbCr, vbLf)
+    If question Then
+        If QuestionHeadline(msg, mainText, content, MAIN_MAX) Then Exit Sub
+    End If
     p = InStr(msg, vbLf)
     mainText = ""
     content = msg
@@ -103,6 +107,34 @@ Public Sub SplitMessage(ByVal msg As String, ByRef mainText As String, ByRef con
         content = Mid$(content, 2)
     Loop
 End Sub
+
+' A Yes/No dialog (ruling, re-review 1): the headline is the LAST sentence ending in "?" that fits in
+' maxLen characters; the rest of the message is the text. False when there is no such question.
+Public Function QuestionHeadline(ByVal msg As String, ByRef mainText As String, ByRef content As String, _
+                                 ByVal maxLen As Long) As Boolean
+    Dim q As Long, st As Long, k As Long, c As String, bestSt As Long, bestQ As Long
+    q = InStr(msg, "?")
+    Do While q > 0
+        st = 1
+        For k = q - 1 To 1 Step -1
+            c = Mid$(msg, k, 1)
+            If c = vbLf Or ((c = "." Or c = "!" Or c = "?") And Mid$(msg, k + 1, 1) = " ") Then st = k + 1: Exit For
+        Next k
+        If Len(Trim$(Mid$(msg, st, q - st + 1))) <= maxLen Then bestSt = st: bestQ = q
+        q = InStr(q + 1, msg, "?")
+    Loop
+    If bestQ = 0 Then Exit Function
+    mainText = Trim$(Mid$(msg, bestSt, bestQ - bestSt + 1))
+    content = Trim$(Left$(msg, bestSt - 1)) & " " & Trim$(Mid$(msg, bestQ + 1))
+    content = Replace(Replace(Trim$(content), vbLf & " ", vbLf), " " & vbLf, vbLf)
+    Do While Right$(content, 1) = vbLf
+        content = Left$(content, Len(content) - 1)
+    Loop
+    Do While Left$(content, 1) = vbLf
+        content = Mid$(content, 2)
+    Loop
+    QuestionHeadline = True
+End Function
 
 ' Shows a message; returns the id of the button chosen (TD_ID_CANCEL for Esc / the close box).
 ' buttons: "id=label|id=label" (first = leftmost); verifyText "" = no check box; verifyChecked is

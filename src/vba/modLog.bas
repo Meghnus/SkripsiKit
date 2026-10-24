@@ -61,7 +61,7 @@ End Function
 ' Yes/No in the task dialog (no icon for a question); verifyText "" = no check box.
 Private Function AskDialog(ByVal msg As String, ByVal verifyText As String, ByRef verifyChecked As Boolean) As Long
     Dim mainText As String, content As String
-    SplitMessage msg, mainText, content
+    SplitMessage msg, mainText, content, True                   ' Yes/No: the question is the headline
     AskDialog = TaskMessage(mainText, content, TD_ID_YES & "=" & T("msg.td.yes") & "|" & TD_ID_NO & "=" & _
         T("msg.td.no"), TD_ID_YES, TD_ICON_NONE, verifyText, verifyChecked, "", vbQuestion + vbYesNo)
 End Function

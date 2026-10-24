@@ -185,3 +185,50 @@ def test_test_mode_is_unchanged(td):
     assert td.Run("AskRemember", "uji2", "Tanya?") is False
     td.Run("SK_SetTestAnswer", True)
     assert td.Run("AskRemember", "uji2", "Tanya?") is True             # nothing was kept
+
+
+# ---- theme re-review 1 (round 3) -----------------------------------------------------------------
+
+def test_reset_answers_works_without_a_document(word):
+    """I1: Pengaturan > Reset jawaban works with no document open (NeedsDocument = False)."""
+    open_docs = word.Documents.Count
+    for d in list(word.Documents):
+        d.Close(0)
+    try:
+        assert word.Documents.Count == 0
+        word.Run("SK_ClearLastMessage")
+        word.Run("SK_Run", "settings.resetAnswers")
+        msg = word.Run("SK_LastMessage")
+        assert msg != lang("id")["msg.doc.none"]
+        assert msg.startswith(lang("id")["msg.settings.answersReset"].split("(")[0])
+    finally:
+        for _ in range(open_docs):
+            word.Documents.Add()
+
+
+def _ask_keys():
+    keys = set()
+    for p in list((ROOT / "src" / "vba").glob("*.bas")) + list((ROOT / "src" / "forms").glob("*.vba")):
+        for m in re.finditer(r'\bAsk(?:Remember)?\((?:"[^"]*", )?T\("([^"]+)"', p.read_text(encoding="ascii")):
+            keys.add(m.group(1))
+    return sorted(keys)
+
+
+@pytest.mark.parametrize("lng", ["id", "en"])
+def test_yes_no_headline_is_the_question(td, lng):
+    """Finding 4 ruling: for Yes/No the headline is the last sentence ending in "?" (<= 90 chars), the
+    rest is the text; every Ask text has such a question that stands on its own."""
+    run(td, "settings.langEn" if lng == "en" else "settings.langId")
+    keys = _ask_keys()
+    assert len(keys) >= 14
+    for k in keys:
+        msg = lang(lng)[k]
+        plan = td.Run("SK_MessageDryRun", "ask", msg).split("|")
+        head, body = plan[1], plan[2]
+        assert head.endswith("?") and 0 < len(head) <= 90, (k, head)
+        assert head not in body, k
+        assert head.lower() not in ("lanjutkan?", "continue?", "terapkan sekarang?", "apply now?"), k
+    plan = td.Run("SK_MessageDryRun", "ask", "Pernyataan pendek.\rUbah sekarang?").split("|")
+    assert plan[1:3] == ["Ubah sekarang?", "Pernyataan pendek."]          # question over a short statement
+    plan = td.Run("SK_MessageDryRun", "notify", "Pernyataan pendek.\rIsi.").split("|")
+    assert plan[1:3] == ["Pernyataan pendek.", "Isi."]                    # OK messages keep the old rule
