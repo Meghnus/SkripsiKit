@@ -33,9 +33,15 @@ The real .lex bytes are backed up (memory + crash backup in %TEMP%, restored fir
 byte for byte (sha256) after the q1 session. Word's speller (SpellingErrors) is only called on id-ID text after
 Languages(1057).ActiveSpellingDictionary is checked (Spike 3: a language without proofing opens a modal dialog).
 "Check spelling as you type" is switched on for the q1 session and put back. The registry values under
-Word\\Options, Proofing Tools\\1.0\\Office, Word\\AddInLoadTimes and Word\\Data are put back to the snapshot (also
-from a crash backup in %TEMP% when an earlier run was killed); Reading Locations slots that name a file of this run
-are put back; the whole HKCU Word key is diffed and reported.
+Word\\Options, Proofing Tools\\1.0\\Office, Word\\AddInLoadTimes and Word\\Data are put back to the snapshot;
+Reading Locations slots that name a file of this run are put back; the whole HKCU Word key is diffed and reported.
+The snapshot is also kept as a crash backup in %TEMP%:
+  - at start, a crash backup of a killed run is applied only when no WINWORD runs (an orphan probe Word may still
+    hold CheckSpellingAsYouType=True and write it back on exit); otherwise it is kept, logged, and the run stops;
+  - at the end, the restore is skipped while a probe Word is still alive; results.json records that, the crash
+    backup is kept and house check registry_restore_done is False.
+--deadline (default 510 s) stops starting new cases and q7 actions, so Word close and the restore still finish
+inside an outer `timeout 590` instead of being killed.
 Exit 0 = the brief's pass criteria (questions 1, 4, 6 hold; question 3 no revision when paused) and house checks.
 """
 from __future__ import annotations
@@ -383,14 +389,21 @@ class Clip:
 
 # ------------------------------------------------------------------ Word session
 class Session:
-    def __init__(self, label: str, addin: Path | None = None, autospell: bool = True):
+    """Two phases: __init__ only starts Word (nothing to undo yet); setup() changes options and loads the add-in.
+    run_session calls setup() inside its try, so close() puts the options back even when setup fails half way."""
+
+    def __init__(self, label: str):
         note(f"  start Word ({label})")
         self.t0 = time.perf_counter()
+        self.opt_old: dict = {}
+        self.addin = None
         pythoncom.CoInitialize()
         self.w, self.pids, self.guard = start_word()
         OURS.update(self.pids)
-        self.dog = DialogWatchdog(self.pids).start()
         self.info = {"label": label, "pids": sorted(self.pids)}
+        self.dog = DialogWatchdog(self.pids).start()
+
+    def setup(self, addin: Path | None = None, autospell: bool = True):
         w = self.w
         w.Visible = False
         w.DisplayAlerts = 0
@@ -402,20 +415,18 @@ class Session:
                     self.info["unloaded"].append(str(ad.Name))
             except Exception:  # noqa: BLE001
                 pass
-        self.opt_old = {"CheckSpellingAsYouType": bool(w.Options.CheckSpellingAsYouType)}
-        self.info["options_found"] = dict(self.opt_old)
+        found = {"CheckSpellingAsYouType": bool(w.Options.CheckSpellingAsYouType)}
+        self.info["options_found"] = dict(found)
         self.info["word"] = f"{w.Version}.{w.Build}"
         if autospell:                             # only the session that reads marks needs it
+            self.opt_old = found                  # recorded BEFORE the change, so close() always puts it back
             w.Options.CheckSpellingAsYouType = True
-        else:
-            self.opt_old = {}
         lg = w.Languages(ID_ID)
         d = lg.ActiveSpellingDictionary
         self.speller_id = d is not None
         self.info["id_speller"] = None if d is None else str(d.Name)
-        self.addin = None
         if addin is not None:
-            self.addin = addin
+            self.addin = addin                    # set before AddIns.Add, so close() deletes the registration
             w.AddIns.Add(str(addin), True)
             home = addin.parent / "skhome"
             home.mkdir(exist_ok=True)
@@ -988,6 +999,9 @@ def q7_styles(s: Session) -> dict:
         return doc
 
     def action(name, fn, mark_first=False):
+        if over_deadline():
+            res[name] = {"error": "skipped: internal deadline reached"}
+            return
         note(f"  q7 {name}")
         try:
             doc = fresh(mark_first)
@@ -1050,12 +1064,28 @@ def q7_styles(s: Session) -> dict:
 
 
 # ------------------------------------------------------------------ main
+DEADLINE: list = [None]                           # perf_counter time after which no new case or q7 action starts
+
+
+def over_deadline() -> bool:
+    return DEADLINE[0] is not None and time.perf_counter() > DEADLINE[0]
+
+
 def run_session(r: dict, label: str, jobs: list, addin: Path | None = None, autospell: bool = True):
-    s = Session(label, addin, autospell)
     r.setdefault("sessions", {})[label] = None
+    if over_deadline():
+        for name, _ in jobs:
+            r[name] = {"error": "skipped: internal deadline reached before the session started"}
+        return
+    s = Session(label)                            # starts Word only; options and add-in are changed in setup()
     try:
+        s.setup(addin, autospell)
         for name, fn in jobs:
             t = time.perf_counter()
+            if over_deadline():
+                r[name] = {"error": "skipped: internal deadline reached"}
+                note(f"[{name}] skipped (deadline)")
+                continue
             note(f"case {name}")
             try:
                 r[name] = fn(s)
@@ -1067,11 +1097,47 @@ def run_session(r: dict, label: str, jobs: list, addin: Path | None = None, auto
         r["sessions"][label] = s.close()
 
 
+def recover_crash_reg(path: Path, pids_fn=None, restore_fn=None) -> dict:
+    """Registry crash backup of a killed run. It is applied only when no WINWORD runs: an orphan probe Word may
+    still hold CheckSpellingAsYouType=True and would write it back when it exits. Otherwise the file is kept, a log
+    line is written, and the caller stops (a new snapshot would capture the dirty values)."""
+    pids_fn = pids_fn or word_pids
+    restore_fn = restore_fn or reg_restore
+    if not path.exists():
+        return {"state": "none"}
+    alive = sorted(pids_fn())
+    if alive:
+        note(f"registry crash backup {path} NOT applied: WINWORD {alive} alive; file kept")
+        return {"state": "kept", "word_pids": alive}
+    actions = restore_fn(reg_load(path))
+    path.unlink()
+    note(f"registry crash backup applied: {actions}")
+    return {"state": "applied", "actions": actions}
+
+
+def final_restore(reg_before: dict, path: Path, pids_fn=None, restore_fn=None) -> dict:
+    """End-of-run registry restore. Skipped (and recorded, crash backup kept) while a probe Word is alive."""
+    pids_fn = pids_fn or (lambda: word_pids() & OURS)
+    restore_fn = restore_fn or reg_restore
+    alive = sorted(pids_fn())
+    if alive:
+        note(f"registry restore SKIPPED: probe Word {alive} alive; crash backup kept at {path}")
+        return {"done": False, "skipped_because_probe_word_alive": alive, "crash_backup_kept": str(path)}
+    actions = restore_fn(reg_before)
+    path.unlink(missing_ok=True)
+    return {"done": True, "actions": actions}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("out", type=Path)
     ap.add_argument("--only", default="", help="comma-separated case names")
+    ap.add_argument("--deadline", type=float, default=510.0,
+                    help="seconds after which no new case starts (default 510: Word close + restore still fit "
+                         "inside an outer `timeout 590`); 0 = none")
     a = ap.parse_args(argv)
+    if a.deadline > 0:
+        DEADLINE[0] = time.perf_counter() + a.deadline
     out = a.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     OUT[0] = out
@@ -1082,10 +1148,10 @@ def main(argv=None) -> int:
     if fv:
         raise SystemExit(f"visible foreign Word {fv}: run paused")
     foreign_hidden = sorted(word_pids())
-    recovered_reg = None
-    if CRASH_REG.exists():                        # an earlier run was killed before its registry restore
-        recovered_reg = reg_restore(reg_load(CRASH_REG))
-        CRASH_REG.unlink()
+    recovered_reg = recover_crash_reg(CRASH_REG)  # an earlier run was killed before its registry restore
+    if recovered_reg["state"] == "kept":
+        raise SystemExit(f"registry crash backup {CRASH_REG} kept: WINWORD {recovered_reg['word_pids']} alive. "
+                         "Run again when no Word runs (a snapshot now would capture the dirty values).")
     before = house_snapshot()
     reg_before = {k: reg_raw(k) for k in RESTORE_KEYS}
     reg_save(CRASH_REG, reg_before)
@@ -1121,10 +1187,9 @@ def main(argv=None) -> int:
         finally:
             lex.final()
             r["registry_recovered_from_crash_backup"] = recovered_reg
-            if not (word_pids() & OURS):
-                r["registry_restore"] = reg_restore(reg_before)
+            r["registry_restore"] = final_restore(reg_before, CRASH_REG)
+            if r["registry_restore"]["done"]:
                 r["own_keys_removed"] = remove_own_keys(tree_before, raw_reading, out)
-                CRASH_REG.unlink(missing_ok=True)
     after = house_snapshot()
     r["word_key_diff"] = tree_diff(tree_before, reg_tree(WORD_KEY))
     sessions = [v for v in r.get("sessions", {}).values() if v]
@@ -1133,6 +1198,7 @@ def main(argv=None) -> int:
         "uproof_same": before["uproof"] == after["uproof"],
         "normal_same": before["normal"] == after["normal"] and before["normal_mtime"] == after["normal_mtime"],
         "settings_same": before["settings"] == after["settings"],
+        "registry_restore_done": r["registry_restore"]["done"],
         "registry_same": before["reg"] == after["reg"],
         "addins_key_same": before["addins_key"] == after["addins_key"],
         "no_word_of_ours_left": not (word_pids() & OURS),

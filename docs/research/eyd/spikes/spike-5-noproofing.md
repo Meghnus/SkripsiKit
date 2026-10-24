@@ -33,7 +33,8 @@ Satu run penuh ±7 menit, jadi dibagi dua agar muat di `timeout 590`.
 5. Clipboard (pertanyaan 5) dicadangkan dan dikembalikan; di run akhir isinya hanya teks (format 13, 16, 1, 7),
    semua kembali.
 6. Registri `Word\Options`, `Proofing Tools\1.0\Office`, `Word\AddInLoadTimes`, `Word\Data` dikembalikan ke potret
-   awal (juga dari cadangan darurat di `%TEMP%` bila run sebelumnya terbunuh). Slot `Reading Locations` yang
+   awal. Bila run sebelumnya terbunuh, cadangan darurat di `%TEMP%` dipakai, tetapi hanya bila tidak ada WINWORD;
+   bila ada, run berhenti dan berkasnya disimpan. Slot `Reading Locations` yang
    dipakai Word untuk berkas probe dikembalikan. Seluruh kunci `HKCU\…\Word` dibandingkan dan dilaporkan.
 
 ## Jawaban pertanyaan 1–8
@@ -136,9 +137,17 @@ Pencarian `Text = ""`, `Format = True`, `NoProofing = True`, maju, `Wrap = wdFin
 - Dua rentang bertanda yang bersebelahan muncul sebagai satu hasil (0–12 "Kata analisa").
 - Rentang pencarian yang lebih lebar daripada run (P1–P2, P2–P3, seluruh P3 untuk run di dalamnya) juga menemukan
   run dengan tepat.
-- **Batasan:** bila rentang pencarian sama dengan run bertanda atau terletak di dalamnya (hanya P2, P2 tanpa tanda
-  paragraf, hanya kata itu), `Execute` mengembalikan False. `ClearMarks` harus mencari di seluruh story (atau
-  rentang yang lebih lebar), lalu membaca `rng.NoProofing` langsung untuk rentang kecil.
+- **Batasan:** probe tidak mendapat hasil di dalam rentang bila rentang pencarian sama dengan run bertanda atau
+  terletak di dalamnya (hanya P2, P2 tanpa tanda paragraf, hanya kata itu). Ada dua kemungkinan penyebab:
+  - `Execute` mengembalikan False;
+  - Find melewati batas rentang. Bila seluruh rentang cocok, Word bisa melanjutkan pencarian ke luar rentang.
+
+  `found_runs` di probe membuang hasil yang melewati batas, sehingga probe **tidak dapat membedakan** kedua kasus itu.
+  Akibat untuk Tugas 25:
+  - setiap hasil `Find` harus dicek batasnya (`r.Start >= lo And r.End <= hi`) sebelum tandanya dicabut;
+  - untuk rentang kecil yang sudah diketahui, baca `rng.NoProofing` langsung.
+- Semua uji Find di probe hanya berjalan di story teks utama. `Find.NoProofing` di story catatan kaki dan catatan
+  akhir **tidak diuji**.
 - `Find.NoProofing = False` menemukan teks tak bertanda pertama ("Kata ").
 
 ### 7. Gaya paragraf diterapkan ulang — **tanda tetap ada; hanya Ctrl+Spasi yang menghapus**
@@ -185,9 +194,20 @@ ada, opsi kembali, tidak ada dialog, tidak ada galat kasus.
 Brief langkah 3 memberi empat cadangan bersyarat. Tidak ada yang terpicu:
 
 1. **Pertanyaan 1 gagal → buang NoProofing:** tidak berlaku. NoProofing tetap dipakai sesuai §10.2 / P8.
-2. **Pertanyaan 6 gagal → telusuri paragraf:** tidak berlaku. `ClearMarks` memakai `Find.NoProofing = True` pada
-   seluruh story utama. Jangan membatasi `Find` ke rentang yang sama atau lebih kecil daripada run. Untuk
-   rentang kecil yang sudah diketahui (entri registri), baca `rng.NoProofing` langsung.
+2. **Pertanyaan 6 gagal → telusuri paragraf:** tidak berlaku. `ClearMarks` memakai `Find.NoProofing = True` di
+   **setiap story R1**:
+   - teks utama, catatan kaki dan catatan akhir;
+   - telusuri `doc.StoryRanges` (`wdMainTextStory`, `wdFootnotesStory`, `wdEndnotesStory`) beserta
+     `NextStoryRange`;
+   - lewati kepala/kaki halaman dan kotak teks, sesuai R1.
+
+   Aturan pemakaian `Find`:
+   - jangan membatasi `Find` ke rentang yang sama atau lebih kecil daripada run;
+   - cek batas setiap hasil (`r.Start >= lo And r.End <= hi`) sebelum mencabut tanda (lihat Batasan di pertanyaan 6);
+   - untuk rentang kecil yang sudah diketahui (entri registri), baca `rng.NoProofing` langsung.
+
+   **Probe tidak pernah menjalankan `Find.NoProofing` di story catatan kaki atau catatan akhir.** Tugas 25 wajib
+   mengujinya: satu tanda di catatan kaki dan satu di catatan akhir harus ditemukan dan dicabut oleh `ClearMarks`.
 3. **Pertanyaan 7 menghapus tanda → hook di `modStyles.EnsureStyles`:** tidak berlaku. Tugas 25 **tidak** perlu
    menyentuh `modStyles.bas` (F45). `test_style_reapply_keeps_marks` cukup menegaskan perilaku ini. Satu-satunya
    penghapus yang ditemukan adalah Ctrl+Spasi oleh pengguna: itu aksi pengguna, tidak dipasang ulang.
@@ -244,4 +264,15 @@ Folder: `%TEMP%\claude\…\scratchpad\spike5-run*`.
     berjalan paralel dan mengimpor VBA. Probe ini tidak menyentuh AccessVBOM.
   - Nilai itu tidak saya ubah, karena sesi lain masih berjalan.
 - Akhir: tidak ada WINWORD milik probe, 13 berkas .asd seperti semula, tidak ada `~WRA`. `AutoSpell` = 0,
-  `WordSpellingOptions` = 6, `VisiFlm` = 3.
+  `WordSpellingOptions` = 6, `VisiFlm` = 3 (dibaca pukul ±13:37; sesudah itu probe tidak menjalankan Word lagi).
+- **Perbaikan tinjauan 1 (kode saja, tanpa Word; Word Tugas 4 masih berjalan):**
+  - Cadangan darurat registri di awal run hanya diterapkan bila tidak ada WINWORD. Bila ada Word, berkas
+    disimpan, satu baris log ditulis, dan run berhenti, karena potret baru akan merekam nilai kotor.
+  - Pemulihan akhir dilewati selama Word probe masih hidup. Hal itu dicatat di `results.json`, berkas darurat
+    disimpan, dan `registry_restore_done` = False.
+  - `Session` dibagi dua: Word dimulai dulu, lalu opsi dan add-in diubah di `setup()` di dalam `try`, sehingga
+    `close()` tetap mengembalikan opsi bila setup gagal di tengah.
+  - Ada `--deadline` (bawaan 510 dtk): sesudahnya tidak ada kasus atau aksi q7 baru, jadi penutupan Word dan
+    pemulihan selesai di dalam `timeout 590`.
+  - Diuji luring dengan registri dan Word palsu (`scratchpad\test_spike5_offline.py`, 10/10 lulus).
+  - Angka di catatan ini tetap dari run 4a, 4b dan 5 (kode kasus tidak berubah).
