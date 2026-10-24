@@ -22,7 +22,7 @@ SETTING_KEYS = {"englishRatio", "shortParaWords", "ignoreContext", "dataHintCoun
 RULE_KEYS = {"id", "category", "group", "eyd", "zones", "message", "patterns", "native", "messages",
              "note", "contested", "defaultOff", "demoted", "lexical"}
 PATTERN_KEYS = {"match", "notBefore", "notAfter", "before", "span", "fix", "category", "categoryFrom",
-                "confirmLexicon"}
+                "confirmLexicon", "requireConfirm"}
 PRED_KEYS = {"k", "eq", "in", "notIn", "like", "notLike", "case", "minLen", "maxLen", "tab", "nbsp",
              "bos", "notBos", "lex", "split", "phrase", "opt"}
 SPLIT_KEYS = {"head", "sep", "tail", "pun", "nya"}
@@ -301,6 +301,11 @@ def check_pattern(pat, lists, native, errors, where):
             check_ref(cl, lists, errors, f"{where}.confirmLexicon")
         elif cl is not True:
             errors.append(f"{where}.confirmLexicon: must be true or a list ref")
+    if "requireConfirm" in pat:
+        if pat["requireConfirm"] is not True:
+            errors.append(f"{where}.requireConfirm: must be true")
+        if "confirmLexicon" not in pat:
+            errors.append(f"{where}.requireConfirm: needs confirmLexicon")
 
 
 def validate(doc):
@@ -427,7 +432,8 @@ FIXTURE = {
                                   "notIn": "@kata-depan:kata?jenis=kecuali"}],
                        "fix": "{h} {t}"},
                       {"match": [{"split": {"head": "@agama", "sep": "-", "tail": "*"}}],
-                       "fix": ["{h:upper1}-{t}", "{1:replace:kw:ku}"], "confirmLexicon": "@kd"}]},
+                       "fix": ["{h:upper1}-{t}", "{1:replace:kw:ku}"], "confirmLexicon": "@kd",
+                       "requireConfirm": True}]},
         {"id": "KT-11", "category": "B", "group": "penulisanKata", "eyd": "penulisan-kata/gabungan-kata/",
          "message": "Tulis {saran}.",
          "patterns": [{"match": [{"phrase": "@gab11"}], "fix": "{map:gab11:ph}", "categoryFrom": "row",
@@ -477,6 +483,8 @@ def test_validator_accepts_full_schema_fixture():
     (lambda d: d["rules"][1]["patterns"][0].update(span=[1, 3]), "span"),
     (lambda d: d["rules"][1].update(zones=["isi", "lampiran"]), "zones"),
     (lambda d: d["rules"][0]["patterns"][0].update(fix="a{del}"), "must be the whole fix"),
+    (lambda d: d["rules"][0]["patterns"][1].update(requireConfirm=False), "requireConfirm: must be true"),
+    (lambda d: d["rules"][0]["patterns"][1].pop("confirmLexicon"), "requireConfirm: needs confirmLexicon"),
     (lambda d: d["rules"][3].pop("patterns"), "needs patterns and/or native"),
 ])
 def test_validator_rejects(mutate, needle):

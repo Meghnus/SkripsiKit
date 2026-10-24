@@ -32,7 +32,8 @@ Option Explicit
 ' (must not match right before / after it); span [from, to] (1-based predicates, default all);
 ' fix (template string or array; "" = message only); category; categoryFrom "row"; confirmLexicon
 ' (an A finding stays A only when the first suggestion is confirmed, else B: true = every word of
-' it is KnownWord; a list ref = it is in that list or KnownWord).
+' it is KnownWord; a list ref = it is in that list or KnownWord); requireConfirm true (with
+' confirmLexicon): an unconfirmed suggestion gives no finding at all, whatever the category.
 '
 ' Hard boundaries (F7): an x or u token is matched only by a predicate whose k names that kind.
 ' So no match, phrase or before window runs through one. A notBefore / notAfter window that meets
@@ -48,7 +49,8 @@ Option Explicit
 ' Templates: {1}..{9} (raw text of that match predicate), {h} {t} (split head / tail, normalised
 ' text), {ph} (raw text of the phrase), natives' own captures (e.g. {stem}, {digits}); modifiers
 ' :lower :upper1 :nodot :replace:<a>:<b>; {map:<list>:<capture>} looks the lower capture up in a
-' map list. Messages also take {teks} and {saran}. A non-empty fix template that renders to ""
+' map list; the mapped value carries the capital of the matched text (a leading capital stays a
+' leading capital, an all-capital match gives an all-capital value). Messages also take {teks} and {saran}. A non-empty fix template that renders to ""
 ' or to the finding's own text gives no suggestion; a pattern whose fixes all vanish gives no
 ' finding. Deletion (M4): the fix "{del}" (the whole template, patterns and natives alike) is the
 ' suggestion "" = remove the span; it needs a non-empty span. So in the finding JSON "saran": [""]
@@ -126,6 +128,7 @@ Private Type EPat
     cat As String                ' "" = the rule's category
     catRow As Boolean
     confirm As Integer           ' 0 none, 1 lexicon, 2 lexicon or list
+    confirmReq As Boolean        ' requireConfirm: no finding unless the suggestion is confirmed
     confirmL As Object
     splitP As Long               ' match predicate (mP index) holding a split, 0 = none
     phrP As Long                 ' match predicate holding a phrase, 0 = none
@@ -441,6 +444,7 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "TK03": Native_TK03 mT, mTN, ctx, mCand
     Case "TD03": Native_TD03 mT, mTN, ctx, mCand
     Case "KT01": Native_KT01 mT, mTN, ctx, mCand
+    Case "KT06": Native_KT06 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
             mWarned(mR(r).native) = True
@@ -473,7 +477,7 @@ Private Sub NativeFinding(ByVal t0 As Long, ByVal t1 As Long, ByVal fixes As Var
     If Len(msgName) > 0 Then
         If mR(mNatRule).msgs.Exists(msgName) Then msg = CStr(mR(mNatRule).msgs(msgName))
     End If
-    AddFinding mNatRule, 0, 1, t0, t1, f, n, cat, 0, Nothing, msg, extra
+    AddFinding mNatRule, 0, 1, t0, t1, f, n, cat, 0, False, Nothing, msg, extra
 End Sub
 
 ' ---------- caption labels (TT-06) ----------
@@ -1080,6 +1084,36 @@ Private Function Kt01Verb(ByRef tk As EydTok) As Boolean
     Kt01Verb = KnownWord(stem)
 End Function
 
+' KT-06 (A): a reduplication written with the digit 2 ("anak2" -> "anak-anak"). A word token that
+' ends in a lower-case letter and "2", is at least 4 characters long (so not units such as cm2, mm2),
+' has no capital (not Ibu2, not CO2) and whose stem (the letters before the 2, 3 or more of them,
+' a-z only) is KnownWord. Without the lexicon nothing is known, so nothing is reported.
+Private Sub Native_KT06(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, j As Long, c As Long, x As String, stem As String, ok As Boolean, ex As Object
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Then
+            If (toks(i).f And EF_DIGIT) <> 0 And (toks(i).f And (EF_UPPER1 Or EF_ALLCAPS)) = 0 Then
+                x = toks(i).t
+                If Len(x) >= 4 And x = toks(i).lo And Right$(x, 1) = "2" Then
+                    stem = Left$(x, Len(x) - 1)
+                    ok = True
+                    For j = 1 To Len(stem)
+                        c = AscW(Mid$(stem, j, 1))
+                        If c < 97 Or c > 122 Then ok = False: Exit For
+                    Next j
+                    If ok Then
+                        If KnownWord(stem) Then
+                            Set ex = NewDict()
+                            ex("stem") = stem
+                            NativeFinding i, i + 1, "{stem}-{stem}", , , ex
+                        End If
+                    End If
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
 ' A space token that is not a tab run.
 Private Function IsGap(ByRef tk As EydTok) As Boolean
     IsGap = (tk.k = EK_S And (tk.f And EF_TAB) = 0)
@@ -1147,7 +1181,7 @@ Private Sub TryPattern(ByVal pi As Long, ByVal i As Long)
         If Len(rc) > 0 Then cat = rc
     End If
     AddFinding mPt(pi).rule, pi, 0, t0, t1, mPt(pi).fixes, mPt(pi).nFix, cat, mPt(pi).confirm, _
-               mPt(pi).confirmL, mR(mPt(pi).rule).msg, Nothing
+               mPt(pi).confirmReq, mPt(pi).confirmL, mR(mPt(pi).rule).msg, Nothing
     Exit Sub
 Fail:
     mDead(pi) = True
@@ -1402,7 +1436,8 @@ End Function
 ' pattern, 1 = native (patterns of a rule win over its native on the same span).
 Private Sub AddFinding(ByVal ri As Long, ByVal pi As Long, ByVal phase As Long, ByVal t0 As Long, _
                        ByVal t1 As Long, ByRef fixes() As String, ByVal nFix As Long, ByVal cat As String, _
-                       ByVal confirm As Integer, ByVal confirmL As Object, ByVal msgTpl As String, _
+                       ByVal confirm As Integer, ByVal confirmReq As Boolean, ByVal confirmL As Object, _
+                       ByVal msgTpl As String, _
                        ByVal extra As Object)
     Dim j As Long, ns As Long, ne As Long, a As Long, b As Long, teks As String, s As String
     Dim sar As New Collection, first As String, v As Variant, dup As Boolean, ok As Boolean
@@ -1442,15 +1477,20 @@ Private Sub AddFinding(ByVal ri As Long, ByVal pi As Long, ByVal phase As Long, 
     Next j
     If nFix > 0 And sar.Count = 0 Then Exit Sub
     If sar.Count > 0 Then first = sar(1)
-    If confirm > 0 And cat = "A" Then
+    If confirm > 0 And (cat = "A" Or confirmReq) Then
         ' F4: A only when the suggestion is confirmed: by the lexicon (every word of it is known) or,
-        ' for a list ref, by that list
+        ' for a list ref, by that list. requireConfirm: not confirmed = no finding.
+        ok = True
         If sar.Count = 0 Then
-            cat = "B"
+            ok = False
         ElseIf confirm = 1 Then
-            If Not AllKnown(LCase$(first)) Then cat = "B"
+            ok = AllKnown(LCase$(first))
         ElseIf Not confirmL.Exists(LCase$(first)) Then
-            If Not AllKnown(LCase$(first)) Then cat = "B"
+            ok = AllKnown(LCase$(first))
+        End If
+        If Not ok Then
+            If confirmReq Then Exit Sub
+            cat = "B"
         End If
     End If
     mSeq = mSeq + 1
@@ -1596,7 +1636,9 @@ Private Function TokenValue(ByVal tok As String, ByVal pi As Long, ByVal teks As
         key = CaptureText(parts(2), pi, extra, True)
         Set lst = EydList("@" & parts(1))
         If lst.Exists(key) Then
-            If VarType(lst(key)) = vbString Then TokenValue = lst(key)
+            If VarType(lst(key)) = vbString Then
+                TokenValue = CarryCase(CaptureText(parts(2), pi, extra, False), CStr(lst(key)))
+            End If
         End If
         Exit Function
     End If
@@ -1613,6 +1655,26 @@ Private Function TokenValue(ByVal tok As String, ByVal pi As Long, ByVal teks As
     Case Else: v = CaptureText(nm, pi, extra, False)
     End Select
     TokenValue = ApplyMod(v, md)
+End Function
+
+' The mapped value v takes the capital of the matched raw text: all capitals (two or more letters)
+' give an all-capital value; a leading capital gives a leading capital; anything else keeps v.
+Private Function CarryCase(ByVal raw As String, ByVal v As String) As String
+    Dim i As Long, lets As Long, ups As Long, ch As String
+    CarryCase = v
+    If Len(raw) = 0 Or Len(v) = 0 Then Exit Function
+    For i = 1 To Len(raw)
+        ch = Mid$(raw, i, 1)
+        If UCase$(ch) <> LCase$(ch) Then
+            lets = lets + 1
+            If ch = UCase$(ch) Then ups = ups + 1
+        End If
+    Next i
+    If lets >= 2 And ups = lets Then
+        CarryCase = UCase$(v)
+    ElseIf UCase$(Left$(raw, 1)) <> LCase$(Left$(raw, 1)) And Left$(raw, 1) = UCase$(Left$(raw, 1)) Then
+        CarryCase = UCase$(Left$(v, 1)) & Mid$(v, 2)
+    End If
 End Function
 
 ' A capture's text: raw text of the tokens, or (asKey) the lower key used for list lookups.
@@ -1873,6 +1935,8 @@ Private Sub CompilePattern(ByVal j As Object, ByVal ri As Long)
             pt.confirm = 1
         End If
     End If
+    If j.Exists("requireConfirm") Then pt.confirmReq = CBool(j("requireConfirm"))
+    If pt.confirmReq And pt.confirm = 0 Then Err.Raise vbObjectError + 606, , "requireConfirm needs confirmLexicon"
     For p = pt.m0 To pt.m0 + pt.mN - 1
         If mP(p).isSplit And pt.splitP = 0 Then pt.splitP = p
         If Not mP(p).phr Is Nothing And pt.phrP = 0 Then pt.phrP = p

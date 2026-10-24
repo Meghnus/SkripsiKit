@@ -1,0 +1,66 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 15, keluarga gabungan dan bentuk terikat: KT-02, KT-06, KT-08, KT-09, KT-10, KT-11)
+kalimat	zona	harapan	catatan
+Ibukota negara itu dipindahkan.		KT-08:"Ibukota"→"Ibu kota"	huruf kapital awal dibawa ke saran
+Mereka mengucapkan terimakasih kepada dosen.		KT-08:"terimakasih"→"terima kasih"	
+Rapat dipimpin walikota setempat.		KT-08:"walikota"→"wali kota"	katalog
+Peserta mengisi lembar tandatangan hadir.		KT-08:"tandatangan"→"tanda tangan"	
+Seringkali data tidak lengkap.		KT-08:"Seringkali"→"Sering kali"	
+Kerjasama itu berjalan baik.		KT-08:"Kerjasama"→"Kerja sama"	katalog
+Kerja sama itu berjalan baik.			neg:KT-08 sudah terpisah
+Ibu kota negara dipindahkan.			neg:KT-08 sudah terpisah
+Terima kasih atas bantuannya.			neg:KT-08 sudah terpisah
+Kami membeli buku di toko Terimakasih Abadi kemarin.			neg:KT-08 Kecuali: nama diri atau merek berkapital di tengah kalimat
+Laporan pertanggung jawaban disusun tepat waktu.		KT-09:"pertanggung jawaban"→"pertanggungjawaban"	katalog
+Terjadi penyalah gunaan dana desa.		KT-09:"penyalah gunaan"→"penyalahgunaan"	katalog
+Surat itu di tanda tangani direktur.		KT-09:"di tanda tangani"→"ditandatangani"	katalog
+Penulis menggaris bawahi hal penting.		KT-09:"menggaris bawahi"→"menggarisbawahi"	katalog
+Dokumen itu sudah diberi tahukan kepada semua pihak.		KT-09:"diberi tahukan"→"diberitahukan"	katalog
+Laporan pertanggungjawaban disusun tepat waktu.			neg:KT-09 sudah serangkai
+Mereka sudah diberi tahu kemarin.			neg:KT-09 diberi tahu sah, bukan dari daftar
+Dokumen itu pertanggung ￼ jawaban penuh.			neg:KT-09 F7: frasa tidak melewati placeholder
+Mahasiswa bertanggungjawab penuh.		KT-10:"bertanggungjawab"→"bertanggung jawab"	F1: aturan KT-10
+Kedua lembaga bekerjasama dengan baik.		KT-10:"bekerjasama"→"bekerja sama"	F1
+Peserta bertandatangan di lembar hadir.		KT-10:"bertandatangan"→"bertanda tangan"	
+Tanggungjawabnya cukup besar.		KT-10:"Tanggungjawabnya"→"Tanggung jawabnya"	
+Mahasiswa bertanggung jawab penuh.			neg:KT-10 sudah terpisah
+Kedua lembaga bekerja sama dengan baik.			neg:KT-10 sudah terpisah
+Peserta bertanda tangan di lembar hadir.			neg:KT-10 sudah terpisah
+Olah raga rutin menyehatkan tubuh.		KT-11:"Olah raga"→"Olahraga"	katalog
+Mahasiswa menerima bea siswa penuh.		KT-11:"bea siswa"→"beasiswa"	
+Kosa kata anak bertambah setiap tahun.		KT-11:"Kosa kata"→"Kosakata"	katalog
+Ia ingin tahu apa lagi yang perlu dibuat.		KT-11:"apa lagi"→"apalagi"	kategori B (frasa sah mungkin)
+Olahraga rutin menyehatkan tubuh.			neg:KT-11 sudah serangkai
+Mereka berolah raga setiap pagi.			neg:KT-11 berolah bukan olah
+Pada hal ini peneliti setuju.			neg:KT-11 KB0326 tidak dikirim (Q3)
+Mereka olah ￼ raga setiap pagi.			neg:KT-11 F7: frasa tidak melewati placeholder
+Pendidikan non formal berkembang pesat.		KT-02:"non formal"→"nonformal"	katalog; A
+Penulis menyusun sub bab baru.		KT-02:"sub bab"→"subbab"	katalog
+Pendidikan non-formal berkembang pesat.		KT-02:"non-formal"→"nonformal"	pola hubung
+Kegiatan pasca panen berlangsung lancar.		KT-02:"pasca panen"→"pascapanen"	katalog
+Mahasiswa anti korupsi dibina rutin.		KT-02:"anti korupsi"→"antikorupsi"	bentuk kategori B terkonfirmasi
+Siswa tuna netra dibantu guru.		KT-02:"tuna netra"→"tunanetra"	B
+Kegiatan ekstra kurikuler berjalan baik.		KT-02:"ekstra kurikuler"→"ekstrakurikuler"	B terkonfirmasi
+Usaha Mikro Kecil dan Menengah tumbuh pesat.			neg:KT-02 Q5 kapital
+Peneliti membandingkan mikro dan makro.			neg:KT-02 Q5 mikro dan makro
+Peneliti membandingkan mikro atau makro.			neg:KT-02 Q5 mikro atau makro
+Kegiatan pasca Reformasi berubah besar.			neg:KT-02 Q5 diikuti kata berkapital (KT-03)
+Kegiatan pasca-Reformasi berubah besar.			neg:KT-02 kata berkapital (KT-03)
+Pasca Reformasi, kegiatan berubah besar.			neg:KT-02 bentuk terikat berkapital
+Kerja ekstra untuk lulus tepat waktu.			neg:KT-02 F4: ekstra kata mandiri
+Kami antar barang setiap pagi.			neg:KT-02 F4: antar kata mandiri, antarbarang tidak dikenal
+Pro dan kontra muncul di rapat.			neg:KT-02 pro kategori B, diikuti dan
+Pendidikan nonformal berkembang pesat.			neg:KT-02 sudah serangkai
+Warga non-ASEAN dilayani terpisah.			neg:KT-02 pola hubung: kata berkapital
+Para siswa memanggil teman2 mereka.		KT-06:"teman2"→"teman-teman"	native KT06
+Sebagian rumah2 di desa itu rapi.		KT-06:"rumah2"→"rumah-rumah"	
+Mereka membawa buku2 baru.		KT-06:"buku2"→"buku-buku"	
+Masing masing peserta membawa buku.		KT-06:"Masing masing"→"Masing-masing"	katalog
+Nilai rata rata mahasiswa naik.		KT-06:"rata rata"→"rata-rata"	
+Kebiasaan itu terjadi sehari hari.		KT-06:"sehari hari"→"sehari-hari"	frasa dalam daftar ulang
+Luas ruangan itu 25 m2 saja.			neg:KT-06 satuan
+Kadar CO2 di udara naik.			neg:KT-06 rumus kapital
+Data xyz2 tercatat di tabel.			neg:KT-06 batang tidak dikenal
+Pertumbuhan rata-rata naik.			neg:KT-06 sudah berhubung
+Ia menulis buku buku tebal.			neg:KT-06 di luar daftar (KT-06b belum ada)
+

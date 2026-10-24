@@ -13,7 +13,11 @@
     "agama": ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu", "alkitab", "allah"],
     "captionLabels": ["gambar", "tabel", "lampiran", "bagan", "grafik", "rumus", "kode", "peta"],
     "kdTempat": "@kata-depan:kata?jenis=tertutup",
-    "gab11": "@gabungan:salah>benar?aturan=KT-11",
+    "gab08": "@gabungan:salah>benar?aturan=KT-08&categoryCol=kategori",
+    "gab09": "@gabungan:salah>benar?aturan=KT-09&categoryCol=kategori",
+    "gab10": "@gabungan:salah>benar?aturan=KT-10&categoryCol=kategori",
+    "gab11": "@gabungan:salah>benar?aturan=KT-11&categoryCol=kategori",
+    "ulang": ["masing masing", "kadang kadang", "sehari hari", "rata rata", "kira kira", "sia sia", "hati hati", "tiba tiba", "pelan pelan", "lama lama", "sedikit sedikit", "cepat cepat", "pura pura", "diam diam", "laba laba", "kupu kupu", "kura kura", "ubur ubur", "biri biri", "cumi cumi", "paru paru", "undur undur", "alun alun", "agar agar", "gado gado"],
     "tk01Hubung": ["dan", "atau", "serta"],
     "tk01Henti": ["yang", "antara", "antara lain", "adalah", "ialah", "merupakan", "yaitu", "yakni", "bahwa", "tetapi", "namun", "sedangkan", "melainkan", "maupun", "ataupun", "juga", "pun", "dan", "atau", "serta", "kemudian", "lalu", "selanjutnya", "sehingga", "untuk", "dengan", "seperti", "misalnya", "contohnya", "terutama", "khususnya", "termasuk", "hingga", "sampai", "agar", "supaya", "jika", "apabila", "bila", "ketika", "karena", "sebab", "meskipun", "walaupun", "setelah", "sesudah", "sebelum", "sambil", "bagi", "oleh", "baik"],
     "tk01Pembuka": ["dalam", "pada", "di", "ke", "dari", "untuk", "bagi", "berdasarkan", "menurut", "sebagai", "terhadap", "melalui", "tentang", "mengenai", "atas", "tanpa", "selama", "sesudah", "hingga", "sampai", "seiring", "sesuai", "saat", "sementara", "sehingga", "oleh", "dengan", "sehubungan", "akan", "namun", "selain", "jadi", "kemudian", "selanjutnya", "lalu", "maka", "sebab", "akhirnya", "akibatnya", "sebaliknya", "adapun", "sedangkan", "padahal", "bahkan", "apalagi", "misalnya", "contohnya", "pertama", "kedua", "ketiga", "keempat", "kelima", "terakhir"],
@@ -35,6 +39,70 @@
     "kt01Dasar": ["analisis", "teliti", "ukur", "uji", "amati", "bahas", "kaji", "olah", "tulis", "baca", "pilih", "ambil", "pakai", "buat", "hitung", "susun", "tinjau", "simpan"]
   },
   "rules": [
+    {
+      "id": "KT-08",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/kata-turunan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Unsur gabungan kata ini ditulis terpisah: {saran}.",
+      "note": "Satu kata dari gabungan.tsv (aturan KT-08): ibukota, kerjasama, terimakasih. Kategori tiap baris dari kolom kategori (categoryFrom row): baris B (orangtua, rumahsakit) hanya saran. Kecuali nama diri atau merek: kata berhuruf kapital awal di tengah kalimat dilewati; di awal kalimat tetap ditandai dan kapital awalnya dibawa ke saran (Kerjasama jadi Kerja sama).",
+      "patterns": [
+        {"match": [{"in": "@gab08", "case": "lower"}], "categoryFrom": "row", "fix": "{map:gab08:1}"},
+        {"match": [{"in": "@gab08", "case": "upper1", "bos": true}], "categoryFrom": "row", "fix": "{map:gab08:1}"}
+      ]
+    },
+    {
+      "id": "KT-09",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/kata-turunan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Gabungan kata yang mendapat awalan dan akhiran sekaligus ditulis serangkai: {saran}.",
+      "note": "Frasa dari gabungan.tsv (aturan KT-09): pertanggung jawaban, di tanda tangani. Kategori dari baris (categoryFrom row). Frasa tidak melewati spasi ganda, tab, placeholder atau URL (F7).",
+      "patterns": [
+        {"match": [{"phrase": "@gab09"}], "categoryFrom": "row", "fix": "{map:gab09:ph}"}
+      ]
+    },
+    {
+      "id": "KT-10",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/kata-turunan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Gabungan kata dengan satu imbuhan tidak dirangkai: {saran}.",
+      "note": "Satu kata dari gabungan.tsv (aturan KT-10): bertanggungjawab, bekerjasama. Unsur gabungan tetap terpisah, imbuhan melekat pada unsur pertama (F1). Kategori dari baris (categoryFrom row).",
+      "patterns": [
+        {"match": [{"in": "@gab10"}], "categoryFrom": "row", "fix": "{map:gab10:1}"}
+      ]
+    },
+    {
+      "id": "KT-11",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/kata-turunan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Gabungan kata ini ditulis serangkai: {saran}.",
+      "note": "Frasa dari gabungan.tsv (aturan KT-11): olah raga, kosa kata, dari pada. Kategori dari baris (categoryFrom row): apa lagi dan barang kali B karena bisa frasa sah (pada hal ini: tidak ada baris KB0326, Q3). Frasa tidak melewati x atau u (F7).",
+      "patterns": [
+        {"match": [{"phrase": "@gab11"}], "categoryFrom": "row", "fix": "{map:gab11:ph}"}
+      ]
+    },
+    {
+      "id": "KT-02",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/kata-turunan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Bentuk terikat ditulis serangkai dengan kata dasar yang mengikutinya: {saran}.",
+      "note": "F4, lebih ketat daripada katalog. Bentuk terikat huruf kecil (terikat.tsv) + satu spasi + kata huruf kecil yang dikenal (lex) dan bukan kata tugas (fungsi: dan, atau, untuk ...), atau dengan tanda hubung di satu kata (non-formal, hanya bentuk kategori A). Bentuk kategori A: A bila bentuk serangkai dikenal leksikon atau benar baris gabungan.tsv aturan KT-02, selain itu B. Bentuk kategori B (antar, ekstra, semi, mikro, makro, pro, anti, in, de ...) juga kata mandiri: hanya B dan hanya bila bentuk serangkai terkonfirmasi (requireConfirm), jadi antar barang dan kerja ekstra untuk tidak ditandai. Dilewati: bentuk terikat berhuruf kapital (nama diri, Usaha Mikro Kecil dan Menengah), diikuti dan/atau (fungsi), diikuti kata berhuruf kapital (pasca Reformasi, milik KT-03). Pola hubung: kata harus huruf kecil seluruhnya.",
+      "lexical": true,
+      "patterns": [
+        {"match": [{"in": "@terikat:bentuk?kategori=A", "case": "lower"}, {"k": "s", "tab": false, "maxLen": 1}, {"k": "w", "case": "lower", "notIn": "@fungsi", "lex": true}], "fix": "{1}{3}", "confirmLexicon": "@gabungan:benar?aturan=KT-02"},
+        {"match": [{"split": {"head": "@terikat:bentuk?kategori=A", "sep": "-", "tail": "*"}, "case": "lower"}], "fix": "{h}{t}", "confirmLexicon": "@gabungan:benar?aturan=KT-02"},
+        {"match": [{"in": "@terikat:bentuk?kategori=B", "case": "lower"}, {"k": "s", "tab": false, "maxLen": 1}, {"k": "w", "case": "lower", "notIn": "@fungsi", "lex": true}], "fix": "{1}{3}", "category": "B", "confirmLexicon": "@gabungan:benar?aturan=KT-02", "requireConfirm": true}
+      ]
+    },
     {
       "id": "KD-01",
       "category": "A",
@@ -79,6 +147,19 @@
       "note": "Native KT01, butuh leksikon. 'di' + satu spasi biasa + kata huruf kecil (a-z) X. X ada di kt01Dasar (kata dasar verba: analisis, teliti, ukur, ...), atau berakhir kan/i, panjang 5 atau lebih, dan KnownWord(X tanpa akhiran). Bukan jika X berakhir salah satu kt01Akhiran (-logi, -grafi, -asi, ...), batangnya kurang dari 3 huruf (pekan, dekan), atau X ada di kt01Bukan (nomina yang mirip verba: kursi, psikologi, ...), di kata-depan.tsv (tertutup atau terbuka), atau berakhir kan sedangkan X tanpa an sendiri kata dikenal (pertunjukan = pertunjuk + an). Cabang kt01Dasar sebenarnya tidak butuh leksikon, tetapi ikut mati bersama aturan. Laju salah pada korpus bersih dilaporkan di Task 37 (F54).",
       "lexical": true,
       "native": "KT01"
+    },
+    {
+      "id": "KT-06",
+      "category": "A",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/kata-turunan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Kata ulang ditulis dengan tanda hubung, tanpa angka 2: {saran}.",
+      "note": "Native KT06 (anak2 jadi anak-anak): kata huruf kecil sepanjang 4 karakter atau lebih berakhir 2, batangnya 3 huruf a-z atau lebih dan KnownWord; bukan kapital awal atau semua kapital (Ibu2, CO2), bukan satuan (cm2). Tanpa leksikon tidak ada temuan. Pola kedua: kata ulang umum dari daftar ulang yang ditulis tanpa hubung (masing masing jadi masing-masing). Dua kata sama di luar daftar adalah KT-06b (B, belum dibangun).",
+      "native": "KT06",
+      "patterns": [
+        {"match": [{"phrase": "@ulang"}], "fix": "{ph:replace: :-}"}
+      ]
     },
     {
       "id": "HK-21",

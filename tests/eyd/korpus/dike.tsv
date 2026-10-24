@@ -24,7 +24,7 @@ Surat itu dikirim kepada dekan.			neg:KD-01 kepada (kecuali)
 Ia berjalan keluar kelas.			neg:KD-01 keluar (kecuali, verba)
 Ia datang kemari kemarin.			neg:KD-01 kemari (kecuali)
 Hasilnya lebih baik daripada tahun lalu.			neg:KD-01 daripada (kecuali); F1
-Hasilnya lebih baik dari pada tahun lalu.			neg:KD-01 F1: KD-01 tidak menyentuh dari pada. Task 15 mengubah harapan menjadi temuan KT-11 (F42).
+Hasilnya lebih baik dari pada tahun lalu.		KT-11:"dari pada"→"daripada"	neg:KD-01 F1: KD-01 tidak menyentuh dari pada. F42 (Task 15): harapan kini temuan KT-11.
 Kedua kelompok menyetujui usul itu.			neg:KD-01 kedua (bilangan)
 Kedalaman sumur itu diukur.			neg:KD-01 kedalaman (kecuali)
 Paket diantar kurir.			neg:KD-01 F3 verba diantar

@@ -352,3 +352,65 @@ def test_tk02_categories(eyd):
     ]
     for text, want in cases:
         assert [(f["aturan"], f["kategori"]) for f in eyd.check(text)] == want, text
+
+
+# ---------- Task 15: compounds and bound forms ----------
+
+def kt(eyd, text, rule):
+    return [(f["teks"], f["saran"][0] if f["saran"] else None, f["kategori"])
+            for f in eyd.check(text) if f["aturan"] == rule]
+
+
+@pytest.mark.parametrize("text", [
+    "Usaha Mikro Kecil dan Menengah",
+    "mikro dan makro",
+    "mikro atau makro",
+    "pasca Reformasi",
+])
+def test_kt02_exceptions_dan_atau_kapital(eyd, text):
+    assert kt(eyd, text, "KT-02") == []
+
+
+def test_mikro_makro_never_A(eyd):
+    rows = {}
+    for line in (ROOT / "data" / "eyd" / "terikat.tsv").read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or not line.strip():
+            continue
+        cells = line.split("	")
+        rows[cells[0]] = cells[1]
+    assert rows["mikro"] == "B" and rows["makro"] == "B"
+    for text in ("analisis mikro ekonomi", "analisis makro ekonomi", "kajian mikro biologi"):
+        assert {c for _, _, c in kt(eyd, text, "KT-02")} <= {"B"}, text
+
+
+def test_kt02_categories(eyd):
+    assert kt(eyd, "pendidikan non formal", "KT-02") == [("non formal", "nonformal", "A")]
+    assert kt(eyd, "pendidikan non-formal", "KT-02") == [("non-formal", "nonformal", "A")]
+    assert kt(eyd, "mahasiswa anti korupsi", "KT-02") == [("anti korupsi", "antikorupsi", "B")]
+    # a bound form that is also a free word fires only when the joined form is confirmed (F4)
+    assert kt(eyd, "kami antar barang", "KT-02") == []
+    assert kt(eyd, "kerja ekstra untuk lulus", "KT-02") == []
+
+
+def test_kt_row_categories(eyd):
+    assert kt(eyd, "ia ingin tahu apa lagi", "KT-11")[0][2] == "B"
+    assert kt(eyd, "mungkin barang kali berhasil", "KT-11")[0][2] == "B"
+    assert kt(eyd, "mengikuti olah raga", "KT-11")[0][2] == "A"
+    assert kt(eyd, "tinggal di ibukota", "KT-08")[0][2] == "A"
+    assert kt(eyd, "bertemu orangtua", "KT-08")[0][2] == "B"
+    assert kt(eyd, "mereka bertanggungjawab", "KT-10")[0][2] == "A"
+    assert kt(eyd, "mereka bekerjasama", "KT-10")[0][2] == "B"
+
+
+def test_map_fix_carries_capitals(eyd):
+    assert kt(eyd, "Kerjasama itu baik.", "KT-08")[0][1] == "Kerja sama"
+    assert kt(eyd, "KERJASAMA ITU BAIK.", "KT-08") == []          # all capitals: not lower, not upper1
+    assert kt(eyd, "Olah Raga itu baik.", "KT-11")[0][1] == "Olahraga"
+    assert kt(eyd, "OLAH RAGA ITU BAIK.", "KT-11")[0][1] == "OLAHRAGA"
+
+
+def test_kt06_native_needs_known_stem_and_lower_case(eyd):
+    assert kt(eyd, "mereka teman2 baik", "KT-06") == [("teman2", "teman-teman", "A")]
+    assert kt(eyd, "mereka Teman2 baik", "KT-06") == []
+    assert kt(eyd, "mereka zzqx2 baik", "KT-06") == []
+    assert kt(eyd, "luas 25 cm2", "KT-06") == []
