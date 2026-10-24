@@ -51,23 +51,54 @@ FAMILIES = {
     "T21 konsonan": ["LX-K"],
 }
 SCOPE = [i for ids in FAMILIES.values() for i in ids]
-# P12 order (plan, line before Task 12). A "*" group expands in catalogue order; TD-01 stands for the
-# TD group (TD-01, TD-03), the order line predates TD-03.
+# P12 order (plan, line before Task 12). A "*" group expands in catalogue order (the row order of
+# docs/research/eyd/aturan-eyd-v.md, not the family order above); TD-01 stands for the TD group
+# (TD-01, TD-03), the order line predates TD-03.
 ORDER = ["KT-08", "KT-09", "KT-10", "KT-11", "KT-02", "LX-A", "LX-B", "LX-R", "KD-01", "KD-02", "KT-01",
          "KT-06", "PR-02", "SA-*", "MF-02", "MF-01", "US-*", "HK-*", "AB-*", "TT-*", "TK-*", "TD-*", "SP-*",
          "TKR-01", "LX-K", "HM-03"]
 CONTESTED = {"HK-21": "T12", "AB-06": "T17", "US-08": "T19"}
+CATALOGUE = ROOT / "docs" / "research" / "eyd" / "aturan-eyd-v.md"
+
+
+def catalogue_ids():
+    """Rule ids in the row order of the catalogue tables."""
+    ids = []
+    for line in CATALOGUE.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\|\s*([A-Z]{2,3}-[0-9A-Z]{1,3}[a-z]?)\s*\|", line)
+        if m and m.group(1) not in ids:
+            ids.append(m.group(1))
+    return ids
+
+
+def group_members(item):
+    prefix = item[:-1]
+    return [i for i in SCOPE if i.startswith(prefix) and not (prefix == "TK-" and i.startswith("TKR"))]
 
 
 def full_order():
+    cat = catalogue_ids()
     out = []
     for item in ORDER:
         if item.endswith("*"):
-            out += [i for i in SCOPE if i.startswith(item[:-1]) and i not in out
-                    and not (item == "TK-*" and i.startswith("TKR"))]
+            members = group_members(item)
+            assert set(members) <= set(cat), f"{item}: not in the catalogue: {sorted(set(members) - set(cat))}"
+            out += sorted(members, key=cat.index)
         else:
             out.append(item)
     return out
+
+
+def test_full_order_groups_follow_catalogue():
+    cat = catalogue_ids()
+    order = full_order()
+    assert order.index("HK-20") < order.index("HK-21")
+    for item in ORDER:
+        if item.endswith("*"):
+            members = [i for i in order if i in group_members(item)]
+            assert members == sorted(members, key=cat.index), item
+            pos = [order.index(i) for i in members]
+            assert pos == list(range(pos[0], pos[0] + len(pos))), f"{item}: group not contiguous"
 
 
 # ---------- TSV and list refs ----------

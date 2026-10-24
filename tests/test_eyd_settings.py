@@ -81,3 +81,27 @@ def test_tsv_reader_crlf_comments_and_trim(word, eyd):
 def test_settings_from_rules_json(word, eyd):
     doc = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
     assert json.loads(word.Run("SK_EYD_SettingsJson")) == doc["settings"]
+
+
+class _FakeWord:
+    def __init__(self, home):
+        self.home = str(home)
+
+    def Run(self, name, *args):
+        assert name == "SK_HomeDir"
+        return self.home
+
+
+def test_eyd_fixture_never_deletes_outside_test_home(tmp_path_factory):
+    """Safety guard of the `eyd` fixture: a home outside the test temp folder (e.g. a failed
+    SK_SetHome leaving the real %APPDATA%/SkripsiKit) fails the test before anything is deleted."""
+    import os
+    import pytest
+    from conftest import _safe_test_eyd_dir
+    real = Path(os.environ["APPDATA"]) / "SkripsiKit"
+    with pytest.raises(pytest.fail.Exception, match="not under the test temp folder"):
+        _safe_test_eyd_dir(_FakeWord(real), tmp_path_factory)
+    with pytest.raises(pytest.fail.Exception):
+        _safe_test_eyd_dir(_FakeWord(Path("C:/")), tmp_path_factory)
+    ok = tmp_path_factory.mktemp("skhome")
+    assert _safe_test_eyd_dir(_FakeWord(ok), tmp_path_factory) == ok.resolve() / "eyd"

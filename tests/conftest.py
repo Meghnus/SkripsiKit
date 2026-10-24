@@ -424,9 +424,26 @@ class EydHelper:
         raise NotImplementedError("eyd.doc_check arrives with Task 23")
 
 
+def _safe_test_eyd_dir(word, tmp_path_factory):
+    """<SK_HomeDir()>\\eyd, but only when SK_HomeDir is the session's temp home. SK_SetHome runs via
+    _try_run (errors swallowed): a failed redirect must never let the fixture delete the owner's real
+    %APPDATA%\\SkripsiKit\\eyd."""
+    import os
+    home = Path(word.Run("SK_HomeDir")).resolve()
+    base = tmp_path_factory.getbasetemp().resolve()
+    if base not in home.parents:
+        pytest.fail(f"eyd fixture: SK_HomeDir {home} is not under the test temp folder {base}; nothing deleted")
+    appdata = os.environ.get("APPDATA")
+    if appdata:
+        real = Path(appdata).resolve()
+        if home == real or real in home.parents:
+            pytest.fail(f"eyd fixture: SK_HomeDir {home} is under %APPDATA%; nothing deleted")
+    return home / "eyd"
+
+
 @pytest.fixture
-def eyd(word):
-    home = Path(word.Run("SK_HomeDir")) / "eyd"
+def eyd(word, tmp_path_factory):
+    home = _safe_test_eyd_dir(word, tmp_path_factory)
     if home.exists():
         shutil.rmtree(home)
     home.mkdir(parents=True)
@@ -435,5 +452,6 @@ def eyd(word):
             shutil.copy2(p, home / p.name)
     word.Run("SK_EYD_Reload")
     yield EydHelper(word, home)
-    shutil.rmtree(home, ignore_errors=True)   # later tests see the embedded fallback again
+    if _safe_test_eyd_dir(word, tmp_path_factory) == home:
+        shutil.rmtree(home, ignore_errors=True)   # later tests see the embedded fallback again
     _try_run(word, "SK_EYD_Reload")
