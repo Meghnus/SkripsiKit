@@ -43,7 +43,7 @@ hasil   penelitian		SP-04:"   "→" "	B: tiga spasi
    Hasil penelitian		SP-04:"   Hasil"→"Hasil"	B: awal paragraf
 berat 5\u00a0\u00a0kg			neg:SP-04 F6: angka dan satuan
 jumlah 10\u00a0\u00a0000			neg:SP-04 F6: dua angka
-biaya Rp\u00a0\u00a05.000			neg:SP-04 F6: satuan dan angka
+biaya Rp\u00a0\u00a05.000		AB-06:"Rp\u00a0\u00a05.000"→"Rp5.000"	neg:SP-04 F6: satuan dan angka
 hasil  \uFFFC tinggi			neg:SP-04 F7: placeholder
 Hasil  Penelitian	judul		neg:SP-04 zona judul
 hasil penelitian			neg:SP-04 satu spasi

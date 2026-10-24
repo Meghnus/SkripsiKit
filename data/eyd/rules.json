@@ -37,7 +37,15 @@
     "td03Pembuka": ["keterangan", "dengan", "dimana"],
     "kt01Bukan": ["kursi", "psikologi", "biologi", "teknologi", "ideologi", "metodologi", "sosiologi", "ekologi", "geologi", "antropologi", "teologi", "fisiologi", "patologi", "farmakologi", "epidemiologi", "kriminologi", "mitologi", "arkeologi", "astrologi", "filologi", "terminologi", "epistemologi", "ontologi", "aksiologi", "fenomenologi", "etimologi", "morfologi", "fonologi", "sintaksis", "ekonomi", "astronomi", "otonomi", "anatomi", "taksonomi", "agronomi", "energi", "strategi", "polisi", "komisi", "versi", "teori", "memori", "histori", "puisi"],
     "kt01Akhiran": ["logi", "grafi", "sofi", "metri", "nomi", "skopi", "tori", "asi", "isasi"],
-    "kt01Dasar": ["analisis", "teliti", "ukur", "uji", "amati", "bahas", "kaji", "olah", "tulis", "baca", "pilih", "ambil", "pakai", "buat", "hitung", "susun", "tinjau", "simpan"]
+    "kt01Dasar": ["analisis", "teliti", "ukur", "uji", "amati", "bahas", "kaji", "olah", "tulis", "baca", "pilih", "ambil", "pakai", "buat", "hitung", "susun", "tinjau", "simpan"],
+    "bilangan": ["1 satu", "2 dua", "3 tiga", "4 empat", "5 lima", "6 enam", "7 tujuh", "8 delapan", "9 sembilan", "10 sepuluh", "11 sebelas", "100 seratus", "1000 seribu"],
+    "bilanganKata": ["satu", "dua", "tiga", "empat", "lima", "enam", "tujuh", "delapan", "sembilan", "sepuluh", "sebelas", "seratus", "seribu"],
+    "angkaNomor": "@angka-konteks:kata?jenis=nomor",
+    "angkaStatistik": "@angka-konteks:kata?jenis=statistik",
+    "urutanSebelum": "@urutan:kata?posisi=sebelum",
+    "urutanSesudah": "@urutan:kata?posisi=sesudah",
+    "ab11Nomor": ["tabel", "gambar", "bab", "subbab", "bagian", "lampiran", "persamaan", "versi", "hlm", "halaman", "pukul", "jam", "grafik", "bagan", "rumus", "pasal", "ayat", "butir", "nomor", "no"],
+    "ab11Sesudah": ["wib", "wita", "wit"]
   },
   "rules": [
     {
@@ -267,6 +275,90 @@
       "contested": true,
       "note": "Native HK21. Hanya zona judul dengan ctx headingCase = title (zona judul:title) dan judul bukan huruf kapital semua. Kata tugas (@fungsi) bukan di awal yang berhuruf kapital awal menjadi kecil; kata lain (bukan di awal) yang kecil menjadi huruf kapital awal. Dilewati: kata pertama, kata pertama sesudah titik dua atau tanda tanya/seru, singkatan bertitik, kata berangka, berhubung, berapostrof atau berkapital di tengah, kata satu huruf. Kata tunjuk ini/itu bukan kata tugas (bukan di @fungsi). Tidak dilewati: kata di dalam tanda kurung atau kutip. Diperdebatkan (P3): kategori B; profil yang bukan Title Case memakai HK-21: off (aturan-diperdebatkan.md).",
       "native": "HK21"
+    },
+    {
+      "id": "AB-01",
+      "category": "B",
+      "group": "angka",
+      "eyd": "penulisan-kata/angka-dan-bilangan/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Bilangan yang dapat ditulis dengan satu kata ditulis dengan huruf: {saran}.",
+      "note": "Native AB01, kategori B (P9). Hanya bilangan tunggal di dalam kalimat: token angka polos 1-9, 10, 11, 100, 1000 (daftar bilangan, entri angka spasi kata), satu spasi (bukan tab), lalu kata huruf kecil dua huruf atau lebih yang bukan satuan (@satuan), bukan nama hari/bulan (@hari-bulan, tanggal), bukan singkatan bertitik. Dilewati: kata sebelumnya label nomor (angkaNomor: bab, halaman, tabel, ke, pukul, ...; juga dengan titik: No. 3, hlm. 5); token bukan spasi sebelumnya Rp, $, operator (= < > + - / * ^ dan tanda kali, plus-minus, minus, en dash, lebih kecil/besar sama dengan) atau kata statistik (angkaStatistik); angka di dalam kurung siku/biasa yang juga memuat angka empat digit atau placeholder (sitasi); placeholder tepat di sebelah angka; kalimat yang memuat token angka lain (deret, rincian); angka di awal kalimat (milik AB-04); angka yang rapat dengan token sebelumnya, kecuali kurung atau kutip pembuka (Ca(OH)2, .5). Tidak di tabel. Saran: kata bilangan.",
+      "native": "AB01"
+    },
+    {
+      "id": "AB-03",
+      "category": "A",
+      "group": "angka",
+      "eyd": "penulisan-kata/angka-dan-bilangan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Tanda persen ditulis rapat dengan angkanya: {saran}.",
+      "note": "Angka, spasi (bukan tab), %. Spasi dihapus.",
+      "patterns": [
+        {"match": [{"k": "n"}, {"k": "s", "tab": false}, {"k": "p", "eq": "%"}], "fix": "{1}%"}
+      ]
+    },
+    {
+      "id": "AB-04",
+      "category": "B",
+      "group": "angka",
+      "eyd": "penulisan-kata/angka-dan-bilangan/",
+      "zones": ["isi", "catatan"],
+      "message": "Kalimat tidak diawali angka; tambahkan Sebanyak, Sejumlah, atau Sebesar, atau susun ulang kalimatnya.",
+      "note": "Native AB04. Token angka di awal kalimat. Dilewati: angka bertitik (nomor subbab yang diketik, 1.1, F29), token bukan spasi sesudahnya titik atau tutup kurung (penomoran 1. dan 1)), angka tanpa token sesudahnya, placeholder atau URL sesudahnya, kata yang rapat sesudahnya (1990an milik AB-08), angka yang rapat dengan token sebelumnya (Rp5.000) atau sesudah titik yang mengikuti satuan atau mata uang (Rp. 500). Saran Sebanyak + angka; angka tahun (19xx, 20xx) hanya pesan, karena Sebanyak 2020 salah. Tidak di butir daftar (zona poin), judul dan tabel.",
+      "native": "AB04"
+    },
+    {
+      "id": "AB-06",
+      "category": "B",
+      "group": "angka",
+      "eyd": "penulisan-kata/angka-dan-bilangan/",
+      "message": "Rupiah ditulis rapat dengan angkanya dan tanpa ,- (misalnya Rp5.000,00 atau Rp5.000).",
+      "contested": true,
+      "note": "Diperdebatkan (P3), kategori B; profil kampus yang memakai Rp 5.000,- dapat mematikannya (eyd.overrides, aturan-diperdebatkan.md). Rp (kapital awal) + spasi (bukan tab) + angka menjadi Rp+angka; angka + ,- menjadi angka,00 atau angka saja; keduanya sekaligus (Rp 5.000,-) satu temuan. Tidak bila tanda hubung langsung diikuti angka.",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "rp", "case": "upper1"}, {"k": "s", "tab": false}, {"k": "n"}, {"k": "p", "eq": ","}, {"k": "p", "eq": "-"}], "notAfter": [{"k": "n"}], "fix": ["{1}{3},00", "{1}{3}"]},
+        {"match": [{"k": "w", "eq": "rp", "case": "upper1"}, {"k": "s", "tab": false}, {"k": "n"}], "fix": "{1}{3}"},
+        {"match": [{"k": "n"}, {"k": "p", "eq": ","}, {"k": "p", "eq": "-"}], "notAfter": [{"k": "n"}], "fix": ["{1},00", "{1}"]}
+      ]
+    },
+    {
+      "id": "AB-07",
+      "category": "A",
+      "group": "angka",
+      "eyd": "penulisan-kata/angka-dan-bilangan/",
+      "message": "Bilangan tingkat ditulis ke- dan angka dengan tanda hubung, atau ke serangkai dengan kata bilangan: {saran}.",
+      "note": "P10, kata konteks dari urutan.tsv. (1) ke + 1-2 angka dalam satu kata (ke2, Ke12) menjadi ke-2. (2) ke + spasi + angka 1-3 digit hanya bila kata sebelum ke ada di urutanSebelum (tahap, peringkat, ...) atau kata sesudah angka ada di urutanSesudah (kali, kalinya); pergi ke 2 kota tidak ditandai. (3) ke- + kata bilangan (bilanganKata) menjadi serangkai (ke-dua jadi kedua). Tidak ada kata konteks di VBA.",
+      "patterns": [
+        {"match": [{"k": "w", "like": ["ke#", "ke##"], "case": "lower"}], "fix": "{1:replace:ke:ke-}"},
+        {"match": [{"k": "w", "like": ["ke#", "ke##"], "case": "upper1"}], "fix": "{1:replace:Ke:Ke-}"},
+        {"match": [{"k": "w", "eq": "ke"}, {"k": "s", "tab": false}, {"k": "n", "like": ["#", "##", "###"]}],
+         "before": [{"k": "w", "in": "@urutanSebelum"}, {"k": "s", "tab": false}], "fix": "{1}-{3}"},
+        {"match": [{"k": "w", "eq": "ke"}, {"k": "s", "tab": false}, {"k": "n", "like": ["#", "##", "###"]}, {"k": "s", "tab": false}, {"k": "w", "in": "@urutanSesudah"}],
+         "span": [1, 3], "fix": "{1}-{3}"},
+        {"match": [{"k": "w", "split": {"head": ["ke"], "sep": "-", "tail": "@bilanganKata"}}], "fix": "{h}{t}"}
+      ]
+    },
+    {
+      "id": "AB-08",
+      "category": "A",
+      "group": "angka",
+      "eyd": "penulisan-kata/angka-dan-bilangan/",
+      "message": "Akhiran -an pada angka ditulis dengan tanda hubung: {saran}.",
+      "note": "Angka empat digit langsung diikuti an (1990an jadi 1990-an).",
+      "patterns": [
+        {"match": [{"k": "n", "like": "####"}, {"k": "w", "eq": "an"}], "fix": "{1}-{2}"}
+      ]
+    },
+    {
+      "id": "AB-11",
+      "category": "B",
+      "group": "angka",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "catatan"],
+      "message": "Dalam teks berbahasa Indonesia, desimal ditulis dengan koma (misalnya 3,45).",
+      "note": "Native AB11, hanya pesan (F5: titik + 3 digit adalah pemisah ribuan, jadi tidak pernah diubah otomatis). Token angka tanpa koma, dengan tepat satu titik dan 1-2 digit sesudahnya. Dilewati: deret bertitik (1.2.3, 4.1.2, atau titik + angka rapat sebelum/sesudah token), angka di awal paragraf (nomor subbab), token bukan spasi sebelumnya Rp atau $, kata sebelumnya ada di ab11Nomor (tabel, gambar, bab, subbab, bagian, lampiran, persamaan, versi, hlm, pukul, jam, ...; juga dengan titik: hlm. 1.30), kata sesudahnya ada di ab11Sesudah (WIB, WITA, WIT: jam).",
+      "native": "AB11"
     },
     {
       "id": "TT-06",

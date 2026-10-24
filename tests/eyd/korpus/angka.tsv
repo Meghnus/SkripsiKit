@@ -1,0 +1,89 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 17, keluarga angka: AB-01, AB-03, AB-04, AB-06, AB-07, AB-08, AB-11)
+kalimat	zona	harapan	catatan
+Dalam penelitian ini terdapat 3 kelas yang diamati.		AB-01:"3"→"tiga"
+Peneliti mengunjungi sebanyak 10 sekolah di kota itu.		AB-01:"10"→"sepuluh"
+Mahasiswa itu menulis 100 halaman laporan.		AB-01:"100"→"seratus"
+Acara itu dihadiri 1000 peserta dari berbagai daerah.		AB-01:"1000"→"seribu"
+Setiap kelompok terdiri atas 5 orang siswa.		AB-01:"5"→"lima"
+Kegiatan itu berlangsung selama 11 hari.		AB-01:"11"→"sebelas"
+Hasil: 2 sekolah tidak mengembalikan angket.		AB-01:"2"→"dua"	titik dua bukan awal kalimat
+Kenaikan itu sebesar 5 % dari tahun lalu.		AB-03:"5 %"→"5%"	neg:AB-01 persen
+Kenaikan itu sebesar 5% dari tahun lalu.			neg:AB-01 neg:AB-03 persen rapat
+Harga buku itu Rp 5 ribu per eksemplar.		AB-06:"Rp 5"→"Rp5"	neg:AB-01 mata uang
+Ujian dilaksanakan pada 3 Maret di aula.			neg:AB-01 tanggal
+Ujian dilaksanakan pada 3 maret di aula.			neg:AB-01 tanggal (bulan huruf kecil, hari-bulan)
+Besarnya nilai 2,5 kali lipat dari semula.			neg:AB-01 desimal
+Sampel dibagi dengan p = 5 kelompok.			neg:AB-01 rumus
+Ukuran sampel n = 9 sekolah.			neg:AB-01 statistik
+Sampel diambil dari t 3 kelompok.			neg:AB-01 kata statistik sebelum angka
+Tabel 3 menunjukkan hasil uji.			neg:AB-01 nomor tabel
+Hal itu pada bab 2 dibahas lebih rinci.			neg:AB-01 nomor bab
+Bagian awal halaman 5 memuat daftar isi.			neg:AB-01 nomor halaman
+Data ini dikutip dari No. 3 tahun lalu.			neg:AB-01 label bertitik
+Temuan itu sejalan dengan kajian sebelumnya (Wijaya, 2020, 5 hlm.).			neg:AB-01 sitasi dalam kurung
+Temuan itu sejalan dengan kajian sebelumnya (￼, 5 hlm.).			neg:AB-01 kurung berisi placeholder
+Persamaan x + 2 = 5 kali lebih sederhana.			neg:AB-01 rumus
+Jumlah siswa antara 1, 2, dan 3 kelas.			neg:AB-01 deret
+Kelas A terdiri atas 3 kelompok dan kelas B atas 12 kelompok.			neg:AB-01 dua bilangan dalam satu kalimat
+1) persiapan alat dan bahan			neg:AB-01 neg:AB-04 penomoran
+3 Siswa tidak hadir pada hari itu.		AB-04:"3"→"Sebanyak 3"	neg:AB-01 awal kalimat milik AB-04
+3 kelas	tabel		neg:AB-01 neg:AB-04 zona tabel
+Kegiatan dimulai pukul 9 pagi.			neg:AB-01 jam
+Hasil belajar pada siklus 2 meningkat tajam.			neg:AB-01 label siklus (angka-konteks)
+Jawaban dengan skor 4 berarti sangat setuju.			neg:AB-01 label skor (angka-konteks)
+Penelitian ini melibatkan 15 responden.			neg:AB-01 bilangan dua kata
+Berat sampel itu 3 kg saja.			neg:AB-01 satuan
+Data diambil pada tahun 2020 di sekolah itu.			neg:AB-01 neg:AB-11 tahun
+Data diambil dari ￼ 3 kelas.			neg:AB-01 placeholder di sebelah angka
+Tingkat kelulusan mencapai 98 % pada tahun itu.		AB-03:"98 %"→"98%"
+Nilai itu turun 12,5 % dibanding tahun lalu.		AB-03:"12,5 %"→"12,5%"
+Kenaikan itu mencapai lima persen.			neg:AB-03 kata persen
+Nilai tumbuh 5\t% pada kolom itu.			neg:AB-03 tab = perataan
+25 siswa menjawab dengan benar.		AB-04:"25"→"Sebanyak 25"
+Penelitian selesai. 40 responden mengisi angket.		AB-04:"40"→"Sebanyak 40"	kalimat kedua
+15% responden memilih jawaban A.		AB-04:"15"→"Sebanyak 15"
+2020 merupakan tahun pertama penelitian.		AB-04:"2020"→""	angka tahun: hanya pesan
+1.1 Latar Belakang penelitian ini			neg:AB-04 neg:AB-11 F29 nomor subbab diketik
+1. Persiapan			neg:AB-04 penomoran bertitik
+Sebanyak 25 siswa menjawab dengan benar.			neg:AB-04
+25 siswa menjawab dengan benar.	poin		neg:AB-04 butir daftar
+Biaya pendaftaran Rp 5.000 per orang.		AB-06:"Rp 5.000"→"Rp5.000"
+Harga buku Rp 25.000,- per eksemplar.		AB-06:"Rp 25.000,-"→"Rp25.000,00"	satu temuan untuk spasi dan ,-
+Iuran bulanan sebesar 15.000,- per anggota.		AB-06:"15.000,-"→"15.000,00"
+Biaya pendaftaran Rp5.000 per orang.			neg:AB-06
+Biaya pendaftaran Rp5.000,00 per orang.			neg:AB-06
+Uang saku Rp200.000 per bulan.			neg:AB-06
+Rp\t5.000	tabel		neg:AB-06 tab di tabel
+Kegiatan tahap ke 2 dimulai besok.		AB-07:"ke 2"→"ke-2"
+Ia mencoba untuk ke 2 kalinya.		AB-07:"ke 2"→"ke-2"
+Tim itu meraih peringkat ke 3 nasional.		AB-07:"ke 3"→"ke-3"
+Bab ke2 membahas kajian teori.		AB-07:"ke2"→"ke-2"
+Pada hari ke-dua kegiatan dimulai.		AB-07:"ke-dua"→"kedua"
+Ke-tiga kelompok itu hadir.		AB-07:"Ke-tiga"→"Ketiga"
+Mereka pergi ke 2 kota besar.			neg:AB-07 neg:AB-01 tanpa kata konteks
+Bantuan dikirim ke 3 sekolah.			neg:AB-07 neg:AB-01
+Kegiatan tahap ke-2 dimulai besok.			neg:AB-07 sudah benar
+Pada hari kedua kegiatan dimulai.			neg:AB-07 sudah benar
+Pada tahun 1990an teknologi berkembang.		AB-08:"1990an"→"1990-an"
+Gerakan itu muncul pada 1980an.		AB-08:"1980an"→"1980-an"
+Era 2000an ditandai oleh internet.		AB-08:"2000an"→"2000-an"
+1990an merupakan masa awal internet.		AB-08:"1990an"→"1990-an"	neg:AB-04 kata rapat sesudah angka
+Pada tahun 1990-an teknologi berkembang.			neg:AB-08 sudah benar
+Mereka yang berusia 20an banyak bekerja.			neg:AB-08 bukan empat digit
+Angka 1990 dan 2000 dibandingkan.			neg:AB-08
+Skor rata-rata 3.45 poin pada tes itu.		AB-11:"3.45"→""
+Nilai signifikansi sebesar 0.05 dipakai.		AB-11:"0.05"→""
+Suhu ruangan naik 1.5 derajat.		AB-11:"1.5"→""
+Indonesia memiliki 13.000 pulau.			neg:AB-11 pemisah ribuan
+Harganya Rp5.000 saja.			neg:AB-11
+Harganya Rp 2.50 saja.		AB-06:"Rp 2.50"→"Rp2.50"	neg:AB-11 mata uang
+Data pada Tabel 4.1 menunjukkan kenaikan.			neg:AB-11
+Alur penelitian pada Gambar 2.3 berikut.			neg:AB-11
+Hal itu dibahas pada Bab 3.2 berikut.			neg:AB-11
+Instrumen ada pada Lampiran 1.5 laporan.			neg:AB-11
+Rumus itu tertulis pada Persamaan 2.1 di atas.			neg:AB-11
+Hal itu dibahas dalam subbab 4.1.2 berikut.			neg:AB-11 deret bertitik
+Program itu memakai versi 1.2.3 sekarang.			neg:AB-11 versi
+Skor rata-rata 3,45 poin pada tes itu.			neg:AB-11 koma desimal benar
+Rapat dimulai pukul 10.30 WIB.			neg:AB-11 jam

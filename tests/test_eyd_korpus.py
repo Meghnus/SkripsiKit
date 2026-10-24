@@ -422,3 +422,37 @@ def test_kt06_native_needs_known_stem_and_lower_case(eyd):
     assert kt(eyd, "mereka Teman2 baik", "KT-06") == []
     assert kt(eyd, "mereka zzqx2 baik", "KT-06") == []
     assert kt(eyd, "luas 25 cm2", "KT-06") == []
+
+
+# ---------- Task 17: numbers ----------
+
+def test_angka_corpus_exists():
+    assert (KORPUS / "angka.tsv").exists()
+
+
+def test_ab07_context_from_data(eyd):
+    """P10: the AB-07 context words are data (urutan.tsv); a new row works without a code change."""
+    assert _ids(eyd.check("jilid ke 2")) == []
+    path = eyd.dir / "urutan.tsv"
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.rstrip("\n") + "\njilid\tsebelum\n", encoding="utf-8")
+    eyd.reload()
+    fs = eyd.check("jilid ke 2")
+    assert [(f["aturan"], f["teks"], f["saran"]) for f in fs] == [("AB-07", "ke 2", ["ke-2"])]
+
+
+def test_ab11_message_only_is_not_a_deletion(eyd):
+    """F5: AB-11 never changes text: saran [] (message only), never [""] (the deletion fix)."""
+    fs = eyd.check("Skor rata-rata 3.45 poin pada tes itu.")
+    assert [(f["aturan"], f["kategori"], f["teks"], f["saran"]) for f in fs] == [("AB-11", "B", "3.45", [])]
+    assert fs[0]["pesan"].startswith("Dalam teks berbahasa Indonesia, desimal ditulis dengan koma")
+
+
+def test_number_categories(eyd):
+    """P9: AB-01 is B; P3: AB-06 is B (contested) with both suggestions; AB-04 gives Sebanyak."""
+    got = [(f["aturan"], f["kategori"], f["saran"]) for f in eyd.check("Dalam penelitian ini terdapat 3 kelas.")]
+    assert got == [("AB-01", "B", ["tiga"])]
+    got = [(f["aturan"], f["kategori"], f["saran"]) for f in eyd.check("Harga buku Rp 25.000,- per eksemplar.")]
+    assert got == [("AB-06", "B", ["Rp25.000,00", "Rp25.000"])]
+    got = [(f["aturan"], f["kategori"], f["saran"]) for f in eyd.check("25 siswa menjawab dengan benar.")]
+    assert got == [("AB-04", "B", ["Sebanyak 25"])]

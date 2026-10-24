@@ -48,7 +48,7 @@ Harganya Rp. 5.000 per buah di toko.		SA-05:"Rp."→"Rp"	spasi dibiarkan; AB-06 
 Biaya total mencapai Rp. 1.500.000 untuk kegiatan.		SA-05:"Rp."→"Rp"	
 Iuran sebesar Rp.5.000 dibayar tiap bulan.		SA-05:"Rp."→"Rp"	
 Harganya Rp5.000 per buah di toko.			neg:SA-05 sudah benar
-Harganya Rp 5.000 per buah di toko.			neg:SA-05 sudah benar
+Harganya Rp 5.000 per buah di toko.		AB-06:"Rp 5.000"→"Rp5.000"	neg:SA-05 sudah benar
 Kode RP. 5 dipakai pada berkas lama.			neg:SA-05 bukan Rp
 (2011, hlm.20)		SA-07:"hlm.20"→""	B tanpa saran: tambahkan spasi
 (2011, hal. 20)		SA-07:"hal. 20"→""	B tanpa saran: gunakan hlm.

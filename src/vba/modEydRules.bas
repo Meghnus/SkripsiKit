@@ -191,6 +191,8 @@ Private mCapLabels As Object     ' ctx("captionLabels") of the check in progress
 Private mUmumLabels As Object    ' labels of the umum profile (SK_EYD_CheckText has no document)
 Private mTd03Block As Boolean    ' this paragraph follows an open Keterangan / dengan block (scan state)
 Private mNoAnchor As Boolean     ' test hook: index every pattern by its first predicate (SK_EYD_SetAnchor)
+Private mAb01Src As Object       ' the @bilangan list mAb01Map was built from
+Private mAb01Map As Object       ' AB-01: digits -> number word ("3" -> "tiga")
 
 ' ---------- entry points ----------
 
@@ -446,6 +448,9 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "TD03": Native_TD03 mT, mTN, ctx, mCand
     Case "KT01": Native_KT01 mT, mTN, ctx, mCand
     Case "KT06": Native_KT06 mT, mTN, ctx, mCand
+    Case "AB01": Native_AB01 mT, mTN, ctx, mCand
+    Case "AB04": Native_AB04 mT, mTN, ctx, mCand
+    Case "AB11": Native_AB11 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
             mWarned(mR(r).native) = True
@@ -1114,6 +1119,315 @@ Private Sub Native_KT06(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
         End If
     Next i
 End Sub
+
+' AB-01 (B, P9): a single cardinal in prose that one word can write is written in letters
+' ("terdapat 3 kelas" -> "tiga kelas"). The number token is plain digits and a key of @bilangan
+' (entries "<digits> <word>": 1-9, 10, 11, 100, 1000); then one space (no tab) and a lower-case word
+' of 2+ letters that is not a unit (@satuan), a day or month (@hari-bulan: a date), a dotted
+' abbreviation or a word with digits. Skipped (catalogue Kecuali; a miss is better than a false
+' positive):
+' - the previous word is a number label (@angkaNomor: bab, halaman, tabel, ke, pukul, ...), also with
+'   a dot (No. 3, hlm. 5);
+' - the previous non-space token is Rp, $, an operator (= < > + - / * ^, times, plus-minus, minus, en
+'   dash, <=, >=), a statistics symbol (@angkaStatistik: n, p, r, ...), a placeholder or a URL;
+' - the number sits inside ( ) or [ ] that also hold a 4-digit number or a placeholder (a citation);
+' - the sentence holds another number token (a series or list; the walk stops at x/u);
+' - the number starts the sentence (AB-04 owns it);
+' - the number is glued to the token before it, except an opening bracket or quote (Ca(OH)2, .5).
+' Fix: the number word.
+Private Sub Native_AB01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, i0 As Long, words As Object
+    i0 = -1
+    For i = 0 To n - 3
+        If toks(i).k = EK_N Then
+            i0 = i
+            Exit For
+        End If
+    Next i
+    If i0 < 0 Then Exit Sub
+    Set words = Ab01Words()
+    For i = i0 To n - 3
+        If toks(i).k = EK_N Then
+            If words.Exists(toks(i).t) Then
+                If Ab01Single(toks, n, i) Then NativeFinding i, i + 1, CStr(words(toks(i).t))
+            End If
+        End If
+    Next i
+End Sub
+
+' digits -> number word from the entries of @bilangan ("3 tiga"); rebuilt after a data reload.
+Private Function Ab01Words() As Object
+    Dim src As Object, k As Variant, sp As Long
+    Set src = EydList("@bilangan")
+    If mAb01Map Is Nothing Or Not (src Is mAb01Src) Then
+        Set mAb01Map = NewDict()
+        For Each k In src.Keys
+            sp = InStr(CStr(k), " ")
+            If sp > 1 Then mAb01Map(Left$(CStr(k), sp - 1)) = Mid$(CStr(k), sp + 1)
+        Next k
+        Set mAb01Src = src
+    End If
+    Set Ab01Words = mAb01Map
+End Function
+
+' True when number token i (i + 2 < n) is a single cardinal that AB-01 reports.
+Private Function Ab01Single(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
+    Dim w As Long, pv As Long, lo As String
+    If Not IsGap(toks(i + 1)) Then Exit Function
+    w = i + 2
+    If Not LowerWord(toks(w)) Then Exit Function
+    If (toks(w).f And (EF_ABBR Or EF_DIGIT)) <> 0 Or toks(w).n < 2 Then Exit Function
+    lo = toks(w).lo
+    If EydList("@satuan").Exists(lo) Then Exit Function
+    If EydList("@hari-bulan").Exists(lo) Then Exit Function
+    If IsSentenceStart(toks, i) Then Exit Function                ' AB-04 owns it
+    If i > 0 Then                                                  ' glued: Ca(OH)2, .5, x2
+        If toks(i - 1).k <> EK_S Then
+            If toks(i - 1).k <> EK_P Then Exit Function
+            If InStr("([""'", toks(i - 1).t) = 0 Then Exit Function
+        End If
+    End If
+    pv = PrevSolid(toks, i)
+    If pv >= 0 Then
+        Select Case toks(pv).k
+        Case EK_X, EK_U
+            Exit Function
+        Case EK_W
+            If toks(pv).lo = "rp" Then Exit Function
+            If EydList("@angkaStatistik").Exists(toks(pv).lo) Then Exit Function
+        Case EK_P
+            If InStr("$=<>+-/*^", toks(pv).t) > 0 Then Exit Function
+            Select Case AscW(toks(pv).t)
+            Case &HD7, &HB1, &H2212, &H2013, &H2264, &H2265
+                Exit Function
+            End Select
+        End Select
+        If LabelBefore(toks, pv, EydList("@angkaNomor")) Then Exit Function
+    End If
+    If InCitationBracket(toks, n, i) Then Exit Function
+    If OtherNumberInSentence(toks, n, i) Then Exit Function
+    Ab01Single = True
+End Function
+
+' Token pv (the one before a number) is a word of lst, or a "." glued to such a word (No. 3).
+Private Function LabelBefore(ByRef toks() As EydTok, ByVal pv As Long, ByVal lst As Object) As Boolean
+    If toks(pv).k = EK_W Then
+        LabelBefore = lst.Exists(toks(pv).lo)
+    ElseIf toks(pv).k = EK_P And pv > 0 Then
+        If toks(pv).t = "." And toks(pv - 1).k = EK_W Then
+            If toks(pv - 1).s + toks(pv - 1).n = toks(pv).s Then LabelBefore = lst.Exists(toks(pv - 1).lo)
+        End If
+    End If
+End Function
+
+' Token i sits inside ( ) or [ ] that also hold a 4-digit number or a placeholder (a citation such
+' as "(Wijaya, 2020, 5 hlm.)"). An unclosed bracket counts up to the paragraph end.
+Private Function InCitationBracket(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
+    Dim j As Long, depth As Long, ob As Long, hit As Boolean
+    ob = -1
+    For j = i - 1 To 0 Step -1
+        Select Case toks(j).k
+        Case EK_X
+            hit = True
+        Case EK_N
+            If toks(j).t Like "####" Then hit = True
+        Case EK_P
+            If toks(j).t = ")" Or toks(j).t = "]" Then
+                depth = depth + 1
+            ElseIf toks(j).t = "(" Or toks(j).t = "[" Then
+                If depth = 0 Then
+                    ob = j
+                    Exit For
+                End If
+                depth = depth - 1
+            End If
+        End Select
+    Next j
+    If ob < 0 Then Exit Function
+    If hit Then
+        InCitationBracket = True
+        Exit Function
+    End If
+    depth = 0
+    For j = i + 1 To n - 1
+        Select Case toks(j).k
+        Case EK_X
+            InCitationBracket = True
+            Exit Function
+        Case EK_N
+            If toks(j).t Like "####" Then
+                InCitationBracket = True
+                Exit Function
+            End If
+        Case EK_P
+            If toks(j).t = "(" Or toks(j).t = "[" Then
+                depth = depth + 1
+            ElseIf toks(j).t = ")" Or toks(j).t = "]" Then
+                If depth = 0 Then Exit Function
+                depth = depth - 1
+            End If
+        End Select
+    Next j
+End Function
+
+' The sentence of token i holds another number token. The walk stops at a sentence boundary and at
+' an x/u token (what lies behind it is not read).
+Private Function OtherNumberInSentence(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
+    Dim j As Long
+    For j = i - 1 To 0 Step -1
+        If toks(j).k = EK_X Or toks(j).k = EK_U Then Exit For
+        If toks(j).k = EK_N Then
+            OtherNumberInSentence = True
+            Exit Function
+        End If
+        If toks(j).k <> EK_S Then
+            If IsSentenceStart(toks, j) Then Exit For
+        End If
+    Next j
+    For j = i + 1 To n - 1
+        If toks(j).k = EK_X Or toks(j).k = EK_U Then Exit For
+        If toks(j).k <> EK_S Then
+            If IsSentenceStart(toks, j) Then Exit For
+        End If
+        If toks(j).k = EK_N Then
+            OtherNumberInSentence = True
+            Exit Function
+        End If
+    Next j
+End Function
+
+' AB-04 (B): a sentence starts with a number token ("25 siswa menjawab" -> "Sebanyak 25 siswa").
+' Skipped: a number with a dot (a typed section number 1.1, F29); the next non-space token is "." or
+' ")" (typed numbering 1. / 1)), a placeholder or URL, a word glued to the number (1990an, AB-08),
+' or missing; a number glued to the token before it or after "Rp." (Ab04Opens). A year (19xx, 20xx) gets the message only: "Sebanyak 2020"
+' would be wrong.
+Private Sub Native_AB04(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, j As Long, t As String, ok As Boolean, ex As Object
+    For i = 0 To n - 1
+        If toks(i).k = EK_N Then
+            t = toks(i).t
+            If InStr(t, ".") = 0 Then
+                If IsSentenceStart(toks, i) Then
+                    j = NextSolid(toks, n, i)
+                    ok = (j >= 0)
+                    If ok And i > 0 Then ok = Ab04Opens(toks, i)
+                    If ok Then
+                        Select Case toks(j).k
+                        Case EK_X, EK_U
+                            ok = False
+                        Case EK_P
+                            ok = (toks(j).t <> "." And toks(j).t <> ")")
+                        Case EK_W
+                            ok = (j > i + 1)                ' 1990an: AB-08's
+                        End Select
+                    End If
+                    If ok Then
+                        If t Like "19##" Or t Like "20##" Then
+                            NativeFinding i, i + 1, ""
+                        Else
+                            Set ex = NewDict()
+                            ex("1") = RawTokens(i, i + 1)
+                            NativeFinding i, i + 1, "Sebanyak {1}", , , ex
+                        End If
+                    End If
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+' AB-04: number token i (i > 0) that IsSentenceStart calls a sentence start really opens one: it is
+' not glued to the token before (Rp5.000, .5) and the "." before it does not follow a unit or
+' currency word (Rp. 500, RP. 5, kg.).
+Private Function Ab04Opens(ByRef toks() As EydTok, ByVal i As Long) As Boolean
+    Dim pv As Long
+    If toks(i - 1).k <> EK_S Then Exit Function
+    pv = PrevSolid(toks, i)
+    If pv >= 1 Then
+        If toks(pv).k = EK_P And toks(pv).t = "." And toks(pv - 1).k = EK_W Then
+            If toks(pv - 1).s + toks(pv - 1).n = toks(pv).s Then
+                If EydList("@satuan").Exists(toks(pv - 1).lo) Then Exit Function
+            End If
+        End If
+    End If
+    Ab04Opens = True
+End Function
+
+' AB-11 (B, message only, F5): a decimal written with a point ("rata-rata 3.45"). The number token
+' has no comma or colon, exactly one "." and 1-2 digits after it (3 digits is a thousands separator:
+' 13.000). Skipped: a dotted series (1.2.3, or a "." glued before the token, or "." + digits glued
+' after it), the paragraph's first token (a section number), Rp, $, a placeholder or URL before it,
+' a label word before it (@ab11Nomor: tabel, gambar, bab, subbab, versi, pukul, ...; also "hlm. 1.30")
+' and a time zone word after it (@ab11Sesudah: WIB).
+Private Sub Native_AB11(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, t As String, d As Long, first As Long
+    first = NextSolid(toks, n, -1)
+    If first < 0 Then Exit Sub
+    For i = first + 1 To n - 1
+        If toks(i).k = EK_N Then
+            t = toks(i).t
+            d = InStr(t, ".")
+            If d > 1 And InStr(t, ",") = 0 And InStr(t, ":") = 0 Then
+                If InStr(d + 1, t, ".") = 0 And Len(t) - d >= 1 And Len(t) - d <= 2 Then
+                    If Ab11Decimal(toks, n, i) Then NativeFinding i, i + 1, ""
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+Private Function Ab11Decimal(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
+    Dim pv As Long, nx As Long
+    If toks(i - 1).k = EK_P Then
+        If toks(i - 1).t = "." And toks(i - 1).s + 1 = toks(i).s Then Exit Function
+    End If
+    If i + 2 < n Then
+        If toks(i + 1).k = EK_P And toks(i + 2).k = EK_N Then
+            If toks(i + 1).t = "." And toks(i + 1).s = toks(i).s + toks(i).n _
+               And toks(i + 2).s = toks(i + 1).s + 1 Then Exit Function
+        End If
+    End If
+    pv = PrevSolid(toks, i)
+    If pv >= 0 Then
+        Select Case toks(pv).k
+        Case EK_X, EK_U
+            Exit Function
+        Case EK_W
+            If toks(pv).lo = "rp" Then Exit Function
+        Case EK_P
+            If toks(pv).t = "$" Then Exit Function
+        End Select
+        If LabelBefore(toks, pv, EydList("@ab11Nomor")) Then Exit Function
+    End If
+    nx = NextSolid(toks, n, i)
+    If nx >= 0 Then
+        If toks(nx).k = EK_W Then
+            If EydList("@ab11Sesudah").Exists(toks(nx).lo) Then Exit Function
+        End If
+    End If
+    Ab11Decimal = True
+End Function
+
+' Index of the last non-space token before i (-1 = none).
+Private Function PrevSolid(ByRef toks() As EydTok, ByVal i As Long) As Long
+    Dim j As Long
+    For j = i - 1 To 0 Step -1
+        If toks(j).k <> EK_S Then Exit For
+    Next j
+    PrevSolid = j
+End Function
+
+' Index of the first non-space token after i (-1 = none); i = -1 gives the paragraph's first one.
+Private Function NextSolid(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Long
+    Dim j As Long
+    For j = i + 1 To n - 1
+        If toks(j).k <> EK_S Then
+            NextSolid = j
+            Exit Function
+        End If
+    Next j
+    NextSolid = -1
+End Function
 
 ' A space token that is not a tab run.
 Private Function IsGap(ByRef tk As EydTok) As Boolean
