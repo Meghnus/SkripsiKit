@@ -153,7 +153,7 @@ End Sub
 
 Private Function NeedsDocument(ByVal actionId As String) As Boolean
     Select Case actionId
-        Case "addin.toggle", "settings.reset", "settings.keysCtrl", "settings.keysAlt", _
+        Case "addin.toggle", "settings.reset", "settings.resetAnswers", "settings.keysCtrl", "settings.keysAlt", _
              "settings.langId", "settings.langEn", "help.shortcuts", "help.tutorial"
             NeedsDocument = False
         Case Else
