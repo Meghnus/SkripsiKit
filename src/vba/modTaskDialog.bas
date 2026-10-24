@@ -29,7 +29,6 @@ Private Const TDN_TIMER As Long = 4
 Private Const TDN_DIALOG_CONSTRUCTED As Long = 7
 Private Const TDM_CLICK_BUTTON As Long = &H466             ' WM_USER + 102
 Private Const TDM_CLICK_VERIFICATION As Long = &H471       ' WM_USER + 113
-Private Const WM_CLOSE As Long = &H10
 Private Const SWP_NOSIZE As Long = &H1
 Private Const SWP_NOZORDER As Long = &H4
 Private Const SWP_NOACTIVATE As Long = &H10
@@ -68,23 +67,41 @@ Public Function TaskDialogAvailable() As Boolean
 #End If
 End Function
 
-' Main instruction and text from one message: a short first paragraph becomes the main instruction;
-' a short one-paragraph message is the main instruction alone; anything else is plain text.
+' Main instruction and text from one message. The main instruction is short (MAIN_MAX characters at
+' most): the first paragraph when it is that short, else the first short question of the message
+' (taken out of the text), else none; a short one-paragraph message is the main instruction alone.
 Public Sub SplitMessage(ByVal msg As String, ByRef mainText As String, ByRef content As String)
-    Dim p As Long
+    Const MAIN_MAX As Long = 90
+    Dim p As Long, q As Long, st As Long, k As Long, c As String
     msg = Replace(Replace(msg, vbCrLf, vbLf), vbCr, vbLf)
     p = InStr(msg, vbLf)
     mainText = ""
     content = msg
-    If p = 0 Then
-        If Len(msg) <= 100 Then mainText = msg: content = ""
-    ElseIf p - 1 <= 160 Then
+    If p = 0 And Len(msg) <= MAIN_MAX Then
+        mainText = msg: content = ""
+    ElseIf p > 0 And p - 1 <= MAIN_MAX Then
         mainText = Left$(msg, p - 1)
         content = Mid$(msg, p + 1)
-        Do While Left$(content, 1) = vbLf
-            content = Mid$(content, 2)
+    Else
+        q = InStr(msg, "?")
+        Do While q > 0
+            st = 1                                          ' start of the sentence that ends at q
+            For k = q - 1 To 1 Step -1
+                c = Mid$(msg, k, 1)
+                If c = vbLf Or ((c = "." Or c = "!" Or c = "?") And Mid$(msg, k + 1, 1) = " ") Then st = k + 1: Exit For
+            Next k
+            If q - st + 1 <= MAIN_MAX + 1 Then
+                mainText = Trim$(Mid$(msg, st, q - st + 1))
+                content = Trim$(Left$(msg, st - 1)) & " " & Trim$(Mid$(msg, q + 1))
+                content = Replace(Replace(Trim$(content), vbLf & " ", vbLf), " " & vbLf, vbLf)
+                Exit Do
+            End If
+            q = InStr(q + 1, msg, "?")
         Loop
     End If
+    Do While Left$(content, 1) = vbLf
+        content = Mid$(content, 2)
+    Loop
 End Sub
 
 ' Shows a message; returns the id of the button chosen (TD_ID_CANCEL for Esc / the close box).
@@ -95,7 +112,8 @@ Public Function TaskMessage(ByVal mainText As String, ByVal content As String, B
                             ByRef verifyChecked As Boolean, Optional ByVal footer As String = "", _
                             Optional ByVal fallbackStyle As Long = -1) As Long
     Dim id As Long
-    mLastPlan = "td|" & mainText & "|" & content & "|" & buttons & "|" & icon & "|" & verifyText
+    mLastPlan = "td|" & mainText & "|" & content & "|" & buttons & "|" & icon & "|" & verifyText & "|cancel=" & _
+        IIf(InStr(buttons, "|") = 0, "1", "0")
     If TaskDialogAvailable() Then
         If mDryRun Then TaskMessage = defaultId: Exit Function
         If ShowTaskDialog(mainText, content, buttons, defaultId, icon, verifyText, verifyChecked, footer, id) Then
@@ -168,7 +186,10 @@ Private Function ShowTaskDialog(ByVal mainText As String, ByVal content As Strin
         Case TD_ICON_INFO: iconRes = &HFFFD&                    ' TD_INFORMATION_ICON MAKEINTRESOURCEW(-3)
     End Select
     title = "SkripsiKit"
-    flags = TDF_ALLOW_DIALOG_CANCELLATION Or TDF_POSITION_RELATIVE_TO_WINDOW
+    flags = TDF_POSITION_RELATIVE_TO_WINDOW
+    ' Esc / the close box only for an OK-only message: a Yes/No question has no "cancel" answer (as
+    ' MsgBox vbYesNo had none), so Esc can never be taken as No
+    If n = 1 Then flags = flags Or TDF_ALLOW_DIALOG_CANCELLATION
     If verifyChecked Then flags = flags Or TDF_VERIFICATION_FLAG_CHECKED
     If mSelfClick <> 0 Then
         title = "SkripsiKit self-test"                          ' not a title the test watchdog closes
@@ -246,7 +267,7 @@ Public Function SK_TdSelfTestProc(ByVal hwnd As LongPtr, ByVal msg As Long, ByVa
         If mSelfVerify Then SendMessageW hwnd, TDM_CLICK_VERIFICATION, 1, 0
         PostMessageW hwnd, TDM_CLICK_BUTTON, mSelfClick, 0
     ElseIf msg = TDN_TIMER Then
-        If wParam > 3000 Then PostMessageW hwnd, WM_CLOSE, 0, 0
+        If wParam > 3000 Then PostMessageW hwnd, TDM_CLICK_BUTTON, mSelfClick, 0
     End If
     SK_TdSelfTestProc = 0
 End Function

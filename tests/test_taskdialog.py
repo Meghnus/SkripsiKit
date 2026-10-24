@@ -73,18 +73,73 @@ def test_task_dialog_layout_of_messages(td):
     ids = lang("id")
     plan = td.Run("SK_MessageDryRun", "ask", "Matikan Lacak Perubahan?\rPerubahan gaya tidak dicatat.").split("|")
     assert plan == ["td", "Matikan Lacak Perubahan?", "Perubahan gaya tidak dicatat.",
-                    f"6={ids['msg.td.yes']}", f"7={ids['msg.td.no']}", "0", ""]       # a question: no icon
+                    f"6={ids['msg.td.yes']}", f"7={ids['msg.td.no']}", "0", "", "cancel=0"]   # a question: no icon
     plan = td.Run("SK_MessageDryRun", "notify", "Setup Dokumen diterapkan.").split("|")
-    assert plan[:3] == ["td", "Setup Dokumen diterapkan.", ""] and plan[-2:] == ["1", ""]   # information icon
+    assert plan[:3] == ["td", "Setup Dokumen diterapkan.", ""] and plan[-3:] == ["1", "", "cancel=1"]
     long_text = "kata " * 40
     plan = td.Run("SK_MessageDryRun", "error", long_text).split("|")
-    assert plan[1] == "" and plan[2] == long_text and plan[-2] == "2"                    # warning icon
+    assert plan[1] == "" and plan[2] == long_text and plan[-3] == "2"                    # warning icon
     plan = td.Run("SK_MessageDryRun", "remember", "Tanya?").split("|")
-    assert plan[-1] == ids["msg.td.dontAsk"] == "Jangan tanya lagi"
+    assert plan[-2] == ids["msg.td.dontAsk"] == "Jangan tanya lagi"
     run(td, "settings.langEn")
     en = lang("en")
     plan = td.Run("SK_MessageDryRun", "remember", "Go on?").split("|")
-    assert plan[3:5] == [f"6={en['msg.td.yes']}", f"7={en['msg.td.no']}"] and plan[-1] == en["msg.td.dontAsk"]
+    assert plan[3:5] == [f"6={en['msg.td.yes']}", f"7={en['msg.td.no']}"] and plan[-2] == en["msg.td.dontAsk"]
+
+
+def test_yes_no_question_cannot_be_cancelled(td):
+    """Review fix 1: Esc / the close box must never answer No (e.g. Roman chapter numbers): only an
+    OK-only message allows cancellation, as with MsgBox vbYesNo before."""
+    assert td.Run("SK_MessageDryRun", "ask", "Pakai angka Romawi?").endswith("|cancel=0")
+    assert td.Run("SK_MessageDryRun", "remember", "Tanya?").endswith("|cancel=0")
+    assert td.Run("SK_MessageDryRun", "notify", "Selesai.").endswith("|cancel=1")
+    code = CODE.split("Private Function ShowTaskDialog", 1)[1]
+    assert "If n = 1 Then flags = flags Or TDF_ALLOW_DIALOG_CANCELLATION" in code
+
+
+def test_main_instruction_is_a_short_headline(td):
+    """Ruling 4: the main instruction is at most ~90 characters; a long statement goes to the text,
+    a short question is taken as the headline."""
+    for lng in ("id", "en"):
+        run(td, "settings.langEn" if lng == "en" else "settings.langId")
+        msg = lang(lng)["msg.doc.track"]
+        plan = td.Run("SK_MessageDryRun", "remember", msg).split("|")
+        assert 0 < len(plan[1]) <= 90 and plan[1].endswith("?"), plan[1]
+        assert plan[2] and "Track Changes" in plan[2]
+    msg = "Kalimat pernyataan yang panjang sekali " * 4 + ". Lanjutkan sekarang? Catatan penutup."
+    plan = td.Run("SK_MessageDryRun", "ask", msg).split("|")
+    assert plan[1] == "Lanjutkan sekarang?" and "Lanjutkan" not in plan[2] and "Catatan penutup." in plan[2]
+    plan = td.Run("SK_MessageDryRun", "notify", "x" * 120).split("|")
+    assert plan[1] == "" and plan[2] == "x" * 120
+
+
+def test_no_button_name_mismatch_in_indonesian_texts():
+    """Review fix 2: the buttons say Ya / Tidak, so no Indonesian text may tell the user to pick Yes/No."""
+    for k, v in lang("id").items():
+        assert not re.search(r"\bPilih (Yes|No)\b", v), k
+        assert not re.search(r"\b(klik|tekan) (Yes|No|OK)\b", v, re.I) or k.startswith("ribbon."), k
+
+
+def test_reset_remembered_answers_clears_only_those(td):
+    """Ruling 5: Pengaturan > Reset jawaban "Jangan tanya lagi" clears askRemember.* and nothing else."""
+    home = Path(td.Run("SK_HomeDir"))
+    try:
+        td.Run("SK_SetTestVerify", True)
+        td.Run("SK_SetTestAnswer", False)
+        td.Run("AskRemember", "uji-a", "Tanya?")
+        td.Run("AskRemember", "uji-b", "Tanya?")
+        td.Run("SK_SetSetting", "tocDepth", 4)
+        before = json.loads((home / "settings.json").read_text(encoding="utf-8"))
+        assert before["askRemember.uji-a"] is False and before["askRemember.uji-b"] is False
+        msg = run(td, "settings.resetAnswers")
+        after = json.loads((home / "settings.json").read_text(encoding="utf-8"))
+        assert not [k for k in after if k.startswith("askRemember.")]
+        assert {k: v for k, v in before.items() if not k.startswith("askRemember.")} == after
+        assert "(2)" in msg or "(2)" in td.Run("SK_LastMessage")
+        assert td.Run("ActionLabel", "settings.resetAnswers") == lang("id")["action.settings.resetAnswers"]
+    finally:
+        td.Run("SK_SetSetting", "tocDepth", 3)
+        td.Run("SK_SetTestMode", True)
 
 
 def test_dont_ask_again_is_kept(td):
