@@ -32,3 +32,10 @@ Known limitations to confirm and note per version (documented in docs/panduan/ca
 - [ ] R16: Petakan Ulang does not auto-detect lowercase-initial or sentence-like headings; preview is shown first.
 - [ ] After a Word crash the add-in may be disabled; File > Options > Add-ins > Manage: Disabled Items > Go > Enable restores it.
 - [ ] Uninstall keeps %APPDATA%\SkripsiKit unless "y" is answered; Normal.dotm is unchanged (compare timestamp before/after).
+
+EYD checker, Spike 1 (bubble, focus, ticks, shortcuts) - only what the dev machine cannot check (dev machine: Word 2021 64-bit, display scale 150 % = 144 DPI; see docs/research/eyd/spikes/spike-1-gelembung.md):
+- [ ] Display scale 100 % and 125 % (Settings > Display > Scale, then sign out/in): run `python docs/research/eyd/spikes/probes/spike1.py <out>`; exit 0 (bubble <= 300 ms, 20 characters typed, foreground Word + focus _WwG, bubble top within one line below the word, Esc seen and passed on). Check the screenshots: the bubble's left edge is under the start of "resiko".
+- [ ] Two monitors with different scale: drag Word to the other monitor and repeat (GetDpiForWindow is per window).
+- [ ] Word 2010 (32- and 64-bit): Window.Hwnd does not exist there, so the probe needs the main window handle from the driver (it passes it); `_WwF > _WwB > _WwG` child chain still finds the document window; on Windows 7 GetDpiForWindow is missing and the LOGPIXELSX fallback must give the right DPI (log line `dpi_from=LOGPIXELSX`).
+- [ ] Word 2010 and Microsoft 365: `--shortcuts-only` run; Ctrl+F7, Ctrl+Alt+F8, Ctrl+Alt+J and Ctrl+Alt+B still show an empty FindKey command (Ctrl+F7 was the window "Move" command in older Word).
+- [ ] Microsoft 365: full run as above; note whether Word's own AutoCorrect also has resiko -> risiko (`autocorrect.entry_resiko` in realword.json; the probe switches ReplaceText off for the run and puts it back).

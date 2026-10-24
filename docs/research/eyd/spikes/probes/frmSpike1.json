@@ -1,0 +1,4 @@
+{ "name": "frmSpike1", "caption": "SKSpike1Bubble", "width": 260, "height": 90,
+  "controls": [
+    { "type": "Label", "name": "lblText", "left": 6, "top": 6, "width": 244, "height": 72,
+      "props": { "Caption": "resiko -> risiko   Kata tidak baku", "WordWrap": true } } ] }
