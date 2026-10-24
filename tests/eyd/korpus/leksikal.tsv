@@ -77,3 +77,5 @@ Kegiatan berlangsung pada bulan Ramadhan tahun ini.		LX-B:"Ramadhan"→"Ramadan"
 Hal ini sejalan dengan temuan (Brown, 2010) tentang learning.		HM-03:"learning"→""	neg:HM-03 sitasi berkapital tidak dikenai
 Ia membaca buku Learning Analytics Handbook kemarin.			neg:HM-03 judul karya asing berkapital
 Mereka menulis Analisa Data Lanjutan di bab tiga.			neg:LX-A judul karya berkapital di tengah kalimat
+Bulan Nopember tahun itu sangat hujan.		LX-B:"Nopember"→"November"	kata pertama biasa (KnownWord) bukan nama
+Rizky Ramadhan memimpin rapat.			neg:LX-B nama di awal kalimat (rizky bukan KnownWord)

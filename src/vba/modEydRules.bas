@@ -1603,7 +1603,13 @@ Private Function LxNameLike(ByRef toks() As EydTok, ByVal t0 As Long, ByVal t1 A
         j = j - 1
     Loop
     If j >= 0 Then
-        If toks(j).k = EK_W And (toks(j).f And (EF_UPPER1 Or EF_ALLCAPS)) <> 0 Then LxNameLike = True: Exit Function
+        If toks(j).k = EK_W And (toks(j).f And (EF_UPPER1 Or EF_ALLCAPS)) <> 0 Then
+            ' an ordinary word capitalised only because it starts the sentence ("Bulan Nopember") is no name
+            If (toks(j).f And EF_ALLCAPS) = 0 And IsSentenceStart(toks, j) And KnownWord(toks(j).lo) Then
+            Else
+                LxNameLike = True: Exit Function
+            End If
+        End If
     End If
     k = t1
     Do While k < mTN
