@@ -5,6 +5,7 @@ Drives the hidden session Word (tests/conftest.py); the `eyd` fixture copies dat
 """
 import json
 import shutil
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -105,3 +106,54 @@ def test_eyd_fixture_never_deletes_outside_test_home(tmp_path_factory):
         _safe_test_eyd_dir(_FakeWord(Path("C:/")), tmp_path_factory)
     ok = tmp_path_factory.mktemp("skhome")
     assert _safe_test_eyd_dir(_FakeWord(ok), tmp_path_factory) == ok.resolve() / "eyd"
+
+
+def known(word, w):
+    return bool(word.Run("SK_EYD_Known", w))
+
+
+def test_known_word(word, eyd):
+    for w in ("menganalisis", "dikembangkan", "penyusunannya", "bukunya", "buku", "memperbaiki",
+              "pengetahuan", "kemampuan", "Penyusunan"):
+        assert known(word, w), w
+    for w in ("menganalisa", "analisa", "xyzkan", "xyz", "qwrtp"):
+        assert not known(word, w), w
+    info = eyd.info()
+    assert info["lexicon"] > 40000
+    assert info["off"] == ""
+
+
+def test_lexicon_load_time(word, eyd):
+    t0 = time.perf_counter()
+    assert known(word, "buku")
+    wall = time.perf_counter() - t0
+    info = eyd.info()
+    print(f"lexicon load: {info['lexMs']} ms in VBA, {wall:.3f} s wall (incl. COM), {info['lexicon']} stems")
+    assert 0 < info["lexicon"]
+    assert wall <= 1.5
+    assert info["lexMs"] <= 1500
+
+
+def _lex_rules():
+    doc = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+    doc["rules"].append({
+        "id": "ZZ-LEX", "category": "B", "group": "ejaan", "eyd": "x/",
+        "message": "Kata tidak dikenal.",
+        "patterns": [{"match": [{"k": "w", "lex": False, "minLen": 4}]}]})
+    doc["rules"].append({
+        "id": "ZZ-NAT", "category": "B", "group": "ejaan", "eyd": "x/", "message": "x",
+        "native": "NOPE", "lexical": True})
+    return doc
+
+
+def test_missing_dic_switches_lexical_rules_off(word, eyd):
+    (eyd.dir / "rules.json").write_text(json.dumps(_lex_rules()), encoding="utf-8")
+    eyd.reload()
+    assert eyd.info()["off"] == ""
+    assert [f["aturan"] for f in eyd.check("tulis xyzkanqq")] == ["ZZ-LEX"]
+    assert eyd.check("tulis buku") == []
+    (eyd.dir / "id_ID.dic").unlink()
+    eyd.reload()
+    assert eyd.info()["off"] == "ZZ-LEX,ZZ-NAT"
+    assert eyd.check("tulis xyzkanqq") == []
+    assert not known(word, "buku")

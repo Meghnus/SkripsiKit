@@ -18,6 +18,20 @@ Private mTsv As Object           ' stem -> Collection of row Dictionaries (this 
 Private mRefs As Object          ' list ref -> resolved Dictionary (refs that are not list names)
 Private mCats As Object          ' CStr(ObjPtr(list)) -> Dictionary lowerKey -> category (categoryCol)
 Private mDepth As Long           ' list ref nesting guard
+Private mLex As Object           ' stem -> True: id_ID.dic minus the tidak_baku forms (this load)
+Private mEng As Object           ' lower word -> True: en_US.txt (this load)
+Private mLexMs As Long           ' milliseconds the lexicon load took (0 = not loaded yet)
+Private mLexAvail As Long        ' -1 unknown, 0 no id_ID.dic, 1 id_ID.dic present
+
+' The one place that names the affixes KnownWord strips. Suffixes: at most one of group 1, then at
+' most one of group 2. Prefixes: at most two, any of the list.
+Private Const AFX_SUF1 As String = "nya lah kah pun ku mu"
+Private Const AFX_SUF2 As String = "kan an i"
+Private Const AFX_PRE As String = "di ke se ter ber be bel per pe me mem men meng meny menge pem pen peng peny penge"
+Private mSuf1() As String
+Private mSuf2() As String
+Private mPre() As String
+Private mAffixOk As Boolean
 
 Public Function EydDataDir() As String
     EydDataDir = SK_HomeDir() & "\eyd"
@@ -28,6 +42,10 @@ Public Sub SK_EYD_Reload()
     Set mTsv = Nothing
     Set mRefs = Nothing
     Set mCats = Nothing
+    Set mLex = Nothing
+    Set mEng = Nothing
+    mLexMs = 0
+    mLexAvail = -1
     mDir = ""
 End Sub
 
@@ -144,6 +162,10 @@ Public Function SK_EYD_DataInfo() As String
     o("rules") = d("rules").Count
     o("baku") = d("baku").Count
     o("lists") = d("lists").Count
+    o("lexicon") = 0
+    If Not mLex Is Nothing Then o("lexicon") = mLex.Count
+    o("lexMs") = mLexMs
+    o("off") = LexOffIds(d)
     SK_EYD_DataInfo = JsonConverter.ConvertToJson(o)
 End Function
 
@@ -161,6 +183,208 @@ Public Function SK_EYD_SettingsJson() As String
     SK_EYD_SettingsJson = JsonConverter.ConvertToJson(EydData()("settings"))
 End Function
 
+' ---------- lexicons (Task 10) ----------
+
+' False when id_ID.dic is missing from the data dir (the lexicons are not embedded). Rules that
+' need the lexicon (EydRuleNeedsLex) are then switched off and listed in SK_EYD_DataInfo "off".
+Public Function LexiconAvailable() As Boolean
+    EydData
+    If mLexAvail < 0 Then mLexAvail = IIf(FileExists(mDir & "\id_ID.dic"), 1, 0)
+    LexiconAvailable = (mLexAvail = 1)
+End Function
+
+' A rule needs the lexicon when it says "lexical": true (a native) or any predicate of its patterns
+' holds a "lex" key.
+Public Function EydRuleNeedsLex(ByVal rule As Object) As Boolean
+    Dim pj As Variant, key As Variant
+    If rule.Exists("lexical") Then
+        If CBool(rule("lexical")) Then EydRuleNeedsLex = True: Exit Function
+    End If
+    If Not rule.Exists("patterns") Then Exit Function
+    If Not IsObject(rule("patterns")) Then Exit Function
+    For Each pj In rule("patterns")
+        If IsObject(pj) Then
+            For Each key In Array("match", "before", "notBefore", "notAfter")
+                If pj.Exists(key) Then
+                    If SeqHasLex(pj(key)) Then EydRuleNeedsLex = True: Exit Function
+                End If
+            Next key
+        End If
+    Next pj
+End Function
+
+Private Function SeqHasLex(ByVal seq As Object) As Boolean
+    Dim pr As Variant
+    If Not IsObject(seq) Then Exit Function
+    For Each pr In seq
+        If IsObject(pr) Then
+            If pr.Exists("lex") Then SeqHasLex = True: Exit Function
+        End If
+    Next pr
+End Function
+
+' comma-joined ids of the rules that are off for want of the lexicon ("" when none)
+Private Function LexOffIds(ByVal d As Object) As String
+    Dim r As Variant
+    If LexiconAvailable() Then Exit Function
+    For Each r In d("rules")
+        If IsObject(r) Then
+            If EydRuleNeedsLex(r) Then
+                If Len(LexOffIds) > 0 Then LexOffIds = LexOffIds & ","
+                LexOffIds = LexOffIds & CStr(r("id"))
+            End If
+        End If
+    Next r
+End Function
+
+' stem -> True. id_ID.dic: first line is a count, the stem is the text before "/", lowercased;
+' affix lines ("-an") are skipped; every lower tidak_baku of baku.tsv is removed.
+Public Function EydLexicon() As Object
+    Dim t0 As Single, path As String, text As String, lines() As String, i As Long, line As String
+    Dim p As Long, d As Object, k As Variant
+    EydData
+    If Not mLex Is Nothing Then
+        Set EydLexicon = mLex
+        Exit Function
+    End If
+    t0 = Timer
+    Set d = NewDict()
+    d.CompareMode = vbBinaryCompare
+    If LexiconAvailable() Then
+        path = mDir & "\id_ID.dic"
+        On Error Resume Next
+        text = ReadTextUtf8(path)
+        If Err.Number <> 0 Then text = "": WriteLog "WARN  EYD: id_ID.dic unreadable: " & path
+        Err.Clear
+        On Error GoTo 0
+        lines = Split(text, vbLf)
+        For i = 1 To UBound(lines)
+            line = lines(i)
+            p = InStr(line, "/")
+            If p > 0 Then line = Left$(line, p - 1)
+            If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+            If Len(line) > 0 Then
+                If Left$(line, 1) <> "-" Then d(LCase$(line)) = True
+            End If
+        Next i
+        For Each k In mData("baku").Keys
+            If d.Exists(k) Then d.Remove k
+        Next k
+    End If
+    Set mLex = d
+    mLexMs = CLng((Timer - t0) * 1000)
+    If mLexMs < 0 Then mLexMs = mLexMs + 86400000
+    WriteLog "INFO  EYD: lexicon " & d.Count & " stems in " & mLexMs & " ms"
+    Set EydLexicon = mLex
+End Function
+
+' lower word -> True (en_US.txt); empty when the file is missing
+Public Function EydEnglish() As Object
+    Dim path As String, text As String, lines() As String, i As Long, line As String, d As Object
+    EydData
+    If Not mEng Is Nothing Then
+        Set EydEnglish = mEng
+        Exit Function
+    End If
+    Set d = NewDict()
+    d.CompareMode = vbBinaryCompare
+    path = mDir & "\en_US.txt"
+    If FileExists(path) Then
+        On Error Resume Next
+        text = ReadTextUtf8(path)
+        If Err.Number <> 0 Then text = "": WriteLog "WARN  EYD: en_US.txt unreadable: " & path
+        Err.Clear
+        On Error GoTo 0
+        lines = Split(text, vbLf)
+        For i = 0 To UBound(lines)
+            line = lines(i)
+            If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+            If Len(line) > 0 Then d(LCase$(line)) = True
+        Next i
+    End If
+    Set mEng = d
+    Set EydEnglish = mEng
+End Function
+
+' A lower-case word is known when it, or a stem left after stripping affixes, is in EydLexicon.
+' Stems are at least 3 chars. Suffixes first (one of group 1, then one of group 2), then up to two
+' prefixes, restoring a melted initial (meny/peny -> s, mem/pem -> p, men/pen -> t, meng/peng -> k).
+Public Function KnownWord(ByVal lower As String) As Boolean
+    Dim lex As Object, forms As New Collection, f As Variant, g As String, h As String
+    Dim a As Variant, b As Variant
+    If Len(lower) < 3 Then Exit Function
+    Set lex = EydLexicon()
+    If lex.Count = 0 Then Exit Function
+    If lex.Exists(lower) Then KnownWord = True: Exit Function
+    AffixInit
+    forms.Add lower
+    For Each a In mSuf1
+        g = StripSuffix(lower, CStr(a))
+        If Len(g) > 0 Then
+            forms.Add g
+            For Each b In mSuf2
+                h = StripSuffix(g, CStr(b))
+                If Len(h) > 0 Then forms.Add h
+            Next b
+        End If
+    Next a
+    For Each b In mSuf2
+        h = StripSuffix(lower, CStr(b))
+        If Len(h) > 0 Then forms.Add h
+    Next b
+    For Each f In forms
+        If PrefixHit(lex, CStr(f), 0) Then KnownWord = True: Exit Function
+    Next f
+End Function
+
+Public Function SK_EYD_Known(ByVal word As String) As Boolean
+    SK_EYD_Known = KnownWord(LCase$(Trim$(word)))
+End Function
+
+Private Sub AffixInit()
+    If mAffixOk Then Exit Sub
+    mSuf1 = Split(AFX_SUF1, " ")
+    mSuf2 = Split(AFX_SUF2, " ")
+    mPre = Split(AFX_PRE, " ")
+    mAffixOk = True
+End Sub
+
+' w without the trailing sfx, or "" when that would leave fewer than 3 chars
+Private Function StripSuffix(ByVal w As String, ByVal sfx As String) As String
+    If Len(w) >= Len(sfx) + 3 Then
+        If Right$(w, Len(sfx)) = sfx Then StripSuffix = Left$(w, Len(w) - Len(sfx))
+    End If
+End Function
+
+Private Function PrefixHit(ByVal lex As Object, ByVal w As String, ByVal depth As Long) As Boolean
+    Dim pr As Variant, rest As String, c As String, v As String
+    If lex.Exists(w) Then PrefixHit = True: Exit Function
+    If depth >= 2 Then Exit Function
+    For Each pr In mPre
+        If Len(w) >= Len(pr) + 3 Then
+            If Left$(w, Len(pr)) = pr Then
+                rest = Mid$(w, Len(pr) + 1)
+                If PrefixHit(lex, rest, depth + 1) Then PrefixHit = True: Exit Function
+                v = Left$(rest, 1)
+                c = ""
+                Select Case pr
+                Case "meny", "peny": c = "s" & rest
+                Case "mem", "pem": If IsVowel(v) Then c = "p" & rest
+                Case "men", "pen": If IsVowel(v) Then c = "t" & rest
+                Case "meng", "peng": If IsVowel(v) Then c = "k" & rest
+                End Select
+                If Len(c) > 0 Then
+                    If lex.Exists(c) Then PrefixHit = True: Exit Function
+                End If
+            End If
+        End If
+    Next pr
+End Function
+
+Private Function IsVowel(ByVal ch As String) As Boolean
+    IsVowel = (InStr("aiueo", ch) > 0)
+End Function
+
 ' ---------- loading ----------
 
 Private Sub LoadEydData()
@@ -171,6 +395,10 @@ Private Sub LoadEydData()
     Set mRefs = NewDict()
     Set mCats = NewDict()
     mDir = EydDataDir()
+    Set mLex = Nothing
+    Set mEng = Nothing
+    mLexMs = 0
+    mLexAvail = -1
     path = mDir & "\rules.json"
     If FileExists(path) Then
         On Error Resume Next

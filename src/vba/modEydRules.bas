@@ -23,15 +23,16 @@ Option Explicit
 '   minLen/maxLen  normalised length (for s: the number of spaces)
 '   tab/nbsp true = the s token has EF_TAB / EF_NBSP, false = it has not
 '   bos/notBos  true = the token is / is not a sentence start (IsSentenceStart); false = no condition
-'   lex      KnownWord arrives with Task 10: until then a predicate with lex never matches
+'   lex      true = KnownWord(lower text), false = not KnownWord. A rule with a lex predicate, or with
+'            "lexical": true (a native), is off while id_ID.dic is missing (LexiconAvailable)
 '   split    head+sep+tail inside one word; captures {h}, {t}; pun: true also takes tail+"pun"
 '   phrase   1-4 words joined by single plain spaces (U+0020 or nbsp, no tab); captures {ph}
 '   opt      1 = the predicate may take no token
 ' Pattern keys: match; before (must match ending right before the match); notBefore / notAfter
 ' (must not match right before / after it); span [from, to] (1-based predicates, default all);
 ' fix (template string or array; "" = message only); category; categoryFrom "row"; confirmLexicon
-' (an A finding stays A only when the first suggestion is confirmed, else B; until Task 10 brings
-' KnownWord only the list of a list ref confirms).
+' (an A finding stays A only when the first suggestion is confirmed, else B: true = every word of
+' it is KnownWord; a list ref = it is in that list or KnownWord).
 '
 ' Hard boundaries (F7): an x or u token is matched only by a predicate whose k names that kind.
 ' So no match, phrase or before window runs through one. A notBefore / notAfter window that meets
@@ -587,7 +588,9 @@ Private Function TokenOk(ByVal p As Long, ByVal t As Long) As Boolean
     If mP(p).bosF >= 0 Then
         If IsSentenceStart(mT, t) <> (mP(p).bosF = 1) Then Exit Function
     End If
-    If mP(p).lexF >= 0 Then Exit Function          ' KnownWord arrives with Task 10
+    If mP(p).lexF >= 0 Then
+        If KnownWord(lo) <> (mP(p).lexF = 1) Then Exit Function
+    End If
     TokenOk = True
 End Function
 
@@ -737,11 +740,14 @@ Private Sub AddFinding(ByVal ri As Long, ByVal pi As Long, ByVal phase As Long, 
     If nFix > 0 And sar.Count = 0 Then Exit Sub
     If sar.Count > 0 Then first = sar(1)
     If confirm > 0 And cat = "A" Then
-        ' F4: A only when the suggestion is confirmed; the lexicon half (KnownWord) arrives with Task 10
-        If confirm = 1 Or sar.Count = 0 Then
+        ' F4: A only when the suggestion is confirmed: by the lexicon (every word of it is known) or,
+        ' for a list ref, by that list
+        If sar.Count = 0 Then
             cat = "B"
+        ElseIf confirm = 1 Then
+            If Not AllKnown(LCase$(first)) Then cat = "B"
         ElseIf Not confirmL.Exists(LCase$(first)) Then
-            cat = "B"
+            If Not AllKnown(LCase$(first)) Then cat = "B"
         End If
     End If
     mSeq = mSeq + 1
@@ -766,6 +772,18 @@ Private Function FindingOf(ByRef c As Variant, ByVal n As Long) As Object
     f("kelompok") = mR(ri).grp
     f("cekMiring") = False
     Set FindingOf = f
+End Function
+
+' True when every space-separated word of a lower-case suggestion is KnownWord.
+Private Function AllKnown(ByVal lo As String) As Boolean
+    Dim w As Variant
+    If Len(Trim$(lo)) = 0 Then Exit Function
+    For Each w In Split(Trim$(lo), " ")
+        If Len(w) > 0 Then
+            If Not KnownWord(CStr(w)) Then Exit Function
+        End If
+    Next w
+    AllKnown = True
 End Function
 
 ' Keeps one finding per span (P12) and returns them by start.
@@ -1034,6 +1052,13 @@ Private Sub CompileRule(ByVal j As Object, ByVal base As String)
     pt0 = mPtN
     p0 = mPN
     On Error GoTo Fail
+    id = Str0(j, "id")
+    If EydRuleNeedsLex(j) Then
+        If Not LexiconAvailable() Then
+            WriteLog "WARN  EYD: rule " & id & " off (no id_ID.dic)"
+            Exit Sub
+        End If
+    End If
     id = Str0(j, "id")
     mRN = mRN + 1
     If mRN > UBound(mR) Then ReDim Preserve mR(1 To 2 * mRN)
