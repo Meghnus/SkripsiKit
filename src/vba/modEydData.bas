@@ -21,7 +21,7 @@ Private mDepth As Long           ' list ref nesting guard
 Private mLex As Object           ' stem -> True: id_ID.dic minus the tidak_baku forms (this load)
 Private mEng As Object           ' lower word -> True: en_US.txt (this load)
 Private mLexMs As Long           ' milliseconds the lexicon load took (0 = not loaded yet)
-Private mLexAvail As Long        ' -1 unknown, 0 no id_ID.dic, 1 id_ID.dic present
+Private mKnown As Object         ' lower word -> Boolean: KnownWord memo (this load)
 
 ' The one place that names the affixes KnownWord strips. Suffixes: at most one of group 1, then at
 ' most one of group 2. Prefixes: at most two, any of the list.
@@ -45,7 +45,7 @@ Public Sub SK_EYD_Reload()
     Set mLex = Nothing
     Set mEng = Nothing
     mLexMs = 0
-    mLexAvail = -1
+    Set mKnown = Nothing
     mDir = ""
 End Sub
 
@@ -185,12 +185,11 @@ End Function
 
 ' ---------- lexicons (Task 10) ----------
 
-' False when id_ID.dic is missing from the data dir (the lexicons are not embedded). Rules that
-' need the lexicon (EydRuleNeedsLex) are then switched off and listed in SK_EYD_DataInfo "off".
+' False when id_ID.dic is missing from the data dir (the lexicons are not embedded), unreadable or
+' empty: the loaded lexicon holds no stems. Rules that need the lexicon (EydRuleNeedsLex) are then
+' switched off and listed in SK_EYD_DataInfo "off". Loads the lexicon on the first call.
 Public Function LexiconAvailable() As Boolean
-    EydData
-    If mLexAvail < 0 Then mLexAvail = IIf(FileExists(mDir & "\id_ID.dic"), 1, 0)
-    LexiconAvailable = (mLexAvail = 1)
+    LexiconAvailable = (EydLexicon().Count > 0)
 End Function
 
 ' A rule needs the lexicon when it says "lexical": true (a native) or any predicate of its patterns
@@ -206,7 +205,9 @@ Public Function EydRuleNeedsLex(ByVal rule As Object) As Boolean
         If IsObject(pj) Then
             For Each key In Array("match", "before", "notBefore", "notAfter")
                 If pj.Exists(key) Then
-                    If SeqHasLex(pj(key)) Then EydRuleNeedsLex = True: Exit Function
+                    If IsObject(pj(key)) Then
+                        If SeqHasLex(pj(key)) Then EydRuleNeedsLex = True: Exit Function
+                    End If
                 End If
             Next key
         End If
@@ -250,7 +251,7 @@ Public Function EydLexicon() As Object
     t0 = Timer
     Set d = NewDict()
     d.CompareMode = vbBinaryCompare
-    If LexiconAvailable() Then
+    If FileExists(mDir & "\id_ID.dic") Then
         path = mDir & "\id_ID.dic"
         On Error Resume Next
         text = ReadTextUtf8(path)
@@ -312,10 +313,12 @@ End Function
 Public Function KnownWord(ByVal lower As String) As Boolean
     Dim lex As Object, forms As New Collection, f As Variant, g As String, h As String
     Dim a As Variant, b As Variant
-    If Len(lower) < 3 Then Exit Function
     Set lex = EydLexicon()
     If lex.Count = 0 Then Exit Function
     If lex.Exists(lower) Then KnownWord = True: Exit Function
+    If Len(lower) < 4 Then Exit Function              ' no stem of 3+ chars is left after a strip
+    If mKnown Is Nothing Then Set mKnown = NewDict()
+    If mKnown.Exists(lower) Then KnownWord = mKnown(lower): Exit Function
     AffixInit
     forms.Add lower
     For Each a In mSuf1
@@ -333,8 +336,9 @@ Public Function KnownWord(ByVal lower As String) As Boolean
         If Len(h) > 0 Then forms.Add h
     Next b
     For Each f In forms
-        If PrefixHit(lex, CStr(f), 0) Then KnownWord = True: Exit Function
+        If PrefixHit(lex, CStr(f), 0) Then KnownWord = True: Exit For
     Next f
+    mKnown(lower) = KnownWord
 End Function
 
 Public Function SK_EYD_Known(ByVal word As String) As Boolean
@@ -398,7 +402,7 @@ Private Sub LoadEydData()
     Set mLex = Nothing
     Set mEng = Nothing
     mLexMs = 0
-    mLexAvail = -1
+    Set mKnown = Nothing
     path = mDir & "\rules.json"
     If FileExists(path) Then
         On Error Resume Next

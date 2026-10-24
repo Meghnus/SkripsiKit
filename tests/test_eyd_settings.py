@@ -114,7 +114,9 @@ def known(word, w):
 
 def test_known_word(word, eyd):
     for w in ("menganalisis", "dikembangkan", "penyusunannya", "bukunya", "buku", "memperbaiki",
-              "pengetahuan", "kemampuan", "Penyusunan"):
+              "pengetahuan", "kemampuan", "Penyusunan", "di", "ke", "ia", "ya", "si",
+              "memperhatikan", "diperkenalkan", "kesejahteraan", "berlari", "pelajari", "menyanyi",
+              "memukul"):
         assert known(word, w), w
     for w in ("menganalisa", "analisa", "xyzkan", "xyz", "qwrtp"):
         assert not known(word, w), w
@@ -130,7 +132,7 @@ def test_lexicon_load_time(word, eyd):
     info = eyd.info()
     print(f"lexicon load: {info['lexMs']} ms in VBA, {wall:.3f} s wall (incl. COM), {info['lexicon']} stems")
     assert 0 < info["lexicon"]
-    assert wall <= 1.5
+    assert wall <= 3.0                  # wall incl. COM and rules load; the 1.5 s target is on lexMs
     assert info["lexMs"] <= 1500
 
 
@@ -157,3 +159,26 @@ def test_missing_dic_switches_lexical_rules_off(word, eyd):
     assert eyd.info()["off"] == "ZZ-LEX,ZZ-NAT"
     assert eyd.check("tulis xyzkanqq") == []
     assert not known(word, "buku")
+
+
+def test_empty_dic_counts_as_unavailable(word, eyd):
+    (eyd.dir / "rules.json").write_text(json.dumps(_lex_rules()), encoding="utf-8")
+    (eyd.dir / "id_ID.dic").write_text("", encoding="utf-8")
+    eyd.reload()
+    assert eyd.info()["off"] == "ZZ-LEX,ZZ-NAT"
+    assert eyd.check("tulis xyzkanqq") == []
+    (eyd.dir / "id_ID.dic").write_text("0\n", encoding="utf-8")
+    eyd.reload()
+    assert eyd.info()["off"] == "ZZ-LEX,ZZ-NAT"
+
+
+def test_confirm_lexicon_demotes_unknown_suggestion(word, eyd):
+    doc = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+    doc["rules"].append({
+        "id": "ZZ-CONF", "category": "A", "group": "ejaan", "eyd": "x/", "message": "m",
+        "patterns": [{"match": [{"k": "w", "eq": ["aaa"]}], "fix": "buku", "confirmLexicon": True},
+                     {"match": [{"k": "w", "eq": ["bbb"]}], "fix": "xyzkanqq", "confirmLexicon": True}]})
+    (eyd.dir / "rules.json").write_text(json.dumps(doc), encoding="utf-8")
+    eyd.reload()
+    assert [f["kategori"] for f in eyd.check("aaa")] == ["A"]
+    assert [f["kategori"] for f in eyd.check("bbb")] == ["B"]

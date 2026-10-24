@@ -1059,7 +1059,6 @@ Private Sub CompileRule(ByVal j As Object, ByVal base As String)
             Exit Sub
         End If
     End If
-    id = Str0(j, "id")
     mRN = mRN + 1
     If mRN > UBound(mR) Then ReDim Preserve mR(1 To 2 * mRN)
     ri = mRN
