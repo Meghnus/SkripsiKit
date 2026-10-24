@@ -409,8 +409,6 @@ def test_data_licence_headers():
     contrib = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
     assert "Signed-off-by" in contrib and "CLA" in contrib
     rules = DATA / "rules.json"
-    if not rules.exists():
-        pytest.skip("rules.json arrives in Task 7 (F23)")
     assert json.loads(rules.read_text(encoding="utf-8"))["licence"] == LICENCE_SENTENCE
 
 

@@ -393,3 +393,47 @@ def write_png(tmp_path):
     p = tmp_path / "px.png"
     p.write_bytes(PNG_1PX)
     return p
+
+
+EYD_DATA = ROOT / "data" / "eyd"
+
+
+class EydHelper:
+    """Task 7: EYD data copied into <home>/eyd (lexicons included). check() calls the engine
+    (SK_EYD_CheckText, Task 9); batch() and doc_check() are filled by Tasks 9 and 23."""
+
+    def __init__(self, word, home):
+        self.word = word
+        self.dir = home             # <SK_HomeDir()>\eyd
+
+    def reload(self):
+        self.word.Run("SK_EYD_Reload")
+
+    def info(self):
+        import json
+        return json.loads(self.word.Run("SK_EYD_DataInfo"))
+
+    def check(self, text, zone="isi"):
+        import json
+        return json.loads(self.word.Run("SK_EYD_CheckText", text, zone) or "[]")
+
+    def batch(self, texts, zone="isi"):
+        raise NotImplementedError("eyd.batch arrives with Task 9")
+
+    def doc_check(self):
+        raise NotImplementedError("eyd.doc_check arrives with Task 23")
+
+
+@pytest.fixture
+def eyd(word):
+    home = Path(word.Run("SK_HomeDir")) / "eyd"
+    if home.exists():
+        shutil.rmtree(home)
+    home.mkdir(parents=True)
+    for p in EYD_DATA.iterdir():
+        if p.is_file():
+            shutil.copy2(p, home / p.name)
+    word.Run("SK_EYD_Reload")
+    yield EydHelper(word, home)
+    shutil.rmtree(home, ignore_errors=True)   # later tests see the embedded fallback again
+    _try_run(word, "SK_EYD_Reload")

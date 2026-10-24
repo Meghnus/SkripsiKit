@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "eydBase": "https://ejaan.kemendikdasmen.go.id/eyd/",
+  "licence": "Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.",
+  "settings": {
+    "englishRatio": 0.6,
+    "shortParaWords": 8,
+    "ignoreContext": 20,
+    "dataHintCount": 3,
+    "dataHintRatio": 0.3
+  },
+  "lists": {
+    "agama": ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu", "alkitab", "allah"],
+    "kdTempat": "@kata-depan:kata?jenis=tertutup",
+    "gab11": "@gabungan:salah>benar?aturan=KT-11"
+  },
+  "rules": []
+}

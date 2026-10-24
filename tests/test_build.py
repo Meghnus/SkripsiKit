@@ -1,5 +1,7 @@
 import gc
+import json
 import os
+import re
 import subprocess
 import sys
 import zipfile
@@ -93,3 +95,84 @@ def test_macro_table_lists_startup_and_key_macros():
         assert f'wne:macroName="PROJECT.MODKEYSTUBS.{build.stub_name(a).upper()}"' in x, a
     assert "PROJECT.MODKEYS.CLEARBINDINGS" not in x          # Private Sub
     assert x.count("<wne:mcds>") == 1
+
+
+def _vba_functions(text):
+    """name -> body lines of every Function in a generated module."""
+    out, cur = {}, None
+    for line in text.splitlines():
+        m = re.match(r"^(?:Private |Public )?Function (\w+)\(", line)
+        if m:
+            cur = out.setdefault(m.group(1), [])
+        elif line.startswith("End Function"):
+            cur = None
+        elif cur is not None:
+            cur.append(line)
+    return out
+
+
+def _vba_value(funcs, name):
+    """Evaluate a generated resource function: `s = s & "..."` chunks or `E_i = E_i_0() & ...` joins."""
+    parts = []
+    for line in funcs[name]:
+        m = re.match(r'^    s = s & "(.*)"$', line)
+        if m:
+            parts.append(m.group(1).replace('""', '"'))
+            continue
+        m = re.match(rf"^    {name} = (E_\w+\(\)(?: & E_\w+\(\))*)$", line)
+        if m:
+            parts += [_vba_value(funcs, p.strip()[:-2]) for p in m.group(1).split("&")]
+    return "".join(parts)
+
+
+def _embedded_keys(text, select_fn):
+    keys = {}
+    for m in re.finditer(rf'Case "([^"]+)": {select_fn} = (E_\w+)\(\)', text):
+        keys[m.group(1)] = m.group(2)
+    return keys
+
+
+def test_large_resource_split():
+    big = {"items": [{"kata": f"kata{i:05d}", "isi": "x" * 80 + "é"} for i in range(1100)]}
+    raw = json.dumps(big)
+    assert len(raw) > 100_000
+    text = build.gen_embedded({"eyd/besar": raw, "eyd/kecil": '{"a": 1}'})
+    text.encode("ascii")
+    funcs = _vba_functions(text)
+    private = re.findall(r"^Private Function (E_\w+)\(", text, re.M)
+    assert len([p for p in private if p.startswith("E_")]) >= 3
+    for name in private:                                   # every procedure stays well under 64 KB
+        assert sum(len(x) for x in funcs[name]) < 40_000, name
+    keys = _embedded_keys(text, "SK_EmbeddedJson")
+    assert json.loads(_vba_value(funcs, keys["eyd/besar"])) == big
+    assert json.loads(_vba_value(funcs, keys["eyd/kecil"])) == {"a": 1}
+
+
+def test_eyd_data_embedded():
+    """F44: EYD data lives in its own generated module; the embedded baku is slim."""
+    gen = ROOT / "build" / "gen"
+    eyd = (gen / "modEmbeddedEyd.bas").read_text(encoding="ascii")
+    core = (gen / "modEmbedded.bas").read_text(encoding="ascii")
+    assert 'Attribute VB_Name = "modEmbeddedEyd"' in eyd
+    assert "Public Function EmbeddedEydJson(ByVal key As String) As String" in eyd
+    assert "Public Function SK_EmbeddedEydKeys() As String" in eyd
+    keys = _embedded_keys(eyd, "EmbeddedEydJson")
+    assert {"eyd/rules", "eyd/baku", "eyd/kata-depan", "eyd/gabungan"} <= set(keys)
+    assert not any(k.startswith("eyd/id_ID") or k.startswith("eyd/en_US") for k in keys)
+    assert '"eyd/' not in core and "eyd/" not in "".join(_embedded_keys(core, "SK_EmbeddedJson"))
+    funcs = _vba_functions(eyd)
+    rules = json.loads(_vba_value(funcs, keys["eyd/rules"]))
+    assert rules == json.loads((ROOT / "data" / "eyd" / "rules.json").read_text(encoding="utf-8"))
+    baku = json.loads(_vba_value(funcs, keys["eyd/baku"]))["tsv"]
+    header = [ln for ln in baku.split("\n") if ln and not ln.startswith("#")][0].split("\t")
+    assert "catatan" not in header and "rujukan_eyd" not in header
+    assert {"tidak_baku", "baku", "kategori", "jenis", "kbbi"} <= set(header)
+    assert "KBBI VI:" not in baku
+    src_rows = [ln for ln in (ROOT / "data" / "eyd" / "baku.tsv").read_text(encoding="utf-8").split("\n")
+                if ln and not ln.startswith("#")]
+    assert len([ln for ln in baku.split("\n") if ln and not ln.startswith("#")]) == len(src_rows)
+    assert build.collect_eyd_data().keys() == keys.keys()
+    # both modules are part of the built project
+    assert (gen / "import" / "modEmbeddedEyd.bas").exists()
+    x = zipfile.ZipFile(DOTM).read("word/vbaData.xml").decode("utf-8")
+    assert 'wne:macroName="PROJECT.MODEYDDATA.SK_EYD_RELOAD"' in x

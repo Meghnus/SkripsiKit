@@ -1,0 +1,83 @@
+"""Task 7: EYD data loader (modEydData): home files first, embedded fallback, list refs.
+
+Drives the hidden session Word (tests/conftest.py); the `eyd` fixture copies data/eyd/* into
+<SK_HomeDir()>\\eyd. Later tasks (10, 11) add their tests here.
+"""
+import json
+import shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data" / "eyd"
+
+
+def tsv_rows(name):
+    lines = [ln for ln in (DATA / name).read_text(encoding="utf-8").split("\n")
+             if ln.strip() and not ln.startswith("#")]
+    head = lines[0].split("\t")
+    return [dict(zip(head, ln.split("\t"))) for ln in lines[1:]]
+
+
+def list_json(word, ref, categories=False):
+    return json.loads(word.Run("SK_EYD_ListJson", ref, categories))
+
+
+def test_loader_file_then_embedded(word, eyd):
+    rules = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+    baku = {r["tidak_baku"].strip().lower() for r in tsv_rows("baku.tsv")}
+    info = eyd.info()
+    assert info["source"] == "file"
+    assert info["rules"] == len(rules["rules"])
+    assert info["baku"] == len(baku)
+    assert info["lists"] == len(rules["lists"])
+    (eyd.dir / "rules.json").unlink()
+    eyd.reload()
+    emb = eyd.info()
+    assert emb["source"] == "embedded"
+    assert emb["rules"] == info["rules"] and emb["lists"] == info["lists"] and emb["baku"] == info["baku"]
+    shutil.rmtree(eyd.dir)                      # no home data at all: every TSV comes from modEmbeddedEyd
+    eyd.reload()
+    assert eyd.info() == emb
+    assert list_json(word, "@kata-depan:kata?jenis=tertutup") == \
+        {r["kata"].lower(): True for r in tsv_rows("kata-depan.tsv") if r["jenis"] == "tertutup"}
+
+
+def test_list_refs(word, eyd):
+    kd = tsv_rows("kata-depan.tsv")
+    gab = tsv_rows("gabungan.tsv")
+    assert list_json(word, "@agama") == {k: True for k in
+                                         ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu",
+                                          "alkitab", "allah"]}
+    tertutup = {r["kata"].strip().lower(): True for r in kd if r["jenis"] == "tertutup"}
+    assert list_json(word, "@kdTempat") == tertutup                     # inline name -> ref
+    assert list_json(word, "kdTempat") == tertutup                      # bare name accepted too
+    assert list_json(word, "@kata-depan") == {r["kata"].strip().lower(): True for r in kd}  # first column
+    want = {}
+    for r in gab:
+        if r["aturan"] == "KT-11":
+            want.setdefault(r["salah"].strip().lower(), r["benar"].strip())
+    assert list_json(word, "@gab11") == want                            # map list keeps the case of b
+    ref = "@gabungan:salah>benar?aturan=KT-11|KT-09&categoryCol=kategori"
+    cats = {}
+    for r in gab:
+        if r["aturan"] in ("KT-11", "KT-09"):
+            cats.setdefault(r["salah"].strip().lower(), r["kategori"])
+    assert set(list_json(word, ref)) == set(cats)
+    assert list_json(word, ref, True) == cats
+    assert list_json(word, "@tidakada") == {}
+    info = eyd.info()
+    assert info["source"] == "file"
+
+
+def test_tsv_reader_crlf_comments_and_trim(word, eyd):
+    (eyd.dir / "kata-depan.tsv").write_bytes(
+        "# komentar\r\n# sumber: uji\r\nkata\tjenis\r\n  Di \ttertutup\r\n\r\nKE\ttertutup\r\n"
+        "kepada\tterbuka\r\nCafé\ttertutup".encode("utf-8"))
+    eyd.reload()
+    assert list_json(word, "@kdTempat") == {"di": True, "ke": True, "café": True}
+    assert list_json(word, "@kata-depan:jenis") == {"tertutup": True, "terbuka": True}
+
+
+def test_settings_from_rules_json(word, eyd):
+    doc = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+    assert json.loads(word.Run("SK_EYD_SettingsJson")) == doc["settings"]
