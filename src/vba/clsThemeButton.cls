@@ -19,7 +19,7 @@ Public WithEvents Cap As MSForms.Label
 Public Btn As Object
 Public Frm As Object
 
-Private Sub Press()
+Public Sub Press()
     Dim nm As String, f As Object
     On Error Resume Next
     If Btn Is Nothing Or Frm Is Nothing Then Exit Sub

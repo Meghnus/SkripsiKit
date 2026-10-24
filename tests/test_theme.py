@@ -356,3 +356,26 @@ def test_window_chrome_follows_the_theme(theme):
         assert head["hr_dark"] == "0"
         if sys.getwindowsversion().build >= 22000:
             assert head["hr_caption"] == "0"
+
+
+def test_handlers_are_released_and_face_click_runs_the_handler(theme):
+    """Re-review M4: a closed form keeps no theme handlers; a face click runs the button's handler
+    (Tutup unloads Daftar Shortcut) and releases them, even from inside the click."""
+    word = theme
+    for form in FORMS:
+        probe(word, form)                                              # Load + Unload
+        assert word.Run("SK_ThemeHandlerCount", form) == 0, form
+    before, after, loaded = word.Run("SK_ThemePress", "frmShortcuts", "btnClose").split("|")
+    assert int(before) > 0 and after == "0" and loaded == "0"
+    for p in (ROOT / "src" / "forms").glob("*.vba"):
+        src = p.read_text(encoding="ascii")
+        qc = re.search(r"Private Sub UserForm_QueryClose\(.*?\)(.*?)End Sub", src, re.S)
+        assert qc and "If Cancel = 0 Then ThemeRelease Me" in qc.group(1), p.name
+
+
+def test_chrome_only_on_our_own_window_and_refit_keeps_focus():
+    code = (ROOT / "src" / "vba" / "modTheme.bas").read_text(encoding="ascii")
+    own = re.search(r"Private Function OwnFormWindow\(.*?End Function", code, re.S).group(0)
+    assert "GetWindowThreadProcessId h, pid" in own and "GetCurrentProcessId()" in own
+    refit = re.search(r"Public Sub ThemeRefit\(.*?End Sub", code, re.S).group(0)
+    assert "ThemeFocusMoved frm" in refit

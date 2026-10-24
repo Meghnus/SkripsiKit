@@ -56,6 +56,10 @@ Private Declare PtrSafe Function ThemeFindWindow Lib "user32" Alias "FindWindowW
     ByVal lpWindowName As LongPtr) As LongPtr
 Private Declare PtrSafe Function DwmSetWindowAttribute Lib "dwmapi" (ByVal hwnd As LongPtr, _
     ByVal dwAttribute As Long, ByRef pvAttribute As Long, ByVal cbAttribute As Long) As Long
+Private Declare PtrSafe Function ThemeFindWindowEx Lib "user32" Alias "FindWindowExW" (ByVal hWndParent As LongPtr, _
+    ByVal hWndChildAfter As LongPtr, ByVal lpszClass As LongPtr, ByVal lpszWindow As LongPtr) As LongPtr
+Private Declare PtrSafe Function GetWindowThreadProcessId Lib "user32" (ByVal hwnd As LongPtr, ByRef lpdwProcessId As Long) As Long
+Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
 #Else
 Private Type HIGHCONTRAST
     cbSize As Long
@@ -78,6 +82,10 @@ Private Declare Function ThemeFindWindow Lib "user32" Alias "FindWindowW" (ByVal
     ByVal lpWindowName As Long) As Long
 Private Declare Function DwmSetWindowAttribute Lib "dwmapi" (ByVal hwnd As Long, _
     ByVal dwAttribute As Long, ByRef pvAttribute As Long, ByVal cbAttribute As Long) As Long
+Private Declare Function ThemeFindWindowEx Lib "user32" Alias "FindWindowExW" (ByVal hWndParent As Long, _
+    ByVal hWndChildAfter As Long, ByVal lpszClass As Long, ByVal lpszWindow As Long) As Long
+Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hwnd As Long, ByRef lpdwProcessId As Long) As Long
+Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 #End If
 
 ' test hooks (per Word session, never persisted)
@@ -342,6 +350,7 @@ Public Sub ThemeRefit(ByVal frm As Object)
     If tname <> "system" Then Set pal = th("palettes")(tname)
     FlatButtons frm, pal
     PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
+    ThemeFocusMoved frm                                             ' FlatButtons hid the ring
 End Sub
 
 ' Compact (D): every vertical gap and single-line control shrinks by factor; a wrapped label keeps
@@ -553,6 +562,30 @@ Private Sub KeepHandler(ByVal frm As Object, ByVal h As Object)
     mHandlers(frm.Name).Add h
 End Sub
 
+' From every form's UserForm_QueryClose (when the close goes ahead): the handlers hold the form and
+' its controls, so they are dropped or the unloaded form would stay alive.
+Public Sub ThemeRelease(ByVal frm As Object)
+    ResetHandlers frm
+End Sub
+
+' Test hook helper: the face click of one button of a loaded form (clsThemeButton.Press).
+Public Sub ThemePressButton(ByVal frm As Object, ByVal buttonName As String)
+    Dim h As Variant
+    On Error Resume Next
+    For Each h In mHandlers(frm.Name)
+        If TypeName(h) = "clsThemeButton" Then
+            If h.Btn.Name = buttonName Then h.Press: Exit Sub
+        End If
+    Next h
+End Sub
+
+' Test hook: how many theme handlers a form name holds.
+Public Function SK_ThemeHandlerCount(ByVal formName As String) As Long
+    On Error Resume Next
+    If mHandlers Is Nothing Then Exit Function
+    If mHandlers.Exists(formName) Then SK_ThemeHandlerCount = mHandlers(formName).Count
+End Function
+
 Private Sub ResetHandlers(ByVal frm As Object)
     On Error Resume Next
     If mHandlers Is Nothing Then Set mHandlers = CreateObject("Scripting.Dictionary")
@@ -690,7 +723,7 @@ Private Sub WindowChrome(ByVal frm As Object, ByVal tname As String, ByVal pal A
     If pal Is Nothing Then Exit Sub
     cls = "ThunderDFrame"
     cap = CStr(frm.Caption)
-    hwnd = ThemeFindWindow(StrPtr(cls), StrPtr(cap))
+    hwnd = OwnFormWindow(cls, cap)                               ' a same-named form of another Word is skipped
     If hwnd = 0 Then Exit Sub
     v = IIf(tname = "dark", 1, 0)
     hrDark = DwmSetWindowAttribute(hwnd, 20, v, 4)
@@ -713,6 +746,26 @@ Fail:
         WriteLog "INFO theme: window chrome not themed (err " & Err.Number & " " & Err.Description & ")"
     End If
 End Sub
+
+#If VBA7 Then
+Private Function OwnFormWindow(ByVal cls As String, ByVal cap As String) As LongPtr
+    Dim h As LongPtr
+#Else
+Private Function OwnFormWindow(ByVal cls As String, ByVal cap As String) As Long
+    Dim h As Long
+#End If
+    Dim pid As Long, n As Long
+    On Error GoTo Done
+    Do
+        h = ThemeFindWindowEx(0, h, StrPtr(cls), StrPtr(cap))
+        If h = 0 Then Exit Do
+        pid = 0
+        GetWindowThreadProcessId h, pid
+        If pid = GetCurrentProcessId() Then OwnFormWindow = h: Exit Function
+        n = n + 1
+    Loop While n < 50
+Done:
+End Function
 
 Public Function ThemeLastChrome() As String
     ThemeLastChrome = mLastChrome

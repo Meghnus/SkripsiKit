@@ -83,3 +83,21 @@ Fail:
     On Error Resume Next
     Unload frm
 End Function
+
+' Test hook: what a click on a flat button face does (clsThemeButton.Press runs the form's Public
+' <button>_Click). Returns "<handlers before>|<handlers after>|<form still loaded 1/0>".
+Public Function SK_ThemePress(ByVal formName As String, ByVal buttonName As String) As String
+    Dim frm As Object, before As Long, i As Long, loaded As Boolean
+    On Error Resume Next
+    Set frm = VBA.UserForms.Add(formName)
+    before = SK_ThemeHandlerCount(formName)
+    ThemePressButton frm, buttonName
+    Set frm = Nothing
+    For i = 0 To VBA.UserForms.Count - 1
+        If VBA.UserForms(i).Name = formName Then loaded = True
+    Next i
+    SK_ThemePress = before & "|" & SK_ThemeHandlerCount(formName) & "|" & IIf(loaded, "1", "0")
+    For i = VBA.UserForms.Count - 1 To 0 Step -1
+        If VBA.UserForms(i).Name = formName Then Unload VBA.UserForms(i)
+    Next i
+End Function

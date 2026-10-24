@@ -34,3 +34,7 @@ End Sub
 Private Sub UserForm_Activate()
     ThemeActivate Me
 End Sub
+
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    If Cancel = 0 Then ThemeRelease Me                 ' drop the theme handlers (modTheme)
+End Sub

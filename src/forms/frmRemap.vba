@@ -112,6 +112,7 @@ End Sub
 ' Mouse wheel / touchpad scrolling (modWheel, installed in UserForm_Activate); every close path removes it.
 Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
     WheelOff Me
+    If Cancel = 0 Then ThemeRelease Me                 ' drop the theme handlers (modTheme)
 End Sub
 
 Private Sub UserForm_Terminate()

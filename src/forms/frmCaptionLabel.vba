@@ -31,6 +31,7 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
         Chosen = ""
         Me.Hide
     End If
+    If Cancel = 0 Then ThemeRelease Me                 ' drop the theme handlers (modTheme)
 End Sub
 
 ' Title bar colours and the focus ring of the form theme (modTheme), once the form is shown.
