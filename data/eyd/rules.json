@@ -182,10 +182,10 @@
       "eyd": "penulisan-kata/singkatan-dan-akronim/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Singkatan ini diakhiri titik: {saran}.",
-      "note": "dkk, dll, dsb, dst, hlm, sda, ttd, ybs, yth huruf kecil tanpa titik. Huruf kapital semua (DLL file) dan kata yang sudah bertitik tidak cocok; URL dan kode adalah token x/u. Tanpa titik, kata sesudahnya (Wijaya dkk Pengaruh) tetap bukan awal kalimat bagi aturan lain (IsSentenceStart hanya membaca token titik).",
+      "note": "dkk, dll, dsb, dst, hlm, sda, ttd, ybs, yth huruf kecil tanpa titik. Huruf kapital semua (DLL file) dan kata yang sudah bertitik tidak cocok; URL adalah token x/u; nama berkas (file.dll, setup.dll) dilewati karena didahului titik. Hanya huruf kecil (Yth atau Dkk di awal kalimat sengaja tidak ditandai, sesuai katalog). Tanpa titik, kata sesudahnya (Wijaya dkk Pengaruh) tetap bukan awal kalimat bagi aturan lain (IsSentenceStart hanya membaca token titik).",
       "patterns": [
         {"match": [{"k": "w", "eq": ["dkk", "dll", "dsb", "dst", "hlm", "sda", "ttd", "ybs", "yth"], "case": "lower"}],
-         "notAfter": [{"k": "p", "eq": "."}], "fix": "{1}."}
+         "notBefore": [{"k": "p", "eq": "."}], "notAfter": [{"k": "p", "eq": "."}], "fix": "{1}."}
       ]
     },
     {
@@ -246,7 +246,7 @@
       "eyd": "penulisan-kata/singkatan-dan-akronim/",
       "zones": ["isi", "poin", "catatan", "tabel"],
       "message": "Tulis et al. (et, spasi, al, titik).",
-      "note": "NB-10, panel 3 Q7. Hanya pesan, tanpa perbaikan; huruf miring tidak diperiksa. et.al. (satu token singkatan), et.al tanpa titik akhir, et. al dan et. al. (titik sesudah et), dan et al tanpa titik. et al. yang benar tidak cocok.",
+      "note": "NB-10, panel 3 Q7. Hanya pesan, tanpa perbaikan; huruf miring tidak diperiksa. et.al. (satu token singkatan), et.al tanpa titik akhir, et. al dan et. al. (titik sesudah et), dan et al tanpa titik (dengan kata, angka, koma atau tutup kurung sesudahnya). et al. yang benar tidak cocok.",
       "patterns": [
         {"match": [{"k": "w", "eq": "et.al."}]},
         {"match": [{"k": "w", "eq": "et"}, {"k": "p", "eq": "."}, {"k": "s", "tab": false, "opt": 1}, {"k": "w", "eq": "al"}]},

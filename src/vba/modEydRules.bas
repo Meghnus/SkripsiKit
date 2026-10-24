@@ -29,7 +29,7 @@ Option Explicit
 '   phrase   1-4 words joined by single plain spaces (U+0020 or nbsp, no tab); captures {ph}
 '   opt      1 = the predicate may take no token
 ' Pattern keys: match; before (must match ending right before the match); notBefore / notAfter
-' (must not match right before / after it); span [from, to] (1-based predicates, default all);
+' (must not match right before / after it); message (name of one of the rule's messages; default = message); span [from, to] (1-based predicates, default all);
 ' fix (template string or array; "" = message only); category; categoryFrom "row"; confirmLexicon
 ' (an A finding stays A only when the first suggestion is confirmed, else B: true = every word of
 ' it is KnownWord; a list ref = it is in that list or KnownWord); requireConfirm true (with

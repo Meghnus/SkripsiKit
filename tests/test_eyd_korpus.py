@@ -71,6 +71,14 @@ def test_finding_offsets_point_into_input(corpus_findings):
     assert not bad, "\n".join(bad)
 
 
+def test_pattern_message_key(eyd):
+    a = eyd.check("(2011, hlm.20)")
+    b = eyd.check("(2011, hal. 20)")
+    assert [f["aturan"] for f in a] == ["SA-07"] and [f["aturan"] for f in b] == ["SA-07"]
+    assert "spasi" in a[0]["pesan"] and "hlm." in b[0]["pesan"] and "spasi" not in b[0]["pesan"]
+    assert a[0]["pesan"] != b[0]["pesan"] and a[0]["saran"] == [] and b[0]["saran"] == []
+
+
 def test_finding_shape(eyd):
     f = eyd.check("hasil  penelitian")[0]
     assert list(f) == ["id", "aturan", "kategori", "mulai", "panjang", "teks", "saran", "pesan", "urlEyd",

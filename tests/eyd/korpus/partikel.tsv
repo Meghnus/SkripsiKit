@@ -69,3 +69,6 @@ Pengarang et al., 2020, menyebut hal itu.			neg:SA-08 sudah benar
 Pengarang et al. (2020) menulis hal itu.			neg:SA-08 sudah benar
 (Pengarang dkk., 2020)			neg:SA-08 bukan et al
 Kata alat dan et cetera tidak dibahas di sini.			neg:SA-08 et tanpa al
+Berkas laporan.dll dipakai oleh program.			neg:SA-04a nama berkas
+Berkas data.ttd dipakai oleh program.			neg:SA-04a nama berkas
+Jalankan setup.dll. Kemudian tunggu.			neg:SA-04a nama berkas

@@ -455,6 +455,11 @@ FIXTURE = {
          "demoted": "gerbang 2026-11-01",
          "patterns": [{"match": [{"k": "w", "case": "upper1", "eq": "dan"}, {"k": "s"}, {"k": "n"}],
                        "fix": ""}]},
+        {"id": "SA-07", "category": "B", "group": "penulisanKata", "eyd": "penulisan-kata/singkatan-dan-akronim/",
+         "zones": ["isi", "catatan"], "message": "Sitasi halaman.",
+         "messages": {"spasi": "Tambahkan spasi.", "hal": "Gunakan hlm."},
+         "patterns": [{"match": [{"k": "w", "eq": "hlm"}, {"k": "p", "eq": "."}, {"k": "n"}], "message": "spasi"},
+                      {"match": [{"k": "w", "eq": "hal"}, {"k": "p", "eq": "."}, {"k": "n"}]}]},
     ],
 }
 
@@ -490,7 +495,8 @@ def test_validator_accepts_full_schema_fixture():
     (lambda d: d["rules"][0]["patterns"][1].update(requireConfirm=False), "requireConfirm: must be true"),
     (lambda d: d["rules"][0]["patterns"][1].pop("confirmLexicon"), "requireConfirm: needs confirmLexicon"),
     (lambda d: d["rules"][3].pop("patterns"), "needs patterns and/or native"),
-    (lambda d: d["rules"][0]["patterns"][0].update(message="tidakada"), "must name a key of the rule's messages"),
+    (lambda d: d["rules"][-1]["patterns"][0].update(message="tidakada"), "must name a key of the rule's messages"),
+    (lambda d: d["rules"][0]["patterns"][0].update(message="spasi"), "must name a key of the rule's messages"),
 ])
 def test_validator_rejects(mutate, needle):
     bad = copy.deepcopy(FIXTURE)
