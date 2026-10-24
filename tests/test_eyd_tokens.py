@@ -131,3 +131,33 @@ def test_nbsp_flagged(word):
     assert t[1]["f"] & NBSP
     t = toks(word, "a   b")                              # one run, flagged, n = count
     assert t[1]["n"] == 3 and t[1]["f"] & NBSP
+
+
+def test_accented_capital_is_a_letter(word):
+    t = toks(word, "Éric menulis Über")
+    assert [x["t"] for x in t] == ["Éric", " ", "menulis", " ", "Über"]
+    assert t[0]["k"] == "w" and t[0]["f"] & UPPER1
+    t = toks(word, "3×4 6÷2")
+    assert [x["t"] for x in t if x["k"] == "p"] == ["×", "÷"]
+
+
+@pytest.mark.parametrize("text, want", [
+    ("ini.Itu", ["ini", ".", "Itu"]),
+    ("di.Itu", ["di", ".", "Itu"]),
+    ("data.Kemudian", ["data", ".", "Kemudian"]),
+    ("Kata.Berikut", ["Kata", ".", "Berikut"]),
+])
+def test_missing_space_after_period_is_not_abbreviation(word, text, want):
+    t = toks(word, text)
+    assert [x["t"] for x in t] == want
+    assert not any(x["f"] & ABBR for x in t)
+
+
+def test_nbsp_flag_does_not_leak_between_calls(word):
+    run = lambda p, q: json.loads(word.Run("SK_EYD_TokensAfter", p, q) or "[]")
+    t = run("5 kg", "5 kg")                    # earlier nbsp must not flag a plain space
+    assert not t[1]["f"] & NBSP
+    t = run("5 kg", "7 kg")                    # earlier plain text must not hide the flag
+    assert t[1]["f"] & NBSP
+    t = run("x y", "5 kg  ")
+    assert not t[1]["f"] & NBSP and t[3]["f"] & NBSP

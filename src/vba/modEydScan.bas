@@ -39,68 +39,73 @@ Public Type EydTok
     f As Long          ' EF_ flags
 End Type
 
-' EydTokenize cannot see the raw text, so EydNormalize leaves the positions of the no-break spaces here.
-' They count only while the string handed to EydTokenize is the one EydNormalize returned last.
-Private mNbsp() As Boolean
-Private mNbspAny As Boolean
-Private mNbspNorm As String
-
 ' ---------- normaliser ----------
 
+' EydTokenizeRaw is the entry point for the rule scan: it normalises and tokenizes in one call and
+' keeps the no-break-space positions local, so EF_NBSP is right whatever else was normalised before.
+' EydNormalize alone is for callers that only need the text and the map.
 Public Function EydNormalize(ByVal raw As String, ByRef map() As Long) As String
-    Dim n As Long, i As Long, o As Long, c As Long, nb As Boolean
-    Dim buf As String, m() As Long, b() As Byte
+    Dim nb() As Boolean, hasNb As Boolean
+    EydNormalize = NormalizeCore(raw, map, nb, hasNb)
+End Function
+
+Private Function NormalizeCore(ByVal raw As String, ByRef map() As Long, ByRef nbsp() As Boolean, _
+                               ByRef anyNb As Boolean) As String
+    Dim n As Long, i As Long, o As Long, c As Long, d As Long
+    Dim ob() As Byte, m() As Long, b() As Byte, s As String
     n = Len(raw)
+    anyNb = False
     If n = 0 Then
         ReDim map(0 To 0)
-        mNbspAny = False
+        ReDim nbsp(0 To 0)
         Exit Function
     End If
-    buf = String$(n * 3, " ")
+    ReDim ob(0 To 6 * n + 1)
     ReDim m(0 To n * 3)
-    ReDim mNbsp(0 To n * 3)
+    ReDim nbsp(0 To n * 3)
     b = raw
-    nb = False
     For i = 0 To n - 1
         c = CLng(b(2 * i + 1)) * 256& + b(2 * i)
         Select Case c
         Case 8216, 8217
-            o = o + 1: Mid$(buf, o, 1) = "'": m(o - 1) = i
+            d = 39
         Case 8220, 8221, 8222
-            o = o + 1: Mid$(buf, o, 1) = """": m(o - 1) = i
+            d = 34
         Case 160, 8239
-            o = o + 1: Mid$(buf, o, 1) = " ": m(o - 1) = i
-            mNbsp(o - 1) = True: nb = True
+            d = 32
+            nbsp(o) = True: anyNb = True
         Case 173, 31
-            ' removed: leaves a gap in the map
+            d = -1                                  ' removed: leaves a gap in the map
         Case 30
-            o = o + 1: Mid$(buf, o, 1) = "-": m(o - 1) = i
+            d = 45
         Case 8230
-            Mid$(buf, o + 1, 3) = "..."
+            d = -2                                  ' ellipsis: three dots
+        Case Else
+            d = c
+        End Select
+        If d >= 0 Then
+            ob(2 * o) = d And 255: ob(2 * o + 1) = d \ 256
+            m(o) = i
+            o = o + 1
+        ElseIf d = -2 Then
+            ob(2 * o) = 46: ob(2 * o + 2) = 46: ob(2 * o + 4) = 46
             m(o) = i: m(o + 1) = i: m(o + 2) = i
             o = o + 3
-        Case Else
-            o = o + 1: Mid$(buf, o, 1) = ChrW$(c): m(o - 1) = i
-        End Select
+        End If
     Next i
     m(o) = n
     ReDim map(0 To o)
     For i = 0 To o
         map(i) = m(i)
     Next i
-    EydNormalize = Left$(buf, o)
-    mNbspAny = nb
-    If nb Then mNbspNorm = EydNormalize
+    s = ob
+    NormalizeCore = Left$(s, o)
 End Function
 
 ' ---------- tokenizer ----------
 
 Private Function IsLet(ByVal c As Long) As Boolean
-    If c >= 97 Then
-        IsLet = (c <= 122) Or (c >= 223 And c <> 247 And c <= 591)
-    ElseIf c >= 65 Then
-        IsLet = (c <= 90) Or (c >= 192 And c <> 215)
-    End If
+    IsLet = (c >= 97 And c <= 122) Or (c >= 65 And c <= 90) Or (c >= 192 And c <= 591 And c <> 215 And c <> 247)
 End Function
 
 Private Function IsDig(ByVal c As Long) As Boolean
@@ -138,9 +143,11 @@ Private Sub Emit(ByRef toks() As EydTok, ByRef cnt As Long, ByVal norm As String
     cnt = cnt + 1
 End Sub
 
-' End (exclusive) of a dotted abbreviation starting at i, or -1.
+' End (exclusive) of a dotted abbreviation starting at i, or -1. One group plus final letters
+' ("s.d", "a.n") counts only when the group is one lowercase letter and 1-2 letters follow; this
+' keeps a missing space after a period ("ini.Itu", "data.Kemudian") as word, ".", word.
 Private Function AbbrEnd(ByRef cd() As Long, ByVal i As Long) As Long
-    Dim j As Long, groups As Long, L As Long, F As Long
+    Dim j As Long, groups As Long, L As Long, F As Long, L1 As Long
     j = i
     Do
         L = 0
@@ -149,6 +156,7 @@ Private Function AbbrEnd(ByRef cd() As Long, ByVal i As Long) As Long
         Loop
         If L >= 1 And L <= 4 And cd(j + L) = 46 Then
             groups = groups + 1
+            If groups = 1 Then L1 = L
             j = j + L + 1
         Else
             Exit Do
@@ -160,8 +168,8 @@ Private Function AbbrEnd(ByRef cd() As Long, ByVal i As Long) As Long
     Loop
     AbbrEnd = -1
     If groups >= 2 Then
-        If F <= 4 Then AbbrEnd = j + F Else AbbrEnd = j
-    ElseIf groups = 1 And F >= 1 And F <= 4 Then
+        If F <= 3 Then AbbrEnd = j + F Else AbbrEnd = j
+    ElseIf groups = 1 And L1 = 1 And F >= 1 And F <= 2 And cd(i) >= 97 And cd(i) <= 122 Then
         AbbrEnd = j + F
     End If
 End Function
@@ -188,9 +196,23 @@ Private Function IsUrlRun(ByRef cd() As Long, ByVal norm As String, ByVal i As L
     End If
 End Function
 
+' Norm-only entry: never sets EF_NBSP (a normalised string no longer shows which spaces were
+' no-break). Use EydTokenizeRaw when the flag matters.
 Public Function EydTokenize(ByVal norm As String, ByRef toks() As EydTok) As Long
+    Dim nb() As Boolean
+    EydTokenize = TokenizeCore(norm, toks, nb, False)
+End Function
+
+Public Function EydTokenizeRaw(ByVal raw As String, ByRef map() As Long, ByRef toks() As EydTok) As Long
+    Dim nb() As Boolean, hasNb As Boolean, norm As String
+    norm = NormalizeCore(raw, map, nb, hasNb)
+    EydTokenizeRaw = TokenizeCore(norm, toks, nb, hasNb)
+End Function
+
+Private Function TokenizeCore(ByVal norm As String, ByRef toks() As EydTok, ByRef nbsp() As Boolean, _
+                              ByVal useNb As Boolean) As Long
     Dim n As Long, i As Long, j As Long, r As Long, e As Long, cnt As Long, c As Long
-    Dim b() As Byte, cd() As Long, useNb As Boolean, nb As Boolean, fl As Long
+    Dim b() As Byte, cd() As Long, nb As Boolean, fl As Long, atRunStart As Boolean
     n = Len(norm)
     If n = 0 Then
         ReDim toks(0 To 0)
@@ -202,8 +224,6 @@ Public Function EydTokenize(ByVal norm As String, ByRef toks() As EydTok) As Lon
         cd(i) = CLng(b(2 * i + 1)) * 256& + b(2 * i)
     Next i
     ReDim toks(0 To n - 1)
-    useNb = False
-    If mNbspAny Then useNb = (norm = mNbspNorm)
     i = 0
     Do While i < n
         c = cd(i)
@@ -211,7 +231,7 @@ Public Function EydTokenize(ByVal norm As String, ByRef toks() As EydTok) As Lon
             j = i: nb = False
             Do While j < n
                 If cd(j) <> 32 Then Exit Do
-                If useNb Then If mNbsp(j) Then nb = True
+                If useNb Then If nbsp(j) Then nb = True
                 j = j + 1
             Loop
             fl = 0
@@ -228,14 +248,9 @@ Public Function EydTokenize(ByVal norm As String, ByRef toks() As EydTok) As Lon
             i = j
         Else
             ' a non-space run that is a URL / DOI / e-mail address is one token
-            If i = 0 Then
-                r = -1
-            ElseIf cd(i - 1) = 32 Or cd(i - 1) = 9 Then
-                r = -1
-            Else
-                r = 0
-            End If
-            If r = -1 Then
+            atRunStart = (i = 0)
+            If i > 0 Then atRunStart = (cd(i - 1) = 32 Or cd(i - 1) = 9)
+            If atRunStart Then
                 r = i
                 Do While r < n
                     If cd(r) = 32 Or cd(r) = 9 Then Exit Do
@@ -303,7 +318,7 @@ NextTok:
     Else
         ReDim Preserve toks(0 To cnt - 1)
     End If
-    EydTokenize = cnt
+    TokenizeCore = cnt
 End Function
 
 ' ---------- sentence start ----------
@@ -349,10 +364,9 @@ End Function
 ' JSON [{k,t,s,n,f,b}] with RAW offsets: s = raw start, n = raw length (the count for space tokens),
 ' b = 1 when the token is a sentence start. k is one of w n p s x u a.
 Public Function SK_EYD_Tokens(ByVal text As String) As String
-    Dim map() As Long, toks() As EydTok, norm As String, cnt As Long, i As Long, e As Long
+    Dim map() As Long, toks() As EydTok, cnt As Long, i As Long, e As Long
     Dim out As New Collection, d As Object
-    norm = EydNormalize(text, map)
-    cnt = EydTokenize(norm, toks)
+    cnt = EydTokenizeRaw(text, map, toks)
     For i = 0 To cnt - 1
         Set d = CreateObject("Scripting.Dictionary")
         d("k") = Mid$("wnpsxua", toks(i).k, 1)
@@ -369,4 +383,11 @@ Public Function SK_EYD_Tokens(ByVal text As String) As String
         out.Add d
     Next i
     SK_EYD_Tokens = JsonConverter.ConvertToJson(out)
+End Function
+
+' test hook: normalises `prior` first, then tokenizes `text` (no state may leak from the first call)
+Public Function SK_EYD_TokensAfter(ByVal prior As String, ByVal text As String) As String
+    Dim map() As Long
+    EydNormalize prior, map
+    SK_EYD_TokensAfter = SK_EYD_Tokens(text)
 End Function
