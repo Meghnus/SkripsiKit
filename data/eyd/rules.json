@@ -11,10 +11,48 @@
   },
   "lists": {
     "agama": ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu", "alkitab", "allah"],
+    "captionLabels": ["gambar", "tabel", "lampiran", "bagan", "grafik"],
     "kdTempat": "@kata-depan:kata?jenis=tertutup",
     "gab11": "@gabungan:salah>benar?aturan=KT-11"
   },
   "rules": [
+    {
+      "id": "HK-21",
+      "category": "B",
+      "group": "hurufKapital",
+      "eyd": "penggunaan-huruf/huruf-kapital/",
+      "zones": ["judul"],
+      "message": "Pada judul bergaya huruf kapital tiap kata diawali huruf kapital, kecuali kata tugas yang tidak di awal.",
+      "messages": {
+        "kecil": "Kata tugas di tengah judul ditulis dengan huruf kecil: {saran}.",
+        "kapital": "Pada judul bergaya huruf kapital, kata ini diawali huruf kapital: {saran}."
+      },
+      "contested": true,
+      "note": "Native HK21. Hanya zona judul dengan ctx headingCase = title (zona judul:title) dan judul bukan huruf kapital semua. Kata tugas (@fungsi) bukan di awal yang berhuruf kapital awal menjadi kecil; kata lain (bukan di awal) yang kecil menjadi huruf kapital awal. Dilewati: kata pertama, kata pertama sesudah titik dua atau tanda tanya/seru, singkatan bertitik, kata berangka, berhubung, berapostrof atau berkapital di tengah, kata satu huruf. Diperdebatkan (P3): kategori B; profil yang bukan Title Case memakai HK-21: off (aturan-diperdebatkan.md).",
+      "native": "HK21"
+    },
+    {
+      "id": "TT-06",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-titik/",
+      "zones": ["keterangan", "isi"],
+      "message": "Tidak ada titik sesudah nomor terakhir pada label tabel, gambar, bagan, atau grafik.",
+      "note": "Label (captionLabels: nilai captions.labels, captions.custom dan Grafik, huruf kecil; SK_EYD_CheckText memakai profil umum) di awal kalimat, spasi, nomor, titik. Nomor yang dibuat field SkripsiKit tidak berisi titik.",
+      "patterns": [
+        {"match": [{"k": "w", "in": "@captionLabels", "bos": true}, {"k": "s", "tab": false}, {"k": "n"}, {"k": "p", "eq": "."}], "fix": "{1} {3}"}
+      ]
+    },
+    {
+      "id": "TT-10",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-titik/",
+      "zones": ["judul", "keterangan"],
+      "message": "Judul, subjudul, serta keterangan gambar atau tabel tidak diakhiri titik.",
+      "note": "Native TT10. Token terakhir bukan spasi adalah titik. Dilewati: sesudah singkatan bertitik (EF_ABBR), kata yang dengan titik ada di singkatan-titik.tsv (dkk., dll.), huruf kapital tunggal (inisial), elipsis, penanda objek atau URL. Tanda tanya dan seru tidak dibahas. Temuan mencakup kata terakhir dan titiknya.",
+      "native": "TT10"
+    },
     {
       "id": "SP-01",
       "category": "A",

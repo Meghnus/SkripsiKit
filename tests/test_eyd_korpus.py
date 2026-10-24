@@ -108,7 +108,7 @@ def test_no_finding_contains_placeholder_or_url(word, corpus_findings):
 def test_zone_selects_rules(eyd):
     assert [f["aturan"] for f in eyd.check("hasil  penelitian", "isi")] == ["SP-04"]
     assert eyd.check("hasil  penelitian", "judul") == []
-    assert [f["aturan"] for f in eyd.check("hasil ( uji )", "judul:title")] == ["SP-03", "SP-03"]
+    assert [f["aturan"] for f in eyd.check("hasil ( uji )", "judul:title")] == ["SP-03", "HK-21", "SP-03"]
 
 
 def test_batch_keeps_rows(eyd):
@@ -202,3 +202,23 @@ def test_check_error_is_contained(eyd):
     assert [f["aturan"] for f in eyd.check(text)] == ["SP-04"]
     assert "ERROR EYD: check stopped" in _log(eyd)[len(before):]
     assert [f["aturan"] for f in eyd.check(text)] == ["SP-04", "SP-01"]   # the fault fires once
+
+
+# ---------- Task 12: headings and captions ----------
+
+def test_tt06_labels_from_profile(eyd):
+    """F55: the label comes from the umum profile's captions.labels / custom, plus Grafik."""
+    for text, label in (("Gambar 2. Alur", "Gambar 2."), ("Tabel 2. Alur", "Tabel 2."),
+                        ("Grafik 3. Tren", "Grafik 3."), ("Lampiran 1. Kuesioner", "Lampiran 1."),
+                        ("Rumus 4. Regresi", "Rumus 4.")):
+        got = [(f["aturan"], f["teks"]) for f in eyd.check(text, "keterangan")]
+        assert got == [("TT-06", label)], (text, got)
+    assert eyd.check("Dokumen 2. Alur", "keterangan") == []
+
+
+def test_judul_zone_selects_rules(eyd):
+    assert [f["aturan"] for f in eyd.check("Latar Belakang.", "judul")] == ["TT-10"]
+    assert [f["aturan"] for f in eyd.check("Latar Belakang.", "isi")] == []
+    assert [f["aturan"] for f in eyd.check("Pengaruh Media Terhadap Hasil", "judul")] == []
+    assert [f["aturan"] for f in eyd.check("Pengaruh Media Terhadap Hasil", "judul:title")] == ["HK-21"]
+    assert [f["aturan"] for f in eyd.check("Pengaruh Media Terhadap Hasil", "isi")] == []

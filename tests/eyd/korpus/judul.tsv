@@ -1,0 +1,36 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 12, keluarga judul TT-06, TT-10, HK-21)
+kalimat	zona	harapan	catatan
+Tabel 4.1. Data Responden	keterangan	TT-06:"Tabel 4.1."→"Tabel 4.1"	contoh katalog
+Gambar 2. Alur	keterangan	TT-06:"Gambar 2."→"Gambar 2"	F55: label dari captions.labels profil umum
+Grafik 3. Tren	keterangan	TT-06:"Grafik 3."→"Grafik 3"	F55: Grafik selalu ikut
+Bagan 2.3. Struktur Organisasi		TT-06:"Bagan 2.3."→"Bagan 2.3"	zona isi; label dari captions.labels
+Lampiran 1. Kuesioner Penelitian	keterangan	TT-06:"Lampiran 1."→"Lampiran 1"	
+Tabel 4.1 Data Responden	keterangan		neg:TT-06 nomor field SkripsiKit tanpa titik
+Gambar 2 Alur Kerja	keterangan		neg:TT-06 tanpa titik sesudah nomor
+Hasil dapat dilihat pada Tabel 4. Data ini menunjukkan peningkatan			neg:TT-06 label bukan di awal kalimat (rujukan dalam isi)
+Dokumen 2. Lokasi Penelitian	keterangan		neg:TT-06 kata bukan label
+Tabel menunjukkan bahwa data sudah lengkap			neg:TT-06 label tanpa nomor
+Latar Belakang.	judul	TT-10:"Belakang."→"Belakang"	contoh katalog
+1.1 Latar Belakang.	judul	TT-10:"Belakang."→"Belakang"	
+Tabel 4.1 Data Responden Penelitian.	keterangan	TT-10:"Penelitian."→"Penelitian"	
+Gambar 2 Alur kerja sistem informasi .	keterangan	TT-10:"informasi ."→"informasi"	P12: TT-10 menang atas SP-01 pada titik yang sama
+Hasil Wawancara dkk.	judul		neg:TT-10 singkatan bertitik dkk.
+Apakah Model Ini Efektif?	judul		neg:TT-10 tanda tanya sah
+Mengapa Hal Ini Terjadi!	judul		neg:TT-10 tanda seru sah
+Tinjauan Pustaka dan lain-lain dll.	judul		neg:TT-10 singkatan dll.
+Biodata Ahmad Fauzi S.Pd.	judul		neg:TT-10 singkatan bertitik S.Pd.
+Tinjauan Awal...	judul		neg:TT-10 elipsis
+Rumusan Masalah	judul		neg:TT-10 tanpa titik
+Karya Ahmad R.	judul		neg:TT-10 inisial
+Pengaruh Media Terhadap Hasil Belajar	judul:title	HK-21:"Terhadap"→"terhadap"	contoh katalog
+Analisis Peran Guru Dalam Pembelajaran Daring	judul:title	HK-21:"Dalam"→"dalam"	
+Dampak Kebijakan Pemerintah Di Daerah Terpencil	judul:title	HK-21:"Di"→"di"	
+Pengaruh media pembelajaran terhadap Hasil Belajar	judul:title	HK-21:"media"→"Media" | HK-21:"pembelajaran"→"Pembelajaran"	kata bukan kata tugas yang kecil menjadi kapital awal
+Pengaruh Media Terhadap Hasil Belajar	judul:sentence		neg:HK-21 huruf kalimat
+Pengaruh Media Terhadap Hasil Belajar	judul		neg:HK-21 zona tanpa gaya judul
+PENGARUH MEDIA TERHADAP HASIL BELAJAR	judul:title		neg:HK-21 judul huruf kapital semua
+Pengaruh Media terhadap Hasil Belajar	judul:title		neg:HK-21 sudah benar
+Dalam Kajian Hukum dan Kebijakan	judul:title		neg:HK-21 kata tugas di awal judul tetap kapital
+Studi tentang e-learning dan Pembelajaran	judul:title		neg:HK-21 kata berhubung dilewati
+Dampak Pandemi: Dalam Perspektif Guru	judul:title		neg:HK-21 kata pertama sesudah titik dua

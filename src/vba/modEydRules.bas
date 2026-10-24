@@ -68,6 +68,7 @@ Private Type EPred
     eqs As Object                ' Dictionary of values, or Nothing
     inL As Object                ' in: the list, or Nothing
     inRef As String
+    ctxIn As Boolean             ' in: "@captionLabels" is read from ctx("captionLabels") when it has labels
     notInL As Object
     likes As Variant             ' Empty, or an array of Like patterns
     notLikes As Variant
@@ -163,6 +164,8 @@ Private mEdge As Boolean         ' a predicate met an x/u token it does not name
 Private mCand As Collection      ' candidates: Array(rule, phase, start, pattern, seq, end, teks, saran, kategori, pesan)
 Private mSeq As Long
 Private mNatRule As Long         ' rule of the native running now
+Private mCapLabels As Object     ' ctx("captionLabels") of the check in progress, or Nothing
+Private mUmumLabels As Object    ' labels of the umum profile (SK_EYD_CheckText has no document)
 
 ' ---------- entry points ----------
 
@@ -179,6 +182,12 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
         mStampV = 0
     End If
     If ctx Is Nothing Then Set ctx = NewDict()
+    Set mCapLabels = Nothing
+    If ctx.Exists("captionLabels") Then
+        If IsObject(ctx("captionLabels")) Then
+            If ctx("captionLabels").Count > 0 Then Set mCapLabels = ctx("captionLabels")
+        End If
+    End If
     zone = "isi"
     If ctx.Exists("zone") Then
         If Len(CStr(ctx("zone"))) > 0 Then zone = LCase$(CStr(ctx("zone")))
@@ -270,7 +279,7 @@ Private Function ZoneCtx(ByVal zone As String) As Object
     zone = LCase$(Trim$(zone))
     If Len(zone) = 0 Then zone = "isi"
     ctx("zone") = zone
-    Set ctx("captionLabels") = NewDict()
+    Set ctx("captionLabels") = UmumLabels()
     Set ZoneCtx = ctx
 End Function
 
@@ -285,6 +294,8 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     mNatRule = r
     Select Case mR(r).native
     Case "TKR01": Native_TKR01 mT, mTN, ctx, mCand
+    Case "TT10": Native_TT10 mT, mTN, ctx, mCand
+    Case "HK21": Native_HK21 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
             mWarned(mR(r).native) = True
@@ -318,6 +329,125 @@ Private Sub NativeFinding(ByVal t0 As Long, ByVal t1 As Long, ByVal fixes As Var
         If mR(mNatRule).msgs.Exists(msgName) Then msg = CStr(mR(mNatRule).msgs(msgName))
     End If
     AddFinding mNatRule, 0, 1, t0, t1, f, n, cat, 0, Nothing, msg, extra
+End Sub
+
+' ---------- caption labels (TT-06) ----------
+
+' Lower-case caption labels of a format profile: captions.labels values, captions.custom and "grafik".
+Public Function EydCaptionLabels(ByVal prof As Object) As Object
+    Dim d As Object, v As Variant, lb As Object
+    Set d = NewDict()
+    On Error Resume Next
+    If Not prof Is Nothing Then
+        If prof.Exists("captions") Then
+            If prof("captions").Exists("labels") Then
+                Set lb = prof("captions")("labels")
+                For Each v In lb.Items
+                    If Len(Trim$(CStr(v))) > 0 Then d(LCase$(Trim$(CStr(v)))) = True
+                Next v
+            End If
+            If prof("captions").Exists("custom") Then
+                For Each v In prof("captions")("custom")
+                    If Len(Trim$(CStr(v))) > 0 Then d(LCase$(Trim$(CStr(v)))) = True
+                Next v
+            End If
+        End If
+    End If
+    On Error GoTo 0
+    d("grafik") = True
+    Set EydCaptionLabels = d
+End Function
+
+Private Function UmumLabels() As Object
+    If mUmumLabels Is Nothing Then
+        On Error Resume Next
+        Set mUmumLabels = EydCaptionLabels(ResolveFormatProfile("umum"))
+        On Error GoTo 0
+        If mUmumLabels Is Nothing Then Set mUmumLabels = EydCaptionLabels(Nothing)
+    End If
+    Set UmumLabels = mUmumLabels
+End Function
+
+' TT-10: a heading, caption or table title does not end with ".". Not after a dotted abbreviation
+' (dkk., S.Pd.), a word that with the dot is in singkatan-titik, a single capital letter (an
+' initial), an ellipsis or a placeholder / URL. The finding covers the word and the dot.
+Private Sub Native_TT10(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim L As Long, j As Long, ex As Object
+    L = n - 1
+    Do While L >= 0
+        If toks(L).k <> EK_S Then Exit Do
+        L = L - 1
+    Loop
+    If L < 1 Then Exit Sub
+    If toks(L).k <> EK_P Then Exit Sub
+    If toks(L).t <> "." Then Exit Sub
+    j = L - 1
+    If toks(j).k = EK_S Then j = j - 1
+    If j < 0 Then Exit Sub
+    Select Case toks(j).k
+    Case EK_W
+        If (toks(j).f And EF_ABBR) <> 0 Then Exit Sub
+        If toks(j).n = 1 And (toks(j).f And EF_UPPER1) <> 0 Then Exit Sub
+        If toks(j).s + toks(j).n = toks(L).s Then
+            If EydList("@singkatan-titik").Exists(toks(j).lo & ".") Then Exit Sub
+        End If
+    Case EK_N
+    Case Else
+        Exit Sub
+    End Select
+    Set ex = NewDict()
+    ex("1") = RawTokens(j, j + 1)
+    NativeFinding j, L + 1, "{1}", , , ex
+End Sub
+
+' HK-21 (contested, B): in a Title Case heading (ctx headingCase = "title") a function word of
+' @fungsi that is not first is written small, any other word starts with a capital. Skipped: an
+' all-capitals heading, the first word, the first word after ":" or a sentence end, a word with a
+' digit, hyphen, apostrophe or inner capital, a dotted abbreviation and one-letter words.
+Private Sub Native_HK21(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, j As Long, anyLow As Boolean, first As Boolean, afterColon As Boolean
+    Dim fn As Object, ex As Object, isFn As Boolean, t As String
+    If Not ctx.Exists("headingCase") Then Exit Sub
+    If CStr(ctx("headingCase")) <> "title" Then Exit Sub
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Then
+            If toks(i).t <> UCase$(toks(i).t) Then
+                anyLow = True
+                Exit For
+            End If
+        End If
+    Next i
+    If Not anyLow Then Exit Sub
+    Set fn = EydList("@fungsi")
+    first = True
+    For i = 0 To n - 1
+        Select Case toks(i).k
+        Case EK_X, EK_U, EK_A
+            first = False
+            afterColon = False
+        Case EK_P
+            If toks(i).t = ":" Or toks(i).t = "?" Or toks(i).t = "!" Then afterColon = True
+        Case EK_W
+            t = toks(i).t
+            If first Or afterColon Then
+                first = False
+                afterColon = False
+            ElseIf (toks(i).f And (EF_ABBR Or EF_DIGIT Or EF_ALLCAPS)) = 0 And Len(t) >= 2 Then
+                If InStr(t, "-") = 0 And InStr(t, "'") = 0 And Not HasInnerCap(t) Then
+                    isFn = fn.Exists(toks(i).lo)
+                    If isFn And (toks(i).f And EF_UPPER1) <> 0 Then
+                        Set ex = NewDict()
+                        ex("1") = RawTokens(i, i + 1)
+                        NativeFinding i, i + 1, "{1:lower}", , "kecil", ex
+                    ElseIf Not isFn And t = toks(i).lo Then
+                        Set ex = NewDict()
+                        ex("1") = RawTokens(i, i + 1)
+                        NativeFinding i, i + 1, "{1:upper1}", , "kapital", ex
+                    End If
+                End If
+            End If
+        End Select
+    Next i
 End Sub
 
 ' TKR-01: a word glued to "(" gets a space (Kemahiran(UKBI) -> Kemahiran (UKBI)). The word has
@@ -555,7 +685,11 @@ Private Function TokenOk(ByVal p As Long, ByVal t As Long) As Boolean
         End If
     End If
     If Not mP(p).inL Is Nothing Then
-        If Not mP(p).inL.Exists(lo) Then Exit Function
+        If mP(p).ctxIn And Not mCapLabels Is Nothing Then
+            If Not mCapLabels.Exists(lo) Then Exit Function
+        ElseIf Not mP(p).inL.Exists(lo) Then
+            Exit Function
+        End If
         mCK(p) = lo
         mCR(p) = mP(p).inRef
     End If
@@ -1239,6 +1373,7 @@ Private Function CompilePred(ByVal j As Object) As Long
     If j.Exists("in") Then
         p.inRef = CStr(j("in"))
         Set p.inL = EydList(p.inRef)
+        p.ctxIn = (LCase$(Trim$(p.inRef)) = "@captionlabels")
     End If
     If j.Exists("notIn") Then Set p.notInL = EydList(CStr(j("notIn")))
     If j.Exists("like") Then p.likes = StrArr(j("like"))
@@ -1306,7 +1441,7 @@ Private Sub IndexPattern(ByVal pi As Long)
         For Each key In mP(f).eqs.Keys
             AddIdx "w:" & LCase$(CStr(key)), pi
         Next key
-    ElseIf Not mP(f).inL Is Nothing Then
+    ElseIf Not mP(f).inL Is Nothing And Not mP(f).ctxIn Then
         For Each key In mP(f).inL.Keys
             AddIdx "w:" & CStr(key), pi
         Next key
