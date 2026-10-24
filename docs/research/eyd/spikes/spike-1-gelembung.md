@@ -130,15 +130,40 @@ Setelah tiap run:
 1. **Word hanya punya satu timer `OnTime`.** `OnTime` baru membatalkan yang masih tertunda. Run 1 membuktikannya:
    hook menjadwalkan `OnTime Now, "Spike1_HideFromEsc"`, lalu tick berhenti selamanya (0 tick selama 10 dtk
    sesudahnya). Run 2 dan 3 memakai `HideFromEsc` yang memasang ulang tick, dan tick jalan lagi.
-   Akibatnya untuk produk:
-   - Satu tick saja untuk semua keperluan EYD.
-   - Setiap callback `OnTime` milik SkripsiKit wajib memasang ulang tick EYD.
-   - `SK_DeferredStartup` (modMain) juga memakai `OnTime`, jadi tick EYD baru dipasang sesudah startup tertunda
-     selesai. Bisa juga startup tertunda itu yang memasangnya.
-   - Add-in lain yang memakai `OnTime` di proses yang sama bisa membatalkan tick kita. Karena itu tick perlu
-     dipasang ulang juga dari `WindowSelectionChange`.
-2. **Interval tick:** `Now + 1.5/86400` berarti 1–2 dtk. Untuk 1,5 dtk sungguhan pakai `Now + TimeSerial(0,0,1)`
-   ditambah pengecekan `GetTickCount`, atau terima saja 1–2 dtk.
+   Slot itu milik seluruh proses Word, jadi kerugiannya dua arah:
+   - add-in lain yang memanggil `OnTime` membatalkan tick EYD;
+   - setiap kali EYD memasang ulang tick, `OnTime` lain yang masih tertunda ikut batal. Ini termasuk timer
+     template STARTUP pengelola referensi milik pengguna dan `SK_DeferredStartup` milik SkripsiKit sendiri
+     (modMain).
+   Tick 1–2 dtk yang terus dipasang ulang, apalagi juga dari `WindowSelectionChange`, membuat timer add-in lain
+   praktis tidak pernah sempat jalan selama pemeriksaan langsung menyala.
+
+   **Aturan koeksistensi untuk Tugas 27 (dipilih).** `OnTime` dipanggil sesedikit mungkin, dan hanya selama ada
+   yang perlu dikerjakan:
+   - `OnTime` EYD dipanggil hanya dari dua tempat:
+     - callback tick EYD sendiri (memasang tick berikutnya);
+     - `WindowSelectionChange`, dan hanya bila tick EYD dianggap hilang (`GetTickCount` sudah lewat jatuh tempo
+       + 3 dtk tanpa tick jalan). Bila tick masih tertunda, event seleksi **tidak** memanggil `OnTime`.
+   - Hook Esc tidak memakai nama makro lain. Hook menyalakan bendera lalu memanggil `OnTime Now` untuk tick EYD
+     itu sendiri. Yang terganti hanya tick kita yang tertunda; tick itulah yang menyembunyikan gelembung lalu
+     memasang ulang. Jalan ini sudah dibuktikan di run 2–3 lewat `HideFromEsc`.
+   - Rantai tick hanya hidup selama pemeriksaan langsung menyala **dan** dokumen aktif adalah dokumen live (P1).
+     Di luar itu rantai berhenti, dan tidak ada `OnTime` EYD yang tertunda.
+   - Tick EYD tidak pernah dipasang selama `SK_DeferredStartup` masih tertunda. `SK_DeferredStartup` memasang
+     tick EYD pertama di akhir jalannya.
+   - Biaya yang diterima dan dicatat di panduan pengguna: selama pemeriksaan langsung menyala di dokumen live,
+     `OnTime` add-in lain yang jatuh temponya lebih dari ±2 dtk ke depan akan batal. Pengguna yang terganggu bisa
+     mematikan "Periksa saat mengetik"; tombol "Periksa EYD" tidak memakai tick.
+
+   Alternatif Win32 `SetTimer` + `AddressOf` **tidak** dipakai di v1, karena:
+   - callback-nya jalan dari loop pesan, di luar konteks makro Word;
+   - memanggil model objek dari situ saat dialog modal terbuka atau Word sedang sibuk tidak aman;
+   - reset VBA dengan timer aktif bisa membuat Word crash (risiko yang sama dengan hook);
+   - spike ini tidak mengujinya.
+   Bila biaya di atas terbukti mengganggu, `SetTimer` perlu spike sendiri.
+2. **Interval tick:** `Now + 1.5/86400` berarti 1–2 dtk. Untuk produk, jadwalkan tick 1 dtk
+   (`Now + TimeSerial(0, 0, 1)`) dan kerjakan pemindaian hanya bila `GetTickCount` sudah ≥ 1500 ms sejak pemindaian
+   terakhir. Karena `Now` beresolusi 1 detik, selang efektifnya 2 dtk.
 3. **Tick tetap jalan saat mengetik.** Mesin harus memeriksa idle sendiri (`GetLastInputInfo`, mis. ≥ 700 ms)
    sebelum memindai. Ini dasar hitungan `skippedTyping` di Tugas 39.
 4. **AutoCorrect Word sudah mengganti `resiko` → `risiko`** saat spasi diketik di dokumen berbahasa Indonesia

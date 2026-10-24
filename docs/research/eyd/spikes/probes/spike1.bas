@@ -176,10 +176,13 @@ End Function
 
 ' mainHwnd: the OpusApp window as text (from the driver); 0 = take ActiveWindow.Hwnd.
 Public Function Spike1_Start(ByVal logPath As String, ByVal mainHwnd As String) As String
-    Dim viaProp As LongPtr, s As String
+    Dim viaProp As LongPtr, s As String, aw As Object
     mLog = logPath
     On Error Resume Next
-    viaProp = ActiveWindow.hwnd                                     ' Word 2013+
+    ' Window.Hwnd exists from Word 2013 only: late-bound, so Word 2010 compiles the module and gets
+    ' a run-time error 438 here (trapped) instead of a compile error.
+    Set aw = ActiveWindow
+    viaProp = aw.Hwnd
     If Err.Number <> 0 Then s = "hwndprop=err" & Err.Number: Err.Clear Else s = "hwndprop=" & viaProp & ":" & ClassOf(viaProp)
     On Error GoTo 0
     mMain = CLngPtr(CDbl(mainHwnd))
