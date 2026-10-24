@@ -24,6 +24,12 @@ def list_json(word, ref, categories=False):
     return json.loads(word.Run("SK_EYD_ListJson", ref, categories))
 
 
+def lexical_ids(*extra):
+    """Ids of the shipped rules that need id_ID.dic (rules.json "lexical": true), plus extra ids."""
+    doc = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
+    return ",".join([r["id"] for r in doc["rules"] if r.get("lexical")] + list(extra))
+
+
 def test_loader_file_then_embedded(word, eyd):
     rules = json.loads((DATA / "rules.json").read_text(encoding="utf-8"))
     baku = {r["tidak_baku"].strip().lower() for r in tsv_rows("baku.tsv")}
@@ -39,7 +45,9 @@ def test_loader_file_then_embedded(word, eyd):
     assert emb["rules"] == info["rules"] and emb["lists"] == info["lists"] and emb["baku"] == info["baku"]
     shutil.rmtree(eyd.dir)                      # no home data at all: every TSV comes from modEmbeddedEyd
     eyd.reload()
-    assert eyd.info() == emb
+    got = eyd.info()
+    assert got.pop("off") == lexical_ids()      # the dictionary is not embedded: lexical rules are off
+    assert dict(emb, off="") == dict(got, off="")
     assert list_json(word, "@kata-depan:kata?jenis=tertutup") == \
         {r["kata"].lower(): True for r in tsv_rows("kata-depan.tsv") if r["jenis"] == "tertutup"}
 
@@ -157,7 +165,7 @@ def test_missing_dic_switches_lexical_rules_off(word, eyd):
     assert eyd.check("tulis buku") == []
     (eyd.dir / "id_ID.dic").unlink()
     eyd.reload()
-    assert eyd.info()["off"] == "ZZ-LEX,ZZ-NAT"
+    assert eyd.info()["off"] == lexical_ids("ZZ-LEX", "ZZ-NAT")
     assert eyd.check("tulis xyzkanqq") == []
     assert not known(word, "buku")
 
@@ -166,11 +174,11 @@ def test_empty_dic_counts_as_unavailable(word, eyd):
     (eyd.dir / "rules.json").write_text(json.dumps(_lex_rules()), encoding="utf-8")
     (eyd.dir / "id_ID.dic").write_text("", encoding="utf-8")
     eyd.reload()
-    assert eyd.info()["off"] == "ZZ-LEX,ZZ-NAT"
+    assert eyd.info()["off"] == lexical_ids("ZZ-LEX", "ZZ-NAT")
     assert eyd.check("tulis xyzkanqq") == []
     (eyd.dir / "id_ID.dic").write_text("0\n", encoding="utf-8")
     eyd.reload()
-    assert eyd.info()["off"] == "ZZ-LEX,ZZ-NAT"
+    assert eyd.info()["off"] == lexical_ids("ZZ-LEX", "ZZ-NAT")
 
 
 def test_confirm_lexicon_demotes_unknown_suggestion(word, eyd):

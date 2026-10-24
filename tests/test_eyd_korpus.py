@@ -265,7 +265,8 @@ def test_td03_block_follows_batch_order(eyd):
     assert [_ids(fs) for fs in eyd.batch(legend)] == [[], [], []]
     assert [_ids(fs) for fs in eyd.batch(list(reversed(legend)))] == [["TD-03"], [], []]
     assert [_ids(fs) for fs in eyd.batch(["dengan:", "Motivasi belajar : skor angket"])] == [[], []]
-    assert [_ids(fs) for fs in eyd.batch(["dimana:", "Motivasi belajar : skor angket"])] == [[], []]
+    # Task 14: the opener "dimana" is itself a KD-01 finding (F42); the block it opens still holds no TD-03
+    assert [_ids(fs) for fs in eyd.batch(["dimana:", "Motivasi belajar : skor angket"])] == [["KD-01"], []]
     # M4: an opener paragraph without ":" opens no block
     assert [_ids(fs) for fs in eyd.batch(["Dengan demikian, hipotesis diterima.", "Tujuan : menguji"])] == \
         [[], ["TD-03"]]

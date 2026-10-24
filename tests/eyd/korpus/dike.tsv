@@ -1,0 +1,58 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 14, keluarga di/ke: KD-01, KD-02, KT-01)
+kalimat	zona	harapan	catatan
+Responden tinggal dimana saja.		KD-01:"dimana"→"di mana"	contoh katalog
+Buku itu ada diatas meja.		KD-01:"diatas"→"di atas"	
+Penelitian ini akan dikembangkan kedepan.		KD-01:"kedepan"→"ke depan"	contoh katalog
+Perbedaan terlihat diantara mereka.		KD-01:"diantara"→"di antara"	F3: diantara cocok, diantar tidak
+Lihat tabel dibawah ini.		KD-01:"dibawah"→"di bawah"	F3: dibawah cocok, dibawa tidak
+Peneliti tidak tahu darimana asalnya.		KD-01:"darimana"→"dari mana"	F53: kepala dari
+Ia hadir dimanapun acara itu digelar.		KD-01:"dimanapun"→"di mana pun"	satu temuan: KD-01 mengalahkan PR-02 (urutan aturan)
+Barang itu ada dimana-mana.		KD-01:"dimana-mana"→"di mana-mana"	tail mana-mana
+Diantara mereka terdapat dua orang.		KD-01:"Diantara"→"Di antara"	huruf kapital awal kalimat tetap
+Ia pergi kesana lalu kembali kesini.		KD-01:"kesana"→"ke sana" | KD-01:"kesini"→"ke sini"	
+Barang disimpan disebelah lemari.		KD-01:"disebelah"→"di sebelah"	
+Pesertanya diantaranya sebagai berikut.		KD-01:"diantaranya"→"di antaranya"	Q7 bentuk -nya (NB-08)
+Dibawahnya terdapat dua tabel.		KD-01:"Dibawahnya"→"Di bawahnya"	Q7 bentuk -nya
+Ada kolam didalamnya.		KD-01:"didalamnya"→"di dalamnya"	Q7 bentuk -nya
+Rencana itu dibahas kedepannya.		KD-01:"kedepannya"→"ke depannya"	F42: kedepannya juga baris baku.tsv KB0376; aturan LX nanti bisa mengambilnya, satu temuan tetap
+Buku diantarnya ke kampus.			neg:KD-01 verba diantar + -nya (Q7)
+Barang dibawanya pulang.			neg:KD-01 verba dibawa + -nya (Q7)
+Ia berharap keluarnya hasil segera diumumkan.			neg:KD-01 keluarnya (kecuali: nomina dari keluar)
+Mahasiswa belajar di rumah.			neg:KD-01 neg:KD-02 sudah terpisah
+Surat itu dikirim kepada dekan.			neg:KD-01 kepada (kecuali)
+Ia berjalan keluar kelas.			neg:KD-01 keluar (kecuali, verba)
+Ia datang kemari kemarin.			neg:KD-01 kemari (kecuali)
+Hasilnya lebih baik daripada tahun lalu.			neg:KD-01 daripada (kecuali); F1
+Hasilnya lebih baik dari pada tahun lalu.			neg:KD-01 F1: KD-01 tidak menyentuh dari pada. Task 15 mengubah harapan menjadi temuan KT-11 (F42).
+Kedua kelompok menyetujui usul itu.			neg:KD-01 kedua (bilangan)
+Kedalaman sumur itu diukur.			neg:KD-01 kedalaman (kecuali)
+Paket diantar kurir.			neg:KD-01 F3 verba diantar
+Barang diantarkan ke kantor.			neg:KD-01 F3 verba diantarkan
+Buku dibawa pulang.			neg:KD-01 F3 verba dibawa
+Lagu dibawakan paduan suara.			neg:KD-01 F3 verba dibawakan
+Mahasiswa belajar dirumah.		KD-02:"dirumah"→"di rumah"	contoh katalog
+Siswa bermain disekolah.		KD-02:"disekolah"→"di sekolah"	
+Ia mengajar dikampus itu.		KD-02:"dikampus"→"di kampus"	contoh katalog
+Peneliti pergi kekantor.		KD-02:"kekantor"→"ke kantor"	
+Rapat berlangsung dimalam hari.		KD-02:"dimalam"→"di malam"	
+Ia dirumahkan oleh perusahaan.			neg:KD-02 dirumahkan (pasif sah)
+Uang itu dikantongi petugas.			neg:KD-02 neg:KT-01 dikantongi (pasif sah)
+Petani pergi ke kebun.			neg:KD-02 kebun memuat ke tetapi bukan awalan
+Keluarga itu tinggal di desa.			neg:KD-02 keluarga, di desa terpisah
+Ia bekerja di kantor.			neg:KD-02
+Data di analisis dengan SPSS.		KT-01:"di analisis"→"dianalisis"	contoh katalog; kt01Dasar
+Modul di kembangkan oleh tim.		KT-01:"di kembangkan"→"dikembangkan"	contoh katalog
+Kuesioner di sebarkan kepada responden.		KT-01:"di sebarkan"→"disebarkan"	
+Sampel di pilih secara acak.		KT-01:"di pilih"→"dipilih"	kt01Dasar
+Variabel di ukur dengan skala Likert.		KT-01:"di ukur"→"diukur"	kt01Dasar
+Hasil di amati selama sebulan.		KT-01:"di amati"→"diamati"	kt01Dasar, akhiran i
+Responden di wawancarai peneliti.		KT-01:"di wawancarai"→"diwawancarai"	akhiran i, stem dikenal
+Ia duduk di kursi.			neg:KT-01 F54 kursi
+Dosen mengajar di psikologi.			neg:KT-01 F54 psikologi
+Mahasiswa belajar di biologi.			neg:KT-01 F54 biologi
+Penonton hadir di pertunjukan itu.			neg:KT-01 nomina per-...-an (kecuali katalog)
+Ia bekerja di teknologi informasi.			neg:KT-01 F54 teknologi
+Ia tinggal di Surabaya.			neg:KT-01 huruf kapital
+Buku itu ada di atas meja.			neg:KT-01 kata depan tertutup
+Rapat dilakukan di sini.			neg:KT-01 dilakukan serangkai, di sini

@@ -20,12 +20,12 @@ LICENCE = ("Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemi
 TOP_KEYS = {"version", "eydBase", "licence", "settings", "lists", "rules"}
 SETTING_KEYS = {"englishRatio", "shortParaWords", "ignoreContext", "dataHintCount", "dataHintRatio"}
 RULE_KEYS = {"id", "category", "group", "eyd", "zones", "message", "patterns", "native", "messages",
-             "note", "contested", "defaultOff", "demoted"}
+             "note", "contested", "defaultOff", "demoted", "lexical"}
 PATTERN_KEYS = {"match", "notBefore", "notAfter", "before", "span", "fix", "category", "categoryFrom",
                 "confirmLexicon"}
 PRED_KEYS = {"k", "eq", "in", "notIn", "like", "notLike", "case", "minLen", "maxLen", "tab", "nbsp",
              "bos", "notBos", "lex", "split", "phrase", "opt"}
-SPLIT_KEYS = {"head", "sep", "tail", "pun"}
+SPLIT_KEYS = {"head", "sep", "tail", "pun", "nya"}
 KINDS = {"w", "n", "p", "s", "x", "u", "a", "*"}
 CASES = {"lower", "upper1", "upper", "notLower"}
 CATEGORIES = {"A", "B", "C"}
@@ -231,8 +231,9 @@ def check_predicate(p, lists, errors, where):
                 check_list_ref_or_array(s["tail"], lists, errors, f"{where}.split.tail", allow_star=True)
             if s.get("sep", "") not in ("", "-"):
                 errors.append(f"{where}.split.sep: must be '' or '-'")
-            if "pun" in s and not isinstance(s["pun"], bool):
-                errors.append(f"{where}.split.pun: must be true/false")
+            for flag in ("pun", "nya"):
+                if flag in s and not isinstance(s[flag], bool):
+                    errors.append(f"{where}.split.{flag}: must be true/false")
 
 
 def check_template(text, lists, native, errors, where, extra=()):
@@ -390,7 +391,7 @@ def validate(doc):
             if isinstance(text, str):
                 check_template(text, lists, native is not None, errors, f"{where}.{key}",
                                extra=("teks", "saran"))
-        for key in ("contested", "defaultOff"):
+        for key in ("contested", "defaultOff", "lexical"):
             if key in r and not isinstance(r[key], bool):
                 errors.append(f"{where}.{key}: must be true/false")
         if "note" in r and not isinstance(r["note"], str):

@@ -29,9 +29,56 @@
     "tk03Lanjut": ["itu", "ini", "demikian"],
     "tk05Kecuali": ["demikian", "begitu", "juga", "pula", "pun", "lagi", "terdapat", "ada", "berdiri", "terletak"],
     "td01Frasa": ["terdiri atas", "terdiri dari", "antara lain"],
-    "td03Pembuka": ["keterangan", "dengan", "dimana"]
+    "td03Pembuka": ["keterangan", "dengan", "dimana"],
+    "kt01Bukan": ["kursi", "psikologi", "biologi", "teknologi", "ideologi", "metodologi", "sosiologi", "ekologi", "geologi", "antropologi", "teologi", "fisiologi", "patologi", "farmakologi", "epidemiologi", "kriminologi", "mitologi", "arkeologi", "astrologi", "filologi", "terminologi", "epistemologi", "ontologi", "aksiologi", "fenomenologi", "etimologi", "morfologi", "fonologi", "sintaksis", "ekonomi", "astronomi", "otonomi", "anatomi", "taksonomi", "agronomi", "energi", "strategi", "polisi", "komisi", "versi", "teori", "memori", "histori", "puisi"],
+    "kt01Dasar": ["analisis", "teliti", "ukur", "uji", "amati", "bahas", "kaji", "olah", "tulis", "baca", "pilih", "ambil", "pakai", "buat", "hitung", "susun", "tinjau", "simpan"]
   },
   "rules": [
+    {
+      "id": "KD-01",
+      "category": "A",
+      "group": "kataDepan",
+      "eyd": "penulisan-kata/kata-depan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Kata depan {h} ditulis terpisah dari kata yang mengikutinya: {saran}.",
+      "note": "Satu kata: di, ke atau dari + tepat satu kata tempat/arah/tanya dari kata-depan.tsv (jenis tertutup), juga dengan -nya (diantaranya, dibawahnya, kedepannya) dan dengan pun (dimanapun, jadi di mana pun). Ekor harus persis entri daftar, jadi verba diantar, diantarkan, dibawa, dibawakan, diantarnya, dibawanya tidak cocok, sedangkan diantara dan dibawah cocok. Pengecualian (jenis kecuali) menolak seluruh kata: keluar, keluarnya, kemari, kepada, kedalaman, kedua dan seterusnya. kedepannya juga baris baku.tsv (KB0376): sampai aturan LX ada, KD-01 yang memilikinya.",
+      "patterns": [
+        {
+          "match": [
+            {"split": {"head": ["di", "ke", "dari"], "tail": "@kdTempat", "pun": true, "nya": true}, "notIn": "@kata-depan:kata?jenis=kecuali"}
+          ],
+          "fix": "{h} {t}"
+        }
+      ]
+    },
+    {
+      "id": "KD-02",
+      "category": "B",
+      "group": "kataDepan",
+      "eyd": "penulisan-kata/kata-depan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Kata depan {h} ditulis terpisah dari kata tempat atau waktu yang mengikutinya: {saran}.",
+      "note": "Satu kata: di atau ke + tepat satu nomina tempat/waktu dari kata-depan.tsv (jenis terbuka). Kategori B karena bentuk pasif yang sah tetap mungkin; ekor persis, jadi dirumahkan dan dikantongi tidak cocok.",
+      "patterns": [
+        {
+          "match": [
+            {"split": {"head": ["di", "ke"], "tail": "@kata-depan:kata?jenis=terbuka"}}
+          ],
+          "fix": "{h} {t}"
+        }
+      ]
+    },
+    {
+      "id": "KT-01",
+      "category": "B",
+      "group": "penulisanKata",
+      "eyd": "penulisan-kata/kata-turunan/",
+      "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
+      "message": "Awalan di- ditulis serangkai dengan kata kerjanya: {saran}.",
+      "note": "Native KT01, butuh leksikon. 'di' + satu spasi biasa + kata huruf kecil (a-z) X. X ada di kt01Dasar (kata dasar verba: analisis, teliti, ukur, ...), atau berakhir kan/i, panjang 5 atau lebih, dan KnownWord(X tanpa akhiran). Bukan jika X ada di kt01Bukan (nomina yang mirip verba: kursi, psikologi, ...), di kata-depan.tsv (tertutup atau terbuka), atau berakhir kan sedangkan X tanpa an sendiri kata dikenal (pertunjukan = pertunjuk + an). Laju salah pada korpus bersih dilaporkan di Task 37 (F54).",
+      "lexical": true,
+      "native": "KT01"
+    },
     {
       "id": "HK-21",
       "category": "B",

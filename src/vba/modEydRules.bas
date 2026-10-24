@@ -25,7 +25,7 @@ Option Explicit
 '   bos/notBos  true = the token is / is not a sentence start (IsSentenceStart); false = no condition
 '   lex      true = KnownWord(lower text), false = not KnownWord. A rule with a lex predicate, or with
 '            "lexical": true (a native), is off while id_ID.dic is missing (LexiconAvailable)
-'   split    head+sep+tail inside one word; captures {h}, {t}; pun: true also takes tail+"pun"
+'   split    head+sep+tail inside one word; captures {h}, {t}; pun: true also takes tail+"pun"; nya: true also takes tail+"nya"
 '   phrase   1-4 words joined by single plain spaces (U+0020 or nbsp, no tab); captures {ph}
 '   opt      1 = the predicate may take no token
 ' Pattern keys: match; before (must match ending right before the match); notBefore / notAfter
@@ -100,6 +100,7 @@ Private Type EPred
     tailAny As Boolean
     tails As Object
     pun As Boolean
+    nya As Boolean
     phr As Object                ' phrase list, or Nothing
     phrRef As String
     phrWords As Long
@@ -439,6 +440,7 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "TK02": Native_TK02 mT, mTN, ctx, mCand
     Case "TK03": Native_TK03 mT, mTN, ctx, mCand
     Case "TD03": Native_TD03 mT, mTN, ctx, mCand
+    Case "KT01": Native_KT01 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
             mWarned(mR(r).native) = True
@@ -1017,6 +1019,60 @@ Private Function LegendHead(ByRef toks() As EydTok, ByVal n As Long, ByVal first
     LegendHead = (toks(j + 1).t = ":")
 End Function
 
+' KT-01 (B, lexical): "di" + one plain space + a lower-case verb form is one word (di analisis ->
+' dianalisis). The verb form X (letters a-z only) is either in @kt01Dasar (bare verb stems), or ends in
+' "kan" / "i", has 5+ letters and its stem (X minus the suffix) is KnownWord. Never when X is in
+' @kt01Bukan (nouns that look like verbs: kursi, psikologi), in @kata-depan (tertutup or terbuka), or
+' ends in "kan" while X minus "an" is itself known (pertunjukan = pertunjuk + an, a noun).
+Private Sub Native_KT01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, ex As Object
+    For i = 0 To n - 3
+        If toks(i).k = EK_W And toks(i).n = 2 Then
+            If toks(i).t = "di" And toks(i + 1).k = EK_S And toks(i + 2).k = EK_W Then
+                If toks(i + 1).n = 1 And (toks(i + 1).f And (EF_TAB Or EF_NBSP)) = 0 Then
+                    If Kt01Verb(toks(i + 2)) Then
+                        Set ex = NewDict()
+                        ex("1") = RawTokens(i + 2, i + 3)
+                        NativeFinding i, i + 3, "di{1}", , , ex
+                    End If
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+Private Function Kt01Verb(ByRef tk As EydTok) As Boolean
+    Dim x As String, L As Long, i As Long, c As Long, stem As String, isKan As Boolean
+    x = tk.t
+    If x <> tk.lo Then Exit Function
+    L = Len(x)
+    If L < 3 Then Exit Function
+    For i = 1 To L
+        c = AscW(Mid$(x, i, 1))
+        If c < 97 Or c > 122 Then Exit Function
+    Next i
+    If EydList("@kt01Dasar").Exists(x) Then
+        Kt01Verb = True
+        Exit Function
+    End If
+    If L < 5 Then Exit Function
+    If Right$(x, 3) = "kan" Then
+        isKan = True
+        stem = Left$(x, L - 3)
+    ElseIf Right$(x, 1) = "i" Then
+        stem = Left$(x, L - 1)
+    Else
+        Exit Function
+    End If
+    If EydList("@kt01Bukan").Exists(x) Then Exit Function
+    If EydList("@kdTempat").Exists(x) Then Exit Function
+    If EydList("@kata-depan:kata?jenis=terbuka").Exists(x) Then Exit Function
+    If isKan Then
+        If KnownWord(Left$(x, L - 2)) Then Exit Function
+    End If
+    Kt01Verb = KnownWord(stem)
+End Function
+
 ' A space token that is not a tab run.
 Private Function IsGap(ByRef tk As EydTok) As Boolean
     IsGap = (tk.k = EK_S And (tk.f And EF_TAB) = 0)
@@ -1252,6 +1308,10 @@ Private Function SplitAt(ByVal p As Long, ByVal t As Long) As Boolean
                     ElseIf mP(p).pun And Len(rest) > 3 And Right$(rest, 3) = "pun" Then
                         key = Left$(rest, Len(rest) - 3)
                         If TailOk(p, key) Then tl = Left$(Right$(mT(t).t, Len(rest)), Len(key)) & " pun"
+                    End If
+                    If Len(tl) = 0 And mP(p).nya And Len(rest) > 3 And Right$(rest, 3) = "nya" Then
+                        key = Left$(rest, Len(rest) - 3)
+                        If TailOk(p, key) Then tl = Right$(mT(t).t, Len(rest))
                     End If
                 End If
                 If Len(tl) > 0 Then
@@ -1909,6 +1969,7 @@ Private Function CompilePred(ByVal j As Object) As Long
         End If
         If Not p.tailAny Then Set p.tails = ListOf(s("tail"))
         If s.Exists("pun") Then p.pun = CBool(s("pun"))
+        If s.Exists("nya") Then p.nya = CBool(s("nya"))
     End If
     If j.Exists("phrase") Then
         p.phrRef = CStr(j("phrase"))
