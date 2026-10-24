@@ -22,9 +22,9 @@
       "eyd": "penggunaan-tanda-baca/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Tanda baca ditulis rapat dengan kata sebelumnya, tanpa spasi.",
-      "note": "Spasi sebelum ) milik SP-03. Tidak saat titik diikuti titik (elipsis) atau angka (.5), dan tidak sesudah tempat field/URL (notBefore x; batas keras juga memveto u).",
+      "note": "Tanpa titik dua: spasi sebelum : milik TD-03 (B, tanpa perbaikan otomatis; Q6). Spasi sebelum ) milik SP-03. Tidak saat titik diikuti titik (elipsis) atau angka (.5), dan tidak sesudah placeholder/URL (notBefore x; batas keras juga memveto u).",
       "patterns": [
-        {"match": [{"k": "s", "tab": false}, {"k": "p", "eq": [",", ".", ";", ":", "?", "!"]}], "notBefore": [{"k": "x"}], "notAfter": [{"k": "*", "like": ["#*", "."]}], "fix": "{2}"}
+        {"match": [{"k": "s", "tab": false}, {"k": "p", "eq": [",", ".", ";", "?", "!"]}], "notBefore": [{"k": "x"}], "notAfter": [{"k": "*", "like": ["#*", "."]}], "fix": "{2}"}
       ]
     },
     {
@@ -34,9 +34,9 @@
       "eyd": "penggunaan-tanda-baca/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Sesudah tanda baca ini diberi satu spasi.",
-      "note": "Angka (12,5; 10:30), singkatan bertitik dan URL sudah satu token. Titik hanya di antara kata huruf kecil (bukan singkatan) dan kata berhuruf awal kapital.",
+      "note": "Angka (12,5; 10:30), singkatan bertitik dan URL sudah satu token. Tidak sesudah kata satu huruf atau berakhir angka dan tidak sebelum kata satu huruf (rumus: Cov(X,Y), A1:A10). Titik hanya di antara kata huruf kecil (bukan singkatan) dan kata berhuruf awal kapital.",
       "patterns": [
-        {"match": [{"k": "p", "eq": [",", ";", ":"]}, {"k": "w"}], "span": [1, 1], "fix": "{1} "},
+        {"match": [{"k": "p", "eq": [",", ";", ":"]}, {"k": "w", "minLen": 2}], "span": [1, 1], "notBefore": [{"k": "w", "like": ["?", "*#"]}], "fix": "{1} "},
         {"match": [{"k": "w", "case": "lower", "notLike": "*.*"}, {"k": "p", "eq": "."}, {"k": "w", "case": "upper1", "minLen": 2}], "span": [2, 2], "fix": "{2} "}
       ]
     },
@@ -58,17 +58,17 @@
       "group": "tandaBaca",
       "eyd": "penggunaan-tanda-baca/",
       "message": "Antarkata cukup satu spasi, dan paragraf tidak diawali spasi.",
-      "note": "Dua spasi U+0020/nbsp di antara dua token = A; tiga spasi atau lebih = B; spasi di awal paragraf = B. Tab tidak pernah; tidak di samping x/u; nbsp tidak di antara dua angka atau angka dan satuan (F6): pola nbsp dipecah menurut token sebelum dan sesudahnya.",
+      "note": "Dua spasi U+0020/nbsp di antara dua token = A; tiga spasi atau lebih = B; spasi di awal paragraf = B. Tab tidak pernah, juga tidak di samping tab; tidak di samping x/u; nbsp tidak di antara dua angka atau angka dan satuan (F6): pola nbsp dipecah menurut token sebelum dan sesudahnya, dan saran untuk deret nbsp tetap satu nbsp.",
       "patterns": [
-        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": false}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*"}], "fix": " "},
-        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*", "notLike": "#*", "notIn": "@satuan"}], "fix": " "},
-        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*", "notLike": "#*", "notIn": "@satuan"}], "span": [1, 1], "before": [{"k": "n"}], "fix": " "},
-        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*", "notLike": "#*"}], "span": [1, 1], "before": [{"k": "*", "in": "@satuan"}], "fix": " "},
-        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": false}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*"}], "fix": " ", "category": "B"},
-        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*"}], "span": [1, 1], "before": [{"k": "*", "notLike": "#*", "notIn": "@satuan"}], "fix": " ", "category": "B"},
-        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*", "notLike": "#*", "notIn": "@satuan"}], "span": [1, 1], "before": [{"k": "n"}], "fix": " ", "category": "B"},
-        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*", "notLike": "#*"}], "span": [1, 1], "before": [{"k": "*", "in": "@satuan"}], "fix": " ", "category": "B"},
-        {"match": [{"k": "s", "tab": false}, {"k": "*"}], "notBefore": [{"k": "*"}], "fix": "{2}", "category": "B"}
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": false}, {"k": "*", "notLike": "\t*"}], "span": [1, 1], "before": [{"k": "*", "notLike": "\t*"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*", "notLike": "\t*"}], "span": [1, 1], "before": [{"k": "*", "notLike": ["#*", "\t*"], "notIn": "@satuan"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*", "notLike": ["#*", "\t*"], "notIn": "@satuan"}], "span": [1, 1], "before": [{"k": "n"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 2, "maxLen": 2, "nbsp": true}, {"k": "*", "notLike": ["#*", "\t*"]}], "span": [1, 1], "before": [{"k": "*", "in": "@satuan"}], "fix": " "},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": false}, {"k": "*", "notLike": "\t*"}], "span": [1, 1], "before": [{"k": "*", "notLike": "\t*"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*", "notLike": "\t*"}], "span": [1, 1], "before": [{"k": "*", "notLike": ["#*", "\t*"], "notIn": "@satuan"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*", "notLike": ["#*", "\t*"], "notIn": "@satuan"}], "span": [1, 1], "before": [{"k": "n"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false, "minLen": 3, "nbsp": true}, {"k": "*", "notLike": ["#*", "\t*"]}], "span": [1, 1], "before": [{"k": "*", "in": "@satuan"}], "fix": " ", "category": "B"},
+        {"match": [{"k": "s", "tab": false}, {"k": "*", "notLike": "\t*"}], "notBefore": [{"k": "*"}], "fix": "{2}", "category": "B"}
       ]
     },
     {
@@ -78,11 +78,8 @@
       "eyd": "penggunaan-tanda-baca/tanda-kurung/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Sebelum tanda kurung buka diberi satu spasi.",
-      "note": "Kata huruf saja, panjang 2 atau lebih. Lewati bila kurung hanya berisi 1-3 huruf kecil, satu huruf, atau satu angka sebelum ) (siswa(i), exp(x), Var(X); F28). Pola 1 menangkap isi kapital 2 huruf atau lebih (PBB).",
-      "patterns": [
-        {"match": [{"k": "w", "minLen": 2, "notLike": ["*#*", "*-*", "*'*", "*.*"]}, {"k": "p", "eq": "("}, {"k": "w", "case": "notLower", "minLen": 2}], "span": [1, 2], "fix": "{1} ("},
-        {"match": [{"k": "w", "minLen": 2, "notLike": ["*#*", "*-*", "*'*", "*.*"]}, {"k": "p", "eq": "("}], "notAfter": [{"k": "*", "like": ["[a-z]", "[a-z][a-z]", "[a-z][a-z][a-z]", "#"]}, {"k": "p", "eq": ")"}], "fix": "{1} ("}
-      ]
+      "note": "Native TKR01: kata huruf saja (panjang 2 atau lebih, tanpa kapital di tengah) rapat dengan (, kurung tertutup dalam paragraf tanpa x/u. Lewati rumus dan kode: kurung kosong; isi hanya 1-3 huruf kecil, satu huruf, atau satu angka (siswa(i), exp(x), Var(X); F28); koma rapat (Cov(X,Y)); operator; kata berangka atau berkapital tengah (A1:A10); ) rapat dengan kata/angka (Ca(OH)2).",
+      "native": "TKR01"
     }
   ]
 }

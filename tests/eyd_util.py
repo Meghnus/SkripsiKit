@@ -10,6 +10,7 @@ Lines starting with `#` and blank lines are skipped; the first other line is the
 """
 import json
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -113,7 +114,13 @@ def check_rows(eyd, rows):
 
 
 def triples(findings):
-    return {(f["aturan"], f["teks"], f["saran"][0] if f["saran"] else "") for f in findings}
+    """Multiset of (aturan, teks, saran0): a duplicated or missing identical finding still shows."""
+    return Counter((f["aturan"], f["teks"], f["saran"][0] if f["saran"] else "") for f in findings)
+
+
+def u16slice(text, start, length):
+    """text[start:start+length] in UTF-16 code units, as VBA counts offsets (astral chars are 2)."""
+    return text.encode("utf-16-le")[2 * start:2 * (start + length)].decode("utf-16-le", errors="replace")
 
 
 def overlap(a0, a1, b0, b1):

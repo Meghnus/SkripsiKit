@@ -7,7 +7,8 @@ from collections import Counter
 
 import pytest
 
-from eyd_util import KORPUS, ROOT, all_rows, check_rows, code_lines, korpus_files, overlap, read_korpus, triples
+from eyd_util import (KORPUS, ROOT, all_rows, check_rows, code_lines, korpus_files, overlap, read_korpus, triples,
+                      u16slice)
 
 RULES = ROOT / "data" / "eyd" / "rules.json"
 BAKU = ROOT / "data" / "eyd" / "baku.tsv"
@@ -26,7 +27,7 @@ def test_family(eyd, path):
     found = check_rows(eyd, rows)
     bad = []
     for r in rows:
-        got, want = triples(found[id(r)]), set(r.harapan)
+        got, want = triples(found[id(r)]), Counter(r.harapan)
         if got != want:
             bad.append(f"{r.where()}\n    want {sorted(want)}\n    got  {sorted(got)}")
     assert not bad, "\n".join(bad)
@@ -65,7 +66,7 @@ def test_finding_offsets_point_into_input(corpus_findings):
     bad = []
     for r, fs in corpus_findings:
         for f in fs:
-            if r.kalimat[f["mulai"]:f["mulai"] + f["panjang"]] != f["teks"]:
+            if u16slice(r.kalimat, f["mulai"], f["panjang"]) != f["teks"]:
                 bad.append(f"{r.where()}: {f['aturan']} {f['mulai']}+{f['panjang']} -> {f['teks']!r}")
     assert not bad, "\n".join(bad)
 
@@ -124,3 +125,80 @@ def test_no_word_model_calls_in_engine():
 
 def test_corpus_files_exist():
     assert (KORPUS / "sp.tsv").exists()
+
+
+@pytest.mark.parametrize("text, want", [
+    ("hasil  penelitian", [("SP-04", "A")]),
+    ("hasil   penelitian", [("SP-04", "B")]),
+    ("   Hasil penelitian", [("SP-04", "B")]),
+    ("hasil   penelitian", [("SP-04", "B")]),
+    ("berat 5   kg", []),
+])
+def test_sp04_categories(eyd, text, want):
+    assert [(f["aturan"], f["kategori"]) for f in eyd.check(text)] == want
+
+
+# ---------- engine robustness (fix round 1: I3, I4) ----------
+
+def _rule(rid, patterns):
+    return {"id": rid, "category": "A", "group": "tandaBaca", "eyd": "penggunaan-tanda-baca/",
+            "message": "uji", "patterns": patterns}
+
+
+def _home_rules(eyd, extra):
+    """Writes <home>/eyd/rules.json = the shipped rules with `extra` in front, then reloads."""
+    doc = json.loads(RULES.read_text(encoding="utf-8"))
+    doc["rules"] = extra + doc["rules"]
+    (eyd.dir / "rules.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    eyd.reload()
+
+
+def _log(eyd):
+    p = eyd.dir.parent / "log.txt"
+    return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+
+
+def test_bad_rule_is_skipped_once_and_others_still_fire(eyd):
+    bad = [
+        _rule("ZZ-01", [{"match": [{"k": "s"}], "span": [1, 3], "fix": " "}]),          # span outside match
+        _rule("ZZ-02", [{"match": [{"k": "w", "minLen": "abc"}], "fix": "x"}]),        # not a number
+        _rule("ZZ-03", [{"fix": "x"}]),                                                # no match
+        _rule("ZZ-04", "oops"),                                                        # patterns not an array
+        _rule("ZZ-05", [{"match": [{"k": "w", "like": "[a"}], "fix": "x"}]),           # invalid Like pattern
+        _rule("ZZ-06", [{"match": [{"k": "w"}], "fix": "{3}"}]),                       # fix names no predicate
+    ]
+    before = _log(eyd)
+    _home_rules(eyd, bad)
+    assert json.loads(eyd.word.Run("SK_EYD_DataInfo"))["source"] == "file"
+    for _ in range(3):                                   # compiled once, not per paragraph
+        assert [f["aturan"] for f in eyd.check("hasil  penelitian")] == ["SP-04"]
+    assert [[f["aturan"] for f in fs] for fs in eyd.batch(["data ,lalu", "Uji Kemahiran(UKBI)"])] == \
+        [["SP-01"], ["TKR-01"]]
+    new = _log(eyd)[len(before):]
+    for rid in ("ZZ-01", "ZZ-02", "ZZ-03", "ZZ-04", "ZZ-05", "ZZ-06"):
+        assert new.count(f"rule {rid} skipped") == 1, (rid, new)
+
+
+def test_patterns_over_boundaries_are_refused(eyd):
+    rules = [
+        _rule("ZZ-11", [{"match": [{"k": "s"}, {"k": "u"}], "fix": "{2}"}]),                 # span covers u
+        _rule("ZZ-12", [{"match": [{"k": "s"}, {"k": "x"}], "span": [1, 1], "fix": "{2}"}]),  # fix names x
+        _rule("ZZ-13", [{"match": [{"k": "s"}, {"k": "u"}], "span": [1, 1], "fix": " "}]),    # names u, outside span
+    ]
+    before = _log(eyd)
+    _home_rules(eyd, rules)
+    fs = eyd.check("lihat  https://contoh.ac.id")
+    assert [(f["aturan"], f["teks"], f["saran"]) for f in fs] == [("ZZ-13", "  ", [" "])]
+    assert eyd.check("data ￼") == []
+    new = _log(eyd)[len(before):]
+    assert "rule ZZ-11 skipped" in new and "rule ZZ-12 skipped" in new and "rule ZZ-13 skipped" not in new
+
+
+def test_check_error_is_contained(eyd):
+    text = "hasil  penelitian ini ,lalu"
+    assert [f["aturan"] for f in eyd.check(text)] == ["SP-04", "SP-01"]
+    before = _log(eyd)
+    eyd.word.Run("SK_EYD_TestFault", 3)                  # raise at token 3, after the SP-04 candidate
+    assert [f["aturan"] for f in eyd.check(text)] == ["SP-04"]
+    assert "ERROR EYD: check stopped" in _log(eyd)[len(before):]
+    assert [f["aturan"] for f in eyd.check(text)] == ["SP-04", "SP-01"]   # the fault fires once
