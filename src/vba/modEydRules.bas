@@ -50,7 +50,19 @@ Option Explicit
 ' :lower :upper1 :nodot :replace:<a>:<b>; {map:<list>:<capture>} looks the lower capture up in a
 ' map list. Messages also take {teks} and {saran}. A non-empty fix template that renders to ""
 ' or to the finding's own text gives no suggestion; a pattern whose fixes all vanish gives no
-' finding.
+' finding. Deletion (M4): the fix "{del}" (the whole template, patterns and natives alike) is the
+' suggestion "" = remove the span; it needs a non-empty span. So in the finding JSON "saran": [""]
+' means delete, "saran": [] means message only.
+'
+' Index anchor: a pattern whose first predicate has no eq / in / phrase is indexed by its first
+' later predicate that has eq or in, when every predicate before that one takes exactly one token
+' (not opt, no phrase); the match then starts that many tokens before the anchor token. Same
+' matches as trying every token, without trying every token.
+'
+' Scan state (TD-03, Q6): ctx("scan") is an optional Dictionary that lives for one batch or one
+' document scan (EydNewScanState) and is fed every paragraph in document order, before the rules
+' run (ScanAdvance; EydScanFeed for a paragraph that is not checked). Key "td03Block": the previous
+' paragraphs opened a Keterangan / dengan legend block that no longer paragraph or heading closed.
 '
 ' Dedupe (P12): two findings that share a raw character (or are both empty at one offset, or an
 ' empty one sits strictly inside the other) overlap; the one of the earlier rule in rules.json
@@ -115,7 +127,12 @@ Private Type EPat
     confirmL As Object
     splitP As Long               ' match predicate (mP index) holding a split, 0 = none
     phrP As Long                 ' match predicate holding a phrase, 0 = none
+    anc As Long                  ' index anchor: match predicates before the indexed one (0 = first)
 End Type
+
+Private Const DEL_FIX As String = "{del}"      ' fix template: delete the span (suggestion "")
+Private Const TK03_MIN_WORDS As Long = 6       ' TK-03: shorter sentences need no comma advice
+Private Const TD03_SHORT_WORDS As Long = 12    ' TD-03: a legend line has at most this many words
 
 Private Type ERule
     id As String
@@ -166,6 +183,7 @@ Private mSeq As Long
 Private mNatRule As Long         ' rule of the native running now
 Private mCapLabels As Object     ' ctx("captionLabels") of the check in progress, or Nothing
 Private mUmumLabels As Object    ' labels of the umum profile (SK_EYD_CheckText has no document)
+Private mTd03Block As Boolean    ' this paragraph follows an open Keterangan / dengan block (scan state)
 
 ' ---------- entry points ----------
 
@@ -194,6 +212,15 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
     End If
     mRaw = raw
     mTN = EydTokenizeRaw(raw, mMap, mT)
+    mTd03Block = False
+    If ctx.Exists("scan") Then
+        If IsObject(ctx("scan")) Then
+            If Not ctx("scan") Is Nothing Then
+                If ctx("scan").Exists("td03Block") Then mTd03Block = CBool(ctx("scan")("td03Block"))
+                ScanAdvance ctx("scan"), mT, mTN, zone      ' before the rules: an error later keeps the order
+            End If
+        End If
+    End If
     If mRN > 0 Then
         ReDim mOn(1 To mRN)
         For r = 1 To mRN
@@ -255,16 +282,84 @@ Public Function SK_EYD_CheckText(ByVal text As String, Optional ByVal zone As St
     SK_EYD_CheckText = JsonConverter.ConvertToJson(EydCheckText(text, ZoneCtx(zone)))
 End Function
 
-' texts separated by vbLf -> JSON array with one findings array per text.
-Public Function SK_EYD_CheckBatch(ByVal texts As String, Optional ByVal zone As String = "isi") As String
-    Dim out As New Collection, parts() As String, i As Long
+' texts separated by vbLf -> JSON array with one findings array per text. The texts are paragraphs
+' in document order: they share one scan state (TD-03 legend blocks), made new for each call.
+' zones (optional): one zone per text, separated by vbLf; an empty item takes zone. alone = True
+' checks every text with a fresh scan state, as separate SK_EYD_CheckText calls would (the corpus).
+Public Function SK_EYD_CheckBatch(ByVal texts As String, Optional ByVal zone As String = "isi", _
+                                  Optional ByVal zones As String = "", _
+                                  Optional ByVal alone As Boolean = False) As String
+    Dim out As New Collection, parts() As String, zs() As String, i As Long, z As String
+    Dim ctx As Object, scan As Object
     parts = Split(texts, vbLf)
     If UBound(parts) < 0 Then ReDim parts(0 To 0)
+    If Len(zones) > 0 Then zs = Split(zones, vbLf)
+    Set scan = EydNewScanState()
     For i = 0 To UBound(parts)
-        out.Add EydCheckText(parts(i), ZoneCtx(zone))
+        z = zone
+        If Len(zones) > 0 Then
+            If i <= UBound(zs) Then
+                If Len(zs(i)) > 0 Then z = zs(i)
+            End If
+        End If
+        Set ctx = ZoneCtx(z)
+        If alone Then Set scan = EydNewScanState()
+        Set ctx("scan") = scan
+        out.Add EydCheckText(parts(i), ctx)
     Next i
     SK_EYD_CheckBatch = JsonConverter.ConvertToJson(out)
 End Function
+
+' ---------- scan state (paragraphs in document order) ----------
+
+' A new state for one batch or one document scan. The document scanner (Task 23+) makes one per
+' scan and puts it in ctx("scan") of every paragraph it checks, in document order.
+Public Function EydNewScanState() As Object
+    Dim d As Object
+    Set d = NewDict()
+    d("td03Block") = False
+    Set EydNewScanState = d
+End Function
+
+' Feeds one paragraph that is not checked (another zone the scanner skips, or the paragraphs before a
+' one-paragraph re-check) into the state. zone as for SK_EYD_CheckText ("judul" closes a block).
+Public Sub EydScanFeed(ByVal scan As Object, ByVal raw As String, ByVal zone As String)
+    Dim map() As Long, toks() As EydTok, n As Long, c As Long
+    If scan Is Nothing Then Exit Sub
+    c = InStr(zone, ":")
+    If c > 0 Then zone = Left$(zone, c - 1)
+    zone = LCase$(Trim$(zone))
+    n = EydTokenizeRaw(raw, map, toks)
+    ScanAdvance scan, toks, n, zone
+End Sub
+
+' TD-03 block (Q6): a paragraph of at most TD03_SHORT_WORDS words that begins with a word of
+' @td03Pembuka (Keterangan, dengan) opens a block; a longer paragraph or a heading closes it; other
+' short paragraphs (and empty ones) leave it as it is.
+Private Sub ScanAdvance(ByVal scan As Object, ByRef toks() As EydTok, ByVal n As Long, ByVal zone As String)
+    Dim i As Long, words As Long, first As String, seen As Boolean
+    If zone = "judul" Then
+        scan("td03Block") = False
+        Exit Sub
+    End If
+    For i = 0 To n - 1
+        If toks(i).k <> EK_S Then
+            If Not seen Then
+                seen = True
+                If toks(i).k = EK_W Then first = toks(i).lo
+            End If
+            If toks(i).k = EK_W Or toks(i).k = EK_N Then words = words + 1
+        End If
+    Next i
+    If words = 0 Then Exit Sub
+    If words <= TD03_SHORT_WORDS And Len(first) > 0 Then
+        If EydList("@td03Pembuka").Exists(first) Then
+            scan("td03Block") = True
+            Exit Sub
+        End If
+    End If
+    If words > TD03_SHORT_WORDS Then scan("td03Block") = False
+End Sub
 
 Private Function ZoneCtx(ByVal zone As String) As Object
     Dim ctx As Object, c As Long
@@ -296,6 +391,9 @@ Private Sub RunNative(ByVal r As Long, ByVal ctx As Object)
     Case "TKR01": Native_TKR01 mT, mTN, ctx, mCand
     Case "TT10": Native_TT10 mT, mTN, ctx, mCand
     Case "HK21": Native_HK21 mT, mTN, ctx, mCand
+    Case "TK01": Native_TK01 mT, mTN, ctx, mCand
+    Case "TK03": Native_TK03 mT, mTN, ctx, mCand
+    Case "TD03": Native_TD03 mT, mTN, ctx, mCand
     Case Else
         If Not mWarned.Exists(mR(r).native) Then
             mWarned(mR(r).native) = True
@@ -539,6 +637,202 @@ Private Function HasInnerCap(ByVal s As String) As Boolean
     Next i
 End Function
 
+' TK-01 (B): a list of three or more items needs a comma before its last dan / atau / serta
+' (@tk01Hubung): "observasi, wawancara dan dokumentasi". In one sentence: a lower-case word glued
+' to ",", then 1-3 lower-case words (X) joined by spaces, then the conjunction, then a lower-case
+' word. Skipped (a miss is better than a false positive): a capital anywhere in those words (official
+' names), a word of @tk01Henti in X (yang, antara, a conjunction: no plain list item), a tab, and a
+' comma that closes an opening phrase or clause: no other comma between the sentence start and this
+' one, and the sentence begins with a word of @tk01Pembuka or @tk03Awal ("Selain itu, guru dan
+' siswa"). The finding is the last word of X; fix: that word plus ",".
+Private Sub Native_TK01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, c As Long, conj As Object, stopW As Object, ex As Object, found As Boolean
+    For i = 0 To n - 1
+        If toks(i).k = EK_P Then
+            If toks(i).t = "," Then
+                found = True
+                Exit For
+            End If
+        End If
+    Next i
+    If Not found Then Exit Sub
+    Set conj = EydList("@tk01Hubung")
+    Set stopW = EydList("@tk01Henti")
+    For c = i + 4 To n - 3
+        If toks(c).k = EK_W Then
+            If conj.Exists(toks(c).lo) Then
+                If Tk01List(toks, n, c, stopW) Then
+                    Set ex = NewDict()
+                    ex("1") = RawTokens(c - 2, c - 1)
+                    NativeFinding c - 2, c - 1, "{1},", , , ex
+                End If
+            End If
+        End If
+    Next c
+End Sub
+
+' True when the conjunction at token c ends a list as Native_TK01 describes.
+Private Function Tk01List(ByRef toks() As EydTok, ByVal n As Long, ByVal c As Long, ByVal stopW As Object) As Boolean
+    Dim k As Long, words As Long, cm As Long, j As Long, opener As Boolean
+    If Not IsGap(toks(c + 1)) Or Not IsGap(toks(c - 1)) Then Exit Function
+    If Not LowerWord(toks(c + 2)) Then Exit Function
+    k = c - 2
+    Do
+        If Not LowerWord(toks(k)) Then Exit Function
+        If stopW.Exists(toks(k).lo) Then Exit Function
+        words = words + 1
+        If k < 3 Then Exit Function
+        If Not IsGap(toks(k - 1)) Then Exit Function
+        If toks(k - 2).k = EK_P Then
+            If toks(k - 2).t <> "," Then Exit Function
+            cm = k - 2
+            Exit Do
+        End If
+        If words = 3 Then Exit Function
+        k = k - 2
+    Loop
+    If Not LowerWord(toks(cm - 1)) Then Exit Function
+    If toks(cm - 1).s + toks(cm - 1).n <> toks(cm).s Then Exit Function
+    For j = cm - 1 To 0 Step -1
+        Select Case toks(j).k
+        Case EK_X, EK_U
+            Exit Function                               ' unknown context
+        Case EK_P
+            If toks(j).t = "," Then Exit For            ' an earlier comma: the opening phrase is closed
+        Case EK_W
+            If IsSentenceStart(toks, j) Then
+                opener = EydList("@tk01Pembuka").Exists(toks(j).lo) Or EydList("@tk03Awal").Exists(toks(j).lo)
+                Exit For
+            End If
+        End Select
+    Next j
+    Tk01List = Not opener
+End Function
+
+' TK-03 (B): a sentence that begins with a word of @tk03Awal (jika, karena, setelah, ...) and has
+' at least TK03_MIN_WORDS words but no "," ";" or ":" before its end: the clause in front needs a
+' comma. Not when the next word is in @tk03Lanjut (Setelah itu, Karena itu, Meskipun demikian) or the
+' sentence meets a placeholder or URL. Message only: where the comma goes needs a reader.
+Private Sub Native_TK03(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, lead As Object
+    Set lead = EydList("@tk03Awal")
+    If lead.Count = 0 Then Exit Sub
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Then
+            If lead.Exists(toks(i).lo) Then
+                If IsSentenceStart(toks, i) Then
+                    If Tk03Clause(toks, n, i) Then NativeFinding i, i + 1, ""
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+Private Function Tk03Clause(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Long) As Boolean
+    Dim j As Long, words As Long
+    If i + 2 >= n Then Exit Function
+    If toks(i + 1).k <> EK_S Or toks(i + 2).k <> EK_W Then Exit Function
+    If EydList("@tk03Lanjut").Exists(toks(i + 2).lo) Then Exit Function
+    words = 1
+    For j = i + 1 To n - 1
+        Select Case toks(j).k
+        Case EK_W, EK_N
+            If IsSentenceStart(toks, j) Then Exit For
+            words = words + 1
+        Case EK_P
+            If InStr(",;:", toks(j).t) > 0 Then Exit Function
+        Case EK_X, EK_U
+            Exit Function
+        End Select
+    Next j
+    Tk03Clause = (words >= TK03_MIN_WORDS)
+End Function
+
+' TD-03 (B, Q6): a space right after a word and before ":" ("Tujuan : menguji"). Message only, no
+' fix. One plain space (not a tab; a run of spaces is SP-04's and a tab is alignment). Skipped:
+' - a formula or hypothesis legend: the paragraph's first token run is at most 3 letters, digits
+'   or sub/superscripts (Ho, H1, Y, X1, X2) and is followed by spaces and ":";
+' - a short paragraph (at most TD03_SHORT_WORDS words) inside an open Keterangan / dengan block of
+'   the scan state (ctx("scan"); not in a heading);
+' - in a paragraph that itself begins with a word of @td03Pembuka, every colon but the one right
+'   after that word ("Keterangan :" is reported, "dengan Y : nilai" is legend).
+Private Sub Native_TD03(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Object, ByVal out As Collection)
+    Dim i As Long, first As Long, words As Long, onlyFirst As Boolean, hit As Boolean
+    For i = 2 To n - 1
+        If toks(i).k = EK_P Then
+            If toks(i).t = ":" And toks(i - 1).k = EK_S And toks(i - 2).k = EK_W Then
+                hit = True
+                Exit For
+            End If
+        End If
+    Next i
+    If Not hit Then Exit Sub
+    first = -1
+    For i = 0 To n - 1
+        If toks(i).k <> EK_S Then
+            If first < 0 Then first = i
+            If toks(i).k = EK_W Or toks(i).k = EK_N Then words = words + 1
+        End If
+    Next i
+    If mTd03Block And words <= TD03_SHORT_WORDS Then
+        If ctx.Exists("zone") Then
+            If CStr(ctx("zone")) <> "judul" Then Exit Sub
+        Else
+            Exit Sub
+        End If
+    End If
+    If LegendHead(toks, n, first) Then Exit Sub
+    If toks(first).k = EK_W Then onlyFirst = EydList("@td03Pembuka").Exists(toks(first).lo)
+    For i = first + 2 To n - 1
+        If toks(i).k = EK_P Then
+            If toks(i).t = ":" And toks(i - 2).k = EK_W And toks(i - 1).k = EK_S Then
+                If toks(i - 1).n = 1 And (toks(i - 1).f And EF_TAB) = 0 Then
+                    If Not onlyFirst Or i - 2 = first Then NativeFinding i - 1, i + 1, ""
+                End If
+            End If
+        End If
+    Next i
+End Sub
+
+' True when tokens from first up to the first space token are at most 3 chars of letters, digits or
+' sub/superscripts, and that space is followed by ":".
+Private Function LegendHead(ByRef toks() As EydTok, ByVal n As Long, ByVal first As Long) As Boolean
+    Dim j As Long, L As Long, c As Long
+    If first < 0 Then Exit Function
+    j = first
+    Do While j < n
+        If toks(j).k = EK_S Then Exit Do
+        Select Case toks(j).k
+        Case EK_W
+            If InStr(toks(j).t, "-") > 0 Or InStr(toks(j).t, "'") > 0 Then Exit Function
+            If (toks(j).f And EF_ABBR) <> 0 Then Exit Function
+        Case EK_N
+            If Not toks(j).t Like "#*" Or InStr(toks(j).t, ",") > 0 Or InStr(toks(j).t, ".") > 0 Then Exit Function
+        Case EK_P
+            c = AscW(toks(j).t)
+            If Not ((c >= &H2070 And c <= &H209C) Or c = &HB2 Or c = &HB3 Or c = &HB9) Then Exit Function
+        Case Else
+            Exit Function
+        End Select
+        L = L + toks(j).n
+        If L > 3 Then Exit Function
+        j = j + 1
+    Loop
+    If j = first Or j + 1 >= n Then Exit Function
+    If toks(j + 1).k <> EK_P Then Exit Function
+    LegendHead = (toks(j + 1).t = ":")
+End Function
+
+' A space token that is not a tab run.
+Private Function IsGap(ByRef tk As EydTok) As Boolean
+    IsGap = (tk.k = EK_S And (tk.f And EF_TAB) = 0)
+End Function
+
+' A word token without a capital letter.
+Private Function LowerWord(ByRef tk As EydTok) As Boolean
+    LowerWord = (tk.k = EK_W And tk.t = tk.lo)
+End Function
+
 Private Function IsEdgeTok(ByVal t As Long) As Boolean
     IsEdgeTok = (mT(t).k = EK_X Or mT(t).k = EK_U)
 End Function
@@ -565,6 +859,8 @@ End Sub
 Private Sub TryPattern(ByVal pi As Long, ByVal i As Long)
     Dim e As Long, d As Long, t0 As Long, t1 As Long, m0 As Long, cat As String, rc As String
     On Error GoTo Fail
+    i = i - mPt(pi).anc                                       ' indexed by a later predicate
+    If i < 0 Then Exit Sub
     m0 = mPt(pi).m0
     If Not MatchSeq(m0, m0 + mPt(pi).mN, i, -1, e) Then Exit Sub
     If e <= i Then Exit Sub                                   ' an empty match makes no finding
@@ -845,7 +1141,7 @@ Private Sub AddFinding(ByVal ri As Long, ByVal pi As Long, ByVal phase As Long, 
                        ByVal confirm As Integer, ByVal confirmL As Object, ByVal msgTpl As String, _
                        ByVal extra As Object)
     Dim j As Long, ns As Long, ne As Long, a As Long, b As Long, teks As String, s As String
-    Dim sar As New Collection, first As String, v As Variant, dup As Boolean
+    Dim sar As New Collection, first As String, v As Variant, dup As Boolean, ok As Boolean
     For j = t0 To t1 - 1
         If IsEdgeTok(j) Then Exit Sub                   ' F7: never a finding over x/u (no trimming)
     Next j
@@ -865,8 +1161,14 @@ Private Sub AddFinding(ByVal ri As Long, ByVal pi As Long, ByVal phase As Long, 
     End If
     teks = Mid$(mRaw, a + 1, b - a)
     For j = 1 To nFix
-        s = Render(fixes(j), pi, teks, "", extra)
-        If Len(s) > 0 And s <> teks Then
+        If fixes(j) = DEL_FIX Then
+            s = ""                                      ' M4: deletion; only of a non-empty span
+            ok = (Len(teks) > 0)
+        Else
+            s = Render(fixes(j), pi, teks, "", extra)
+            ok = (Len(s) > 0 And s <> teks)
+        End If
+        If ok Then
             dup = False
             For Each v In sar
                 If v = s Then dup = True
@@ -1435,6 +1737,8 @@ End Function
 Private Sub IndexPattern(ByVal pi As Long)
     Dim f As Long, key As Variant, w As String, c As Long, longHead As Boolean
     f = mPt(pi).m0
+    mPt(pi).anc = AnchorOf(pi)
+    f = f + mPt(pi).anc
     If mP(f).opt Then
         AddKind 0, pi
     ElseIf Not mP(f).eqs Is Nothing Then
@@ -1468,6 +1772,32 @@ Private Sub IndexPattern(ByVal pi As Long)
         AddKind mP(f).k, pi
     End If
 End Sub
+
+' Index anchor of pattern pi: 0 = its first predicate; q = the first later match predicate with eq or
+' in (not @captionLabels) when the first one has neither, and every predicate before it takes
+' exactly one token. TryPattern then starts the match q tokens before the anchor token.
+Private Function AnchorOf(ByVal pi As Long) As Long
+    Dim m0 As Long, q As Long, p As Long
+    m0 = mPt(pi).m0
+    If Indexable(m0) Or mP(m0).opt Or mP(m0).isSplit Or Not mP(m0).phr Is Nothing Then Exit Function
+    For q = 1 To mPt(pi).mN - 1
+        p = m0 + q - 1
+        If mP(p).opt Or Not mP(p).phr Is Nothing Or mP(p).wid <> 1 Then Exit Function
+        If mP(p + 1).opt Then Exit Function
+        If Indexable(p + 1) Then
+            AnchorOf = q
+            Exit Function
+        End If
+    Next q
+End Function
+
+Private Function Indexable(ByVal p As Long) As Boolean
+    If Not mP(p).eqs Is Nothing Then
+        Indexable = True
+    ElseIf Not mP(p).inL Is Nothing Then
+        Indexable = Not mP(p).ctxIn
+    End If
+End Function
 
 Private Sub AddIdx(ByVal key As String, ByVal pi As Long)
     Dim c As Collection

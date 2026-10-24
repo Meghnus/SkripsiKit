@@ -7,8 +7,8 @@ from collections import Counter
 
 import pytest
 
-from eyd_util import (KORPUS, ROOT, all_rows, check_rows, code_lines, korpus_files, overlap, read_korpus, triples,
-                      u16slice)
+from eyd_util import (KORPUS, ROOT, all_rows, check_rows, code_lines, eyd_advanced, korpus_files, overlap,
+                      read_korpus, triples, u16slice)
 
 RULES = ROOT / "data" / "eyd" / "rules.json"
 BAKU = ROOT / "data" / "eyd" / "baku.tsv"
@@ -222,3 +222,92 @@ def test_judul_zone_selects_rules(eyd):
     assert [f["aturan"] for f in eyd.check("Pengaruh Media Terhadap Hasil", "judul")] == []
     assert [f["aturan"] for f in eyd.check("Pengaruh Media Terhadap Hasil", "judul:title")] == ["HK-21"]
     assert [f["aturan"] for f in eyd.check("Pengaruh Media Terhadap Hasil", "isi")] == []
+
+
+# ---------- Task 13: comma and colon ----------
+
+def _ids(fs):
+    return [f["aturan"] for f in fs]
+
+
+def test_koma_corpus_exists():
+    assert (KORPUS / "koma.tsv").exists()
+
+
+def test_tk04_karena_b_sehingga_c(eyd):
+    """Panel 3 Q4: ", karena" is TK-04 (B); ", sehingga" is TK-04b (C), shown only with Saran lanjutan."""
+    fs = eyd.check("nilai meningkat, karena dapat")
+    assert [(f["aturan"], f["kategori"], f["teks"], f["saran"]) for f in fs] == [("TK-04", "B", ", ", [" "])]
+    assert eyd.check("nilai meningkat, sehingga dapat") == []                 # default filter: C hidden
+    with eyd_advanced(eyd):
+        fs = eyd.check("nilai meningkat, sehingga dapat")
+        assert [(f["aturan"], f["kategori"], f["saran"]) for f in fs] == [("TK-04b", "C", [" "])]
+    assert eyd.check("nilai meningkat, sehingga dapat") == []
+    for neg in ("hasil naik, misalnya, karena beban", "hasil naik (lihat Tabel 2), karena beban"):
+        assert eyd.check(neg) == [], neg
+
+
+def test_td03_legend_exceptions(eyd):
+    """Panel 3 Q6: legends are skipped; elsewhere TD-03 is B without a fix; never in tables."""
+    for neg in ("Ho : Tidak ada pengaruh", "H1 : Ada pengaruh", "Y : variabel terikat"):
+        assert eyd.check(neg) == [], neg
+    assert eyd.batch(["Keterangan:", "X1 : motivasi", "X2 : minat"]) == [[], [], []]
+    for pos in ("Tujuan : menguji", "Metode penelitian : kuantitatif"):
+        fs = eyd.check(pos)
+        assert [(f["aturan"], f["kategori"], f["teks"], f["saran"]) for f in fs] == [("TD-03", "B", " :", [])], pos
+    assert eyd.check("Tujuan : menguji", "tabel") == []
+
+
+def test_td03_block_follows_batch_order(eyd):
+    """The Keterangan / dengan block is scan state: it depends on the paragraph order inside one batch,
+    ends at a longer paragraph or a heading, and never leaks into the next call."""
+    legend = ["Keterangan:", "X1 : motivasi belajar", "Motivasi belajar : skor angket"]
+    assert [_ids(fs) for fs in eyd.batch(legend)] == [[], [], []]
+    assert [_ids(fs) for fs in eyd.batch(list(reversed(legend)))] == [["TD-03"], [], []]
+    assert [_ids(fs) for fs in eyd.batch(["dengan:", "Motivasi belajar : skor angket"])] == [[], []]
+    long = ("Paragraf ini menjelaskan hasil uji regresi dengan jumlah kata yang jauh lebih banyak "
+            "dari dua belas kata.")
+    assert [_ids(fs) for fs in eyd.batch(["Keterangan:", long, "Tujuan : menguji"])] == [[], [], ["TD-03"]]
+    assert [_ids(fs) for fs in eyd.batch(["Keterangan:", "", "Tujuan : menguji"])] == [[], [], []]
+    got = eyd.batch(["Keterangan:", "Hasil Penelitian", "Tujuan : menguji"], zones=["isi", "judul", ""])
+    assert [_ids(fs) for fs in got] == [[], [], ["TD-03"]]                      # a heading closes the block
+    eyd.batch(["Keterangan:"])
+    assert [_ids(fs) for fs in eyd.batch(["Tujuan : menguji"])] == [["TD-03"]]  # fresh state per call
+    assert [_ids(fs) for fs in eyd.batch(["Keterangan:", "Tujuan : menguji"], alone=True)] == [[], ["TD-03"]]
+    assert _ids(eyd.check("Tujuan : menguji")) == ["TD-03"]                    # one paragraph: no state
+
+
+def _apply(text, f):
+    return text[:f["mulai"]] + f["saran"][0] + text[f["mulai"] + f["panjang"]:]
+
+
+def test_deletion_fix(eyd):
+    """M4: fix "{del}" gives saran [""] (delete the span); a message-only finding gives saran []."""
+    text = "Kegiatan ini meliputi: persiapan dan pelaksanaan."
+    fs = eyd.check(text)
+    assert [(f["aturan"], f["teks"], f["saran"]) for f in fs] == [("TD-01", ":", [""])]
+    assert _apply(text, fs[0]) == "Kegiatan ini meliputi persiapan dan pelaksanaan."
+    text = "Data penelitian ini berupa : skor angket."                  # TD-01 deletion wins over TD-03
+    fs = eyd.check(text)
+    assert [(f["aturan"], f["teks"], f["saran"]) for f in fs] == [("TD-01", " :", [""])]
+    assert _apply(text, fs[0]) == "Data penelitian ini berupa skor angket."
+    assert eyd.check("Tujuan : menguji")[0]["saran"] == []
+    rules = [
+        _rule("ZZ-21", [{"match": [{"k": "w", "eq": "zzhapus"}, {"k": "s"}], "fix": ["{del}", "{1}"]}]),
+        _rule("ZZ-22", [{"match": [{"k": "w", "eq": "zzkosong"}, {"k": "s", "opt": 1}, {"k": "p", "eq": ";"}],
+                         "span": [2, 2], "fix": "{del}"}]),
+    ]
+    _home_rules(eyd, rules)
+    text = "data zzhapus  lalu"
+    fs = eyd.check(text)                                               # SP-04 on the spaces loses (P12)
+    assert [(f["aturan"], f["teks"], f["saran"]) for f in fs] == [("ZZ-21", "zzhapus  ", ["", "zzhapus"])]
+    assert _apply(text, fs[0]) == "data lalu"
+    assert eyd.check("data zzkosong; lalu") == []                      # an empty span: no deletion
+
+
+def test_anchor_index_matches_like_a_scan(eyd):
+    """Patterns indexed by a later eq predicate still match at the paragraph start and next to it."""
+    assert [(f["aturan"], f["teks"]) for f in eyd.check(" ,lalu")] == [("SP-01", " ,")]
+    assert [(f["aturan"], f["teks"]) for f in eyd.check("sudah diuji tetapi belum")] == [("TK-02", "diuji tetapi")]
+    assert eyd.check("belum tetapi sudah") == []                       # the word before starts the sentence
+    assert [(f["aturan"], f["teks"]) for f in eyd.check("a ,b ,c")] == [("SP-01", " ,"), ("SP-01", " ,")]

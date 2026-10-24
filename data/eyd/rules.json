@@ -13,7 +13,16 @@
     "agama": ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu", "alkitab", "allah"],
     "captionLabels": ["gambar", "tabel", "lampiran", "bagan", "grafik", "rumus", "kode", "peta"],
     "kdTempat": "@kata-depan:kata?jenis=tertutup",
-    "gab11": "@gabungan:salah>benar?aturan=KT-11"
+    "gab11": "@gabungan:salah>benar?aturan=KT-11",
+    "tk01Hubung": ["dan", "atau", "serta"],
+    "tk01Henti": ["yang", "antara", "adalah", "ialah", "merupakan", "yaitu", "yakni", "bahwa", "tetapi", "namun", "sedangkan", "melainkan", "maupun", "juga", "pun", "dan", "atau", "serta"],
+    "tk01Pembuka": ["dalam", "pada", "di", "ke", "dari", "untuk", "bagi", "berdasarkan", "menurut", "sebagai", "terhadap", "melalui", "tentang", "mengenai", "atas", "tanpa", "selama", "sesudah", "hingga", "sampai", "seiring", "sesuai", "saat", "sementara", "sehingga", "oleh", "dengan", "sehubungan", "akan", "namun", "selain", "jadi", "kemudian", "selanjutnya", "lalu", "maka", "sebab", "akhirnya", "akibatnya", "sebaliknya", "adapun", "sedangkan", "padahal", "bahkan", "apalagi", "misalnya", "contohnya", "pertama", "kedua", "ketiga", "keempat", "kelima", "terakhir"],
+    "tk02Kecuali": ["akan"],
+    "tk03Awal": ["jika", "kalau", "apabila", "bila", "karena", "agar", "supaya", "meskipun", "walaupun", "ketika", "setelah", "sebelum", "sejak", "seandainya"],
+    "tk03Lanjut": ["itu", "ini", "demikian"],
+    "tk05Kecuali": ["demikian", "begitu", "juga", "pula", "pun", "lagi"],
+    "td01Frasa": ["terdiri atas", "terdiri dari", "antara lain"],
+    "td03Pembuka": ["keterangan", "dengan"]
   },
   "rules": [
     {
@@ -52,6 +61,123 @@
       "message": "Judul, subjudul, serta keterangan gambar atau tabel tidak diakhiri titik.",
       "note": "Native TT10. Token terakhir bukan spasi adalah titik. Dilewati: sesudah singkatan bertitik (EF_ABBR), kata yang dengan titik ada di singkatan-titik.tsv (dkk., dll.), huruf kapital tunggal (inisial; akibatnya Lampiran A. atau Bab I. tidak ditandai), elipsis, penanda objek atau URL. Tanda tanya dan seru tidak dibahas. Temuan mencakup kata terakhir dan titiknya.",
       "native": "TT10"
+    },
+    {
+      "id": "TK-01",
+      "category": "B",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Dalam rincian tiga unsur atau lebih, koma dipakai juga sebelum dan, atau, serta yang terakhir: {saran}.",
+      "note": "Native TK01. Dalam satu kalimat: kata kecil rapat dengan koma, 1-3 kata kecil (X), dan/atau/serta (tk01Hubung), kata kecil. Lewati: huruf kapital pada unsur (nama resmi lembaga), kata tk01Henti di X (yang, antara, konjungsi), tab, dan koma penutup frasa/anak kalimat pembuka (tanpa koma lain sejak awal kalimat dan kalimat diawali tk01Pembuka atau tk03Awal). Rincian dua unsur tidak punya koma. Mati di tabel. Temuan = kata terakhir X; saran = kata itu + koma.",
+      "native": "TK01"
+    },
+    {
+      "id": "TK-02",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Koma dipakai sebelum tetapi, melainkan, dan sedangkan dalam kalimat majemuk setara.",
+      "note": "Kata (bukan akan, bukan awal kalimat), spasi, tetapi/melainkan/sedangkan. Di awal kalimat milik TK-02b. Pola diindeks pada kata penghubung (jangkar).",
+      "patterns": [
+        {"match": [{"k": "w", "notIn": "@tk02Kecuali", "notBos": true}, {"k": "s", "tab": false}, {"k": "w", "eq": ["tetapi", "melainkan", "sedangkan"]}], "fix": "{1}, {3}"}
+      ]
+    },
+    {
+      "id": "TK-02b",
+      "category": "B",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Tetapi, sedangkan, dan melainkan menghubungkan unsur di dalam kalimat. Di awal kalimat pakai Akan tetapi atau Namun.",
+      "note": "Tetapi di awal kalimat: saran Akan tetapi / Namun. Sedangkan dan melainkan di awal kalimat: pesan saja.",
+      "patterns": [
+        {"match": [{"k": "w", "eq": "tetapi", "bos": true}], "fix": ["Akan tetapi", "Namun"]},
+        {"match": [{"k": "w", "eq": ["sedangkan", "melainkan"], "bos": true}]}
+      ]
+    },
+    {
+      "id": "TK-03",
+      "category": "B",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Anak kalimat yang mendahului induk kalimat diikuti koma. Letakkan koma di akhir anak kalimat.",
+      "note": "Native TK03. Kalimat diawali kata tk03Awal, paling sedikit 6 kata, tanpa koma, titik koma atau titik dua sampai akhir kalimat; kata berikutnya bukan tk03Lanjut (Setelah itu, Karena itu, Meskipun demikian). Temuan pada kata pertama, tanpa perbaikan otomatis (letak koma butuh pembaca).",
+      "native": "TK03"
+    },
+    {
+      "id": "TK-04",
+      "category": "B",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Koma tidak dipakai sebelum anak kalimat yang mengikuti induk kalimat.",
+      "note": "Panel 3 Q4: koma, spasi, karena/agar/supaya/jika/kalau/apabila/bahwa; sehingga milik TK-04b. Lewati bila koma atau ) ada dalam 3 token sebelumnya (sisipan atau keterangan di antara induk dan penghubung), dan bila diikuti itu/ini/demikian/begitu (karena itu = penghubung).",
+      "patterns": [
+        {"match": [{"k": "p", "eq": ","}, {"k": "s", "tab": false}, {"k": "w", "eq": ["karena", "agar", "supaya", "jika", "kalau", "apabila", "bahwa"]}], "span": [1, 2], "fix": " ", "notBefore": [{"k": "p", "eq": [",", ")"]}, {"k": "*", "opt": 1}, {"k": "*", "opt": 1}], "notAfter": [{"k": "s"}, {"k": "w", "eq": ["itu", "ini", "demikian", "begitu"]}]}
+      ]
+    },
+    {
+      "id": "TK-04b",
+      "category": "C",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Koma tidak dipakai sebelum sehingga yang mengikuti induk kalimat.",
+      "note": "Panel 3 Q4: sering dipakai penulis dan tidak ada bukti salah, jadi kategori C: mati bawaan, hanya tampil bila Saran lanjutan menyala. Tanpa defaultOff (defaultOff menuntut Aktifkan aturan, Saran lanjutan saja tidak cukup). Pengecualian sama dengan TK-04.",
+      "patterns": [
+        {"match": [{"k": "p", "eq": ","}, {"k": "s", "tab": false}, {"k": "w", "eq": "sehingga"}], "span": [1, 2], "fix": " ", "notBefore": [{"k": "p", "eq": [",", ")"]}, {"k": "*", "opt": 1}, {"k": "*", "opt": 1}]}
+      ]
+    },
+    {
+      "id": "TK-05",
+      "category": "A",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Ungkapan penghubung antarkalimat di awal kalimat diikuti koma.",
+      "note": "Frasa penghubung kategori A (penghubung.tsv) di awal kalimat, spasi, kata yang bukan tk05Kecuali (Namun demikian, Selain itu juga). Jadi, Kemudian, Selanjutnya (kategori B) tidak dibahas: bisa verba atau keterangan.",
+      "patterns": [
+        {"match": [{"phrase": "@penghubung:frasa?kategori=A", "bos": true}, {"k": "s", "tab": false}, {"k": "w", "notIn": "@tk05Kecuali"}], "span": [1, 2], "fix": "{ph}, "}
+      ]
+    },
+    {
+      "id": "TK-05b",
+      "category": "B",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-koma/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Ungkapan penghubung antarkalimat mengawali kalimat baru. Di tengah kalimat pakai konjungsi seperti tetapi, atau pisahkan kalimatnya.",
+      "note": "Sesudah koma: frasa penghubung kategori A berhuruf kecil. namun: saran tetapi; yang lain pesan saja. Bukan jadi, kemudian, selanjutnya (kategori B, F27).",
+      "patterns": [
+        {"match": [{"k": "p", "eq": ","}, {"k": "s", "tab": false}, {"k": "w", "eq": "namun", "case": "lower"}], "span": [3, 3], "fix": "tetapi"},
+        {"match": [{"k": "p", "eq": ","}, {"k": "s", "tab": false}, {"phrase": "@penghubung:frasa?kategori=A", "case": "lower", "notLike": "namun"}], "span": [3, 3]}
+      ]
+    },
+    {
+      "id": "TD-01",
+      "category": "B",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-titik-dua/",
+      "zones": ["isi", "poin", "catatan"],
+      "message": "Titik dua tidak dipakai sesudah kata yang menuntut pelengkap, seperti meliputi, yaitu, atau adalah.",
+      "note": "Kata atau frasa td01Frasa, spasi opsional, titik dua: hapus titik dua (dan spasi sebelumnya). Sebagai berikut: dan pernyataan lengkap sebelum titik dua sah.",
+      "patterns": [
+        {"match": [{"k": "w", "eq": ["meliputi", "yaitu", "yakni", "ialah", "adalah", "berupa", "mencakup", "seperti"]}, {"k": "s", "tab": false, "opt": 1}, {"k": "p", "eq": ":"}], "span": [2, 3], "fix": "{del}"},
+        {"match": [{"phrase": "@td01Frasa"}, {"k": "s", "tab": false, "opt": 1}, {"k": "p", "eq": ":"}], "span": [2, 3], "fix": "{del}"}
+      ]
+    },
+    {
+      "id": "TD-03",
+      "category": "B",
+      "group": "tandaBaca",
+      "eyd": "penggunaan-tanda-baca/tanda-titik-dua/",
+      "zones": ["isi", "poin", "judul"],
+      "message": "Titik dua ditulis rapat dengan kata sebelumnya, tanpa spasi.",
+      "note": "Native TD03, tanpa perbaikan otomatis (Q6). Satu spasi (bukan tab) di antara kata dan titik dua. Lewati legenda rumus/hipotesis (token awal paragraf paling banyak 3 huruf, angka atau subskrip lalu spasi dan titik dua: Ho, H1, Y, X1) dan paragraf paling banyak 12 kata di blok sesudah paragraf berawal Keterangan/dengan (td03Pembuka) sampai paragraf lebih panjang atau judul (status pindai ctx scan). Mati di tabel (format tanda tangan Nama : ...).",
+      "native": "TD03"
     },
     {
       "id": "SP-01",

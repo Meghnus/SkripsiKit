@@ -1,0 +1,89 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: kalimat buatan sendiri (Task 13, keluarga koma dan titik dua TK-01..TK-05b, TD-01, TD-03)
+# Korpus berjalan dengan Saran lanjutan menyala (kategori C tampil); penyaringnya diuji terpisah.
+kalimat	zona	harapan	catatan
+Data dikumpulkan melalui observasi, wawancara dan dokumentasi.		TK-01:"wawancara"→"wawancara,"	contoh katalog
+Peneliti menyiapkan angket, pedoman wawancara atau lembar observasi.		TK-01:"wawancara"→"wawancara,"	unsur dua kata, atau
+Sekolah ini memiliki guru, siswa serta tenaga kependidikan yang aktif.		TK-01:"siswa"→"siswa,"	serta
+Faktor yang diteliti ialah motivasi, minat belajar, sikap dan prestasi siswa.		TK-01:"sikap"→"sikap,"	empat unsur
+Data dikumpulkan melalui wawancara dan dokumentasi.			neg:TK-01 rincian dua unsur
+Observasi, wawancara, dan dokumentasi dipakai dalam penelitian ini.			neg:TK-01 sudah berkoma
+data dikumpulkan melalui observasi, wawancara dan dokumentasi	tabel		neg:TK-01 tabel
+Penelitian ini didanai Kementerian Pendidikan, Kebudayaan, Riset dan Teknologi.			neg:TK-01 nama resmi lembaga
+Selain itu, guru dan siswa terlibat aktif.			neg:TK-01 neg:TK-05 koma penutup ungkapan pembuka
+Jika nilainya tinggi, siswa aktif dan kreatif.			neg:TK-01 neg:TK-03 koma penutup anak kalimat
+Pada tahap ini, siswa membaca dan menulis.			neg:TK-01 keterangan pembuka
+Hasil ini menarik, yang tinggi dan rendah dibandingkan.			neg:TK-01 yang bukan unsur rincian
+Model ini sudah diuji tetapi belum diterapkan.		TK-02:"diuji tetapi"→"diuji, tetapi"	contoh katalog
+Hasilnya bukan kenaikan melainkan penurunan.		TK-02:"kenaikan melainkan"→"kenaikan, melainkan"	
+Kelas A memakai media sedangkan kelas B tidak.		TK-02:"media sedangkan"→"media, sedangkan"	
+Model itu murah akan tetapi kurang tahan lama.			neg:TK-02 akan tetapi
+Model ini sudah diuji, tetapi belum diterapkan.			neg:TK-02 neg:TK-02b sudah berkoma
+Tetapi, hasilnya belum memuaskan.		TK-02b:"Tetapi"→"Akan tetapi"	neg:TK-02 awal kalimat milik TK-02b
+Data sudah lengkap. Tetapi analisis belum selesai.		TK-02b:"Tetapi"→"Akan tetapi"	awal kalimat kedua
+Sedangkan kelas kontrol memakai metode ceramah.		TK-02b:"Sedangkan"→""	pesan saja
+Melainkan hasil itu justru menurun.		TK-02b:"Melainkan"→""	pesan saja
+Akan tetapi, hasilnya belum memuaskan.			neg:TK-02b neg:TK-02 neg:TK-05 akan tetapi berkoma
+Namun, hasilnya belum memuaskan.			neg:TK-02b neg:TK-05
+Jika data berdistribusi normal maka uji t digunakan.		TK-03:"Jika"→""	contoh katalog; tanpa perbaikan otomatis
+Karena sampelnya kecil hasil penelitian ini sulit digeneralisasi.		TK-03:"Karena"→""	
+Setelah data terkumpul peneliti melakukan analisis statistik.		TK-03:"Setelah"→""	
+Meskipun waktunya singkat siswa mampu menyelesaikan tugas.		TK-03:"Meskipun"→""	
+Setelah itu peneliti menganalisis data yang terkumpul.			neg:TK-03 Setelah itu
+Karena itu hasil penelitian ini perlu diuji ulang.			neg:TK-03 Karena itu
+Jika data normal, uji t digunakan untuk analisis.			neg:TK-03 sudah berkoma
+Jika perlu ulangi.			neg:TK-03 kalimat sangat pendek
+Peneliti menguji data jika data berdistribusi normal.			neg:TK-03 neg:TK-04 anak kalimat di belakang
+Nilai meningkat, karena dapat dukungan guru.		TK-04:", "→" "	contoh katalog (panel 3)
+Siswa perlu berlatih, agar mampu menulis dengan baik.		TK-04:", "→" "	
+Peneliti menyatakan, bahwa hipotesis diterima.		TK-04:", "→" "	
+Uji t dipakai, jika data berdistribusi normal.		TK-04:", "→" "	
+Hasil naik, misalnya, karena beban berkurang.			neg:TK-04 koma penutup sisipan (panel 3)
+Hasil naik (lihat Tabel 2), karena beban berkurang.			neg:TK-04 keterangan dalam kurung (panel 3)
+Data tidak normal, karena itu dipakai uji nonparametrik.			neg:TK-04 karena itu = penghubung
+Nilai meningkat karena dapat dukungan guru.			neg:TK-04 tanpa koma
+Nilai meningkat, sehingga dapat diterima.		TK-04b:", "→" "	neg:TK-04 sehingga milik TK-04b (C)
+Data tidak lengkap, sehingga sampel dikurangi.		TK-04b:", "→" "	
+Waktu terbatas, sehingga tes diulang.		TK-04b:", "→" "	
+Nilai meningkat sehingga dapat diterima.			neg:TK-04b tanpa koma
+Hasil naik, misalnya, sehingga beban berkurang.			neg:TK-04b koma penutup sisipan
+Hasil naik (lihat Tabel 2), sehingga beban berkurang.			neg:TK-04b keterangan dalam kurung
+Oleh karena itu peneliti memilih metode kuantitatif.		TK-05:"Oleh karena itu "→"Oleh karena itu, "	contoh katalog
+Namun hasilnya belum signifikan.		TK-05:"Namun "→"Namun, "	
+Selain itu siswa juga aktif bertanya.		TK-05:"Selain itu "→"Selain itu, "	
+Data sudah lengkap. Dengan demikian analisis dapat dimulai.		TK-05:"Dengan demikian "→"Dengan demikian, "	awal kalimat kedua
+Jadi guru adalah pekerjaan yang mulia.			neg:TK-05 Jadi bisa verba (kecuali katalog)
+Kemudian peneliti menganalisis data.			neg:TK-05 Kemudian (kategori B, tidak dibahas)
+Selanjutnya peneliti menyusun laporan.			neg:TK-05 Selanjutnya (kategori B, tidak dibahas)
+Oleh karena itu, peneliti memilih metode kuantitatif.			neg:TK-05 sudah berkoma
+Namun demikian hasilnya belum signifikan.			neg:TK-05 Namun demikian
+Data sudah lengkap, namun hasilnya belum signifikan.		TK-05b:"namun"→"tetapi"	contoh katalog
+Sampel kecil, oleh karena itu hasilnya terbatas.		TK-05b:"oleh karena itu"→""	pesan saja
+Model ini efektif, dengan demikian layak dipakai.		TK-05b:"dengan demikian"→""	
+Data valid, akan tetapi sampelnya kecil.		TK-05b:"akan tetapi"→""	neg:TK-02 akan tetapi
+Data dikumpulkan, kemudian dianalisis.			neg:TK-05b F27 kemudian
+Sampel kecil, jadi hasilnya terbatas.			neg:TK-05b F27 jadi
+Tahap awal, selanjutnya tahap inti.			neg:TK-05b F27 selanjutnya
+Data sudah lengkap. Namun, hasilnya belum signifikan.			neg:TK-05b di awal kalimat
+Kegiatan ini meliputi: persiapan, pelaksanaan, dan evaluasi.		TD-01:":"→∅	contoh katalog; hapus titik dua
+Sampel penelitian ini adalah: siswa kelas VII.		TD-01:":"→∅	
+Instrumen terdiri atas: angket dan pedoman wawancara.		TD-01:":"→∅	frasa
+Contoh media antara lain: video dan gambar.		TD-01:":"→∅	frasa
+Data penelitian ini berupa : skor angket.		TD-01:" :"→∅	P12: TD-01 menang atas TD-03 pada titik dua yang sama
+Langkah penelitian sebagai berikut: persiapan dan pelaksanaan.			neg:TD-01 sebagai berikut sah
+Peneliti menetapkan dua tujuan: menguji model dan mengukur dampaknya.			neg:TD-01 pernyataan lengkap
+Kegiatan ini meliputi persiapan dan pelaksanaan.			neg:TD-01 tanpa titik dua
+Tujuan : menguji model pembelajaran		TD-03:" :"→""	contoh katalog; tanpa perbaikan otomatis (Q6)
+Metode penelitian : kuantitatif		TD-03:" :"→""	
+Rumusan Masalah : Pertanyaan Penelitian	judul	TD-03:" :"→""	zona judul
+Keterangan : X1 = motivasi		TD-03:" :"→""	hanya titik dua sesudah Keterangan
+Nama : Rina	poin	TD-03:" :"→""	zona poin
+Ho : Tidak ada pengaruh			neg:TD-03 legenda hipotesis (panel 3 Q6)
+H1 : Ada pengaruh			neg:TD-03 legenda hipotesis
+Y : variabel terikat			neg:TD-03 legenda rumus
+X\u2081 : motivasi belajar			neg:TD-03 legenda bersubskrip
+dengan Y : nilai prestasi belajar			neg:TD-03 legenda sesudah dengan
+Tujuan : menguji	tabel		neg:TD-03 tabel (format tanda tangan)
+Tujuan: menguji model pembelajaran			neg:TD-03 sudah rapat
+Nama\t: Rina			neg:TD-03 tab perataan
+pukul 10 : 30			neg:TD-03 bukan sesudah kata

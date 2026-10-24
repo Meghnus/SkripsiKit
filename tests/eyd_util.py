@@ -4,13 +4,15 @@ Corpus TSV (tests/eyd/korpus/*.tsv), columns `kalimat`, `zona`, `harapan`, `cata
 - `kalimat` is literal text except two escapes: `\\t` (tab) and `\\uXXXX` (one char, e.g. U+00A0, U+FFFC).
 - `zona` empty = `isi`.
 - `harapan` = items joined by ` | `; each item is `RULE:"teks"→"saran"` with JSON-quoted strings
-  (`""` = no fix). Empty = no finding at all. Only saran[0] is compared.
+  (`""` = no fix, `∅` unquoted = the deletion fix: saran [""], Task 13). Empty = no finding at all.
+  Only saran[0] is compared.
 - `catatan` may start with one or more `neg:<RULE>` marks (a negative aimed at that rule); free text follows.
 Lines starting with `#` and blank lines are skipped; the first other line is the header.
 """
 import json
 import re
 from collections import Counter
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -20,7 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 KORPUS = ROOT / "tests" / "eyd" / "korpus"
 RULE_ID = r"[A-Z]{2,3}-[0-9A-Z]{1,3}[a-z]?"
 JSTR = r'"(?:[^"\\]|\\.)*"'
-ITEM = re.compile(rf"({RULE_ID}):({JSTR})→({JSTR})")
+DELETE = "∅"           # harapan saran of a deletion fix (finding saran == [""])
+ITEM = re.compile(rf"({RULE_ID}):({JSTR})→({JSTR}|{DELETE})")
 NEG = re.compile(rf"neg:({RULE_ID})")
 ESC = re.compile(r"\\(t|u[0-9A-Fa-f]{4})")
 
@@ -51,7 +54,8 @@ def parse_harapan(cell, where=""):
         m = ITEM.match(cell, pos)
         if not m:
             raise ValueError(f"{where}: bad harapan item at {cell[pos:]!r}")
-        out.append((m.group(1), json.loads(m.group(2)), json.loads(m.group(3))))
+        sar = DELETE if m.group(3) == DELETE else json.loads(m.group(3))
+        out.append((m.group(1), json.loads(m.group(2)), sar))
         pos = m.end()
         if pos < len(cell):
             if not cell.startswith(" | ", pos):
@@ -98,24 +102,50 @@ def all_rows():
     return [r for p in korpus_files() for r in read_korpus(p)]
 
 
+@contextmanager
+def eyd_advanced(eyd, on=True):
+    """eyd.advanced ("Saran lanjutan") on for the block; settings.json is restored byte for byte."""
+    path = Path(eyd.word.Run("SK_HomeDir")) / "settings.json"
+    old = path.read_bytes() if path.exists() else None
+    eyd.word.Run("SK_EYD_SetSetting", "advanced", "true" if on else "false")
+    try:
+        yield
+    finally:
+        if old is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_bytes(old)
+        eyd.word.Run("SK_ReloadSettings")
+
+
 def check_rows(eyd, rows):
-    """Findings per row: one SK_EYD_CheckBatch call per zona. Returns {id(row): findings}."""
+    """Findings per row: one SK_EYD_CheckBatch call per zona, each row checked alone (a fresh scan
+    state, Task 13: rows are independent paragraphs). The corpus runs with "Saran lanjutan" on, so
+    category C rules show (TK-04b); the filters have their own tests. Returns {id(row): findings}."""
     out = {}
     by_zone = {}
     for r in rows:
         assert "\n" not in r.kalimat, r.where()
         by_zone.setdefault(r.zona, []).append(r)
-    for zona, group in by_zone.items():
-        found = eyd.batch([r.kalimat for r in group], zona)
-        assert len(found) == len(group), (zona, len(found), len(group))
-        for r, f in zip(group, found):
-            out[id(r)] = f
+    with eyd_advanced(eyd):
+        for zona, group in by_zone.items():
+            found = eyd.batch([r.kalimat for r in group], zona, alone=True)
+            assert len(found) == len(group), (zona, len(found), len(group))
+            for r, f in zip(group, found):
+                out[id(r)] = f
     return out
+
+
+def saran0(f):
+    """First suggestion; "" = no fix (message only), DELETE = the deletion fix."""
+    if not f["saran"]:
+        return ""
+    return DELETE if f["saran"][0] == "" else f["saran"][0]
 
 
 def triples(findings):
     """Multiset of (aturan, teks, saran0): a duplicated or missing identical finding still shows."""
-    return Counter((f["aturan"], f["teks"], f["saran"][0] if f["saran"] else "") for f in findings)
+    return Counter((f["aturan"], f["teks"], saran0(f)) for f in findings)
 
 
 def u16slice(text, start, length):

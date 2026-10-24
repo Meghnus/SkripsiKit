@@ -421,12 +421,15 @@ class EydHelper:
         import json
         return json.loads(self.word.Run("SK_EYD_CheckText", text, zone) or "[]")
 
-    def batch(self, texts, zone="isi"):
-        """One SK_EYD_CheckBatch call: a findings list per text (texts never hold a newline)."""
+    def batch(self, texts, zone="isi", zones=None, alone=False):
+        """One SK_EYD_CheckBatch call: a findings list per text (texts never hold a newline). The
+        texts are paragraphs in order (one scan state, Task 13); zones = one zone per text (optional);
+        alone = every text with a fresh scan state."""
         import json
         texts = list(texts)
         assert not any("\n" in t for t in texts)
-        return json.loads(self.word.Run("SK_EYD_CheckBatch", "\n".join(texts), zone) or "[]")
+        zs = "\n".join(zones) if zones else ""
+        return json.loads(self.word.Run("SK_EYD_CheckBatch", "\n".join(texts), zone, zs, bool(alone)) or "[]")
 
     def doc_check(self):
         raise NotImplementedError("eyd.doc_check arrives with Task 23")

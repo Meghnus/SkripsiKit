@@ -33,6 +33,7 @@ GROUPS = {"tidakBaku", "kataDepan", "penulisanKata", "tandaBaca", "hurufKapital"
 ZONES = {"isi", "poin", "judul", "keterangan", "tabel", "catatan"}
 CAPTURES = {str(i) for i in range(1, 10)} | {"h", "t", "ph"}
 NATIVE_CAPTURES = {"stem", "digits"}
+DEL_FIX = "{del}"      # M4: a fix that is exactly this deletes the span (suggestion "")
 MODIFIER = re.compile(r"^(lower|upper1|nodot|replace:[^:{}]+:[^:{}]*)$")
 TEMPLATE = re.compile(r"\{([^{}]*)\}")
 
@@ -52,11 +53,11 @@ FAMILIES = {
 }
 SCOPE = [i for ids in FAMILIES.values() for i in ids]
 # P12 order (plan, line before Task 12). A "*" group expands in catalogue order (the row order of
-# docs/research/eyd/aturan-eyd-v.md, not the family order above); TD-01 stands for the TD group
-# (TD-01, TD-03), the order line predates TD-03.
+# docs/research/eyd/aturan-eyd-v.md, not the family order above). The plan's line omits TD-03;
+# ruling (Task 13 hand-off): TD-03 comes right after TD-01.
 ORDER = ["KT-08", "KT-09", "KT-10", "KT-11", "KT-02", "LX-A", "LX-B", "LX-R", "KD-01", "KD-02", "KT-01",
-         "KT-06", "PR-02", "SA-*", "MF-02", "MF-01", "US-*", "HK-*", "AB-*", "TT-*", "TK-*", "TD-*", "SP-*",
-         "TKR-01", "LX-K", "HM-03"]
+         "KT-06", "PR-02", "SA-*", "MF-02", "MF-01", "US-*", "HK-*", "AB-*", "TT-*", "TK-*", "TD-01", "TD-03",
+         "SP-*", "TKR-01", "LX-K", "HM-03"]
 CONTESTED = {"HK-21": "T12", "AB-06": "T17", "US-08": "T19"}
 CATALOGUE = ROOT / "docs" / "research" / "eyd" / "aturan-eyd-v.md"
 
@@ -283,6 +284,11 @@ def check_pattern(pat, lists, native, errors, where):
             errors.append(f"{where}.fix: must be a string or a string array")
         else:
             for f in fixes:
+                if f == DEL_FIX:
+                    continue
+                if DEL_FIX in f:
+                    errors.append(f"{where}.fix: {DEL_FIX} must be the whole fix")
+                    continue
                 check_template(f, lists, native, errors, f"{where}.fix")
     if "category" in pat and pat["category"] not in CATEGORIES:
         errors.append(f"{where}.category: {pat['category']!r} not in A/B/C")
@@ -469,6 +475,7 @@ def test_validator_accepts_full_schema_fixture():
     (lambda d: d["rules"][1]["patterns"][0].update(categoryFrom="list"), "categoryFrom"),
     (lambda d: d["rules"][1]["patterns"][0].update(span=[1, 3]), "span"),
     (lambda d: d["rules"][1].update(zones=["isi", "lampiran"]), "zones"),
+    (lambda d: d["rules"][0]["patterns"][0].update(fix="a{del}"), "must be the whole fix"),
     (lambda d: d["rules"][3].pop("patterns"), "needs patterns and/or native"),
 ])
 def test_validator_rejects(mutate, needle):
