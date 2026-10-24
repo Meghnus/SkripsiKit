@@ -1,0 +1,163 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="Spike2_OnLoad14">
+  <ribbon>
+    <tabs>
+      <tab id="skTab" getLabel="SK_GetLabel">
+        <group id="grpDok" getLabel="SK_GetLabel">
+          <button id="bSetup" getLabel="SK_GetLabel" size="large" imageMso="PageSetupPageDialog" onAction="SK_OnAction" tag="setup.open" getScreentip="SK_GetScreentip"/>
+          <button id="bOutline" getLabel="SK_GetLabel" size="large" imageMso="ViewOutlineView" onAction="SK_OnAction" tag="outline.insert" getScreentip="SK_GetScreentip"/>
+          <menu id="mDokLain" getLabel="SK_GetLabel" size="large" imageMso="AddInManager">
+            <button id="bPdf" getLabel="SK_GetLabel" imageMso="FileSaveAsPdfOrXps" onAction="SK_OnAction" tag="export.pdf"/>
+            <menuSeparator id="sepDokLain"/>
+            <button id="bRemap" getLabel="SK_GetLabel" imageMso="OutlinePromote" onAction="SK_OnAction" tag="remap.headings" getScreentip="SK_GetScreentip"/>
+            <button id="bChap" getLabel="SK_GetLabel" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="chapter.format"/>
+            <button id="bLang" getLabel="SK_GetLabel" imageMso="SetLanguage" onAction="SK_OnAction" tag="proofing.language"/>
+          </menu>
+        </group>
+        <group id="grpStruktur" getLabel="SK_GetLabel">
+          <button id="bBab" getLabel="SK_GetLabel" size="large" imageMso="MultilevelListGallery" onAction="SK_OnAction" tag="heading.1" getScreentip="SK_GetScreentip"/>
+          <menu id="mSub" getLabel="SK_GetLabel" size="large" imageMso="OutlineDemote">
+            <button id="bH2" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.2"/>
+            <button id="bH3" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.3"/>
+            <button id="bH4" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.4"/>
+            <button id="bH5" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.5"/>
+            <button id="bH6" getLabel="SK_GetLabel" imageMso="OutlineDemote" onAction="SK_OnAction" tag="heading.6"/>
+          </menu>
+          <button id="bNonBab" getLabel="SK_GetLabel" getScreentip="SK_GetScreentip" imageMso="QuickStylesGallery" onAction="SK_OnAction" tag="title.nonchapter"/>
+          <button id="bSub" getLabel="SK_GetLabel" imageMso="ChangeCase" onAction="SK_OnAction" tag="title.subtitle"/>
+          <button id="bNormal" getLabel="SK_GetLabel" imageMso="ClearFormatting" onAction="SK_OnAction" tag="style.normal"/>
+        </group>
+        <group id="grpIsi" getLabel="SK_GetLabel">
+          <menu id="mBody" getLabel="SK_GetLabel" size="large" imageMso="ParagraphIndentLeft">
+            <button id="bB1" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.1"/>
+            <button id="bB2" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.2"/>
+            <button id="bB3" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.3"/>
+            <button id="bB4" getLabel="SK_GetLabel" imageMso="ParagraphIndentLeft" onAction="SK_OnAction" tag="body.4"/>
+          </menu>
+          <menu id="mPoin" getLabel="SK_GetLabel" size="large" imageMso="NumberingGallery">
+            <button id="bL1" getLabel="SK_GetLabel" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.1"/>
+            <button id="bL2" getLabel="SK_GetLabel" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.2"/>
+            <button id="bL3" getLabel="SK_GetLabel" imageMso="NumberingGallery" onAction="SK_OnAction" tag="list.3"/>
+          </menu>
+        </group>
+        <group id="grpCaption" getLabel="SK_GetLabel">
+          <button id="bCapG" getLabel="SK_GetLabel" size="large" imageMso="CaptionInsert" onAction="SK_OnAction" tag="caption.figure"/>
+          <button id="bCapT" getLabel="SK_GetLabel" imageMso="TableInsertGallery" onAction="SK_OnAction" tag="caption.table"/>
+          <button id="bCapL" getLabel="SK_GetLabel" imageMso="HyperlinkInsert" onAction="SK_OnAction" tag="caption.appendix"/>
+          <button id="bCapC" getLabel="SK_GetLabel" imageMso="TextBoxInsert" onAction="SK_OnAction" tag="caption.custom"/>
+          <menu id="mBagan" getLabel="SK_GetLabel" size="large" imageMso="SmartArtInsert" getScreentip="SK_GetScreentip">
+            <button id="bGantt" getLabel="SK_GetLabel" imageMso="TableInsert" onAction="SK_OnAction" tag="chart.gantt" getScreentip="SK_GetScreentip"/>
+            <button id="bShade" getLabel="SK_GetLabel" imageMso="ShadingColorPicker" onAction="SK_OnAction" tag="chart.shade" getScreentip="SK_GetScreentip"/>
+            <button id="bFlow" getLabel="SK_GetLabel" imageMso="SmartArtInsert" onAction="SK_OnAction" tag="chart.flow" getScreentip="SK_GetScreentip"/>
+            <button id="bOrg" getLabel="SK_GetLabel" imageMso="OrganizationChartInsert" onAction="SK_OnAction" tag="chart.org" getScreentip="SK_GetScreentip"/>
+          </menu>
+          <button id="bToc" getLabel="SK_GetLabel" imageMso="TableOfContentsGallery" onAction="SK_OnAction" tag="toc.insert"/>
+          <menu id="mLists" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert">
+            <button id="bLG" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.figures"/>
+            <button id="bLT" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.tables"/>
+            <button id="bLL" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.appendices"/>
+            <button id="bLC" getLabel="SK_GetLabel" imageMso="TableOfFiguresInsert" onAction="SK_OnAction" tag="list.custom"/>
+          </menu>
+          <button id="bUpd" getLabel="SK_GetLabel" imageMso="Refresh" onAction="SK_OnAction" tag="fields.update"/>
+        </group>
+        <group id="grpPage" getLabel="SK_GetLabel">
+          <button id="bGen" getLabel="SK_GetLabel" size="large" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="pagegen.open"/>
+          <button id="bAuto" getLabel="SK_GetLabel" size="large" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.autoChapter"/>
+          <menu id="mPageMore" getLabel="SK_GetLabel" size="large" imageMso="HeaderFooterNumberOfPagesInsert">
+            <button id="bPNForm" getLabel="SK_GetLabel" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="pagenum.open"/>
+            <button id="bSec" getLabel="SK_GetLabel" imageMso="BreaksGallery" onAction="SK_OnAction" tag="section.break"/>
+            <menuSeparator id="sepJenis" getTitle="SK_GetTitle"/>
+            <!-- owner round 5: number type first, then its position (same positions in all three) -->
+            <menu id="mRomL" getLabel="SK_GetLabel" imageMso="PageNumberFormat">
+              <button id="bRom" getLabel="SK_GetLabel" getScreentip="SK_GetScreentip" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.roman"/>
+              <menuSeparator id="sepPosRL" getTitle="SK_GetTitle"/>
+              <button id="bRomBC" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.romanBottomCenter"/>
+              <button id="bRomBL" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.romanBottomLeft"/>
+              <button id="bRomBR" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.romanBottomRight"/>
+              <button id="bRomTL" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.romanTopLeft"/>
+              <button id="bRomTC" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.romanTopCenter"/>
+              <button id="bRomTR" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.romanTopRight"/>
+              <menuSeparator id="sepPolaRL" getTitle="SK_GetTitle"/>
+              <button id="bRomOut" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.romanOutside"/>
+            </menu>
+            <menu id="mRomU" getLabel="SK_GetLabel" imageMso="PageNumberFormat">
+              <button id="bRomU" getLabel="SK_GetLabel" getScreentip="SK_GetScreentip" imageMso="PageNumberFormat" onAction="SK_OnAction" tag="page.romanUpper"/>
+              <menuSeparator id="sepPosRU" getTitle="SK_GetTitle"/>
+              <button id="bRomUBC" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.romanUpperBottomCenter"/>
+              <button id="bRomUBL" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.romanUpperBottomLeft"/>
+              <button id="bRomUBR" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.romanUpperBottomRight"/>
+              <button id="bRomUTL" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.romanUpperTopLeft"/>
+              <button id="bRomUTC" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.romanUpperTopCenter"/>
+              <button id="bRomUTR" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.romanUpperTopRight"/>
+              <menuSeparator id="sepPolaRU" getTitle="SK_GetTitle"/>
+              <button id="bRomUOut" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.romanUpperOutside"/>
+            </menu>
+            <menu id="mArab" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert">
+              <menuSeparator id="sepPosAr" getTitle="SK_GetTitle"/>
+              <button id="bArB" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.arabicBottom"/>
+              <button id="bArBL" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.arabicBottomLeft"/>
+              <button id="bArBR" getLabel="SK_GetLabel" imageMso="FooterInsertGallery" onAction="SK_OnAction" tag="page.arabicBottomRight"/>
+              <button id="bArTL" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.arabicTopLeft"/>
+              <button id="bArTC" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.arabicTopCenter"/>
+              <button id="bArT" getLabel="SK_GetLabel" imageMso="HeaderInsertGallery" onAction="SK_OnAction" tag="page.arabicTopRight"/>
+              <menuSeparator id="sepPola" getTitle="SK_GetTitle"/>
+              <button id="bArCh" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicChapter"/>
+              <button id="bArOut" getLabel="SK_GetLabel" imageMso="HeaderFooterPageNumberInsert" onAction="SK_OnAction" tag="page.arabicOutside"/>
+            </menu>
+            <menuSeparator id="sepHapus"/>
+            <button id="bClr" getLabel="SK_GetLabel" imageMso="ClearAllFormatting" onAction="SK_OnAction" tag="page.clear"/>
+            <menuSeparator id="sepLand" getTitle="SK_GetTitle"/>
+            <button id="bLand" getLabel="SK_GetLabel" imageMso="PageOrientationLandscape" onAction="SK_OnAction" tag="page.landscape" getScreentip="SK_GetScreentip"/>
+            <button id="bPort" getLabel="SK_GetLabel" imageMso="PageOrientationPortrait" onAction="SK_OnAction" tag="page.portrait"/>
+          </menu>
+        </group>
+        <group id="grpSk" getLabel="SK_GetLabel">
+          <toggleButton id="tEnabled" getLabel="SK_GetLabel" size="large" imageMso="AcceptInvitation" onAction="SK_OnToggle" getPressed="SK_GetEnabledPressed" getScreentip="SK_GetScreentip"/>
+          <button id="bKeys" getLabel="SK_GetLabel" imageMso="Help" onAction="SK_OnAction" tag="help.shortcuts"/>
+          <editBox id="eFind" getLabel="SK_GetLabel" showLabel="false" imageMso="FindDialog" sizeString="WWWWWWW" onChange="SK_OnFind" getText="SK_GetFindText" getScreentip="SK_GetScreentip"/>
+          <menu id="mSettings" getLabel="SK_GetLabel" imageMso="FormatPainter">
+            <menu id="mUiLang" getLabel="SK_GetLabel" imageMso="SetLanguage">
+              <toggleButton id="tLangId" getLabel="SK_GetLabel" imageMso="SetLanguage" onAction="SK_OnLangToggle" getPressed="SK_GetLangPressed" tag="settings.langId"/>
+              <toggleButton id="tLangEn" getLabel="SK_GetLabel" imageMso="SetLanguage" onAction="SK_OnLangToggle" getPressed="SK_GetLangPressed" tag="settings.langEn"/>
+            </menu>
+            <menuSeparator id="sepKeys"/>
+            <toggleButton id="tCtrl" getLabel="SK_GetLabel" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysCtrl"/>
+            <toggleButton id="tAlt" getLabel="SK_GetLabel" imageMso="FormatPainter" onAction="SK_OnKeysToggle" getPressed="SK_GetKeysPressed" tag="settings.keysAlt"/>
+            <menuSeparator id="sepSettings"/>
+            <button id="bTut" getLabel="SK_GetLabel" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
+            <button id="bReset" getLabel="SK_GetLabel" imageMso="ClearFormatting" onAction="SK_OnAction" tag="settings.reset"/>
+          </menu>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+  <contextMenus>
+    <contextMenu idMso="ContextMenuSpell">
+      <button id="skSpell1" tag="Spell" getLabel="Spike2_GetLabel" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+      <button id="skSpell2" tag="Spell" label="SKstatic Spell" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuText">
+      <button id="skText1" tag="Text" getLabel="Spike2_GetLabel" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+      <button id="skText2" tag="Text" label="SKstatic Text" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuTextTable">
+      <button id="skTable1" tag="Table" getLabel="Spike2_GetLabel" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+      <button id="skTable2" tag="Table" label="SKstatic Table" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuHeading">
+      <button id="skHeading1" tag="Heading" getLabel="Spike2_GetLabel" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+      <button id="skHeading2" tag="Heading" label="SKstatic Heading" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuList">
+      <button id="skList1" tag="List" getLabel="Spike2_GetLabel" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+      <button id="skList2" tag="List" label="SKstatic List" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuFootnotes">
+      <button id="skFootnotes1" tag="Footnotes" getLabel="Spike2_GetLabel" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+      <button id="skFootnotes2" tag="Footnotes" label="SKstatic Footnotes" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+    </contextMenu>
+    <contextMenu idMso="ContextMenuFootnote">
+      <button id="skFootnote1" tag="Footnote" getLabel="Spike2_GetLabel" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+      <button id="skFootnote2" tag="Footnote" label="SKstatic Footnote" getVisible="Spike2_GetVisible" onAction="Spike2_OnAction" insertBeforeMso="Cut"/>
+    </contextMenu>
+  </contextMenus>
+</customUI>
