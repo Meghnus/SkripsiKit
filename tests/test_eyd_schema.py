@@ -24,7 +24,7 @@ RULE_KEYS = {"id", "category", "group", "eyd", "zones", "message", "patterns", "
 PATTERN_KEYS = {"match", "notBefore", "notAfter", "before", "span", "fix", "category", "categoryFrom",
                 "confirmLexicon", "requireConfirm", "message"}
 PRED_KEYS = {"k", "eq", "in", "notIn", "like", "notLike", "case", "minLen", "maxLen", "tab", "nbsp",
-             "bos", "notBos", "lex", "split", "phrase", "opt"}
+             "bos", "notBos", "lex", "eng", "split", "phrase", "opt"}
 SPLIT_KEYS = {"head", "sep", "tail", "pun", "nya"}
 KINDS = {"w", "n", "p", "s", "x", "u", "a", "*"}
 CASES = {"lower", "upper1", "upper", "notLower"}
@@ -210,7 +210,7 @@ def check_predicate(p, lists, errors, where):
                 errors.append(f"{where}.{key}: must be true/false")
             if k != "s":
                 errors.append(f"{where}.{key}: only for k='s'")
-    for key in ("bos", "notBos", "lex"):
+    for key in ("bos", "notBos", "lex", "eng"):
         if key in p and not isinstance(p[key], bool):
             errors.append(f"{where}.{key}: must be true/false")
     if "opt" in p and p["opt"] not in (0, 1):

@@ -23,6 +23,7 @@ Option Explicit
 '   minLen/maxLen  normalised length (for s: the number of spaces)
 '   tab/nbsp true = the s token has EF_TAB / EF_NBSP, false = it has not
 '   bos/notBos  true = the token is / is not a sentence start (IsSentenceStart); false = no condition
+'   eng      true = the lower text is in the English list (EydEnglish), false = it is not
 '   lex      true = KnownWord(lower text), false = not KnownWord. A rule with a lex predicate, or with
 '            "lexical": true (a native), is off while id_ID.dic is missing (LexiconAvailable)
 '   split    head+sep+tail inside one word; captures {h}, {t}; pun: true also takes tail+"pun"; nya: true also takes tail+"nya"
@@ -98,6 +99,7 @@ Private Type EPred
     nbspF As Integer
     bosF As Integer
     lexF As Integer
+    engF As Integer              ' eng: -1 no condition, 0 = not in the English list, 1 = in it
     opt As Boolean
     isSplit As Boolean
     heads As Object
@@ -1542,7 +1544,7 @@ Private Sub Native_LX(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Obje
                 If baku.Exists(toks(i).lo) Then Set row = baku(toks(i).lo)
             End If
             If Not row Is Nothing Then
-                If LxEmit(toks, i, e, row) Then rag = rag + 1
+                If LxEmit(toks, i, e, row) Then rag = rag + LxWords(toks, i, e)
             End If
         End If
         i = e
@@ -1583,6 +1585,70 @@ Private Function LxPhrase(ByRef toks() As EydTok, ByVal n As Long, ByVal i As Lo
     Next row
 End Function
 
+Private Function LxWords(ByRef toks() As EydTok, ByVal t0 As Long, ByVal t1 As Long) As Long
+    Dim j As Long
+    For j = t0 To t1 - 1
+        If toks(j).k = EK_W Then LxWords = LxWords + 1
+    Next j
+End Function
+
+' A capitalised baku row hit by a capitalised token is a proper name (a person, an institute, a citation)
+' when a neighbouring word is capitalised, or when a year follows it (", 2019" or "(2019") or it sits in
+' parentheses that hold a year. "bulan Ramadhan" (lower-case word before) is not a name.
+Private Function LxNameLike(ByRef toks() As EydTok, ByVal t0 As Long, ByVal t1 As Long) As Boolean
+    Dim j As Long, k As Long, a As Long, b As Long
+    j = t0 - 1
+    Do While j >= 0
+        If toks(j).k <> EK_S Then Exit Do
+        j = j - 1
+    Loop
+    If j >= 0 Then
+        If toks(j).k = EK_W And (toks(j).f And (EF_UPPER1 Or EF_ALLCAPS)) <> 0 Then LxNameLike = True: Exit Function
+    End If
+    k = t1
+    Do While k < mTN
+        If toks(k).k <> EK_S Then Exit Do
+        k = k + 1
+    Loop
+    If k < mTN Then
+        If toks(k).k = EK_W And (toks(k).f And (EF_UPPER1 Or EF_ALLCAPS)) <> 0 Then LxNameLike = True: Exit Function
+        If toks(k).k = EK_P And (toks(k).t = "," Or toks(k).t = "(") Then
+            a = k + 1
+            Do While a < mTN
+                If toks(a).k <> EK_S Then Exit Do
+                a = a + 1
+            Loop
+            If a < mTN Then
+                If LxYear(toks(a)) Then LxNameLike = True: Exit Function
+            End If
+        End If
+    End If
+    a = -1
+    For j = t0 - 1 To 0 Step -1
+        If toks(j).k = EK_P Then
+            If toks(j).t = ")" Then Exit For
+            If toks(j).t = "(" Then a = j: Exit For
+        End If
+    Next j
+    If a >= 0 Then
+        For j = t1 To mTN - 1
+            If toks(j).k = EK_P Then
+                If toks(j).t = "(" Then Exit For
+                If toks(j).t = ")" Then b = j: Exit For
+            End If
+        Next j
+        If b > 0 Then
+            For j = a + 1 To b - 1
+                If LxYear(toks(j)) Then LxNameLike = True: Exit Function
+            Next j
+        End If
+    End If
+End Function
+
+Private Function LxYear(ByRef tk As EydTok) As Boolean
+    LxYear = (tk.k = EK_N And Len(tk.t) = 4)
+End Function
+
 Private Function RowCell(ByVal row As Object, ByVal col As String) As String
     If row.Exists(col) Then RowCell = Trim$(CStr(row(col)))
 End Function
@@ -1614,6 +1680,9 @@ Private Function LxEmit(ByRef toks() As EydTok, ByVal t0 As Long, ByVal t1 As Lo
     End If
     If cls = 2 And Not cap Then
         If Not IsSentenceStart(toks, t0) Then Exit Function     ' a name in mid-sentence
+    End If
+    If cls = 2 And cap Then
+        If LxNameLike(toks, t0, t1) Then Exit Function          ' Rizky Ramadhan, (Ramadhan, 2019)
     End If
     saran = bk
     If cls = 3 Then
@@ -1669,7 +1738,7 @@ Private Sub Native_US08(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
                         If p > 0 Then
                             If sar Is Nothing Then
                                 If KnownWord(lo) Then Exit For
-                                If IsEnglishToken(lo) Then Exit For
+                                If EydEnglish().Exists(lo) Then Exit For
                                 Set sar = New Collection
                             End If
                             s = Left$(lo, p - 1) & reps(k) & Mid$(lo, p + 2)
@@ -1970,6 +2039,9 @@ Private Function TokenOk(ByVal p As Long, ByVal t As Long) As Boolean
     End If
     If mP(p).lexF >= 0 Then
         If KnownWord(lo) <> (mP(p).lexF = 1) Then Exit Function
+    End If
+    If mP(p).engF >= 0 Then
+        If EydEnglish().Exists(lo) <> (mP(p).engF = 1) Then Exit Function
     End If
     TokenOk = True
 End Function
@@ -2653,6 +2725,7 @@ Private Function CompilePred(ByVal j As Object) As Long
     p.nbspF = -1
     p.bosF = -1
     p.lexF = -1
+    p.engF = -1
     p.wid = 1
     If j.Exists("eq") Then
         Set p.eqs = NewDict()
@@ -2689,6 +2762,7 @@ Private Function CompilePred(ByVal j As Object) As Long
         If CBool(j("notBos")) Then p.bosF = 0
     End If
     If j.Exists("lex") Then p.lexF = IIf(CBool(j("lex")), 1, 0)
+    If j.Exists("eng") Then p.engF = IIf(CBool(j("eng")), 1, 0)
     If j.Exists("opt") Then p.opt = (CLng(j("opt")) = 1)
     If j.Exists("split") Then
         Set s = j("split")

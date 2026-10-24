@@ -13,7 +13,7 @@ Mereka dianalisa dan beresiko tinggi.		LX-B:"dianalisa"→"dianalisis" | LX-B:"b
 Hasil survey menunjukkan hal yang serupa.		LX-B:"survey"→"survei"	baris B dengan kbbi=ya
 Hal itu terjadi pada jaman dahulu kala.		LX-B:"jaman"→"zaman"
 Responden mengisi Survey Monkey secara daring.			neg:LX-B kapital di tengah kalimat adalah nama
-Bulan Nopember tahun itu sangat hujan.		LX-B:"Nopember"→"November"	baris berkapital memakai bentuk data
+Pada bulan Nopember tahun itu sangat hujan.		LX-B:"Nopember"→"November"	baris berkapital memakai bentuk data
 Ujian akhir diadakan pada bulan nopember.		LX-B:"nopember"→"November"	baris berkapital tetap berkapital walau token kecil
 Ibadah puasa dilakukan pada bulan Ramadhan.		LX-B:"Ramadhan"→"Ramadan"
 Mereka membaca Al Qur'an setiap pagi.		LX-B:"Al Qur'an"→"Al-Qur'an"	frasa dua kata
@@ -66,3 +66,14 @@ Sistem big data itu bekerja dengan baik sekali.			neg:HM-03 kata tiga huruf dile
 Mereka memakai e-learning untuk belajar jarak jauh.			neg:HM-03 kata bertanda hubung dilewati
 Peserta memakai software, lalu hardware untuk uji.		HM-03:"software"→"" | HM-03:"hardware"→""	neg:HM-03 koma memisahkan dua temuan
 Kreativitas dan sensitivitas diukur lewat angket.			neg:US-01 sudah benar
+Metode eliminasi backward dipakai dalam regresi.		HM-03:"backward"→""	neg:US-03 kata Inggris dilewati, HM-03 tetap
+Tampilan awkward itu dikeluhkan oleh peserta.		HM-03:"awkward"→""	neg:US-03 kata Inggris dilewati, HM-03 tetap
+Putar kunci searah jarum clockwise sampai berhenti.		HM-03:"clockwise"→""	neg:US-03 kata Inggris dilewati, HM-03 tetap
+Rizky Ramadhan hadir dalam seminar itu.			neg:LX-B nama orang (kata sebelumnya berkapital)
+Hal itu ditulis (Ramadhan, 2019) dalam laporan.			neg:LX-B sitasi
+Ia kuliah di Institut Teknologi Sepuluh Nopember.			neg:LX-B nama lembaga
+Hasil Ramadhan (2020) dibahas di bab empat.			neg:LX-B sitasi dengan tahun di kurung
+Kegiatan berlangsung pada bulan Ramadhan tahun ini.		LX-B:"Ramadhan"→"Ramadan"	kata sebelumnya huruf kecil: tetap LX
+Hal ini sejalan dengan temuan (Brown, 2010) tentang learning.		HM-03:"learning"→""	neg:HM-03 sitasi berkapital tidak dikenai
+Ia membaca buku Learning Analytics Handbook kemarin.			neg:HM-03 judul karya asing berkapital
+Mereka menulis Analisa Data Lanjutan di bab tiga.			neg:LX-A judul karya berkapital di tengah kalimat

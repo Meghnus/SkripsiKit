@@ -122,9 +122,8 @@
       "eyd": "unsur-serapan/umum/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Bentuk baku menurut KBBI: {saran}.",
-      "note": "Native LX (satu lintasan untuk LX-A, LX-B dan LX-R; berjalan pada aturan pertama dari ketiganya yang aktif di zona itu). Satu kata dicari di baku.tsv lewat teks huruf kecil; baris frasa (tidak_baku berspasi) hanya cocok dengan kata berurutan yang dipisah tepat satu spasi biasa atau nbsp (bukan tab, bukan lewat tanda baca, x atau u), frasa terpanjang menang. LX-A: kategori A dan kbbi=ya (sudah dicek manual). LX-B: kategori B, atau A yang kbbi-nya kosong; kbbi kosong memakai pesan tanpaKbbi (F30), tidak pernah menyebut KBBI. LX-R: jenis=ragam, kategori B apa pun isi baris. Saran mengikuti huruf kata (Analisa jadi Analisis, ANALISA jadi ANALISIS); kata berkapital awal bukan di awal kalimat dilewati (nama diri) kecuali baris data itu sendiri berkapital (Nopember, Ramadhan, Al Qur'an): bentuk data dipakai. Kata huruf campuran dilewati. Menulis ctx ragam (jumlah kata yang kena baris ragam) dan words (jumlah kata) sebelum penyaring, apa pun kategori atau defaultOff LX-R. Kutipan dan zona lewat ditangani lapisan dokumen.",
-      "native": "LX",
-      "messages": {"tanpaKbbi": "Bentuk baku yang disarankan: {saran}."}
+      "note": "Native LX (satu lintasan untuk LX-A, LX-B dan LX-R; berjalan pada aturan pertama dari ketiganya yang aktif di zona itu). Satu kata dicari di baku.tsv lewat teks huruf kecil; baris frasa (tidak_baku berspasi) hanya cocok dengan kata berurutan yang dipisah tepat satu spasi biasa atau nbsp (bukan tab, bukan lewat tanda baca, x atau u), frasa terpanjang menang. LX-A: kategori A dan kbbi=ya (sudah dicek manual). LX-B: kategori B, atau A yang kbbi-nya kosong; kbbi kosong memakai pesan tanpaKbbi (F30), tidak pernah menyebut KBBI. LX-R: jenis=ragam, kategori B apa pun isi baris. Saran mengikuti huruf kata (Analisa jadi Analisis, ANALISA jadi ANALISIS); kata berkapital awal bukan di awal kalimat dilewati (nama diri) kecuali baris data itu sendiri berkapital (Nopember, Ramadhan, Al Qur'an): bentuk data dipakai, tetapi dilewati bila kata di sebelahnya berkapital awal atau kapital semua (Rizky Ramadhan, Sepuluh Nopember), bila disusul koma atau kurung buka dan tahun, atau berada di dalam kurung yang memuat tahun (sitasi). Kata huruf campuran dilewati. Menulis ctx ragam (jumlah kata yang kena baris ragam) dan words (jumlah kata) sebelum penyaring, apa pun kategori atau defaultOff LX-R. Kutipan dan zona lewat ditangani lapisan dokumen.",
+      "native": "LX"
     },
     {
       "id": "LX-B",
@@ -154,7 +153,7 @@
       "eyd": "penulisan-kata/kata-depan/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Kata depan {h} ditulis terpisah dari kata yang mengikutinya: {saran}.",
-      "note": "Satu kata: di, ke atau dari + tepat satu kata tempat/arah/tanya dari kata-depan.tsv (jenis tertutup), juga dengan -nya (diantaranya, dibawahnya, kedepannya) dan dengan pun (dimanapun, jadi di mana pun). Ekor harus persis entri daftar, jadi verba diantar, diantarkan, dibawa, dibawakan, diantarnya, dibawanya tidak cocok, sedangkan diantara dan dibawah cocok. Pengecualian (jenis kecuali) menolak seluruh kata: keluar, keluarnya, kemari, kepada, kedalaman, kedua dan seterusnya. Pengecualian juga diuji pada bentuk -nya dan pun (kepala + kata tanpa akhiran). kedepannya juga baris baku.tsv (KB0376): sampai aturan LX ada, KD-01 yang memilikinya.",
+      "note": "Satu kata: di, ke atau dari + tepat satu kata tempat/arah/tanya dari kata-depan.tsv (jenis tertutup), juga dengan -nya (diantaranya, dibawahnya, kedepannya) dan dengan pun (dimanapun, jadi di mana pun). Ekor harus persis entri daftar, jadi verba diantar, diantarkan, dibawa, dibawakan, diantarnya, dibawanya tidak cocok, sedangkan diantara dan dibawah cocok. Pengecualian (jenis kecuali) menolak seluruh kata: keluar, keluarnya, kemari, kepada, kedalaman, kedua dan seterusnya. Pengecualian juga diuji pada bentuk -nya dan pun (kepala + kata tanpa akhiran). kedepannya bukan baris baku.tsv (ditutup KD-01), jadi aturan ini yang memilikinya.",
       "patterns": [
         {
           "match": [
@@ -315,9 +314,9 @@
       "eyd": "unsur-serapan/umum/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Serapan qu ditulis ku, bukan kw: {saran}.",
-      "note": "Kata huruf kecil yang berisi kw + vokal di awal atau sesudah huruf (kwalitas jadi kualitas): kw pertama diganti ku. A hanya bila hasilnya dikenal leksikon (confirmLexicon), kalau tidak B. Kata yang ada di baku.tsv dikerjakan LX (F31). Kata Inggris (awkward) dikenali lapisan dokumen lewat bahasa paragraf.",
+      "note": "Kata huruf kecil yang berisi kw + vokal di awal atau sesudah huruf (kwalitas jadi kualitas): kw pertama diganti ku. A hanya bila hasilnya dikenal leksikon (confirmLexicon), kalau tidak B. Kata yang ada di baku.tsv dikerjakan LX (F31). Kata yang ada di daftar Inggris (backward, awkward, clockwise) dilewati (eng: false) dan jatuh ke HM-03.",
       "patterns": [
-        {"match": [{"like": ["kw[aeiou]*", "*[a-z]kw[aeiou]*"], "case": "lower"}], "fix": "{1:replace:kw:ku}", "confirmLexicon": true}
+        {"match": [{"like": ["kw[aeiou]*", "*[a-z]kw[aeiou]*"], "case": "lower", "eng": false}], "fix": "{1:replace:kw:ku}", "confirmLexicon": true}
       ]
     },
     {
@@ -329,7 +328,7 @@
       "message": "Huruf gabungan ini tidak ada dalam ejaan Indonesia; bentuk bakunya {saran}.",
       "contested": true,
       "lexical": true,
-      "note": "Native US08 (diperdebatkan, P3: kategori B; transliterasi ilmiah studi Islam lazim memakai dh/dz/ts/sh, jadi pedoman kampus bisa mematikannya). Kata huruf a-z lima huruf atau lebih, huruf kecil atau berkapital awal di awal kalimat. Ganti sekali tiap pasangan (dh jadi d, dz jadi z, ts jadi s, sh jadi s, masing-masing sendiri); lapor hanya bila hasilnya KnownWord sedangkan kata aslinya bukan KnownWord dan bukan kata Inggris. Semua hasil yang lolos jadi saran. Kata di baku.tsv dikerjakan LX (F31). Belum ada pedoman kampus yang membahas transliterasi (Tugas 11), jadi tidak ada eyd.overrides.",
+      "note": "Native US08 (diperdebatkan, P3: kategori B; transliterasi ilmiah studi Islam lazim memakai dh/dz/ts/sh, jadi pedoman kampus bisa mematikannya). Kata huruf a-z lima huruf atau lebih, huruf kecil atau berkapital awal di awal kalimat, bukan kata di daftar Inggris. Ganti sekali tiap pasangan (dh jadi d, dz jadi z, ts jadi s, sh jadi s, masing-masing sendiri); lapor hanya bila hasilnya KnownWord sedangkan kata aslinya bukan KnownWord dan bukan kata Inggris. Semua hasil yang lolos jadi saran. Kata di baku.tsv dikerjakan LX (F31). Belum ada pedoman kampus yang membahas transliterasi (Tugas 11), jadi tidak ada eyd.overrides.",
       "native": "US08"
     },
     {
