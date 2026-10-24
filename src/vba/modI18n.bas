@@ -103,7 +103,8 @@ Public Sub SetUiLanguage(ByVal id As String)
 End Sub
 
 ' Captions of a form from its key table: the form title and every control that has a
-' form.<name>.<control> entry. The JSON design values stay the Indonesian ones.
+' form.<name>.<control> entry. The JSON design values stay the Indonesian ones. Every form calls this
+' first in UserForm_Initialize, so it also applies the form theme (modTheme) once per form.
 Public Sub ApplyFormCaptions(ByVal frm As Object)
     Dim ctl As Object, s As String, nm As String
     nm = frm.Name
@@ -112,6 +113,7 @@ Public Sub ApplyFormCaptions(ByVal frm As Object)
     For Each ctl In frm.Controls
         If TryT("form." & nm & "." & ctl.Name, s) Then ctl.Caption = s
     Next ctl
+    ApplyFormTheme frm
 End Sub
 
 ' Test hook: T with up to two arguments.

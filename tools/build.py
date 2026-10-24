@@ -186,6 +186,32 @@ def _set_prop(obj, key, value) -> None:
             raise
 
 
+THEME = PROFILES / "ui" / "theme.json"
+
+
+def theme_props(theme: dict, ctype: str, props: dict) -> list[tuple[str, object]]:
+    """Form theme (profiles/ui/theme.json, light palette) for one control type, set at design time
+    before the layout's own props (deliberate exceptions). modTheme re-applies the chosen palette at
+    runtime (dark Office theme, compact spacing)."""
+    pal = theme["palettes"]["light"]
+    roles = [ctype] + (["primary"] if props.get("Default") else []) + [props.get("Tag", "")]
+    out: list[tuple[str, object]] = [("Font.Name", theme["font"]["name"]), ("Font.Size", theme["font"]["size"])]
+    for role in roles:
+        for key, value in theme["controls"].get(role, {}).items():
+            if isinstance(value, str):
+                h = pal[value]
+                value = int(h[4:6] + h[2:4] + h[0:2], 16)       # RGB hex -> OLE colour (BGR)
+            out.append((key, value))
+    return out
+
+
+def _set_path(obj, key, value) -> None:
+    *parents, last = key.split(".")
+    for p in parents:
+        obj = getattr(obj, p)
+    _set_prop(obj, last, value)
+
+
 def build_form(project, layout_path: Path) -> None:
     spec = json.loads(layout_path.read_text(encoding="utf-8"))
     code_file = layout_path.with_suffix(".vba")
@@ -199,9 +225,15 @@ def build_form(project, layout_path: Path) -> None:
     comp.Properties("Caption").Value = spec["caption"]
     comp.Properties("Width").Value = spec["width"]
     comp.Properties("Height").Value = spec["height"]
+    theme = json.loads(THEME.read_text(encoding="utf-8")) if THEME.exists() else None
+    if theme:
+        for key, value in theme_props(theme, "Form", {}):
+            _set_path(comp.Designer, key, value)
     for c in spec["controls"]:
         ctl = comp.Designer.Controls.Add(PROGID[c["type"]], c["name"], True)
         ctl.Left, ctl.Top, ctl.Width, ctl.Height = c["left"], c["top"], c["width"], c["height"]
+        for key, value in theme_props(theme, c["type"], c.get("props", {})) if theme else []:
+            _set_path(ctl, key, value)
         for key, value in c.get("props", {}).items():
             _set_prop(ctl, key, value)
     code = code.replace("\r\n", "\n").replace("\n", "\r\n")
