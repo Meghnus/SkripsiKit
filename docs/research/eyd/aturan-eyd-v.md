@@ -23,10 +23,15 @@ Kolom tabel:
 | Contoh | salah → benar (contoh buatan sendiri). |
 | P | Prioritas skripsi: **1** = sering + mudah dideteksi, **2** = sedang, **3** = jarang atau sulit. |
 
-Zona yang **tidak pernah** diperiksa (berlaku untuk semua aturan): Daftar Pustaka (judul DAFTAR PUSTAKA /
-REFERENSI / BIBLIOGRAFI / REFERENCES sampai Heading 1 berikutnya), field sitasi (`ADDIN CSL_CITATION`,
+Zona yang **tidak pernah** diperiksa (berlaku untuk semua aturan): Daftar Pustaka — paragraf bergaya
+`SK Daftar Pustaka`, dan bagian yang dibuka judul (gaya `SK Judul Non-Bab` dari Ctrl+Shift+1, atau Heading
+apa pun) yang teksnya, tanpa peduli huruf besar/kecil dan spasi/tanda baca di ujung, cocok dengan varian: *Daftar
+Pustaka, Pustaka, Kepustakaan, Daftar Kepustakaan, Referensi, Daftar Referensi, Rujukan, Daftar Rujukan, Sumber
+Rujukan, Bibliografi, Literatur, Daftar Literatur, References, Reference List, Bibliography, Works Cited* (daftar
+varian disimpan di data, bisa ditambah) sampai judul `SK Judul Non-Bab` atau Heading 1 berikutnya (mis.
+LAMPIRAN); field sitasi (`ADDIN CSL_CITATION`,
 `ADDIN ZOTERO_ITEM`, `ADDIN EN.CITE`, `CITATION`, `BIBLIOGRAPHY`), persamaan (OMath), URL, surel, DOI, teks
-berbahasa selain Indonesia (LanguageID ≠ 1057, misalnya abstrak en-US), kode program, teks tersembunyi, aksara
+berbahasa selain Indonesia (dideteksi dari teksnya, bukan tag LanguageID; lihat rancangan §10 butir 6), kode program, teks tersembunyi, aksara
 Arab, kode field. Zona dengan aturan terbatas: tabel (AB-01, TT-01, TK-01 mati), keterangan gambar/tabel (aturan
 judul), kutipan langsung dan transkrip wawancara (LX-R ragam cakapan dan HK-01 mati).
 
