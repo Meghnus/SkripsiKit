@@ -605,3 +605,47 @@ def test_toggle_position_keeps_a_chapter_pattern(word, new_doc):
     assert marks(word) == before
     assert msg
     assert shown(word, doc, bab1)[2] == "bottomCenter" and shown(word, doc, bab1 + 1)[2] == "topRight"
+
+
+def _touch_inline_shape_range(word, new_doc, tmp_path):
+    """Once anything in this Word session has read an InlineShape.Range (here a picture in another,
+    closed document; in the product the EYD extraction does it), Word refuses the second of two
+    LinkToPrevious = False on one section inside one macro: run-time error 4605 "there is no previous
+    section" (hang-and-bench-report.md). The state lasts for the whole session."""
+    from conftest import write_png
+    pic = new_doc(["x"])
+    pic.InlineShapes.AddPicture(str(write_png(tmp_path)), False, True, pic.Range(0, 0))
+    assert pic.InlineShapes(1).Range.Start >= 0
+    pic.Close(0)
+
+
+def _two_sections(new_doc):
+    doc = new_doc(["Sampul", "isi", "isi", "isi"])
+    for i in (2, 3, 4):
+        doc.Paragraphs(i).PageBreakBefore = True
+    start = doc.Paragraphs(3).Range.Start
+    doc.Range(start - 1, start - 1).InsertBreak(2)              # wdSectionBreakNextPage
+    return doc
+
+
+def test_unlink_section_after_an_inline_shape_range(word, new_doc, tmp_path):
+    _touch_inline_shape_range(word, new_doc, tmp_path)
+    doc = _two_sections(new_doc)
+    word.Run("UnlinkSection", doc.Sections(2))
+    sec = doc.Sections(2)
+    assert [sec.Headers(i).LinkToPrevious for i in (1, 2, 3)] == [False] * 3
+    assert [sec.Footers(i).LinkToPrevious for i in (1, 2, 3)] == [False] * 3
+
+
+def test_page_number_mark_after_an_inline_shape_range(word, new_doc, tmp_path):
+    """The test_forms hang (w1 order, after test_bagan): SK_SetPageNumberFrom never returned."""
+    _touch_inline_shape_range(word, new_doc, tmp_path)
+    doc = new_doc(["Sampul", "isi", "isi", "isi"])
+    setup(word)
+    for i in (2, 3, 4):
+        doc.Paragraphs(i).PageBreakBefore = True
+    word.Run("SK_SetTestAnswer", False)
+    assert word.Run("SK_SetPageNumberFrom", 3, "arabic", "topRight") == 3
+    sec = doc.Sections(2)
+    assert not sec.Headers(1).LinkToPrevious and not sec.Footers(1).LinkToPrevious
+    assert sec.Headers(1).Range.Fields.Count == 1

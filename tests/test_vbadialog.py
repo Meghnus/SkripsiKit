@@ -5,6 +5,8 @@ def test_matcher():
     assert is_vba_dialog("Microsoft Visual Basic for Applications", "#32770")
     assert is_vba_dialog("Microsoft Visual Basic for Applications", "Whatever")
     assert is_vba_dialog("Microsoft Word", "#32770")
+    assert is_vba_dialog("Microsoft Visual Basic", "#32770")       # run-time error box (Debug / End)
+    assert not is_vba_dialog("Microsoft Visual Basic", "ThunderMain")
     assert not is_vba_dialog("Microsoft Word", "OpusApp")
     assert not is_vba_dialog("Untitled - Word", "#32770")
 

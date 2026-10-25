@@ -7,7 +7,10 @@ automation Word so the caller can fail with a readable message.
 import subprocess
 import threading
 
-TITLES = ("Microsoft Visual Basic for Applications", "Microsoft Word", "SkripsiKit")
+# "Microsoft Visual Basic" is the run-time error box (Continue / End / Debug) of a macro without an
+# error handler called through Application.Run: without it such an error hung the worker until its
+# timeout, with the box on the owner's screen (hang-and-bench-report.md).
+TITLES = ("Microsoft Visual Basic for Applications", "Microsoft Visual Basic", "Microsoft Word", "SkripsiKit")
 DIALOG_CLASS = "#32770"
 
 

@@ -13,9 +13,31 @@ Public Sub UnlinkSection(ByVal sec As Section)
     Dim i As Long
     If sec.Index = 1 Then Exit Sub
     For i = 1 To 3
-        sec.Headers(i).LinkToPrevious = False
-        sec.Footers(i).LinkToPrevious = False
+        UnlinkStory sec.Headers(i)
+        UnlinkStory sec.Footers(i)
     Next i
+End Sub
+
+' LinkToPrevious = False on one header / footer of a section after the first. Once anything in this
+' Word session has read an InlineShape.Range (the EYD extraction does; so may another add-in), Word
+' refuses the second unlink of the same section within one macro with 4605 "there is no previous
+' section" until it has processed its pending messages; visible and hidden Word alike
+' (hang-and-bench-report.md). So on 4605: DoEvents once, then try again; any other error is raised.
+Private Sub UnlinkStory(ByVal hf As HeaderFooter)
+    Dim n As Long, src As String, desc As String
+    On Error Resume Next
+    hf.LinkToPrevious = False
+    n = Err.Number
+    If n = 4605 Then
+        Err.Clear
+        DoEvents
+        hf.LinkToPrevious = False
+        n = Err.Number
+    End If
+    src = Err.Source
+    desc = Err.Description
+    On Error GoTo 0
+    If n <> 0 Then Err.Raise n, src, desc
 End Sub
 
 Public Function HasPageField(ByVal r As Range) As Boolean
@@ -67,7 +89,7 @@ Private Sub CopyStory(ByVal src As HeaderFooter, ByVal dst As HeaderFooter, ByVa
     Dim s As Range, d As Range
     If secIndex > 1 Then
         If dst.LinkToPrevious And src.LinkToPrevious Then Exit Sub
-        dst.LinkToPrevious = False
+        UnlinkStory dst
     End If
     ' everything but the last paragraph mark, which stays the target's own and takes the source's
     ' format: no paragraph is added or deleted (see RemovePageFields)
