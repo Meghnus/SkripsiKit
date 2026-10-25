@@ -54,7 +54,8 @@ Private Const WD_UNDEF As Long = 9999999
 Private Const WD_REV_DELETE As Long = 2
 Private Const WD_REV_MOVED_FROM As Long = 14
 Private Const WD_FIELD_SEQ As Long = 12
-Private Const WD_FIELD_STYLEREF As Long = 63
+Private Const WD_FIELD_STYLEREF As Long = 10
+Private Const WD_FIELD_EMPTY As Long = -1
 Private Const OPENER_MAX As Long = 60     ' a body-level paragraph longer than this never opens the bibliography zone
 Private Const WD_IN_FIELD_RESULT As Long = 45
 Private Const WALK_CAP_DEFAULT As Long = 200
@@ -85,6 +86,7 @@ Private mWalkCap As Long                                ' SK_EYD_SetWalkCap (0 =
 Private mMapFault As String                             ' SK_EYD_SetMapFault (test hook)
 Private mLastMs As Double
 Private mLastOk As Boolean                              ' the last EydParagraphs run read every story
+Private mRunFault As Boolean                            ' SK_EYD_SetRunFault (test hook)
 Private mAtFault As Boolean                             ' SK_EYD_SetAtFault (test hook)
 Private mWalkNoTime As Boolean                          ' SK_EYD_SetWalkTimeCap False (test hook)
 
@@ -658,14 +660,17 @@ NoResult:
 End Function
 
 Private Function FieldKind(ByVal f As Field) As String
+    Dim cr As Range
     FieldKind = "F"
     On Error Resume Next
     Select Case f.Type
     Case WD_FIELD_SEQ: FieldKind = "Q"
     Case WD_FIELD_STYLEREF: FieldKind = "R"
-    Case Else
-        ' a STYLEREF typed through wdFieldEmpty can keep another Type: look at the code (a short read)
-        If UCase$(Left$(LTrim$(f.Code.Text), 8)) = "STYLEREF" Then FieldKind = "R"
+    Case WD_FIELD_EMPTY
+        ' an unknown type: the first 12 chars of the code only (a citation code can be long)
+        Set cr = f.Code.Duplicate
+        If cr.End > cr.Start + 12 Then cr.End = cr.Start + 12
+        If UCase$(Left$(LTrim$(cr.Text), 8)) = "STYLEREF" Then FieldKind = "R"
     End Select
 End Function
 
@@ -1316,6 +1321,7 @@ Public Function EydParagraphs(ByVal doc As Document) As Collection
     mLastOk = False
     InitRun doc
     WalkStory doc, doc.StoryRanges(wdMainTextStory), "m", out
+    If mRunFault Then Err.Raise vbObjectError + 621, "EydParagraphs", "test fault"
     If doc.Footnotes.Count > 0 Then WalkStory doc, doc.StoryRanges(wdFootnotesStory), "f", out
     If doc.Endnotes.Count > 0 Then WalkStory doc, doc.StoryRanges(wdEndnotesStory), "e", out
     ApplyMajority out
@@ -1585,6 +1591,11 @@ Public Sub SK_EYD_SetWalkCap(ByVal n As Long)
     mWalkCap = n
 End Sub
 
+' test hook (N4): True makes EydParagraphs fail after the main story (the notes are not read)
+Public Sub SK_EYD_SetRunFault(ByVal enabled As Boolean)
+    mRunFault = enabled
+End Sub
+
 ' test hook (M2): True makes EydParagraphAt raise an error after reading the paragraph's collections
 Public Sub SK_EYD_SetAtFault(ByVal enabled As Boolean)
     mAtFault = enabled
@@ -1626,10 +1637,15 @@ Public Function SK_EYD_Paras() As String
     SK_EYD_Paras = JsonConverter.ConvertToJson(out)
 End Function
 
+' "true" / "false" as JSON literals (CStr of a Boolean is locale-dependent)
+Private Function CompleteJson() As String
+    If mLastOk Then CompleteJson = "true" Else CompleteJson = "false"
+End Function
+
 ' JSON {ms, complete} of the last EydParagraphs run
 Public Function SK_EYD_ExtractInfo() As String
     SK_EYD_ExtractInfo = "{""ms"":" & Replace(Format$(mLastMs, "0.0"), ",", ".") & ",""complete"":" & _
-                         LCase$(CStr(mLastOk)) & "}"
+                         CompleteJson() & "}"
 End Function
 
 Private Function StoryText(ByVal doc As Document, ByVal story As String, ByVal a As Long, ByVal b As Long) As String
@@ -1672,6 +1688,23 @@ Public Function SK_EYD_ParagraphAtMs(ByVal paraIndex As Long, Optional ByVal doc
     t0 = NowMs()
     Set it = EydParagraphAt(ActiveDocument, r, docLang)
     SK_EYD_ParagraphAtMs = NowMs() - t0
+End Function
+
+' JSON of EydParagraphAt for paragraph paraIndex (1-based) of footnote ("f") or endnote ("e") noteIndex
+Public Function SK_EYD_NoteParagraphAt(ByVal kind As String, ByVal noteIndex As Long, _
+                                       Optional ByVal paraIndex As Long = 1) As String
+    Dim r As Range, it As Object
+    If LCase$(kind) = "e" Then
+        Set r = ActiveDocument.Endnotes(noteIndex).Range.Paragraphs(paraIndex).Range
+    Else
+        Set r = ActiveDocument.Footnotes(noteIndex).Range.Paragraphs(paraIndex).Range
+    End If
+    Set it = EydParagraphAt(ActiveDocument, r, "id")
+    If it Is Nothing Then
+        SK_EYD_NoteParagraphAt = "null"
+    Else
+        SK_EYD_NoteParagraphAt = JsonConverter.ConvertToJson(it)
+    End If
 End Function
 
 ' JSON of EydParagraphAt for main-story paragraph paraIndex ("null" when Nothing)

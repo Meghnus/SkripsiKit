@@ -292,6 +292,60 @@ def test_paragraph_at_error_gives_peta(eyd, new_doc):
     assert para_at(eyd.word, 1)["zone"] == "isi"
 
 
+def test_failed_run_reports_incomplete(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Isi badan dimana teks utama.")
+    b.note(d.Footnotes, b.find(s, "badan", end=True), "Catatan kaki dimana sumber.")
+    eyd.word.Run("SK_EYD_SetRunFault", True)
+    try:
+        items = doc_paras(eyd.word)
+        info = json.loads(eyd.word.Run("SK_EYD_ExtractInfo"))
+    finally:
+        eyd.word.Run("SK_EYD_SetRunFault", False)
+    assert info["complete"] is False
+    assert [i["story"] for i in items] == ["m"]                     # what was read before the failure
+    doc_paras(eyd.word)
+    assert json.loads(eyd.word.Run("SK_EYD_ExtractInfo"))["complete"] is True
+
+
+def test_hidden_text_heading_matches_in_both_paths(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("DAFTAR RAHASIA PUSTAKA", H1)
+    b.word_range(s, "RAHASIA ").Font.Hidden = True
+    b.para("A. Buku", H2)
+    b.para("Ali, A. (2020). Analisa data dimana. Jakarta: Ilmu.")
+    items = doc_paras(eyd.word)
+    assert items[0]["text"] == "DAFTAR PUSTAKA" and items[0]["zone"] == "judul"
+    assert [(i["zone"], i["skipWhy"]) for i in items[1:]] == [("skip", "pustaka")] * 2
+    eyd.word.Run("SK_EYD_SetWalkTimeCap", False)
+    try:
+        for i in (2, 3):
+            it = para_at(eyd.word, i)
+            assert (it["zone"], it["skipWhy"]) == ("skip", "pustaka"), i
+    finally:
+        eyd.word.Run("SK_EYD_SetWalkTimeCap", True)
+
+
+def test_paragraph_at_note_story_key(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Paragraf dengan dua catatan di sini.")
+    b.note(d.Footnotes, b.find(s, "sini", end=True), "Catatan kedua dimana sumber.")
+    b.note(d.Footnotes, b.find(s, "Paragraf", end=True), "Catatan pertama.")
+    b.note(d.Endnotes, b.find(s, "dua", end=True), "Catatan akhir dimana data.")
+    it = json.loads(eyd.word.Run("SK_EYD_NoteParagraphAt", "f", 2))
+    assert (it["story"], it["zone"]) == ("f2", "catatan") and "Catatan kedua" in it["text"]
+    assert kd01(eyd, it)
+    assert json.loads(eyd.word.Run("SK_EYD_NoteParagraphAt", "f", 1))["story"] == "f1"
+    assert json.loads(eyd.word.Run("SK_EYD_NoteParagraphAt", "e", 1))["story"] == "e1"
+    full = item_with(doc_paras(eyd.word), "Catatan kedua")
+    one = json.loads(eyd.word.Run("SK_EYD_NoteParagraphAt", "f", 2))
+    for k in ("story", "start", "end", "text", "segs", "ph", "zone", "skipWhy"):
+        assert one[k] == full[k], k
+
+
 def test_paragraph_at_follows_doc_language(eyd, new_doc):
     DocBuilder(new_doc()).para("Table of the results")
     it = para_at(eyd.word, 1, "en")
