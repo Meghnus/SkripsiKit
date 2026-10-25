@@ -39,6 +39,51 @@ Public Type EydTok
     f As Long          ' EF_ flags
 End Type
 
+' ---------- document extraction state (Task 22) ----------
+
+#If VBA7 Then
+Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (ByRef c As Currency) As Long
+Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (ByRef f As Currency) As Long
+#Else
+Private Declare Function QueryPerformanceCounter Lib "kernel32" (ByRef c As Currency) As Long
+Private Declare Function QueryPerformanceFrequency Lib "kernel32" (ByRef f As Currency) As Long
+#End If
+
+Private Const OBJ_CHAR As Long = &HFFFC&
+Private Const WD_UNDEF As Long = 9999999
+Private Const WD_REV_DELETE As Long = 2
+Private Const WD_REV_MOVED_FROM As Long = 14
+Private Const WD_FIELD_SEQ As Long = 12
+Private Const WD_IN_FIELD_RESULT As Long = 45
+Private Const WALK_CAP_DEFAULT As Long = 200
+Private Const WALK_MS As Double = 20#
+
+' story spans (sorted, merged). Kinds: placeholders F field, Q SEQ field, C content control, M OMath,
+' S inline shape, N NoProofing run, I italic run (skipItalic), P balanced quote; gap D (deleted text).
+Private spS() As Long, spE() As Long, spK() As String, spN As Long
+Private tbS() As Long, tbE() As Long, tbN As Long        ' top-level table spans of the story
+Private ntS() As Long, ntE() As Long, ntN As Long        ' note ranges of a footnote / endnote story
+Private mListAt As Object                               ' story: start of every list paragraph
+' paragraph-local spans, segments, placeholders, attribute runs
+Private lS() As Long, lE() As Long, lK() As String, lN As Long
+Private sgT() As Long, sgD() As Long, sgL() As Long, segCnt As Long
+Private phT() As Long, phS() As Long, phE() As Long, phK() As String, phN As Long
+Private ruS() As Long, ruE() As Long, ruN As Long        ' runs found by SplitAttr
+Private itS() As Long, itE() As Long, itN As Long        ' italic runs of the paragraph (doc positions)
+' run settings and caches (InitRun)
+Private mLvl As Object                                  ' style name -> outline level (10 = body)
+Private mCaption As String
+Private mShortWords As Long
+Private mEnRatio As Double
+Private mSkipItal As Boolean
+Private mProf As Object
+Private mProfDoc As Object                             ' document of the run (profile read lazily)
+Private mCaseOf As Object                               ' heading level -> profile case
+Private mWalkCap As Long                                ' SK_EYD_SetWalkCap (0 = default)
+Private mMapFault As String                             ' SK_EYD_SetMapFault (test hook)
+Private mLastMs As Double
+Private mLastMajority As String
+
 ' ---------- normaliser ----------
 
 ' EydTokenizeRaw is the entry point for the rule scan: it normalises and tokenizes in one call and
@@ -390,4 +435,1107 @@ Public Function SK_EYD_TokensAfter(ByVal prior As String, ByVal text As String) 
     Dim map() As Long
     EydNormalize prior, map
     SK_EYD_TokensAfter = SK_EYD_Tokens(text)
+End Function
+
+' ---------- document extraction, skip zones, offset map (Task 22) ----------
+'
+' EydParagraphs turns a document into engine paragraphs: the main story (body and table cells), then
+' the footnotes, then the endnotes (R1). Headers, footers, text boxes and shapes are never read.
+' Reading follows Spike 4 ("segment walk", docs/research/eyd/spikes/spike-4-ekstraksi.md):
+'   1. Per story, once: the spans of fields (code + result, nested ones merged), content controls (with
+'      their invisible marker positions), OMath zones, inline shapes and deleted / moved-from
+'      revisions; the top-level table spans; the note ranges; the start of every list paragraph.
+'   2. Per paragraph: the plain pieces between those spans are read through ONE story Range whose
+'      TextRetrievalMode excludes hidden text. A piece whose text is as long as its positions maps
+'      1:1; a shorter one is bisected by text length and positions without text (hidden text,
+'      invisible markers) become absent; text longer than its positions cannot be mapped (peta).
+'   3. NoProofing runs and italic runs are found by bisection on Range.NoProofing / Font.Italic
+'      (never Find, never per character), only in a story that holds any. Word ignores white space
+'      when it reports such an attribute, so every run is trimmed of white space at both ends.
+'   4. F7: absent text (deleted revisions, hidden text) is removed and the map only jumps; skipped
+'      text (fields, content controls, OMath, shapes, NoProofing runs, italic runs with skipItalic,
+'      balanced quotes of QuoteGaps) becomes ONE U+FFFC per span. Chr(1) (shape), Chr(2) (note mark),
+'      Chr(5) (comment mark), Chr(11) (line break), Chr(12) and Chr(14) (breaks) are replaced in place
+'      by U+FFFC (1:1, inside a seg).
+' Item (Scripting.Dictionary): story ("m" / "f<i>" / "e<i>"), start, end (paragraph range, mark
+' included), text, segs ("textStart:docStart:len;..."), ph ("textPos:docStart:docEnd:kind;..."),
+' ital ("textStart:len;..."), npWords, lang (id / en / ?), langWords (counted words, P2), zone,
+' skipWhy, headingLevel (0 = body), headingCase (profile headings.<lvl>.case, "" if none).
+' A fix may only touch a span that lies inside one seg and holds no U+FFFC (Spike 4).
+
+Private Function NowMs() As Double
+    Static f As Currency
+    Dim c As Currency
+    If f = 0 Then QueryPerformanceFrequency f
+    QueryPerformanceCounter c
+    If f = 0 Then NowMs = Timer * 1000# Else NowMs = CDbl(c) * 1000# / CDbl(f)
+End Function
+
+Private Sub InitRun(ByVal doc As Document)
+    Dim st As Object
+    Set mLvl = CreateObject("Scripting.Dictionary")
+    Set mCaseOf = Nothing
+    mShortWords = 8
+    mEnRatio = 0.6
+    mSkipItal = False
+    mCaption = ""
+    Set mProf = Nothing
+    On Error Resume Next
+    mCaption = doc.Styles(-35).NameLocal                ' wdStyleCaption
+    Set st = EydData()("settings")
+    If Not st Is Nothing Then
+        If st.Exists("shortParaWords") Then mShortWords = CLng(st("shortParaWords"))
+        If st.Exists("englishRatio") Then mEnRatio = CDbl(st("englishRatio"))
+    End If
+    mSkipItal = CBool(EydSetting("skipItalic"))
+    EydList "@pustaka-judul"                            ' loaded before any walk timer starts
+    On Error GoTo 0
+    Set mProfDoc = doc                                  ' the profile is read only when a heading needs it
+    ReDim lS(1 To 16): ReDim lE(1 To 16): ReDim lK(1 To 16)
+    ReDim sgT(1 To 16): ReDim sgD(1 To 16): ReDim sgL(1 To 16)
+    ReDim phT(1 To 8): ReDim phS(1 To 8): ReDim phE(1 To 8): ReDim phK(1 To 8)
+    ReDim ruS(1 To 8): ReDim ruE(1 To 8)
+    ReDim itS(1 To 8): ReDim itE(1 To 8)
+End Sub
+
+Private Function StyleLevel(ByVal doc As Document, ByVal sn As String) As Long
+    Dim v As Long
+    If Len(sn) = 0 Then StyleLevel = 10: Exit Function
+    If mLvl.Exists(sn) Then StyleLevel = mLvl(sn): Exit Function
+    v = 10
+    On Error Resume Next
+    v = doc.Styles(sn).ParagraphFormat.OutlineLevel
+    On Error GoTo 0
+    mLvl(sn) = v
+    StyleLevel = v
+End Function
+
+Private Function ParaStyle(ByVal p As Paragraph) As String
+    On Error Resume Next
+    ParaStyle = p.Style
+End Function
+
+Private Function HeadingCaseOf(ByVal lvl As Long) As String
+    Dim v As Variant
+    If lvl < 1 Or lvl > 9 Then Exit Function
+    If mCaseOf Is Nothing Then
+        Set mCaseOf = CreateObject("Scripting.Dictionary")
+        On Error Resume Next
+        Set mProf = GetDocProfile(mProfDoc)
+        On Error GoTo 0
+    End If
+    If mCaseOf.Exists(lvl) Then HeadingCaseOf = mCaseOf(lvl): Exit Function
+    If Not mProf Is Nothing Then
+        On Error Resume Next
+        v = ProfileGet(mProf, "headings." & lvl & ".case")
+        On Error GoTo 0
+        If Not IsObject(v) Then
+            If Not IsEmpty(v) And Not IsNull(v) Then HeadingCaseOf = LCase$(Trim$(CStr(v)))
+        End If
+    End If
+    mCaseOf(lvl) = HeadingCaseOf
+End Function
+
+Private Function IsCodeFont(ByVal fontName As String) As Boolean
+    Select Case LCase$(Trim$(fontName))
+    Case "courier new", "consolas", "lucida console", "courier"
+        IsCodeFont = True
+    End Select
+End Function
+
+' ---------- span lists ----------
+
+Private Sub AddSpan(ByVal s As Long, ByVal e As Long, ByVal k As String)
+    If e <= s Then Exit Sub
+    spN = spN + 1
+    If spN > UBound(spS) Then
+        ReDim Preserve spS(1 To spN * 2): ReDim Preserve spE(1 To spN * 2): ReDim Preserve spK(1 To spN * 2)
+    End If
+    spS(spN) = s: spE(spN) = e: spK(spN) = k
+End Sub
+
+Private Sub LAdd(ByVal s As Long, ByVal e As Long, ByVal k As String)
+    If e <= s Then Exit Sub
+    lN = lN + 1
+    If lN > UBound(lS) Then
+        ReDim Preserve lS(1 To lN * 2): ReDim Preserve lE(1 To lN * 2): ReDim Preserve lK(1 To lN * 2)
+    End If
+    lS(lN) = s: lE(lN) = e: lK(lN) = k
+End Sub
+
+' local span clipped to the body [lo, hi)
+Private Sub LAddClip(ByVal s As Long, ByVal e As Long, ByVal k As String, ByVal lo As Long, ByVal hi As Long)
+    If s < lo Then s = lo
+    If e > hi Then e = hi
+    LAdd s, e, k
+End Sub
+
+' Sort by start, then union overlapping spans. Union rules (Spike 4): two gaps stay a gap; a gap that
+' contains a placeholder stays a gap; a placeholder that contains anything stays a placeholder; a gap
+' partly overlapped by a later placeholder becomes that placeholder.
+Private Sub SortMerge(ByRef a() As Long, ByRef b() As Long, ByRef k() As String, ByRef n As Long)
+    Dim i As Long, j As Long, s As Long, e As Long, kk As String, m As Long
+    For i = 2 To n
+        s = a(i): e = b(i): kk = k(i): j = i - 1
+        Do While j >= 1
+            If a(j) <= s Then Exit Do
+            a(j + 1) = a(j): b(j + 1) = b(j): k(j + 1) = k(j)
+            j = j - 1
+        Loop
+        a(j + 1) = s: b(j + 1) = e: k(j + 1) = kk
+    Next i
+    If n < 2 Then Exit Sub
+    m = 1
+    For i = 2 To n
+        If a(i) < b(m) Then
+            If k(m) = "D" And k(i) <> "D" And b(i) > b(m) Then k(m) = k(i)
+            If b(i) > b(m) Then b(m) = b(i)
+        Else
+            m = m + 1
+            a(m) = a(i): b(m) = b(i): k(m) = k(i)
+        End If
+    Next i
+    n = m
+End Sub
+
+Private Sub AppendSeg(ByVal tpos As Long, ByVal dpos As Long, ByVal n As Long)
+    If n <= 0 Then Exit Sub
+    If segCnt > 0 Then
+        If sgT(segCnt) + sgL(segCnt) = tpos And sgD(segCnt) + sgL(segCnt) = dpos Then
+            sgL(segCnt) = sgL(segCnt) + n
+            Exit Sub
+        End If
+    End If
+    segCnt = segCnt + 1
+    If segCnt > UBound(sgT) Then
+        ReDim Preserve sgT(1 To segCnt * 2): ReDim Preserve sgD(1 To segCnt * 2): ReDim Preserve sgL(1 To segCnt * 2)
+    End If
+    sgT(segCnt) = tpos: sgD(segCnt) = dpos: sgL(segCnt) = n
+End Sub
+
+Private Sub AddPh(ByVal tpos As Long, ByVal s As Long, ByVal e As Long, ByVal k As String)
+    phN = phN + 1
+    If phN > UBound(phT) Then
+        ReDim Preserve phT(1 To phN * 2): ReDim Preserve phS(1 To phN * 2)
+        ReDim Preserve phE(1 To phN * 2): ReDim Preserve phK(1 To phN * 2)
+    End If
+    phT(phN) = tpos: phS(phN) = s: phE(phN) = e: phK(phN) = k
+End Sub
+
+Private Sub AddRun(ByVal a As Long, ByVal b As Long)
+    If b <= a Then Exit Sub
+    If ruN > 0 Then
+        If ruE(ruN) = a Then ruE(ruN) = b: Exit Sub
+    End If
+    ruN = ruN + 1
+    If ruN > UBound(ruS) Then
+        ReDim Preserve ruS(1 To ruN * 2): ReDim Preserve ruE(1 To ruN * 2)
+    End If
+    ruS(ruN) = a: ruE(ruN) = b
+End Sub
+
+Private Sub AddItal(ByVal a As Long, ByVal b As Long)
+    itN = itN + 1
+    If itN > UBound(itS) Then
+        ReDim Preserve itS(1 To itN * 2): ReDim Preserve itE(1 To itN * 2)
+    End If
+    itS(itN) = a: itE(itN) = b
+End Sub
+
+Private Function FieldEnd(ByVal f As Field) As Long
+    ' Word drops the separator of an empty result (Spike 4): no result -> the field ends after its code
+    On Error GoTo NoResult
+    If f.Result.End > f.Result.Start Then
+        FieldEnd = f.Result.End + 1
+        Exit Function
+    End If
+NoResult:
+    FieldEnd = f.Code.End + 1
+End Function
+
+Private Function FieldKind(ByVal f As Field) As String
+    FieldKind = "F"
+    On Error Resume Next
+    If f.Type = WD_FIELD_SEQ Then FieldKind = "Q"
+End Function
+
+' ---------- per story ----------
+
+Private Sub CollectStory(ByVal doc As Document, ByVal sr As Range)
+    Dim f As Field, cc As ContentControl, om As OMath, sh As InlineShape, rv As Revision, t As Table
+    Dim lp As Paragraph, i As Long
+    spN = 0
+    ReDim spS(1 To 16): ReDim spE(1 To 16): ReDim spK(1 To 16)
+    If sr.Fields.Count > 0 Then
+        For Each f In sr.Fields
+            AddSpan f.Code.Start - 1, FieldEnd(f), FieldKind(f)
+        Next f
+    End If
+    If sr.ContentControls.Count > 0 Then
+        For Each cc In sr.ContentControls
+            AddSpan cc.Range.Start - 1, cc.Range.End + 1, "C"   ' one invisible marker position each side
+        Next cc
+    End If
+    If sr.OMaths.Count > 0 Then
+        For Each om In sr.OMaths
+            AddSpan om.Range.Start, om.Range.End, "M"
+        Next om
+    End If
+    If sr.InlineShapes.Count > 0 Then
+        For Each sh In sr.InlineShapes
+            AddSpan sh.Range.Start, sh.Range.End, "S"
+        Next sh
+    End If
+    If sr.Revisions.Count > 0 Then
+        For Each rv In sr.Revisions
+            If rv.Type = WD_REV_DELETE Or rv.Type = WD_REV_MOVED_FROM Then AddSpan rv.Range.Start, rv.Range.End, "D"
+        Next rv
+    End If
+    SortMerge spS, spE, spK, spN
+    tbN = 0
+    ReDim tbS(1 To sr.Tables.Count + 1): ReDim tbE(1 To sr.Tables.Count + 1)
+    If sr.Tables.Count > 0 Then
+        For Each t In sr.Tables
+            tbN = tbN + 1: tbS(tbN) = t.Range.Start: tbE(tbN) = t.Range.End
+        Next t
+    End If
+    ntN = 0
+    If sr.StoryType = wdFootnotesStory Then
+        ntN = doc.Footnotes.Count
+        ReDim ntS(1 To ntN + 1): ReDim ntE(1 To ntN + 1)
+        For i = 1 To ntN
+            ntS(i) = doc.Footnotes(i).Range.Start: ntE(i) = doc.Footnotes(i).Range.End
+        Next i
+    ElseIf sr.StoryType = wdEndnotesStory Then
+        ntN = doc.Endnotes.Count
+        ReDim ntS(1 To ntN + 1): ReDim ntE(1 To ntN + 1)
+        For i = 1 To ntN
+            ntS(i) = doc.Endnotes(i).Range.Start: ntE(i) = doc.Endnotes(i).Range.End
+        Next i
+    End If
+    Set mListAt = Nothing
+    If sr.ListParagraphs.Count > 0 Then
+        Set mListAt = CreateObject("Scripting.Dictionary")
+        For Each lp In sr.ListParagraphs
+            mListAt(lp.Range.Start) = True
+        Next lp
+    End If
+End Sub
+
+Private Function NewReader(ByVal src As Range) As Range
+    Dim q As Range
+    Set q = src.Duplicate
+    q.TextRetrievalMode.IncludeHiddenText = False
+    q.TextRetrievalMode.IncludeFieldCodes = False
+    Set NewReader = q
+End Function
+
+Private Sub WalkStory(ByVal doc As Document, ByVal sr As Range, ByVal prefix As String, ByVal out As Collection)
+    Dim p As Paragraph, r As Range, q As Range, it As Object
+    Dim ps As Long, pe As Long, be As Long, k As Long, j As Long, tk As Long, nk As Long
+    Dim inTab As Boolean, isList As Boolean, italOn As Boolean, npOn As Boolean, fontOn As Boolean
+    Dim key As String, bib As Long, isCode As Boolean, stFont As String
+    CollectStory doc, sr
+    italOn = (sr.Font.Italic <> 0)                      ' one read per story; per paragraph only when needed
+    npOn = (sr.NoProofing <> 0)
+    stFont = sr.Font.Name
+    fontOn = (Len(stFont) = 0)
+    If Not fontOn Then fontOn = IsCodeFont(stFont)
+    Set q = NewReader(sr)
+    k = 1: tk = 1: nk = 1
+    For Each p In sr.Paragraphs
+        Set r = p.Range
+        ps = r.Start: pe = r.End: be = pe - 1           ' the paragraph / cell mark is one position
+        If be > ps Then
+            Do While k <= spN
+                If spE(k) > ps Then Exit Do
+                k = k + 1
+            Loop
+            lN = 0
+            j = k
+            Do While j <= spN
+                If spS(j) >= be Then Exit Do
+                LAddClip spS(j), spE(j), spK(j), ps, be
+                j = j + 1
+            Loop
+            Set it = BuildItem(q, r, ps, pe, italOn, npOn)
+            Do While tk <= tbN
+                If tbE(tk) > ps Then Exit Do
+                tk = tk + 1
+            Loop
+            inTab = False
+            If tk <= tbN Then inTab = (tbS(tk) <= ps)
+            key = prefix
+            If ntN > 0 Then
+                Do While nk < ntN
+                    If ps < ntE(nk) Then Exit Do
+                    nk = nk + 1
+                Loop
+                key = prefix & nk
+            End If
+            isList = False
+            If Not mListAt Is Nothing Then isList = mListAt.Exists(ps)
+            isCode = False
+            If fontOn And Len(it("text")) > 0 Then isCode = IsCodeFont(r.Font.Name)
+            Finish doc, it, key, ParaStyle(p), inTab, isList, isCode, bib, True
+            out.Add it
+        End If
+    Next p
+End Sub
+
+' ---------- per paragraph ----------
+
+Private Function IsBlankCode(ByVal c As Long) As Boolean
+    IsBlankCode = (c = 32 Or c = 9 Or c = 11 Or c = 160 Or c = 8239)
+End Function
+
+' Trims white space off both ends of the run [a, b); False when only white space is left. A run whose
+' text is not as long as its positions (hidden text, fields inside) is kept as it is.
+Private Function TrimRun(ByVal q As Range, ByRef a As Long, ByRef b As Long, ByRef t As String) As Boolean
+    Dim i As Long, j As Long, a0 As Long
+    q.SetRange a, b
+    t = q.Text
+    If Len(t) <> b - a Then TrimRun = True: Exit Function
+    i = 1
+    Do While i <= Len(t)
+        If Not IsBlankCode(AscW(Mid$(t, i, 1)) And &HFFFF&) Then Exit Do
+        i = i + 1
+    Loop
+    If i > Len(t) Then Exit Function
+    j = Len(t)
+    Do While IsBlankCode(AscW(Mid$(t, j, 1)) And &HFFFF&)
+        j = j - 1
+    Loop
+    a0 = a
+    a = a0 + i - 1
+    b = a0 + j
+    t = Mid$(t, i, j - i + 1)
+    TrimRun = True
+End Function
+
+' Runs of [a, b) with Font.Italic (ital) or NoProofing set, by bisection: both return wdUndefined for a
+' mixed range. About 2 * log2(length) reads per run boundary.
+Private Sub SplitAttr(ByVal q As Range, ByVal a As Long, ByVal b As Long, ByVal ital As Boolean)
+    Dim v As Long, m As Long
+    If b <= a Then Exit Sub
+    q.SetRange a, b
+    If ital Then v = q.Font.Italic Else v = q.NoProofing
+    If v = 0 Then Exit Sub
+    If v <> WD_UNDEF Then
+        AddRun a, b
+        Exit Sub
+    End If
+    If b - a = 1 Then Exit Sub                          ' an undefined single position (field char, marker)
+    m = (a + b) \ 2
+    SplitAttr q, a, m, ital
+    SplitAttr q, m, b, ital
+End Sub
+
+Private Function Inplace(ByVal t As String) As String
+    Dim c As Variant
+    For Each c In Array(1, 2, 5, 11, 12, 14)
+        If InStr(t, Chr$(c)) > 0 Then t = Replace(t, Chr$(c), ChrW$(OBJ_CHAR))
+    Next c
+    Inplace = t
+End Function
+
+Private Sub ReadPiece(ByVal q As Range, ByVal a As Long, ByVal b As Long, ByRef txt As String, ByRef bad As Boolean)
+    Dim t As String, m As Long
+    If b <= a Or bad Then Exit Sub
+    q.SetRange a, b
+    t = q.Text
+    If Len(mMapFault) > 0 Then
+        If InStr(t, mMapFault) > 0 Then bad = True: Exit Sub
+    End If
+    If Len(t) = b - a Then
+        AppendSeg Len(txt), a, b - a
+        txt = txt & Inplace(t)
+    ElseIf Len(t) = 0 Then
+        ' nothing visible in the whole piece (hidden text, invisible markers): absent
+    ElseIf Len(t) < b - a Then
+        m = (a + b) \ 2
+        ReadPiece q, a, m, txt, bad
+        ReadPiece q, m, b, txt, bad
+    Else
+        bad = True                                       ' more text than positions: cannot be mapped
+    End If
+End Sub
+
+Private Function WordCount(ByVal t As String) As Long
+    Dim map() As Long, toks() As EydTok, n As Long, i As Long
+    n = EydTokenizeRaw(t, map, toks)
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Then WordCount = WordCount + 1
+    Next i
+End Function
+
+' The paragraph [ps, pe) with its local spans already in lS/lE/lK. Fills text, segs, ph, ital,
+' npWords, and the internal keys bad (peta) and npWhole.
+Private Function BuildItem(ByVal q As Range, ByVal r As Range, ByVal ps As Long, ByVal pe As Long, _
+                           ByVal italOn As Boolean, ByVal npOn As Boolean) As Object
+    Dim it As Object, be As Long, v As Long, j As Long, x As Long, a As Long, b As Long, cur As Long
+    Dim txt As String, bad As Boolean, npWords As Long, npWhole As Boolean, cov As Long, t As String
+    Dim segs As String, ph As String, ital As String, gaps As String
+    On Error GoTo Fail
+    be = pe - 1
+    Set it = CreateObject("Scripting.Dictionary")
+    segCnt = 0: phN = 0: itN = 0
+    ' NoProofing runs: one placeholder each, also when the whole paragraph is marked (F7, F51)
+    If npOn Then
+        ruN = 0
+        v = r.NoProofing
+        If v = WD_UNDEF Then
+            SplitAttr q, ps, be, False
+        ElseIf v <> 0 Then
+            AddRun ps, be
+        End If
+        For j = 1 To ruN
+            cov = cov + ruE(j) - ruS(j)
+        Next j
+        npWhole = (ruN > 0 And cov >= be - ps)
+        For j = 1 To ruN
+            a = ruS(j): b = ruE(j)
+            If TrimRun(q, a, b, t) Then
+                LAdd a, b, "N"
+                npWords = npWords + WordCount(t)
+            End If
+        Next j
+    End If
+    ' italic runs (P2, HM-03); with skipItalic each run is a placeholder (F7)
+    If italOn Then
+        ruN = 0
+        v = r.Font.Italic
+        If v = WD_UNDEF Then
+            SplitAttr q, ps, be, True
+        ElseIf v <> 0 Then
+            AddRun ps, be
+        End If
+        For j = 1 To ruN
+            a = ruS(j): b = ruE(j)
+            If TrimRun(q, a, b, t) Then
+                AddItal a, b
+                If mSkipItal Then LAdd a, b, "I"
+            End If
+        Next j
+    End If
+    If lN > 1 Then SortMerge lS, lE, lK, lN
+    cur = ps
+    For j = 1 To lN
+        a = lS(j): b = lE(j)
+        If a > cur Then ReadPiece q, cur, a, txt, bad
+        If lK(j) <> "D" Then
+            AddPh Len(txt), a, b, lK(j)
+            txt = txt & ChrW$(OBJ_CHAR)
+        End If
+        If b > cur Then cur = b
+    Next j
+    If cur < be Then ReadPiece q, cur, be, txt, bad    ' the common case: one read for the whole body
+Fin:
+    If bad Then
+        txt = "": segCnt = 0: phN = 0: itN = 0
+    Else
+        gaps = QuoteGaps(txt)
+        If Len(gaps) > 0 Then CollapseSpans txt, gaps
+    End If
+    For j = 1 To segCnt
+        segs = segs & sgT(j) & ":" & sgD(j) & ":" & sgL(j) & ";"
+    Next j
+    For j = 1 To phN
+        ph = ph & phT(j) & ":" & phS(j) & ":" & phE(j) & ":" & phK(j) & ";"
+    Next j
+    For x = 1 To itN
+        For j = 1 To segCnt
+            a = itS(x): If a < sgD(j) Then a = sgD(j)
+            b = itE(x): If b > sgD(j) + sgL(j) Then b = sgD(j) + sgL(j)
+            If b > a Then ital = ital & (sgT(j) + a - sgD(j)) & ":" & (b - a) & ";"
+        Next j
+    Next x
+    it("story") = ""
+    it("start") = ps
+    it("end") = pe
+    it("text") = txt
+    it("segs") = segs
+    it("ph") = ph
+    it("ital") = ital
+    it("npWords") = npWords
+    it("bad") = bad
+    it("npWhole") = npWhole
+    Set BuildItem = it
+    Exit Function
+Fail:
+    WriteLog "WARN  EYD: paragraph at " & ps & " not mapped (" & Err.Number & " " & Err.Description & ")"
+    bad = True
+    If it Is Nothing Then Set it = CreateObject("Scripting.Dictionary")
+    Resume Fin
+End Function
+
+' Replaces each "start:len;" text span of gaps (balanced quotes, P8) by one U+FFFC whose document
+' span runs from the first to the last character of the span; segs and ph are rebuilt.
+Private Sub CollapseSpans(ByRef txt As String, ByVal gaps As String)
+    Dim n As Long, i As Long, j As Long, qs As Long, ql As Long, pos As Long, nt As String
+    Dim cS() As Long, cE() As Long, cK() As String, g() As String, f() As String
+    n = Len(txt)
+    If n = 0 Then Exit Sub
+    ReDim cS(0 To n - 1): ReDim cE(0 To n - 1): ReDim cK(0 To n - 1)
+    For j = 1 To segCnt
+        For i = 0 To sgL(j) - 1
+            cS(sgT(j) + i) = sgD(j) + i
+            cE(sgT(j) + i) = sgD(j) + i + 1
+        Next i
+    Next j
+    For j = 1 To phN
+        cS(phT(j)) = phS(j): cE(phT(j)) = phE(j): cK(phT(j)) = phK(j)
+    Next j
+    segCnt = 0: phN = 0
+    g = Split(gaps, ";")
+    For j = 0 To UBound(g)
+        If Len(g(j)) > 0 Then
+            f = Split(g(j), ":")
+            qs = CLng(f(0)): ql = CLng(f(1))
+            If qs >= pos And ql > 0 And qs + ql <= n Then
+                CopyChars txt, cS, cE, cK, pos, qs, nt
+                AddPh Len(nt), cS(qs), cE(qs + ql - 1), "P"
+                nt = nt & ChrW$(OBJ_CHAR)
+                pos = qs + ql
+            End If
+        End If
+    Next j
+    CopyChars txt, cS, cE, cK, pos, n, nt
+    txt = nt
+End Sub
+
+Private Sub CopyChars(ByVal txt As String, ByRef cS() As Long, ByRef cE() As Long, ByRef cK() As String, _
+                      ByVal a As Long, ByVal b As Long, ByRef nt As String)
+    Dim i As Long, bOff As Long
+    If b <= a Then Exit Sub
+    bOff = Len(nt)
+    For i = a To b - 1
+        If Len(cK(i)) = 0 Then
+            AppendSeg bOff + i - a, cS(i), 1
+        Else
+            AddPh bOff + i - a, cS(i), cE(i), cK(i)
+        End If
+    Next i
+    nt = nt & Mid$(txt, a + 1, b - a)
+End Sub
+
+' P8: "start:len;..." raw offsets of the balanced-quote spans of one paragraph, quotes included.
+' Outside a quote, " or U+201C opens; inside, the next " or U+201D closes. A U+201D outside a quote
+' is ignored; an opener left open at the end skips nothing; quotes never pair across paragraphs.
+Public Function QuoteGaps(ByVal raw As String) As String
+    Dim i As Long, c As Long, op As Long, out As String, b() As Byte
+    If InStr(raw, """") = 0 And InStr(raw, ChrW$(8220)) = 0 Then Exit Function
+    b = raw
+    op = -1
+    For i = 0 To Len(raw) - 1
+        c = CLng(b(2 * i + 1)) * 256& + b(2 * i)
+        If op < 0 Then
+            If c = 34 Or c = 8220 Then op = i
+        ElseIf c = 34 Or c = 8221 Then
+            out = out & op & ":" & (i - op + 1) & ";"
+            op = -1
+        End If
+    Next i
+    QuoteGaps = out
+End Function
+
+' Owner decision 10.13: a heading whose text (lower case, trimmed, spaces collapsed, trailing . : ;
+' and spaces stripped) is a variant of pustaka-judul.tsv.
+Public Function IsBiblioHeading(ByVal text As String) As Boolean
+    Dim s As String, c As Variant
+    s = text
+    For Each c In Array(13, 7, 11, 9, 160, 8239, OBJ_CHAR)
+        s = Replace(s, ChrW$(c), " ")
+    Next c
+    s = LCase$(Trim$(s))
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    Do While Len(s) > 0
+        Select Case Right$(s, 1)
+        Case ".", ":", ";", " "
+            s = Left$(s, Len(s) - 1)
+        Case Else
+            Exit Do
+        End Select
+    Loop
+    If Len(s) = 0 Then Exit Function
+    IsBiblioHeading = EydList("@pustaka-judul").Exists(s)
+End Function
+
+Private Function IsArabicCode(ByVal c As Long) As Boolean
+    IsArabicCode = (c >= &H600& And c <= &H6FF&) Or (c >= &H750& And c <= &H77F&) Or _
+                   (c >= &H8A0& And c <= &H8FF&) Or (c >= &HFB50& And c <= &HFDFF&) Or _
+                   (c >= &HFE70& And c <= &HFEFF&)
+End Function
+
+' P2: counted words = words outside placeholders and outside italic runs; enW = those for which
+' IsEnglishToken holds (F64). A light scan, not EydTokenizeRaw (which the engine runs again per
+' paragraph): a word is a run of letters with inner "-" or "'", as in the tokenizer; a non-space run
+' that looks like a URL, DOI or e-mail address holds no word. Also the Arabic share: Arabic chars
+' and all non-blank, non-placeholder chars.
+Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted As Long, ByRef enW As Long, _
+                      ByRef arab As Long, ByRef chars As Long)
+    Dim n As Long, i As Long, j As Long, k As Long, r As Long, c As Long, inIt As Boolean
+    Dim iA() As Long, iL() As Long, itCnt As Long, g() As String, f() As String, b() As Byte, cd() As Long
+    Dim lo As String, w As String, en As Object, runLo As String
+    n = Len(txt)
+    If n = 0 Then Exit Sub
+    If Len(ital) > 0 Then
+        g = Split(ital, ";")
+        ReDim iA(0 To UBound(g)): ReDim iL(0 To UBound(g))
+        For j = 0 To UBound(g)
+            If Len(g(j)) > 0 Then
+                f = Split(g(j), ":")
+                iA(itCnt) = CLng(f(0)): iL(itCnt) = CLng(f(1)): itCnt = itCnt + 1
+            End If
+        Next j
+    End If
+    b = txt
+    ReDim cd(0 To n + 1)
+    For i = 0 To n - 1
+        c = CLng(b(2 * i + 1)) * 256& + b(2 * i)
+        cd(i) = c
+        If Not IsBlankCode(c) And c <> OBJ_CHAR Then
+            chars = chars + 1
+            If IsArabicCode(c) Then arab = arab + 1
+        End If
+    Next i
+    cd(n) = 32
+    lo = LCase$(txt)
+    Set en = EydEnglish()
+    i = 0
+    Do While i < n
+        If IsBlankCode(cd(i)) Then
+            i = i + 1
+        Else
+            r = i
+            Do While r < n
+                If IsBlankCode(cd(r)) Then Exit Do
+                r = r + 1
+            Loop
+            runLo = Mid$(lo, i + 1, r - i)
+            If InStr(runLo, "://") = 0 And InStr(runLo, "@") = 0 And Left$(runLo, 4) <> "www." _
+               And Left$(runLo, 4) <> "doi:" Then
+                j = i
+                Do While j < r
+                    If IsLet(cd(j)) Then
+                        k = j
+                        Do
+                            Do While IsLet(cd(k))
+                                k = k + 1
+                            Loop
+                            If (cd(k) = 45 Or cd(k) = 39) And IsLet(cd(k + 1)) Then k = k + 1 Else Exit Do
+                        Loop
+                        inIt = False
+                        For c = 0 To itCnt - 1
+                            If j >= iA(c) And j < iA(c) + iL(c) Then inIt = True: Exit For
+                        Next c
+                        If Not inIt Then
+                            counted = counted + 1
+                            w = Mid$(lo, j + 1, k - j)
+                            If en.Exists(w) Then
+                                If IsEnglishToken(w) Then enW = enW + 1
+                            End If
+                        End If
+                        j = k
+                    Else
+                        j = j + 1
+                    End If
+                Loop
+            End If
+            i = r
+        End If
+    Loop
+End Sub
+
+' caption: the built-in Caption style, or a SEQ field among the first three placeholders with at most
+' one word (the label) before the first placeholder
+Private Function IsCaption(ByVal sn As String, ByVal txt As String) As Boolean
+    Dim j As Long, pre As String
+    If Len(mCaption) > 0 And sn = mCaption Then IsCaption = True: Exit Function
+    If phN = 0 Then Exit Function
+    pre = Trim$(Left$(txt, phT(1)))
+    If InStr(pre, " ") > 0 Then Exit Function
+    For j = 1 To phN
+        If j > 3 Then Exit For
+        If phK(j) = "Q" Then IsCaption = True: Exit Function
+    Next j
+End Function
+
+' Zone, skip reason, language and story key. bib: 0 outside the bibliography zone, 1 inside, 2 unknown
+' (EydParagraphAt walk cap). fullRun: headings update bib (the document walk); EydParagraphAt passes
+' the walk result instead.
+Private Sub Finish(ByVal doc As Document, ByVal it As Object, ByVal key As String, ByVal sn As String, _
+                   ByVal inTab As Boolean, ByVal isList As Boolean, ByVal isCode As Boolean, _
+                   ByRef bib As Long, ByVal fullRun As Boolean)
+    Dim lvl As Long, txt As String, why As String, zone As String, opener As Boolean, closer As Boolean
+    Dim counted As Long, enW As Long, arab As Long, chars As Long, lang As String, inZone As Boolean
+    txt = it("text")
+    it("story") = key
+    lvl = StyleLevel(doc, sn)
+    If lvl < 1 Or lvl > 9 Then lvl = 0
+    If sn = ST_NONCHAPTER And lvl = 0 Then lvl = 1
+    If key = "m" And lvl > 0 Then
+        If IsBiblioHeading(txt) Then
+            opener = True
+        ElseIf sn = ST_NONCHAPTER Or lvl = 1 Then
+            closer = True
+        End If
+    End If
+    If fullRun Then
+        If opener Then bib = 1
+        If closer Then bib = 0
+    End If
+    If key = "m" And Not opener And Not closer Then inZone = (bib = 1)
+    LangCount txt, CStr(it("ital")), counted, enW, arab, chars
+    If counted < mShortWords Then
+        lang = "?"
+    ElseIf enW >= mEnRatio * counted Then
+        lang = "en"
+    Else
+        lang = "id"
+    End If
+    If it("bad") Then
+        why = "peta"
+    ElseIf Len(txt) = 0 Then
+        why = "tersembunyi"
+    ElseIf sn = ST_BIBLIO Or inZone Then
+        why = "pustaka"
+    ElseIf key = "m" And bib = 2 And Not opener And Not closer Then
+        why = "peta"
+    ElseIf sn = ST_QUOTE Then
+        why = "kutipan"
+    ElseIf it("npWhole") Then
+        why = "data"
+    ElseIf isCode Then
+        why = "kode"
+    ElseIf chars > 0 And arab * 10 >= chars * 3 Then
+        why = "arab"
+    ElseIf lang = "en" Then
+        why = "asing"
+    End If
+    If Len(why) > 0 Then
+        zone = "skip"
+    ElseIf lvl > 0 Or sn = ST_COVER Or sn = ST_SUBTITLE Then
+        zone = "judul"
+    ElseIf IsCaption(sn, txt) Then
+        zone = "keterangan"
+    ElseIf inTab Then
+        zone = "tabel"
+    ElseIf key <> "m" Then
+        zone = "catatan"
+    ElseIf isList Then
+        zone = "poin"
+    Else
+        zone = "isi"
+    End If
+    it.Remove "bad"
+    it.Remove "npWhole"
+    it("lang") = lang
+    it("langWords") = counted
+    it("zone") = zone
+    it("skipWhy") = why
+    it("headingLevel") = lvl
+    it("headingCase") = HeadingCaseOf(lvl)
+End Sub
+
+' P2: the majority language of one run (en when en paragraphs hold more counted words than id ones,
+' over paragraphs not skipped for another reason); "?" paragraphs follow it.
+Private Sub ApplyMajority(ByVal out As Collection)
+    Dim it As Object, enS As Long, idS As Long, maj As String
+    For Each it In out
+        If it("skipWhy") = "" Or it("skipWhy") = "asing" Then
+            If it("lang") = "en" Then enS = enS + it("langWords")
+            If it("lang") = "id" Then idS = idS + it("langWords")
+        End If
+    Next it
+    maj = "id"
+    If enS > idS Then maj = "en"
+    mLastMajority = maj
+    If maj <> "en" Then Exit Sub
+    For Each it In out
+        If it("lang") = "?" And it("zone") <> "skip" Then
+            it("zone") = "skip"
+            it("skipWhy") = "asing"
+        End If
+    Next it
+End Sub
+
+Public Function EydParagraphs(ByVal doc As Document) As Collection
+    Dim out As New Collection, t0 As Double
+    On Error GoTo Fail
+    t0 = NowMs()
+    InitRun doc
+    WalkStory doc, doc.StoryRanges(wdMainTextStory), "m", out
+    If doc.Footnotes.Count > 0 Then WalkStory doc, doc.StoryRanges(wdFootnotesStory), "f", out
+    If doc.Endnotes.Count > 0 Then WalkStory doc, doc.StoryRanges(wdEndnotesStory), "e", out
+    ApplyMajority out
+    mLastMs = NowMs() - t0
+    Set EydParagraphs = out
+    Exit Function
+Fail:
+    WriteLog "ERROR EYD: extraction stopped (" & Err.Number & " " & Err.Description & ")"
+    mLastMs = NowMs() - t0
+    Set EydParagraphs = out
+End Function
+
+' The majority language of the last EydParagraphs run ("id" / "en").
+Public Function EydLastMajority() As String
+    EydLastMajority = mLastMajority
+    If Len(EydLastMajority) = 0 Then EydLastMajority = "id"
+End Function
+
+Private Function NoteIndex(ByVal notes As Object, ByVal ps As Long) As Long
+    Dim i As Long
+    For i = 1 To notes.Count
+        If ps < notes(i).Range.End Then NoteIndex = i: Exit Function
+    Next i
+    NoteIndex = notes.Count
+End Function
+
+' F12: the bibliography zone of the paragraph p, found by walking back over Paragraph.Previous and
+' reading only the style name (outline level through the style cache: Paragraph.OutlineLevel is slow,
+' Spike 4) and, for headings, the text. 1 inside, 0 outside, 2 unknown (cap passed).
+Private Function WalkBack(ByVal doc As Document, ByVal p As Paragraph) As Long
+    Dim pp As Paragraph, cnt As Long, cap As Long, t0 As Double, sn As String, lvl As Long
+    cap = mWalkCap
+    If cap <= 0 Then cap = WALK_CAP_DEFAULT
+    t0 = NowMs()
+    Set pp = p.Previous
+    Do While Not pp Is Nothing
+        cnt = cnt + 1
+        If cnt > cap Or NowMs() - t0 > WALK_MS Then WalkBack = 2: Exit Function
+        sn = ParaStyle(pp)
+        lvl = StyleLevel(doc, sn)
+        If sn = ST_NONCHAPTER Then lvl = 1
+        If lvl >= 1 And lvl <= 9 Then
+            If IsBiblioHeading(pp.Range.Text) Then WalkBack = 1: Exit Function
+            If lvl = 1 Then WalkBack = 0: Exit Function
+        End If
+        Set pp = pp.Previous
+    Loop
+    WalkBack = 0
+End Function
+
+' F12: the item of the one paragraph at rng, built statelessly from that paragraph's own collections
+' (Spike 4: no story-wide collection for the live tick). Nothing for an empty paragraph or a story
+' outside R1. lang "?" follows docLang.
+Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Optional ByVal docLang As String = "id") As Object
+    Dim p As Paragraph, r As Range, q As Range, it As Object, f As Field, cc As ContentControl
+    Dim om As OMath, sh As InlineShape, rv As Revision, pcc As Object
+    Dim ps As Long, pe As Long, be As Long, st As Long, key As String, sn As String, lvl As Long
+    Dim bib As Long, inTab As Boolean, isList As Boolean, inRes As Boolean, isCode As Boolean
+    If rng Is Nothing Then Exit Function
+    Set p = rng.Paragraphs(1)
+    Set r = p.Range
+    st = r.StoryType
+    ps = r.Start: pe = r.End: be = pe - 1
+    If be <= ps Then Exit Function
+    Select Case st
+    Case wdMainTextStory: key = "m"
+    Case wdFootnotesStory: key = "f" & NoteIndex(doc.Footnotes, ps)
+    Case wdEndnotesStory: key = "e" & NoteIndex(doc.Endnotes, ps)
+    Case Else: Exit Function
+    End Select
+    InitRun doc
+    lN = 0
+    For Each f In r.Fields
+        LAddClip f.Code.Start - 1, FieldEnd(f), FieldKind(f), ps, be
+    Next f
+    For Each cc In r.ContentControls
+        LAddClip cc.Range.Start - 1, cc.Range.End + 1, "C", ps, be
+    Next cc
+    On Error Resume Next
+    Set pcc = Nothing
+    Set pcc = r.ParentContentControl                    ' a block content control around the paragraph
+    inRes = False
+    inRes = r.Information(WD_IN_FIELD_RESULT)           ' inside a multi-paragraph field result (TOC, bibliography)
+    On Error GoTo 0
+    If Not pcc Is Nothing Then LAddClip pcc.Range.Start - 1, pcc.Range.End + 1, "C", ps, be
+    If inRes Then LAddClip ps, be, "F", ps, be
+    If r.OMaths.Count > 0 Then
+        For Each om In r.OMaths
+            LAddClip om.Range.Start, om.Range.End, "M", ps, be
+        Next om
+    End If
+    If r.InlineShapes.Count > 0 Then
+        For Each sh In r.InlineShapes
+            LAddClip sh.Range.Start, sh.Range.End, "S", ps, be
+        Next sh
+    End If
+    If r.Revisions.Count > 0 Then
+        For Each rv In r.Revisions
+            If rv.Type = WD_REV_DELETE Or rv.Type = WD_REV_MOVED_FROM Then LAddClip rv.Range.Start, rv.Range.End, "D", ps, be
+        Next rv
+    End If
+    Set q = NewReader(r)
+    Set it = BuildItem(q, r, ps, pe, r.Font.Italic <> 0, r.NoProofing <> 0)
+    sn = ParaStyle(p)
+    On Error Resume Next
+    inTab = (r.Tables.Count > 0)
+    isList = (r.ListFormat.ListType <> 0)
+    If Len(it("text")) > 0 Then isCode = IsCodeFont(r.Font.Name)
+    On Error GoTo 0
+    bib = 0
+    If key = "m" And sn <> ST_BIBLIO Then
+        lvl = StyleLevel(doc, sn)
+        If sn = ST_NONCHAPTER Then lvl = 1
+        If lvl <> 1 Then
+            If lvl < 2 Or lvl > 9 Then
+                bib = WalkBack(doc, p)
+            ElseIf Not IsBiblioHeading(CStr(it("text"))) Then
+                bib = WalkBack(doc, p)
+            End If
+        End If
+    End If
+    Finish doc, it, key, sn, inTab, isList, isCode, bib, False
+    If it("lang") = "?" And it("zone") <> "skip" And LCase$(docLang) = "en" Then
+        it("zone") = "skip"
+        it("skipWhy") = "asing"
+    End If
+    Set EydParagraphAt = it
+End Function
+
+' ---------- offset map ----------
+
+Private Function MapOff(ByVal para As Object, ByVal off As Long, ByVal wantEnd As Boolean) As Long
+    Dim g() As String, f() As String, i As Long, t As Long, d As Long, L As Long, n As Long
+    MapOff = -1
+    If para Is Nothing Then Exit Function
+    n = Len(para("text"))
+    If off < 0 Or off > n Then Exit Function
+    If off = n Then
+        If n > 0 And Not wantEnd Then MapOff = MapOff(para, n - 1, True)
+        Exit Function
+    End If
+    g = Split(CStr(para("segs")), ";")
+    For i = 0 To UBound(g)
+        If Len(g(i)) > 0 Then
+            f = Split(g(i), ":")
+            t = CLng(f(0)): d = CLng(f(1)): L = CLng(f(2))
+            If off >= t And off < t + L Then
+                MapOff = d + off - t
+                If wantEnd Then MapOff = MapOff + 1
+                Exit Function
+            End If
+        End If
+    Next i
+    g = Split(CStr(para("ph")), ";")
+    For i = 0 To UBound(g)
+        If Len(g(i)) > 0 Then
+            f = Split(g(i), ":")
+            If CLng(f(0)) = off Then
+                If wantEnd Then MapOff = CLng(f(2)) Else MapOff = CLng(f(1))
+                Exit Function
+            End If
+        End If
+    Next i
+End Function
+
+' Story position of the engine-text offset of para; offset = Len(text) gives the end of the last
+' char. A placeholder offset gives the start of its construct. -1 = not mappable.
+Public Function EydDocPos(ByVal para As Object, ByVal offset As Long) As Long
+    EydDocPos = MapOff(para, offset, False)
+End Function
+
+' The end (exclusive) of the char at offset: a span [o, o + n) maps to EydDocPos(o) .. EydDocPosEnd(o + n - 1).
+Public Function EydDocPosEnd(ByVal para As Object, ByVal offset As Long) As Long
+    EydDocPosEnd = MapOff(para, offset, True)
+End Function
+
+' ---------- test hooks ----------
+
+Public Sub SK_EYD_SetWalkCap(ByVal n As Long)
+    mWalkCap = n
+End Sub
+
+' test hook: a piece whose text holds marker counts as unmappable (peta); "" = off
+Public Sub SK_EYD_SetMapFault(ByVal marker As String)
+    mMapFault = marker
+End Sub
+
+' JSON [{i, story, zone, skipWhy}] of EydParagraphs(ActiveDocument)
+Public Function SK_EYD_Zones() As String
+    Dim out As New Collection, it As Object, d As Object, i As Long
+    For Each it In EydParagraphs(ActiveDocument)
+        i = i + 1
+        Set d = CreateObject("Scripting.Dictionary")
+        d("i") = i
+        d("story") = it("story")
+        d("zone") = it("zone")
+        d("skipWhy") = it("skipWhy")
+        out.Add d
+    Next it
+    SK_EYD_Zones = JsonConverter.ConvertToJson(out)
+End Function
+
+' JSON of every item of EydParagraphs(ActiveDocument), each with "i"
+Public Function SK_EYD_Paras() As String
+    Dim out As New Collection, it As Object, i As Long
+    For Each it In EydParagraphs(ActiveDocument)
+        i = i + 1
+        it("i") = i
+        out.Add it
+    Next it
+    SK_EYD_Paras = JsonConverter.ConvertToJson(out)
+End Function
+
+' JSON {ms, majority} of the last EydParagraphs run
+Public Function SK_EYD_ExtractInfo() As String
+    SK_EYD_ExtractInfo = "{""ms"":" & Replace(Format$(mLastMs, "0.0"), ",", ".") & ",""majority"":""" & _
+                         EydLastMajority() & """}"
+End Function
+
+Private Function StoryText(ByVal doc As Document, ByVal story As String, ByVal a As Long, ByVal b As Long) As String
+    Dim r As Range
+    Select Case Left$(story, 1)
+    Case "f": Set r = doc.StoryRanges(wdFootnotesStory).Duplicate
+    Case "e": Set r = doc.StoryRanges(wdEndnotesStory).Duplicate
+    Case Else: Set r = doc.StoryRanges(wdMainTextStory).Duplicate
+    End Select
+    r.SetRange a, b
+    StoryText = r.Text
+End Function
+
+' JSON {ok, start, end, story, text}: the story span of the engine-text span [offset, offset + length)
+' of item paraIndex (1-based, as SK_EYD_Zones "i") and the text Word holds there
+Public Function SK_EYD_MapProbe(ByVal paraIndex As Long, ByVal offset As Long, ByVal length As Long) As String
+    Dim items As Collection, it As Object, a As Long, b As Long, d As Object
+    Set d = CreateObject("Scripting.Dictionary")
+    d("ok") = False
+    Set items = EydParagraphs(ActiveDocument)
+    If paraIndex >= 1 And paraIndex <= items.Count And length >= 1 Then
+        Set it = items(paraIndex)
+        a = EydDocPos(it, offset)
+        b = EydDocPosEnd(it, offset + length - 1)
+        If a >= 0 And b >= a Then
+            d("ok") = True
+            d("start") = a
+            d("end") = b
+            d("story") = it("story")
+            d("text") = StoryText(ActiveDocument, CStr(it("story")), a, b)
+        End If
+    End If
+    SK_EYD_MapProbe = JsonConverter.ConvertToJson(d)
+End Function
+
+' test hook (Task 27/35 budget): milliseconds of one EydParagraphAt call on main-story paragraph paraIndex
+Public Function SK_EYD_ParagraphAtMs(ByVal paraIndex As Long, Optional ByVal docLang As String = "id") As Double
+    Dim r As Range, t0 As Double, it As Object
+    Set r = ActiveDocument.Paragraphs(paraIndex).Range
+    t0 = NowMs()
+    Set it = EydParagraphAt(ActiveDocument, r, docLang)
+    SK_EYD_ParagraphAtMs = NowMs() - t0
+End Function
+
+' JSON of EydParagraphAt for main-story paragraph paraIndex ("null" when Nothing)
+Public Function SK_EYD_ParagraphAt(ByVal paraIndex As Long, Optional ByVal docLang As String = "id") As String
+    Dim it As Object
+    Set it = EydParagraphAt(ActiveDocument, ActiveDocument.Paragraphs(paraIndex).Range, docLang)
+    If it Is Nothing Then
+        SK_EYD_ParagraphAt = "null"
+    Else
+        SK_EYD_ParagraphAt = JsonConverter.ConvertToJson(it)
+    End If
 End Function

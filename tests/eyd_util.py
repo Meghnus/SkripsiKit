@@ -163,3 +163,160 @@ def overlap(a0, a1, b0, b1):
     if a1 == a0:
         return b0 < a0 < b1
     return a0 < b0 < a1
+
+
+# ---------- document fixtures (Task 22) ----------
+
+OBJ = "￼"                     # placeholder char of skipped text (F7)
+WD_FIELD_EMPTY = -1
+H1, H2 = -2, -3                    # wdStyleHeading1 / wdStyleHeading2
+NORMAL = -1
+NONBAB, KUTIPAN, PUSTAKA = "SK Judul Non-Bab", "SK Kutipan", "SK Daftar Pustaka"
+CSL = ('{"citationID":"a1b2c3","properties":{"noteIndex":0},"citationItems":[{"id":"ITEM-1","itemData":'
+       '{"type":"article-journal","title":"Analisis hasil belajar","author":[{"family":"Ali","given":"A."}],'
+       '"issued":{"date-parts":[["2020"]]}}}],"schema":"https://github.com/citation-style-language/schema/raw/'
+       'master/csl-citation.json"}')
+SMART_PKG = ('<?xml version="1.0" standalone="yes"?><?mso-application progid="Word.Document"?>'
+             '<pkg:package xmlns:pkg="http://schemas.microsoft.com/office/2006/xmlPackage">'
+             '<pkg:part pkg:name="/_rels/.rels" pkg:contentType="application/vnd.openxmlformats-package.relationships+xml">'
+             '<pkg:xmlData><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+             '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'
+             'officeDocument" Target="word/document.xml"/></Relationships></pkg:xmlData></pkg:part>'
+             '<pkg:part pkg:name="/word/document.xml" pkg:contentType="application/vnd.openxmlformats-officedocument.'
+             'wordprocessingml.document.main+xml"><pkg:xmlData><w:document xmlns:w="http://schemas.openxmlformats.org/'
+             'wordprocessingml/2006/main"><w:body>{body}</w:body></w:document></pkg:xmlData></pkg:part></pkg:package>')
+SMART_URI = "urn:schemas-microsoft-com:office:smarttags"
+# SkripsiKit paragraph styles a fixture may need (name -> outline level; 10 = body text)
+SK_STYLES = {NONBAB: 1, KUTIPAN: 10, PUSTAKA: 10}
+
+
+def smart_para(parts):
+    """parts: plain strings and (element, text) tuples -> one w:p with w:smartTag elements."""
+    out = []
+    for p in parts:
+        if isinstance(p, tuple):
+            out.append(f'<w:smartTag w:uri="{SMART_URI}" w:element="{p[0]}"><w:r><w:t xml:space="preserve">'
+                       f'{p[1]}</w:t></w:r></w:smartTag>')
+        else:
+            out.append(f'<w:r><w:t xml:space="preserve">{p}</w:t></w:r>')
+    return "<w:p>" + "".join(out) + "</w:p>"
+
+
+class DocBuilder:
+    """Builds a fixture document through COM, one paragraph at a time. para() returns the paragraph
+    start; every paragraph gets its style explicitly (a new paragraph would inherit the previous one).
+    Never uses Bibliography.Sources.Add (house rule): citation fields use the code-swap path."""
+
+    def __init__(self, doc):
+        self.d = doc
+        self.first = doc.Content.End <= 1
+
+    def style(self, name):
+        if isinstance(name, int):
+            return self.d.Styles(name)
+        try:
+            return self.d.Styles(name)
+        except Exception:
+            st = self.d.Styles.Add(name, 1)           # wdStyleTypeParagraph
+            st.ParagraphFormat.OutlineLevel = SK_STYLES.get(name, 10)
+            return st
+
+    def para(self, text, style=NORMAL):
+        d = self.d
+        if self.first:
+            d.Content.Text = text
+            self.first = False
+        else:
+            d.Content.InsertParagraphAfter()
+            e = d.Content
+            e.Collapse(0)
+            e.InsertAfter(text)
+        p = d.Paragraphs(d.Paragraphs.Count)
+        p.Style = self.style(style)
+        return p.Range.Start
+
+    def rng(self, a, b=None):
+        return self.d.Range(a, a if b is None else b)
+
+    def find(self, start, needle, end=False):
+        """Document position of needle in the paragraph that starts at start (its end when end=True)."""
+        text = self.d.Range(start, self.d.Content.End).Text
+        i = text.index(needle)
+        return start + i + (len(needle) if end else 0)
+
+    def word_range(self, start, needle):
+        a = self.find(start, needle)
+        return self.rng(a, a + len(needle))
+
+    def citation(self, pos, result="(Ali, 2020)", code="ADDIN CSL_CITATION " + CSL):
+        """Reference-manager-like field: wdFieldEmpty with a QUOTE code, then the code is swapped."""
+        f = self.d.Fields.Add(self.rng(pos), WD_FIELD_EMPTY, f'QUOTE "{result}"', False)
+        f.Code.Text = f" {code} "
+        return f
+
+    def note(self, coll, pos, text):
+        """Footnotes/Endnotes.Add ignores Text through late-bound COM (Spike 4): set it after."""
+        n = coll.Add(self.rng(pos))
+        n.Range.Text = text
+        return n
+
+    def smart(self, parts):
+        """A paragraph holding w:smartTag elements (InsertXML, flat OPC); must be the first content."""
+        assert self.first, "smart() must build the first paragraph"
+        self.d.Content.InsertXML(SMART_PKG.replace("{body}", smart_para(parts)))
+        self.first = False
+        while self.d.Paragraphs.Count > 1 and self.d.Paragraphs(self.d.Paragraphs.Count).Range.Text == "\r":
+            last = self.d.Paragraphs(self.d.Paragraphs.Count - 1).Range
+            r = self.d.Range(last.End - 1, last.End)
+            r.Delete()
+            if self.d.Paragraphs.Count == 1:
+                break
+        return 0
+
+
+def doc_paras(word):
+    """Every item of EydParagraphs(ActiveDocument) (SK_EYD_Paras), each with "i"."""
+    return json.loads(word.Run("SK_EYD_Paras") or "[]")
+
+
+def doc_zones(word):
+    return json.loads(word.Run("SK_EYD_Zones") or "[]")
+
+
+def map_probe(word, index, offset, length):
+    return json.loads(word.Run("SK_EYD_MapProbe", index, offset, length))
+
+
+def para_at(word, index, doc_lang="id"):
+    return json.loads(word.Run("SK_EYD_ParagraphAt", index, doc_lang))
+
+
+def item_with(items, needle):
+    """The one item whose text holds needle."""
+    hits = [i for i in items if needle in i["text"]]
+    assert len(hits) == 1, (needle, [i["text"] for i in items])
+    return hits[0]
+
+
+def item_check(eyd, item):
+    """Findings of the engine for one extracted paragraph, in its zone (judul with its headingCase)."""
+    zone = item["zone"]
+    if zone == "judul" and item.get("headingCase"):
+        zone += ":" + item["headingCase"]
+    return eyd.check(item["text"], zone)
+
+
+@contextmanager
+def eyd_setting(eyd, name, value_json):
+    """eyd.<name> set for the block; settings.json is restored byte for byte."""
+    path = Path(eyd.word.Run("SK_HomeDir")) / "settings.json"
+    old = path.read_bytes() if path.exists() else None
+    eyd.word.Run("SK_EYD_SetSetting", name, value_json)
+    try:
+        yield
+    finally:
+        if old is None:
+            path.unlink(missing_ok=True)
+        else:
+            path.write_bytes(old)
+        eyd.word.Run("SK_ReloadSettings")
