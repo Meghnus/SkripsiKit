@@ -4,6 +4,8 @@ EydParagraphs(ActiveDocument) is read through SK_EYD_Paras (every item) / SK_EYD
 come from the engine on the extracted text (eyd.check in the item's zone), because the
 full-document check is Task 23. Offsets are mapped back with SK_EYD_MapProbe.
 """
+import json
+
 import pytest
 
 from eyd_util import (H1, H2, KUTIPAN, NONBAB, OBJ, PUSTAKA, DocBuilder, doc_paras, doc_zones,
@@ -205,7 +207,7 @@ def test_short_paragraph_follows_document_majority(eyd, new_doc):
     b.para("Table of the results")
     it = item_with(doc_paras(eyd.word), "Table of")
     assert it["lang"] == "?" and (it["zone"], it["skipWhy"]) == ("skip", "asing")
-    assert eyd.word.Run("SK_EYD_ExtractInfo").find('"majority":"en"') > 0
+    assert json.loads(eyd.word.Run("SK_EYD_ExtractInfo"))["complete"] is True
 
 
 def test_italic_tokens_do_not_count_toward_english_ratio(eyd, new_doc):
@@ -241,14 +243,61 @@ def _biblio_doc(new_doc):
 
 def test_paragraph_at_finds_bibliography_zone_statelessly(eyd, new_doc):
     _biblio_doc(new_doc)
-    it = para_at(eyd.word, 5)                                       # the third entry, no EydParagraphs first
-    assert (it["zone"], it["skipWhy"]) == ("skip", "pustaka")
-    assert it["story"] == "m" and "Metode riset" in it["text"]
-    assert para_at(eyd.word, 2)["skipWhy"] == "pustaka"             # "A. Buku" (level 2) inside the zone
-    assert para_at(eyd.word, 1)["zone"] == "judul"
-    assert para_at(eyd.word, 6)["zone"] == "judul"
-    it = para_at(eyd.word, 7)
-    assert (it["zone"], it["skipWhy"]) == ("isi", "") and kd01(eyd, it)
+    eyd.word.Run("SK_EYD_SetWalkTimeCap", False)                    # the paragraph cap only: no flake under load
+    try:
+        it = para_at(eyd.word, 5)                                   # the third entry, no EydParagraphs first
+        assert (it["zone"], it["skipWhy"]) == ("skip", "pustaka")
+        assert it["story"] == "m" and "Metode riset" in it["text"]
+        assert para_at(eyd.word, 2)["skipWhy"] == "pustaka"         # "A. Buku" (level 2) inside the zone
+        assert para_at(eyd.word, 1)["zone"] == "judul"
+        assert para_at(eyd.word, 6)["zone"] == "judul"
+        it = para_at(eyd.word, 7)
+        assert (it["zone"], it["skipWhy"]) == ("isi", "") and kd01(eyd, it)
+    finally:
+        eyd.word.Run("SK_EYD_SetWalkTimeCap", True)
+
+
+def test_bibliography_opener_by_direct_outline_level(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    b.para("Bab ini ditutup dimana simpulan ditulis.")
+    b.para("DAFTAR PUSTAKA")
+    b.para("Ali, A. (2020). Analisa data dimana. Jakarta: Ilmu.")
+    b.para("Budi, B. (2019). Kajian teori dimana. Bandung: Pustaka.")
+    d.Paragraphs(2).OutlineLevel = 1                                # Normal style, level 1 set directly (I1)
+    items = doc_paras(eyd.word)
+    assert (items[1]["zone"], items[1]["headingLevel"]) == ("judul", 1)
+    for it in items[2:]:
+        assert (it["zone"], it["skipWhy"]) == ("skip", "pustaka"), it["text"]
+    assert items[0]["zone"] == "isi"
+    eyd.word.Run("SK_EYD_SetWalkTimeCap", False)
+    try:
+        for i in (3, 4):
+            it = para_at(eyd.word, i)
+            assert (it["zone"], it["skipWhy"]) == ("skip", "pustaka"), i
+        assert para_at(eyd.word, 2)["zone"] == "judul"
+        assert para_at(eyd.word, 1)["zone"] == "isi"
+    finally:
+        eyd.word.Run("SK_EYD_SetWalkTimeCap", True)
+
+
+def test_paragraph_at_error_gives_peta(eyd, new_doc):
+    DocBuilder(new_doc()).para("Paragraf ini dimana diperiksa.")
+    eyd.word.Run("SK_EYD_SetAtFault", True)
+    try:
+        it = para_at(eyd.word, 1)
+    finally:
+        eyd.word.Run("SK_EYD_SetAtFault", False)
+    assert (it["zone"], it["skipWhy"], it["text"], it["story"]) == ("skip", "peta", "", "m")
+    assert para_at(eyd.word, 1)["zone"] == "isi"
+
+
+def test_paragraph_at_follows_doc_language(eyd, new_doc):
+    DocBuilder(new_doc()).para("Table of the results")
+    it = para_at(eyd.word, 1, "en")
+    assert it["lang"] == "?" and (it["zone"], it["skipWhy"]) == ("skip", "asing")
+    it = para_at(eyd.word, 1, "id")
+    assert it["lang"] == "?" and (it["zone"], it["skipWhy"]) == ("isi", "")
 
 
 def test_paragraph_at_unknown_zone_is_skipped(eyd, new_doc):
@@ -288,7 +337,13 @@ def test_paragraph_at_in_multi_paragraph_field_result(eyd, new_doc):
     f.Result.Text = "baris satu dimana\rbaris dua dimana\rbaris tiga dimana"
     it = para_at(eyd.word, 2)
     assert it["text"] == OBJ
-    assert doc_paras(eyd.word)[1]["text"] == OBJ
+    full = doc_paras(eyd.word)
+    assert full[1]["text"] == OBJ
+    assert full[0]["text"] == "Sebelum " + OBJ and full[2]["text"] == OBJ + " sesudah"
+    for i in (1, 2, 3):                                             # M4: first, middle and last paragraph
+        one = para_at(eyd.word, i)
+        for k in ("start", "end", "text", "segs", "ph", "zone", "skipWhy"):
+            assert one[k] == full[i - 1][k], (i, k)
 
 
 # ---------- stories (R1) ----------
@@ -433,6 +488,54 @@ def test_unmappable_paragraph_counted_not_checked(eyd, new_doc):
     assert (items[0]["zone"], items[0]["skipWhy"], items[0]["text"], items[0]["segs"]) == ("skip", "peta", "", "")
     assert items[1]["zone"] == "isi"
     assert [r["skipWhy"] for r in doc_zones(eyd.word)] == ["", ""]
+
+
+def test_caption_rule_needs_seq_first(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s1 = b.para("Lihat  dan  berikut")
+    s2 = b.para("Gambar  .  Alur penelitian")
+    s3 = b.para("Alur penelitian dimana data diolah.")
+    d.Paragraphs(3).Style = d.Styles(-35)                           # built-in Caption style (wdStyleCaption)
+    d.Fields.Add(b.rng(b.find(s2, "  .") + 1 + 3), -1, "SEQ Gambar \\* ARABIC", False)
+    d.Fields.Add(b.rng(b.find(s2, "  .") + 1), -1, "STYLEREF 1 \\s", False)
+    d.Fields.Add(b.rng(b.find(s1, "  berikut") + 1), -1, "SEQ Tabel \\* ARABIC", False)
+    d.Fields.Add(b.rng(b.find(s1, "  dan") + 1), -1, "REF bm \\h", False)
+    items = doc_paras(eyd.word)
+    assert items[0]["zone"] == "isi"                                # REF first: not a caption (M7)
+    assert items[1]["zone"] == "keterangan", (items[1]["text"], items[1]["ph"])   # STYLEREF, then SEQ
+    assert items[2]["zone"] == "keterangan" and kd01(eyd, items[2]) # the Caption style alone
+
+
+def test_heading_case_from_profile(eyd, new_doc):
+    d = new_doc()
+    d.Variables.Add("SkripsiKit.Profile", '{"base":"kampus-ipb"}')
+    b = DocBuilder(d)
+    b.para("Kerangka Berpikir", -4)                                 # Heading 3; kampus-ipb: headings.3.case = title
+    b.para("Latar Belakang", H2)
+    items = doc_paras(eyd.word)
+    assert (items[0]["zone"], items[0]["headingLevel"], items[0]["headingCase"]) == ("judul", 3, "title")
+    assert eyd.word.Run("SK_ProfileValue", "umum", "headings.3.case") == "sentence"   # so level 3 came from ipb
+    assert items[1]["headingCase"] == eyd.word.Run("SK_ProfileValue", "kampus-ipb", "headings.2.case")
+
+
+def test_whole_noproofing_paragraph_with_field_is_data(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Komentar warganet  gak jelas.")
+    b.citation(b.find(s, "  ") + 1)
+    b.para(ID_TEXT)
+    d.Paragraphs(1).Range.NoProofing = True
+    items = doc_paras(eyd.word)
+    assert (items[0]["zone"], items[0]["skipWhy"]) == ("skip", "data")
+
+
+def test_language_scan_curly_apostrophe_and_soft_hyphen(eyd, new_doc):
+    b = DocBuilder(new_doc())
+    b.para("Mereka berkata don't stop pada pe\u00adnelitian dan pengum\x1fpulan data siswa kelas lima.")
+    b.para("Mereka berkata don\u2019t stop pada penelitian dan pengumpulan data siswa kelas lima.")
+    items = doc_paras(eyd.word)
+    assert items[0]["langWords"] == items[1]["langWords"] == 12
 
 
 def test_code_arabic_caption_list_zones(eyd, new_doc):

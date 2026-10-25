@@ -54,12 +54,14 @@ Private Const WD_UNDEF As Long = 9999999
 Private Const WD_REV_DELETE As Long = 2
 Private Const WD_REV_MOVED_FROM As Long = 14
 Private Const WD_FIELD_SEQ As Long = 12
+Private Const WD_FIELD_STYLEREF As Long = 63
+Private Const OPENER_MAX As Long = 60     ' a body-level paragraph longer than this never opens the bibliography zone
 Private Const WD_IN_FIELD_RESULT As Long = 45
 Private Const WALK_CAP_DEFAULT As Long = 200
 Private Const WALK_MS As Double = 20#
 
 ' story spans (sorted, merged). Kinds: placeholders F field, Q SEQ field, C content control, M OMath,
-' S inline shape, N NoProofing run, I italic run (skipItalic), P balanced quote; gap D (deleted text).
+' S inline shape, R STYLEREF field, N NoProofing run, I italic run (skipItalic), P balanced quote; gap D (deleted text).
 Private spS() As Long, spE() As Long, spK() As String, spN As Long
 Private tbS() As Long, tbE() As Long, tbN As Long        ' top-level table spans of the story
 Private ntS() As Long, ntE() As Long, ntN As Long        ' note ranges of a footnote / endnote story
@@ -82,7 +84,9 @@ Private mCaseOf As Object                               ' heading level -> profi
 Private mWalkCap As Long                                ' SK_EYD_SetWalkCap (0 = default)
 Private mMapFault As String                             ' SK_EYD_SetMapFault (test hook)
 Private mLastMs As Double
-Private mLastMajority As String
+Private mLastOk As Boolean                              ' the last EydParagraphs run read every story
+Private mAtFault As Boolean                             ' SK_EYD_SetAtFault (test hook)
+Private mWalkNoTime As Boolean                          ' SK_EYD_SetWalkTimeCap False (test hook)
 
 ' ---------- normaliser ----------
 
@@ -656,7 +660,13 @@ End Function
 Private Function FieldKind(ByVal f As Field) As String
     FieldKind = "F"
     On Error Resume Next
-    If f.Type = WD_FIELD_SEQ Then FieldKind = "Q"
+    Select Case f.Type
+    Case WD_FIELD_SEQ: FieldKind = "Q"
+    Case WD_FIELD_STYLEREF: FieldKind = "R"
+    Case Else
+        ' a STYLEREF typed through wdFieldEmpty can keep another Type: look at the code (a short read)
+        If UCase$(Left$(LTrim$(f.Code.Text), 8)) = "STYLEREF" Then FieldKind = "R"
+    End Select
 End Function
 
 ' ---------- per story ----------
@@ -777,7 +787,7 @@ Private Sub WalkStory(ByVal doc As Document, ByVal sr As Range, ByVal prefix As 
             If Not mListAt Is Nothing Then isList = mListAt.Exists(ps)
             isCode = False
             If fontOn And Len(it("text")) > 0 Then isCode = IsCodeFont(r.Font.Name)
-            Finish doc, it, key, ParaStyle(p), inTab, isList, isCode, bib, True
+            Finish doc, p, it, key, ParaStyle(p), inTab, isList, isCode, bib, True
             out.Add it
         End If
     Next p
@@ -869,6 +879,30 @@ Private Function WordCount(ByVal t As String) As Long
     Next i
 End Function
 
+' M8: True when the NoProofing runs (ruS/ruE) together with the local spans already in lS/lE (fields,
+' controls, OMath, shapes, deleted text) cover every position of [ps, be): a marked paragraph that holds
+' a field is still wholly marked (SplitAttr leaves out the undefined field characters).
+Private Function CoveredWhole(ByVal ps As Long, ByVal be As Long) As Boolean
+    Dim m() As Byte, j As Long, x As Long, a As Long, b As Long
+    ReDim m(0 To be - ps - 1)
+    For j = 1 To ruN
+        For x = ruS(j) To ruE(j) - 1
+            m(x - ps) = 1
+        Next x
+    Next j
+    For j = 1 To lN
+        a = lS(j): If a < ps Then a = ps
+        b = lE(j): If b > be Then b = be
+        For x = a To b - 1
+            m(x - ps) = 1
+        Next x
+    Next j
+    For x = 0 To be - ps - 1
+        If m(x) = 0 Then Exit Function
+    Next x
+    CoveredWhole = True
+End Function
+
 ' The paragraph [ps, pe) with its local spans already in lS/lE/lK. Fills text, segs, ph, ital,
 ' npWords, and the internal keys bad (peta) and npWhole.
 Private Function BuildItem(ByVal q As Range, ByVal r As Range, ByVal ps As Long, ByVal pe As Long, _
@@ -893,6 +927,7 @@ Private Function BuildItem(ByVal q As Range, ByVal r As Range, ByVal ps As Long,
             cov = cov + ruE(j) - ruS(j)
         Next j
         npWhole = (ruN > 0 And cov >= be - ps)
+        If ruN > 0 And Not npWhole Then npWhole = CoveredWhole(ps, be)
         For j = 1 To ruN
             a = ruS(j): b = ruE(j)
             If TrimRun(q, a, b, t) Then
@@ -1071,14 +1106,15 @@ End Function
 
 ' P2: counted words = words outside placeholders and outside italic runs; enW = those for which
 ' IsEnglishToken holds (F64). A light scan, not EydTokenizeRaw (which the engine runs again per
-' paragraph): a word is a run of letters with inner "-" or "'", as in the tokenizer; a non-space run
+' paragraph): a word is a run of letters with inner "-", "'" or U+2019, soft hyphens (U+00AD, Chr(31))
+' dropped, as the normaliser and tokenizer do; a non-space run
 ' that looks like a URL, DOI or e-mail address holds no word. Also the Arabic share: Arabic chars
 ' and all non-blank, non-placeholder chars.
 Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted As Long, ByRef enW As Long, _
                       ByRef arab As Long, ByRef chars As Long)
     Dim n As Long, i As Long, j As Long, k As Long, r As Long, c As Long, inIt As Boolean
     Dim iA() As Long, iL() As Long, itCnt As Long, g() As String, f() As String, b() As Byte, cd() As Long
-    Dim lo As String, w As String, en As Object, runLo As String
+    Dim lo As String, w As String, en As Object, runLo As String, odd As Boolean
     n = Len(txt)
     If n = 0 Then Exit Sub
     If Len(ital) > 0 Then
@@ -1121,11 +1157,18 @@ Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted A
                 Do While j < r
                     If IsLet(cd(j)) Then
                         k = j
+                        odd = False
                         Do
                             Do While IsLet(cd(k))
                                 k = k + 1
                             Loop
-                            If (cd(k) = 45 Or cd(k) = 39) And IsLet(cd(k + 1)) Then k = k + 1 Else Exit Do
+                            c = cd(k)
+                            If (c = 45 Or c = 39 Or c = 8217 Or c = 173 Or c = 31) And IsLet(cd(k + 1)) Then
+                                If c <> 45 And c <> 39 Then odd = True
+                                k = k + 1
+                            Else
+                                Exit Do
+                            End If
                         Loop
                         inIt = False
                         For c = 0 To itCnt - 1
@@ -1134,6 +1177,9 @@ Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted A
                         If Not inIt Then
                             counted = counted + 1
                             w = Mid$(lo, j + 1, k - j)
+                            If odd Then                 ' as the normaliser: U+2019 -> ', soft hyphens dropped
+                                w = Replace(Replace(Replace(w, ChrW$(8217), "'"), ChrW$(173), ""), Chr$(31), "")
+                            End If
                             If en.Exists(w) Then
                                 If IsEnglishToken(w) Then enW = enW + 1
                             End If
@@ -1149,25 +1195,26 @@ Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted A
     Loop
 End Sub
 
-' caption: the built-in Caption style, or a SEQ field among the first three placeholders with at most
-' one word (the label) before the first placeholder
+' caption: the built-in Caption style; or at most one word (the label), then a SEQ field as the first
+' placeholder, or a STYLEREF field (chapter number) first and the SEQ field second
 Private Function IsCaption(ByVal sn As String, ByVal txt As String) As Boolean
-    Dim j As Long, pre As String
+    Dim pre As String
     If Len(mCaption) > 0 And sn = mCaption Then IsCaption = True: Exit Function
     If phN = 0 Then Exit Function
     pre = Trim$(Left$(txt, phT(1)))
     If InStr(pre, " ") > 0 Then Exit Function
-    For j = 1 To phN
-        If j > 3 Then Exit For
-        If phK(j) = "Q" Then IsCaption = True: Exit Function
-    Next j
+    If phK(1) = "Q" Then
+        IsCaption = True
+    ElseIf phK(1) = "R" And phN >= 2 Then
+        IsCaption = (phK(2) = "Q")
+    End If
 End Function
 
 ' Zone, skip reason, language and story key. bib: 0 outside the bibliography zone, 1 inside, 2 unknown
 ' (EydParagraphAt walk cap). fullRun: headings update bib (the document walk); EydParagraphAt passes
 ' the walk result instead.
-Private Sub Finish(ByVal doc As Document, ByVal it As Object, ByVal key As String, ByVal sn As String, _
-                   ByVal inTab As Boolean, ByVal isList As Boolean, ByVal isCode As Boolean, _
+Private Sub Finish(ByVal doc As Document, ByVal p As Paragraph, ByVal it As Object, ByVal key As String, _
+                   ByVal sn As String, ByVal inTab As Boolean, ByVal isList As Boolean, ByVal isCode As Boolean, _
                    ByRef bib As Long, ByVal fullRun As Boolean)
     Dim lvl As Long, txt As String, why As String, zone As String, opener As Boolean, closer As Boolean
     Dim counted As Long, enW As Long, arab As Long, chars As Long, lang As String, inZone As Boolean
@@ -1176,6 +1223,7 @@ Private Sub Finish(ByVal doc As Document, ByVal it As Object, ByVal key As Strin
     lvl = StyleLevel(doc, sn)
     If lvl < 1 Or lvl > 9 Then lvl = 0
     If sn = ST_NONCHAPTER And lvl = 0 Then lvl = 1
+    If key = "m" And lvl = 0 Then lvl = DirectOpenerLevel(p, txt)
     If key = "m" And lvl > 0 Then
         If IsBiblioHeading(txt) Then
             opener = True
@@ -1252,7 +1300,6 @@ Private Sub ApplyMajority(ByVal out As Collection)
     Next it
     maj = "id"
     If enS > idS Then maj = "en"
-    mLastMajority = maj
     If maj <> "en" Then Exit Sub
     For Each it In out
         If it("lang") = "?" And it("zone") <> "skip" Then
@@ -1266,24 +1313,30 @@ Public Function EydParagraphs(ByVal doc As Document) As Collection
     Dim out As New Collection, t0 As Double
     On Error GoTo Fail
     t0 = NowMs()
+    mLastOk = False
     InitRun doc
     WalkStory doc, doc.StoryRanges(wdMainTextStory), "m", out
     If doc.Footnotes.Count > 0 Then WalkStory doc, doc.StoryRanges(wdFootnotesStory), "f", out
     If doc.Endnotes.Count > 0 Then WalkStory doc, doc.StoryRanges(wdEndnotesStory), "e", out
     ApplyMajority out
+    mLastOk = True
     mLastMs = NowMs() - t0
     Set EydParagraphs = out
     Exit Function
 Fail:
     WriteLog "ERROR EYD: extraction stopped (" & Err.Number & " " & Err.Description & ")"
+    mLastOk = False
+    On Error Resume Next
+    ApplyMajority out                                   ' the paragraphs read so far still follow P2
+    On Error GoTo 0
     mLastMs = NowMs() - t0
     Set EydParagraphs = out
 End Function
 
-' The majority language of the last EydParagraphs run ("id" / "en").
-Public Function EydLastMajority() As String
-    EydLastMajority = mLastMajority
-    If Len(EydLastMajority) = 0 Then EydLastMajority = "id"
+' M1: False when the last EydParagraphs run stopped on an error and returned only the paragraphs read
+' so far (Tasks 23 and 25 tell the user that the check was incomplete).
+Public Function EydLastRunComplete() As Boolean
+    EydLastRunComplete = mLastOk
 End Function
 
 Private Function NoteIndex(ByVal notes As Object, ByVal ps As Long) As Long
@@ -1294,28 +1347,103 @@ Private Function NoteIndex(ByVal notes As Object, ByVal ps As Long) As Long
     NoteIndex = notes.Count
 End Function
 
+' I1: a paragraph whose style is body text but whose own (direct) outline level is 1-9 is a heading. Only
+' a short text that is a pustaka-judul variant can open the zone, so only such a paragraph pays for the
+' Paragraph.OutlineLevel read (slow in a loop, Spike 4). 0 when it is not such an opener. A direct level-1
+' closer is not looked for: missing one only makes the zone longer (misses, never false positives).
+Private Function DirectOpenerLevel(ByVal p As Paragraph, ByVal txt As String) As Long
+    Dim v As Long
+    If p Is Nothing Then Exit Function
+    If Len(txt) = 0 Or Len(txt) > OPENER_MAX Then Exit Function
+    If Not IsBiblioHeading(txt) Then Exit Function
+    v = 10
+    On Error Resume Next
+    v = p.OutlineLevel
+    On Error GoTo 0
+    If v >= 1 And v <= 9 Then DirectOpenerLevel = v
+End Function
+
+' M3: the text of a paragraph for IsBiblioHeading in WalkBack, as the full walk sees it: hidden text left
+' out (NewReader) and deleted / moved-from revisions left out. Field results stay as text (the full walk
+' has a placeholder there, which IsBiblioHeading reads as a space); a heading made only of a field result
+' is the one case where the two paths can differ.
+Private Function HeadingText(ByVal r As Range) As String
+    Dim q As Range, rv As Revision, cur As Long, t As String, e As Long
+    Set q = NewReader(r)
+    e = r.End
+    If r.Revisions.Count = 0 Then
+        HeadingText = q.Text
+        Exit Function
+    End If
+    cur = r.Start
+    For Each rv In r.Revisions
+        If rv.Type = WD_REV_DELETE Or rv.Type = WD_REV_MOVED_FROM Then
+            If rv.Range.Start > cur Then
+                q.SetRange cur, rv.Range.Start
+                t = t & q.Text
+            End If
+            If rv.Range.End > cur Then cur = rv.Range.End
+        End If
+    Next rv
+    If cur < e Then
+        q.SetRange cur, e
+        t = t & q.Text
+    End If
+    HeadingText = t
+End Function
+
 ' F12: the bibliography zone of the paragraph p, found by walking back over Paragraph.Previous and
 ' reading only the style name (outline level through the style cache: Paragraph.OutlineLevel is slow,
-' Spike 4) and, for headings, the text. 1 inside, 0 outside, 2 unknown (cap passed).
+' Spike 4) and, for headings and short body-level paragraphs (I1), the text. 1 inside, 0 outside,
+' 2 unknown (cap passed: 200 paragraphs or 20 ms).
 Private Function WalkBack(ByVal doc As Document, ByVal p As Paragraph) As Long
-    Dim pp As Paragraph, cnt As Long, cap As Long, t0 As Double, sn As String, lvl As Long
+    Dim pp As Paragraph, cnt As Long, cap As Long, t0 As Double, sn As String, lvl As Long, r As Range
     cap = mWalkCap
     If cap <= 0 Then cap = WALK_CAP_DEFAULT
     t0 = NowMs()
     Set pp = p.Previous
     Do While Not pp Is Nothing
         cnt = cnt + 1
-        If cnt > cap Or NowMs() - t0 > WALK_MS Then WalkBack = 2: Exit Function
+        If cnt > cap Then WalkBack = 2: Exit Function
+        If Not mWalkNoTime Then
+            If NowMs() - t0 > WALK_MS Then WalkBack = 2: Exit Function
+        End If
         sn = ParaStyle(pp)
         lvl = StyleLevel(doc, sn)
         If sn = ST_NONCHAPTER Then lvl = 1
         If lvl >= 1 And lvl <= 9 Then
-            If IsBiblioHeading(pp.Range.Text) Then WalkBack = 1: Exit Function
+            If IsBiblioHeading(HeadingText(pp.Range)) Then WalkBack = 1: Exit Function
             If lvl = 1 Then WalkBack = 0: Exit Function
+        Else
+            Set r = pp.Range                            ' I1: a short body-level paragraph may be a direct-level opener
+            If r.End - r.Start <= OPENER_MAX + 1 Then
+                If DirectOpenerLevel(pp, HeadingText(r)) > 0 Then WalkBack = 1: Exit Function
+            End If
         End If
         Set pp = pp.Previous
     Loop
     WalkBack = 0
+End Function
+
+' M2: the item EydParagraphAt returns when reading the paragraph failed: nothing to check (skip / peta).
+Private Function PetaItem(ByVal key As String, ByVal ps As Long, ByVal pe As Long) As Object
+    Dim it As Object
+    Set it = CreateObject("Scripting.Dictionary")
+    it("story") = key
+    it("start") = ps
+    it("end") = pe
+    it("text") = ""
+    it("segs") = ""
+    it("ph") = ""
+    it("ital") = ""
+    it("npWords") = 0
+    it("lang") = "?"
+    it("langWords") = 0
+    it("zone") = "skip"
+    it("skipWhy") = "peta"
+    it("headingLevel") = 0
+    it("headingCase") = ""
+    Set PetaItem = it
 End Function
 
 ' F12: the item of the one paragraph at rng, built statelessly from that paragraph's own collections
@@ -1327,6 +1455,7 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
     Dim ps As Long, pe As Long, be As Long, st As Long, key As String, sn As String, lvl As Long
     Dim bib As Long, inTab As Boolean, isList As Boolean, inRes As Boolean, isCode As Boolean
     If rng Is Nothing Then Exit Function
+    On Error GoTo Fail                                  ' M2: the live tick must never see a VBA error
     Set p = rng.Paragraphs(1)
     Set r = p.Range
     st = r.StoryType
@@ -1351,7 +1480,7 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
     Set pcc = r.ParentContentControl                    ' a block content control around the paragraph
     inRes = False
     inRes = r.Information(WD_IN_FIELD_RESULT)           ' inside a multi-paragraph field result (TOC, bibliography)
-    On Error GoTo 0
+    On Error GoTo Fail
     If Not pcc Is Nothing Then LAddClip pcc.Range.Start - 1, pcc.Range.End + 1, "C", ps, be
     If inRes Then LAddClip ps, be, "F", ps, be
     If r.OMaths.Count > 0 Then
@@ -1369,6 +1498,7 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
             If rv.Type = WD_REV_DELETE Or rv.Type = WD_REV_MOVED_FROM Then LAddClip rv.Range.Start, rv.Range.End, "D", ps, be
         Next rv
     End If
+    If mAtFault Then Err.Raise vbObjectError + 622, "EydParagraphAt", "test fault"
     Set q = NewReader(r)
     Set it = BuildItem(q, r, ps, pe, r.Font.Italic <> 0, r.NoProofing <> 0)
     sn = ParaStyle(p)
@@ -1376,7 +1506,7 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
     inTab = (r.Tables.Count > 0)
     isList = (r.ListFormat.ListType <> 0)
     If Len(it("text")) > 0 Then isCode = IsCodeFont(r.Font.Name)
-    On Error GoTo 0
+    On Error GoTo Fail
     bib = 0
     If key = "m" And sn <> ST_BIBLIO Then
         lvl = StyleLevel(doc, sn)
@@ -1389,12 +1519,17 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
             End If
         End If
     End If
-    Finish doc, it, key, sn, inTab, isList, isCode, bib, False
+    Finish doc, p, it, key, sn, inTab, isList, isCode, bib, False
     If it("lang") = "?" And it("zone") <> "skip" And LCase$(docLang) = "en" Then
         it("zone") = "skip"
         it("skipWhy") = "asing"
     End If
     Set EydParagraphAt = it
+    Exit Function
+Fail:
+    WriteLog "WARN  EYD: paragraph at " & ps & " not read for the live check (" & Err.Number & " " & _
+             Err.Description & ")"
+    Set EydParagraphAt = PetaItem(key, ps, pe)
 End Function
 
 ' ---------- offset map ----------
@@ -1450,6 +1585,16 @@ Public Sub SK_EYD_SetWalkCap(ByVal n As Long)
     mWalkCap = n
 End Sub
 
+' test hook (M2): True makes EydParagraphAt raise an error after reading the paragraph's collections
+Public Sub SK_EYD_SetAtFault(ByVal enabled As Boolean)
+    mAtFault = enabled
+End Sub
+
+' test hook (M5): False leaves the 20 ms time cap of the walk out (the paragraph cap stays); True = default
+Public Sub SK_EYD_SetWalkTimeCap(ByVal enabled As Boolean)
+    mWalkNoTime = Not enabled
+End Sub
+
 ' test hook: a piece whose text holds marker counts as unmappable (peta); "" = off
 Public Sub SK_EYD_SetMapFault(ByVal marker As String)
     mMapFault = marker
@@ -1481,10 +1626,10 @@ Public Function SK_EYD_Paras() As String
     SK_EYD_Paras = JsonConverter.ConvertToJson(out)
 End Function
 
-' JSON {ms, majority} of the last EydParagraphs run
+' JSON {ms, complete} of the last EydParagraphs run
 Public Function SK_EYD_ExtractInfo() As String
-    SK_EYD_ExtractInfo = "{""ms"":" & Replace(Format$(mLastMs, "0.0"), ",", ".") & ",""majority"":""" & _
-                         EydLastMajority() & """}"
+    SK_EYD_ExtractInfo = "{""ms"":" & Replace(Format$(mLastMs, "0.0"), ",", ".") & ",""complete"":" & _
+                         LCase$(CStr(mLastOk)) & "}"
 End Function
 
 Private Function StoryText(ByVal doc As Document, ByVal story As String, ByVal a As Long, ByVal b As Long) As String
