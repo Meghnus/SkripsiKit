@@ -27,6 +27,8 @@ Private mLex As Object           ' stem -> True: id_ID.dic minus the tidak_baku 
 Private mEng As Object           ' lower word -> True: en_US.txt (this load)
 Private mLexMs As Long           ' milliseconds the lexicon load took (0 = not loaded yet)
 Private mKnown As Object         ' lower word -> Boolean: KnownWord memo (this load)
+Private mTickA As Long           ' EydLoadTicks: the lexicon loops report mTickA..mTickB % (0, 0 = off)
+Private mTickB As Long
 
 ' The one place that names the affixes KnownWord strips. Suffixes: at most one of group 1, then at
 ' most one of group 2. Prefixes: at most two, any of the list.
@@ -37,6 +39,27 @@ Private mSuf1() As String
 Private mSuf2() As String
 Private mPre() As String
 Private mAffixOk As Boolean
+
+' True when rules, lists and both lexicons are loaded for the current data dir (a check is warm).
+Public Function EydDataWarm() As Boolean
+    If mData Is Nothing Then Exit Function
+    If mDir <> EydDataDir() Then Exit Function
+    If mLex Is Nothing Or mEng Is Nothing Then Exit Function
+    EydDataWarm = True
+End Function
+
+' P14 (Task 23): while a cold check loads, EydLexicon and EydEnglish call EydLoadTick (modEyd) with a
+' percentage from a to b about every 10 % of their lines; EydLoadTicks 0, 0 switches it off.
+Public Sub EydLoadTicks(ByVal a As Long, ByVal b As Long)
+    mTickA = a
+    mTickB = b
+End Sub
+
+Private Sub LoadTick(ByVal i As Long, ByVal n As Long)
+    If mTickB <= 0 Or n <= 0 Then Exit Sub
+    If i Mod (n \ 10 + 1) <> 0 Then Exit Sub
+    EydLoadTick mTickA + ((mTickB - mTickA) * i) \ n
+End Sub
 
 Public Function EydDataDir() As String
     EydDataDir = SK_HomeDir() & "\eyd"
@@ -268,6 +291,7 @@ Public Function EydLexicon() As Object
         On Error GoTo 0
         lines = Split(text, vbLf)
         For i = 1 To UBound(lines)
+            If mTickB > 0 Then LoadTick i, UBound(lines)
             line = lines(i)
             p = InStr(line, "/")
             If p > 0 Then line = Left$(line, p - 1)
@@ -306,6 +330,7 @@ Public Function EydEnglish() As Object
         On Error GoTo 0
         lines = Split(text, vbLf)
         For i = 0 To UBound(lines)
+            If mTickB > 0 Then LoadTick i, UBound(lines)
             line = lines(i)
             If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
             If Len(line) > 0 Then d(LCase$(line)) = True

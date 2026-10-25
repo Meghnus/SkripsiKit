@@ -4,12 +4,14 @@ Option Explicit
 Private mTestMode As Boolean
 Private mTestAnswer As Boolean
 Private mLastMessage As String
+Private mLastAsk As String         ' F13: the text of the last question (Ask / AskRemember), test mode included
 Private mTestVerify As Boolean     ' test mode: the "do not ask again" box of AskRemember is ticked
 
 Public Sub SK_SetTestMode(ByVal enabled As Boolean)
     mTestMode = enabled
     mTestAnswer = True
     mTestVerify = False
+    mLastAsk = ""
     SK_SetTestChoice ""
 End Sub
 
@@ -33,6 +35,15 @@ Public Sub SK_ClearLastMessage()
     mLastMessage = ""
 End Sub
 
+' F13: the text of the last Ask (also AskRemember when it asks); SK_LastMessage stays the last Notify.
+Public Function SK_LastAsk() As String
+    SK_LastAsk = mLastAsk
+End Function
+
+Public Sub SK_ClearLastAsk()
+    mLastAsk = ""
+End Sub
+
 Public Sub Notify(ByVal msg As String, Optional ByVal isError As Boolean = False)
     mLastMessage = msg
     WriteLog IIf(isError, "ERROR ", "INFO  ") & Replace(msg, vbCr, " | ")
@@ -50,6 +61,7 @@ Public Sub ShowMessage(ByVal msg As String, Optional ByVal icon As Long = 1)
 End Sub
 
 Public Function Ask(ByVal msg As String) As Boolean
+    mLastAsk = msg
     WriteLog "ASK   " & Replace(msg, vbCr, " | ")
     If SK_IsQuiet() Then
         Ask = mTestAnswer
@@ -82,6 +94,7 @@ Public Function AskRemember(ByVal key As String, ByVal msg As String) As Boolean
         AskRemember = Ask(msg)
         ticked = mTestVerify
     Else
+        mLastAsk = msg
         WriteLog "ASK   " & Replace(msg, vbCr, " | ")
         id = AskDialog(msg, T("msg.td.dontAsk"), ticked)
         AskRemember = (id = TD_ID_YES)

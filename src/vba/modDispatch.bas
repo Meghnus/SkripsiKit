@@ -15,8 +15,9 @@ Public Sub SK_Run(ByVal actionId As String)
     gStep = "precheck"
     If Not PreCheck(actionId) Then Exit Sub
     gStep = "prepare"
-    If NeedsDocument(actionId) Then codesHidden = HideFieldCodes()      ' R36
-    If NeedsDocument(actionId) Then
+    ' the EYD checker respects Track Changes and the field-code view and opens its own undo records
+    If NeedsDocument(actionId) And Not IsEydAction(actionId) Then codesHidden = HideFieldCodes()   ' R36
+    If NeedsDocument(actionId) And Not IsEydAction(actionId) Then
         If PauseTracking(ActiveDocument) Then Set trackDoc = ActiveDocument
     End If
     If NeedsStyles(actionId) Then
@@ -37,7 +38,7 @@ Public Sub SK_Run(ByVal actionId As String)
     Select Case actionId
         Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert", "chart.gantt", _
              "help.shortcuts", "help.tutorial"
-        Case Else: undoOpen = BeginUndo(actionId)
+        Case Else: If Not IsEydAction(actionId) Then undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"
     Route actionId
@@ -146,6 +147,7 @@ Private Sub Route(ByVal actionId As String)
         Case "settings.reset": ResetSettings
         Case "settings.resetAnswers": ResetRememberedAnswers
         Case "help.tutorial": ShowTutorial
+        Case "eyd.check", "eyd.panel", "eyd.toggleLive", "eyd.toggleLiveDoc", "eyd.toggleAdvanced", "eyd.toggleSkipItalic", "eyd.skipMark", "eyd.markData", "eyd.clearMarks", "eyd.lexToggle", "eyd.enableRules", "eyd.shortcut": EydRunAction actionId
         Case Else
             Notify T("msg.dispatch.unknown", actionId), True
     End Select
@@ -155,6 +157,9 @@ Private Function NeedsDocument(ByVal actionId As String) As Boolean
     Select Case actionId
         Case "addin.toggle", "settings.reset", "settings.resetAnswers", "settings.keysCtrl", "settings.keysAlt", _
              "settings.langId", "settings.langEn", "help.shortcuts", "help.tutorial"
+            NeedsDocument = False
+        Case "eyd.toggleLive", "eyd.toggleAdvanced", "eyd.toggleSkipItalic", "eyd.lexToggle", "eyd.enableRules", _
+             "eyd.shortcut"
             NeedsDocument = False
         Case Else
             NeedsDocument = True
@@ -189,6 +194,7 @@ Private Function PreCheck(ByVal actionId As String) As Boolean
     End If
     Dim doc As Document
     Set doc = ActiveDocument
+    If ReadsOnly(actionId) Then PreCheck = True: Exit Function      ' F41: protection and format do not matter
     If doc.ProtectionType <> wdNoProtection Then
         Notify T("msg.doc.locked")
         Exit Function
@@ -205,6 +211,19 @@ Private Function PreCheck(ByVal actionId As String) As Boolean
         End If
     End If
     PreCheck = True
+End Function
+
+' The EYD checker's own actions (routed to EydRunAction): no paused tracking, no hidden field codes, no
+' generic undo record (it opens its own).
+Private Function IsEydAction(ByVal actionId As String) As Boolean
+    IsEydAction = (Left$(actionId, 4) = "eyd.")
+End Function
+
+' F41: checking only reads text (spec 3.2), so a protected, read-only or old-format document is checked too.
+Private Function ReadsOnly(ByVal actionId As String) As Boolean
+    Select Case actionId
+        Case "eyd.check", "eyd.panel": ReadsOnly = True
+    End Select
 End Function
 
 ' Word may briefly hold the add-in template itself as an internal document after a key rebind (see

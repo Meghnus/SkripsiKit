@@ -91,3 +91,15 @@ settings.keysAlt
 settings.langId
 settings.langEn
 help.tutorial
+eyd.check
+eyd.panel
+eyd.toggleLive
+eyd.toggleLiveDoc
+eyd.toggleAdvanced
+eyd.toggleSkipItalic
+eyd.skipMark
+eyd.markData
+eyd.clearMarks
+eyd.lexToggle
+eyd.enableRules
+eyd.shortcut

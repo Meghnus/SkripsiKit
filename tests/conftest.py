@@ -404,7 +404,7 @@ EYD_DATA = ROOT / "data" / "eyd"
 
 class EydHelper:
     """Task 7: EYD data copied into <home>/eyd (lexicons included). check() calls the engine
-    (SK_EYD_CheckText) and batch() (SK_EYD_CheckBatch) are Task 9; doc_check() is filled by Task 23."""
+    (SK_EYD_CheckText) and batch() (SK_EYD_CheckBatch) are Task 9; doc_check() (SK_EYD_CheckDoc) is Task 23."""
 
     def __init__(self, word, home):
         self.word = word
@@ -432,7 +432,10 @@ class EydHelper:
         return json.loads(self.word.Run("SK_EYD_CheckBatch", "\n".join(texts), zone, zs, bool(alone)) or "[]")
 
     def doc_check(self):
-        raise NotImplementedError("eyd.doc_check arrives with Task 23")
+        """SK_EYD_CheckDoc (Task 23) on the active document: {ms, complete, langOffer, skipped,
+        findings}; finding mulai/panjang are story positions (story "m", "f<i>", "e<i>")."""
+        import json
+        return json.loads(self.word.Run("SK_EYD_CheckDoc"))
 
 
 def _safe_test_eyd_dir(word, tmp_path_factory):

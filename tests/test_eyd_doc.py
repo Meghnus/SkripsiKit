@@ -622,3 +622,337 @@ def test_is_biblio_heading(word):
         assert word.Run("IsBiblioHeading", t), t
     for t in ("Tinjauan Referensi", "Daftar Isi", ""):
         assert not word.Run("IsBiblioHeading", t), t
+
+
+# ---------- Task 23: findings model, full-document check, eyd.* actions ----------
+
+import re  # noqa: E402
+
+from conftest import ROOT, run  # noqa: E402
+from eyd_util import CSL  # noqa: E402
+
+WD_ALLOW_ONLY_COMMENTS = 1
+REPEAT = "Sumber: data dimana diolah"
+
+
+def lang(key, ui="id"):
+    return json.loads((ROOT / "profiles" / "lang" / f"{ui}.json").read_text(encoding="utf-8"))[key]
+
+
+def resolve(word, fid, relocate=False):
+    return json.loads(word.Run("SK_EYD_ResolveJson", fid, relocate))
+
+
+def of_rule(findings, rule):
+    return [f for f in findings if f["aturan"] == rule]
+
+
+def doc_find(doc, needle, nth=1):
+    """(start, end) of the nth occurrence of needle in the main story (Word's own Find)."""
+    r = doc.Content
+    hit = None
+    for _ in range(nth):
+        f = r.Find
+        f.ClearFormatting()
+        assert f.Execute(needle, True, False, False, False, False, True, 0), needle   # wdFindStop
+        hit = (r.Start, r.End)
+        r = doc.Range(r.End, doc.Content.End)
+    return hit
+
+
+def test_doc_check_finds_and_selects(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    b.para("BAB I PENDAHULUAN", H1)
+    b.para("Penelitian ini dimana hasil  penelitian dibahas , lalu resiko diuji.")
+    b.para(ID_TEXT)
+    out = eyd.doc_check()
+    assert out["complete"] is True and out["langOffer"] is False and out["ms"] >= 0
+    fs = out["findings"]
+    assert {"KD-01", "SP-04", "SP-01"} <= set(rules(fs)) and any(r.startswith("LX-") for r in rules(fs)), fs
+    assert len({f["id"] for f in fs}) == len(fs) and all(re.fullmatch(r"f\d+", f["id"]) for f in fs)
+    for f in fs:
+        assert f["story"] == "m" and f["paraStart"] == d.Paragraphs(2).Range.Start, f
+        assert d.Range(f["mulai"], f["mulai"] + f["panjang"]).Text == f["teks"], f
+        r = resolve(eyd.word, f["id"])
+        assert r["ok"] and r["text"] == f["teks"], f
+        assert (r["start"], r["end"]) == (f["mulai"], f["mulai"] + f["panjang"]), f
+    kd = of_rule(fs, "KD-01")[0]
+    assert eyd.word.Run("SK_EYD_SelectFinding", kd["id"])
+    sel = eyd.word.Selection
+    assert (sel.Start, sel.End, sel.Text) == (kd["mulai"], kd["mulai"] + 6, "dimana")
+    one = json.loads(eyd.word.Run("SK_EYD_FindingJson", kd["id"]))
+    assert one["paraOffset"] == len("Penelitian ini ") and one["paraKey"]
+
+
+def test_footnote_finding_selects_in_footnote(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Isi badan teks utama.")
+    b.note(d.Footnotes, b.find(s, "badan", end=True), "Catatan kaki dimana sumber data.")
+    b.note(d.Endnotes, b.find(s, "utama", end=True), "Catatan akhir dimana sumber data.")
+    fs = of_rule(eyd.doc_check()["findings"], "KD-01")
+    assert [f["story"] for f in fs] == ["f1", "e1"]
+    for f, story in zip(fs, (WD_FOOTNOTES, WD_ENDNOTES)):
+        r = resolve(eyd.word, f["id"])
+        assert r["ok"] and r["story"] == story and r["text"] == "dimana"
+        assert eyd.word.Run("SK_EYD_SelectFinding", f["id"])
+        sel = eyd.word.Selection
+        assert (sel.StoryType, sel.Text, sel.Start) == (story, "dimana", f["mulai"])
+
+
+def test_en_us_tagged_indonesian_is_checked_and_language_offered(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    for _ in range(5):
+        b.para(ID_TEXT)
+    b.para("Data penelitian ini dimana diolah oleh peneliti dengan teliti sekali setiap hari.")
+    d.Content.LanguageID = 1033                                     # wdEnglishUS on Indonesian text
+    d.Range(0, 0).Select()
+    eyd.word.Run("SK_ClearLastAsk")
+    eyd.word.Run("SK_SetTestAnswer", False)
+    run(eyd.word, "eyd.check")
+    assert lang("msg.eyd.langOffer") in eyd.word.Run("SK_LastAsk")
+    assert d.Paragraphs(1).Range.LanguageID == 1033                 # No: nothing changed
+    out = eyd.doc_check()
+    assert out["langOffer"] is True and "KD-01" in rules(out["findings"])   # still checked
+    eyd.word.Run("SK_SetTestAnswer", True)
+    run(eyd.word, "eyd.check")
+    assert d.Paragraphs(1).Range.LanguageID == 1057                 # Yes: SetProofingLanguage ran
+    assert eyd.doc_check()["langOffer"] is False
+
+
+def test_too_few_indonesian_paragraphs_offer_nothing(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    for _ in range(4):
+        b.para(ID_TEXT)
+    d.Content.LanguageID = 1033
+    assert eyd.doc_check()["langOffer"] is False                    # fewer than 5 checked paragraphs
+
+
+def test_stale_finding_relocated_after_edit_above(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    b.para("Bagian awal berisi pengantar singkat.")
+    b.para("Data dimana diolah.")
+    b.para("Hasil dimana dibahas.")
+    fs = of_rule(eyd.doc_check()["findings"], "KD-01")
+    assert len(fs) == 2
+    added = "Paragraf baru di atas.\r"
+    d.Range(0, 0).InsertBefore(added)
+    # without relocation: the stale range no longer holds the text, so the finding is dropped
+    assert resolve(eyd.word, fs[0]["id"])["ok"] is False
+    assert eyd.word.Run("SK_EYD_FindingJson", fs[0]["id"]) == "null"
+    # with relocation: one re-check, matched by story, rule, text and paragraph offset
+    r = resolve(eyd.word, fs[1]["id"], True)
+    assert r["ok"] and r["relocated"] and r["text"] == "dimana"
+    assert r["start"] == fs[1]["mulai"] + len(added)
+    assert r["id"] != fs[1]["id"]
+    assert eyd.word.Run("SK_EYD_FindingJson", fs[1]["id"]) == "null"   # the old model is gone
+
+
+def test_repeated_paragraph_findings_point_to_own_occurrence(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    starts = [b.para(REPEAT) for _ in range(3)]
+    fs = sorted(of_rule(eyd.doc_check()["findings"], "KD-01"), key=lambda x: x["paraStart"])
+    assert len(fs) == 3
+    assert [f["paraStart"] for f in fs] == starts
+    assert len({f["paraKey"] for f in fs}) == 1                     # one cache key, three entries
+    for f, s in zip(fs, starts):
+        r = resolve(eyd.word, f["id"])
+        assert r["ok"] and r["text"] == "dimana"
+        assert s <= r["start"] < r["end"] <= s + len(REPEAT)
+    d.Range(0, 0).InsertBefore("Awal. ")                            # every occurrence moved
+    r = resolve(eyd.word, fs[1]["id"], True)                        # nearest the old start: the middle one
+    assert r["ok"] and r["start"] == fs[1]["mulai"] + len("Awal. ")
+
+
+def test_findings_at_ignores_stale_paragraph(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    b.para("Kalimat pertama tanpa masalah.")
+    s = b.para("Data dimana diolah.")
+    f = of_rule(eyd.doc_check()["findings"], "KD-01")[0]
+    d.Range(f["mulai"] + 2, f["mulai"] + 2).Select()
+    got = json.loads(eyd.word.Run("SK_EYD_FindingsAtJson"))
+    assert [g["id"] for g in got] == [f["id"]]
+    d.Range(s, s).InsertBefore("x")                                 # typed since the check
+    d.Range(f["mulai"] + 3, f["mulai"] + 3).Select()
+    assert json.loads(eyd.word.Run("SK_EYD_FindingsAtJson")) == []
+
+
+def test_skip_zone_produces_no_findings(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    b.para("BAB I PENDAHULUAN", H1)
+    for _ in range(3):
+        b.para(ID_TEXT)                                             # an Indonesian document (P2 majority)
+    s = b.para("Penelitian ini membahas data  dimana hasilnya baik.")
+    b.citation(b.find(s, "  ") + 1, result="(Ali dimana, 2020)", code="ADDIN ZOTERO_ITEM CSL_CITATION " + CSL)
+    s = b.para("Rumus  dipakai untuk menghitung nilai rata-rata siswa.")
+    eq = b.rng(b.find(s, "  ") + 1)
+    eq.Text = "x dimana y"
+    d.OMaths.Add(eq)
+    b.para("ABSTRACT", H1)
+    b.para(EN_TEXT + " The data dimana  were collected , then analysed.")
+    b.para("Informan berkata gak tau dimana tempatnya.", KUTIPAN)
+    b.para("Tabel berikut memuat data.")
+    d.Content.InsertParagraphAfter()
+    t = d.Tables.Add(d.Paragraphs(d.Paragraphs.Count).Range, 1, 2)
+    t.Cell(1, 1).Range.Text = "Sel dimana pertama"
+    t.Cell(1, 2).Range.Text = "biasa"
+    b.para("DAFTAR PUSTAKA", H1)
+    b.para("Ali, A. (2020). Analisa data dimana hasil diolah. Jakarta: Ilmu.")
+    b.para("Budi, B. (2019). Kajian teori dimana , lalu. Bandung: Pustaka.")
+    items = doc_paras(eyd.word)
+    out = eyd.doc_check()
+    fs = out["findings"]
+    skip_starts = {i["start"] for i in items if i["zone"] == "skip"}
+    assert out["skipped"] == {"asing": 1, "kutipan": 1, "pustaka": 2}, out["skipped"]
+    assert not [f for f in fs if f["paraStart"] in skip_starts]
+    for f in fs:
+        r = d.Range(f["mulai"], f["mulai"] + f["panjang"])
+        assert r.Fields.Count == 0 and r.OMaths.Count == 0, f
+    kd = of_rule(fs, "KD-01")
+    assert len(kd) == 2, kd                                         # the body sentence and the table cell
+    assert d.Range(kd[1]["mulai"], kd[1]["mulai"]).Information(12)  # wdWithInTable
+
+
+def test_no_finding_touches_field_or_url(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("data ,  , dimana https://contoh.id/dimana ,")
+    b.citation(b.find(s, ",  ,") + 2)
+    url = doc_find(d, "https://contoh.id/dimana")
+    plain = doc_find(d, "dimana")
+    assert plain[1] < url[0]
+    fs = eyd.doc_check()["findings"]
+    kd = of_rule(fs, "KD-01")
+    assert [(f["mulai"], f["mulai"] + f["panjang"]) for f in kd] == [plain]
+    for f in fs:
+        r = resolve(eyd.word, f["id"])
+        assert r["ok"] and r["fields"] == 0, f
+        assert r["end"] <= url[0] or r["start"] >= url[1], f
+
+
+def test_hm03_italic_dropped_without_com(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Metode framework dipakai dan framework lain juga diuji di sini.")
+    b.word_range(s, "framework").Italic = True
+    hm = of_rule(eyd.doc_check()["findings"], "HM-03")
+    second = b.find(s, "dan framework") + len("dan ")
+    assert [(f["teks"], f["mulai"]) for f in hm] == [("framework", second)]
+
+
+def test_a_finding_over_mixed_runs_becomes_b(eyd, new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Data dimana diolah dan dimana disimpan.")
+    a = b.find(s, "dimana")
+    b.rng(a, a + 2).Bold = True
+    kd = of_rule(eyd.doc_check()["findings"], "KD-01")
+    assert [(f["mulai"] == a, f["kategori"]) for f in kd] == [(True, "B"), (False, "A")]
+
+
+def test_check_writes_kandidat_once_per_word(eyd, new_doc):
+    path = eyd.dir / "kandidat.tsv"
+    assert not path.exists()
+    assert eyd.word.Run("SK_EYD_Kandidat", "Mereka berbelanja di fasar pagi hari.") != "[]"
+    assert not path.exists()                                        # the engine alone writes nothing (F57)
+    b = DocBuilder(new_doc())
+    b.para("Mereka berbelanja di fasar pagi hari.")
+    b.para("Ibu kembali dari fasar sore hari.")
+    for _ in range(2):
+        assert "LX-K" in rules(eyd.doc_check()["findings"])
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert [ln for ln in lines if ln.split("\t")[0] == "fasar"] == ["fasar\tpasar"]
+
+
+def test_kandidat_only_from_visible_lxk_findings(eyd, new_doc):
+    b = DocBuilder(new_doc())
+    b.para("Mereka berbelanja di fasar pagi hari.")
+    with eyd_setting(eyd, "disabledRules", '["LX-K"]'):
+        assert "LX-K" not in rules(eyd.doc_check()["findings"])
+    assert not (eyd.dir / "kandidat.tsv").exists()
+
+
+def test_check_runs_on_protected_and_read_only_docs(eyd, new_doc, tmp_path):
+    d = new_doc()
+    DocBuilder(d).para("Data dimana diolah.")
+    d.Protect(WD_ALLOW_ONLY_COMMENTS)
+    try:
+        assert "KD-01" in rules(eyd.doc_check()["findings"])
+        msg = run(eyd.word, "eyd.check")
+        assert lang("msg.doc.locked") not in msg
+        assert msg == lang("msg.eyd.checkDone").replace("{0}", "1")
+    finally:
+        d.Unprotect()
+    path = tmp_path / "hanya-baca.docx"
+    d.SaveAs2(str(path), 16)
+    d.Close(0)
+    ro = eyd.word.Documents.Open(str(path), False, True)            # ReadOnly
+    try:
+        ro.Activate()
+        assert ro.ReadOnly
+        msg = run(eyd.word, "eyd.check")
+        assert lang("msg.doc.readonly") not in msg and msg == lang("msg.eyd.checkDone").replace("{0}", "1")
+    finally:
+        ro.Close(0)
+
+
+def test_eyd_actions_do_not_pause_tracking(eyd, new_doc):
+    with eyd_setting(eyd, "lexConsent", '"tidak"'):
+        d = new_doc()
+        DocBuilder(d).para("Data dimana diolah.")
+        d.Content.LanguageID = 1057
+        d.TrackRevisions = True
+        eyd.word.Run("SK_ClearLastAsk")
+        run(eyd.word, "eyd.check")
+        assert eyd.word.Run("SK_LastAsk") == ""
+        assert d.TrackRevisions is True and d.Revisions.Count == 0
+        d.TrackRevisions = False
+
+
+def test_eyd_setting_toggles(eyd, new_doc):
+    new_doc(["x"])
+    with eyd_setting(eyd, "advanced", "false"), eyd_setting(eyd, "skipItalic", "false"), \
+            eyd_setting(eyd, "live", "true"):
+        for action, name, want in (("eyd.toggleAdvanced", "advanced", True),
+                                   ("eyd.toggleSkipItalic", "skipItalic", True),
+                                   ("eyd.toggleLive", "live", False),
+                                   ("eyd.toggleAdvanced", "advanced", False)):
+            assert run(eyd.word, action) == ""
+            assert json.loads(eyd.word.Run("SK_EYD_Setting", name)) is want, action
+
+
+def test_doc_language_from_last_full_check(eyd, new_doc):
+    b = DocBuilder(new_doc())
+    for _ in range(3):
+        b.para(EN_TEXT)
+    assert eyd.word.Run("SK_EYD_DocLanguage") == "id"               # never checked
+    eyd.doc_check()
+    assert eyd.word.Run("SK_EYD_DocLanguage") == "en"
+
+
+def test_cold_check_reports_progress(eyd, new_doc):
+    b = DocBuilder(new_doc())
+    for _ in range(3):
+        b.para("Data dimana diolah oleh peneliti.")
+    loading = lang("msg.eyd.loading").split("{0}")[0]
+    checking = lang("msg.eyd.checking").split("{0}")[0]
+
+    def pcts(log, head):
+        return [int(re.search(r"(\d+)%", m).group(1)) for m in log if m.startswith(head)]
+
+    eyd.word.Run("SK_EYD_Unload")
+    assert "KD-01" in rules(eyd.doc_check()["findings"])
+    log = json.loads(eyd.word.Run("SK_EYD_ProgressLog"))
+    for head in (loading, checking):
+        p = pcts(log, head)
+        assert len(p) >= 3 and p == sorted(set(p)) and p[-1] == 100, (head, log)
+    eyd.doc_check()                                                 # warm: no loading step
+    log = json.loads(eyd.word.Run("SK_EYD_ProgressLog"))
+    assert not pcts(log, loading) and len(pcts(log, checking)) >= 3
