@@ -21,18 +21,24 @@ End Sub
 ' LinkToPrevious = False on one header / footer of a section after the first. Once anything in this
 ' Word session has read an InlineShape.Range (the EYD extraction does; so may another add-in), Word
 ' refuses the second unlink of the same section within one macro with 4605 "there is no previous
-' section" until it has processed its pending messages; visible and hidden Word alike
-' (hang-and-bench-report.md). So on 4605: DoEvents once, then try again; any other error is raised.
+' section" until it has processed its pending messages (a few ms later, longer on a busy machine);
+' visible and hidden Word alike (hang-and-bench-report.md). So on 4605: DoEvents and try again, for at
+' most UNLINK_WAIT seconds; any other error, or 4605 after that, is raised as before.
 Private Sub UnlinkStory(ByVal hf As HeaderFooter)
-    Dim n As Long, src As String, desc As String
+    Const UNLINK_WAIT As Single = 3
+    Dim n As Long, src As String, desc As String, t0 As Single
     On Error Resume Next
     hf.LinkToPrevious = False
     n = Err.Number
     If n = 4605 Then
-        Err.Clear
-        DoEvents
-        hf.LinkToPrevious = False
-        n = Err.Number
+        t0 = Timer
+        Do
+            Err.Clear
+            DoEvents
+            hf.LinkToPrevious = False
+            n = Err.Number
+            If n <> 4605 Then Exit Do
+        Loop While Timer >= t0 And Timer - t0 < UNLINK_WAIT        ' Timer >= t0: midnight wrap ends it
     End If
     src = Err.Source
     desc = Err.Description
