@@ -353,14 +353,16 @@ def test_uninstall_cleans_owned_lex_entries(tmp_path):
     assert other.read_bytes() == _lex_bytes(["punyaku"]) and other.stat().st_mtime_ns == before
 
 
-@pytest.mark.parametrize("cleaner", ["fails", "missing"])
+@pytest.mark.parametrize("cleaner", ["throws", "exitcode", "missing"])
 def test_uninstall_keeps_settings_when_lex_clean_fails(tmp_path, cleaner):
     """Without a cleaned .lex the settings (the list of owned entries) stay, so a later uninstall can retry."""
     pkg = tmp_path / "pkg"
     pkg.mkdir()
     shutil.copy2(ROOT / "installer" / "uninstall.ps1", pkg / "uninstall.ps1")
-    if cleaner == "fails":
+    if cleaner == "throws":       # a terminating error under the inherited Stop preference: the catch branch
         (pkg / "eyd-lex-clean.ps1").write_text("Write-Error 'boom'\r\nexit 1\r\n", encoding="ascii")
+    if cleaner == "exitcode":     # a plain non-zero exit: the $LASTEXITCODE branch
+        (pkg / "eyd-lex-clean.ps1").write_text("exit 3\r\n", encoding="ascii")
     startup, home, lex = tmp_path / "STARTUP", tmp_path / "SkripsiKit", tmp_path / "x.lex"
     startup.mkdir()
     (startup / "SkripsiKit.dotm").write_bytes(b"dotm")
@@ -376,6 +378,7 @@ def test_uninstall_keeps_settings_when_lex_clean_fails(tmp_path, cleaner):
 
 
 def test_iss_ships_eyd_and_cleans_lex():
+    import re
     iss = (ROOT / "installer" / "SkripsiKit.iss").read_text(encoding="utf-8")
     lines = [ln.strip() for ln in iss.splitlines()]
     eyd = [ln for ln in lines if ln.startswith('Source: "..\\data\\eyd\\*"')]
@@ -383,15 +386,56 @@ def test_iss_ships_eyd_and_cleans_lex():
     for n in USER_FILES:
         assert n in eyd[0], "the user's own files are excluded from [Files]"
     assert any(ln.startswith('Source: "eyd-lex-clean.ps1"; DestDir: "{app}"') for ln in lines)
-    sec = iss.split("[UninstallRun]", 1)[1].split("\n[", 1)[0]
-    run = [ln.strip() for ln in sec.splitlines() if ln.strip().startswith("Filename:")]
-    assert len(run) == 1
-    assert 'Filename: "powershell.exe"' in run[0]
-    assert '-File ""{app}\\eyd-lex-clean.ps1""' in run[0]
-    assert "runhidden" in run[0] and 'RunOnceId: "SkEydLex"' in run[0]
-    # [UninstallRun] is the first step of an uninstall (Inno help, "[Run] & [UninstallRun] sections");
-    # the settings folder is deleted only at usPostUninstall, after the cleaner has read them
-    assert "usPostUninstall" in iss
+    # review M1: no [UninstallRun] (Inno ignores its exit code); [Code] runs the cleaner with Exec instead
+    assert "[UninstallRun]" not in iss
+    norm = re.sub(r"\s+", " ", iss.split("[Code]", 1)[1])
+    func = re.search(r"function RunLexCleaner\(\): Boolean; (.*?) end; procedure", norm).group(1)
+    assert "Exec(ExpandConstant('{sys}\\WindowsPowerShell\\v1.0\\powershell.exe')" in func   # M6
+    assert "'-NoProfile -ExecutionPolicy Bypass -File \"' + Script + '\" -SettingsPath \"' + " \
+           "ExpandConstant('{app}\\settings.json') + '\"'" in func                             # M5
+    assert "Script := ExpandConstant('{app}\\eyd-lex-clean.ps1');" in func
+    assert "SW_HIDE, ewWaitUntilTerminated, ResultCode) then Result := (ResultCode = 0);" in func
+    proc = re.search(r"procedure CurUninstallStepChanged\(CurUninstallStep: TUninstallStep\); begin (.*) end;",
+                     norm).group(1)
+    # order: the cleaner runs at usUninstall, before Inno removes any file; settings only at usPostUninstall
+    assert proc.startswith("if CurUninstallStep = usUninstall then LexCleanOk := RunLexCleaner(); ")
+    post = re.fullmatch(r".*?if CurUninstallStep = usPostUninstall then begin (.*) end;", proc).group(1)
+    assert post.startswith("if not LexCleanOk then ")
+    assert post.index("else if MsgBox('Hapus juga pengaturan") < post.index("DelTree(")
+    assert iss.count("DelTree(") == 1 and norm.index("DelTree(") > norm.index("usPostUninstall then")
+
+
+def test_kept_settings_no_longer_claim_cleaned_entries(tmp_path):
+    """Review M2: after a clean, settings kept by the uninstall list no owned entry; everything else stays."""
+    startup, home, lex = tmp_path / "STARTUP", tmp_path / "SkripsiKit", tmp_path / "x.lex"
+    tpl = ('{\r\n  "enabled": true,\r\n  "lang": "caf\\u00e9 \\"q\\"",\r\n  "eyd": {\r\n    "live": true,\r\n'
+           '    "lexOwned": [\r\n      %s\r\n    ],\r\n    "lexCreated": %s,\r\n    "lexConsent": "ya"\r\n  }\r\n}')
+    owned = '"dimana",\r\n      "Dimana",\r\n      "a\\"b"'
+    cases = [
+        # (lex lines, created, lex after, created after, utf-8 BOM)
+        (["punyaku", "dimana", "Dimana"], "true", ["punyaku"], "true", False),
+        (["dimana", "Dimana"], "true", None, "false", True),
+        (["punyaku"], "false", ["punyaku"], "false", False),        # stale ownership: .lex untouched
+    ]
+    for lines, created, after, created_after, bom in cases:
+        ps("install.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-Force")
+        raw = (tpl % (owned, created)).encode("utf-8")
+        (home / "settings.json").write_bytes((b"\xef\xbb\xbf" if bom else b"") + raw)
+        lex.write_bytes(_lex_bytes(lines))
+        mtime = lex.stat().st_mtime_ns
+        r = ps("uninstall.ps1", "-StartupDir", str(startup), "-HomeDir", str(home), "-KeepSettings", "-Force",
+               "-LexPath", str(lex))
+        assert r.returncode == 0, r.stdout + r.stderr
+        if after is None:
+            assert not lex.exists()
+        else:
+            assert lex.read_bytes() == _lex_bytes(after)
+            if after == lines:
+                assert lex.stat().st_mtime_ns == mtime
+        want = (tpl % ("", created_after)).replace("[\r\n      \r\n    ]", "[]").encode("utf-8")
+        assert (home / "settings.json").read_bytes() == (b"\xef\xbb\xbf" if bom else b"") + want, lines
+        assert json.loads(want)["eyd"]["lexOwned"] == []
+        assert not list(home.glob("*.tmp"))
 
 
 def test_existing_uninstall_tests_leave_real_lex_untouched():

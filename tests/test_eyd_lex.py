@@ -880,6 +880,7 @@ def test_clean_script_leaves_no_temp_file(tmp_path):
     assert clean(lexp, s).returncode == 0
     assert not list(tmp_path.glob("*.skclean*"))
     write_lex(lexp, ["kataku"] + owned)
+    s = settings_file(tmp_path / "s.json", owned, False)           # the clean above emptied lexOwned
     old = lexp.read_bytes()
     os.chmod(lexp, stat.S_IREAD)                                   # the replace fails
     try:

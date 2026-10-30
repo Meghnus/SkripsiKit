@@ -8,7 +8,9 @@
 # - a file that is not UTF-16 LE (an ANSI or UTF-8 list) is left byte for byte, with a warning;
 # - a file without owned entries is not written at all (byte for byte unchanged, F39);
 # - the file is read again right before writing; the result goes to a temporary file in the same
-#   folder, which then replaces the target in one rename.
+#   folder, which then replaces the target in one rename;
+# - after a successful clean, eyd.lexOwned in settings.json is emptied (and eyd.lexCreated set to false
+#   when the file is gone), so settings kept after an uninstall claim no entry (Task 33 review M2).
 # Word does not lock the file and never rewrites it (Spike 3), so this may run while Word is open.
 # -BeforeWrite is a test hook: that script runs between the first read and the re-read.
 [CmdletBinding()]
@@ -66,29 +68,72 @@ function Same-Bytes([byte[]]$A, [byte[]]$B) {
     return $true
 }
 
-if (-not (Test-Path -LiteralPath $LexPath -PathType Leaf)) { exit 0 }
+# After a successful clean no SkripsiKit entry is left in the .lex, so settings.json must not claim any
+# (review M2): otherwise a word the user adds by hand later, while the settings are kept, would be taken
+# for ours by the next uninstall. Only the "lexOwned" array (and "lexCreated" when the file is gone) is
+# edited in the text; every other byte, the encoding and a UTF-8 BOM stay. Same-folder temp + replace.
+function Save-Pruned([bool]$FileGone) {
+    $raw = [IO.File]::ReadAllBytes($SettingsPath)
+    $bom = ($raw.Length -ge 3 -and $raw[0] -eq 0xEF -and $raw[1] -eq 0xBB -and $raw[2] -eq 0xBF)
+    $skip = 0
+    if ($bom) { $skip = 3 }
+    $text = [Text.Encoding]::UTF8.GetString($raw, $skip, $raw.Length - $skip)
+    $reOwned = '("lexOwned"\s*:\s*)\[(?:\s*"(?:[^"\\]|\\.)*"\s*,?)*\s*\]'
+    if ([regex]::Matches($text, $reOwned).Count -ne 1) { throw 'eyd.lexOwned is not one list of words' }
+    $new = [regex]::Replace($text, $reOwned, '$1[]')
+    $reCreated = '("lexCreated"\s*:\s*)true\b'
+    if ($FileGone -and [regex]::Matches($new, $reCreated).Count -eq 1) { $new = [regex]::Replace($new, $reCreated, '$1false') }
+    if ($new -eq $text) { return }
+    $check = $new | ConvertFrom-Json
+    if (@($check.eyd.lexOwned | Where-Object { $null -ne $_ }).Count -ne 0) { throw 'eyd.lexOwned was not emptied' }
+    $body = (New-Object Text.UTF8Encoding($false)).GetBytes($new)
+    if ($bom) { $body = [byte[]](0xEF, 0xBB, 0xBF) + $body }
+    $tmp = $SettingsPath + '.skclean' + [Guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+        [IO.File]::WriteAllBytes($tmp, $body)
+        if (-not (Same-Bytes $raw ([IO.File]::ReadAllBytes($SettingsPath)))) { throw 'settings.json changed meanwhile' }
+        [IO.File]::Replace($tmp, $SettingsPath, [NullString]::Value)
+    } finally {
+        if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+# Every successful end once owned entries were known: prune settings.json, then exit 0. A failed prune
+# only warns; the .lex itself is clean.
+function Complete-Clean([bool]$FileGone) {
+    try { Save-Pruned $FileGone } catch { Write-Warning "settings.json was not updated: $($_.Exception.Message)" }
+    exit 0
+}
+
 if (-not (Test-Path -LiteralPath $SettingsPath -PathType Leaf)) { exit 0 }
-$settings = [IO.File]::ReadAllText($SettingsPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+$lexThere = Test-Path -LiteralPath $LexPath -PathType Leaf
+try {
+    $settings = [IO.File]::ReadAllText($SettingsPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+} catch {
+    if (-not $lexThere) { exit 0 }      # nothing to clean anyway
+    throw
+}
 if ($null -eq $settings -or $null -eq $settings.eyd) { exit 0 }
 $owned = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
 foreach ($e in @($settings.eyd.lexOwned)) { if ($null -ne $e) { [void]$owned.Add([string]$e) } }
 if ($owned.Count -eq 0) { exit 0 }
 $created = $false
 if ($null -ne $settings.eyd.lexCreated) { $created = [bool]$settings.eyd.lexCreated }
+if (-not $lexThere) { Complete-Clean $true }
 
 $first = Read-Lex $LexPath
-if ((Remove-Owned $first $owned).Removed -eq 0) { exit 0 }      # nothing of ours: not written (F39)
+if ((Remove-Owned $first $owned).Removed -eq 0) { Complete-Clean $false }   # nothing of ours: .lex not written (F39)
 if ($BeforeWrite) { & $BeforeWrite }
 
 for ($attempt = 1; $attempt -le 3; $attempt++) {
     $lex = Read-Lex $LexPath
-    if ($null -eq $lex) { exit 0 }
+    if ($null -eq $lex) { Complete-Clean $true }
     $res = Remove-Owned $lex $owned
-    if ($res.Removed -eq 0) { exit 0 }
+    if ($res.Removed -eq 0) { Complete-Clean $false }
     $left = @($res.Kept | Where-Object { $_.Length -gt 0 }).Count
     if ($created -and $left -eq 0) {
         $now = [IO.File]::ReadAllBytes($LexPath)
-        if (Same-Bytes $lex.Bytes $now) { Remove-Item -LiteralPath $LexPath -Force; exit 0 }
+        if (Same-Bytes $lex.Bytes $now) { Remove-Item -LiteralPath $LexPath -Force; Complete-Clean $true }
         continue
     }
     $text = [string]::Join($lex.Eol, $res.Kept.ToArray())
@@ -106,11 +151,11 @@ for ($attempt = 1; $attempt -le 3; $attempt++) {
         if (Test-Path -LiteralPath $LexPath -PathType Leaf) { $now = [IO.File]::ReadAllBytes($LexPath) }
         if ($null -eq $now) {
             Move-Item -LiteralPath $tmp -Destination $LexPath -Force
-            exit 0
+            Complete-Clean $false
         }
         if (Same-Bytes $lex.Bytes $now) {
             [IO.File]::Replace($tmp, $LexPath, [NullString]::Value)
-            exit 0
+            Complete-Clean $false
         }
     } finally {
         if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }

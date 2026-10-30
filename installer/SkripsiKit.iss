@@ -38,12 +38,6 @@ Source: "SkripsiKit.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\data\eyd\*"; DestDir: "{app}\eyd"; Excludes: "kamus-saya.tsv,kandidat.tsv"; Flags: ignoreversion
 Source: "eyd-lex-clean.ps1"; DestDir: "{app}"; Flags: ignoreversion
 
-[UninstallRun]
-; The first step of an uninstall, before any file is removed and before the settings folder is offered
-; for deletion (usPostUninstall): remove SkripsiKit's own entries from Word's exclusion dictionary.
-; settings.json (eyd.lexOwned) names them, so it must still exist here.
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\eyd-lex-clean.ps1"" -SettingsPath ""{app}\settings.json"""; Flags: runhidden; RunOnceId: "SkEydLex"
-
 [Icons]
 Name: "{userprograms}\SkripsiKit\Cara Pakai SkripsiKit"; Filename: "{app}\docs\cara-pakai.html"
 Name: "{userprograms}\SkripsiKit\Hapus SkripsiKit"; Filename: "{uninstallexe}"
@@ -106,11 +100,42 @@ begin
   end;
 end;
 
+var
+  LexCleanOk: Boolean;
+
+{ EYD: removes SkripsiKit's own entries from Word's exclusion dictionary (ExcludeDictionaryID0421.lex).
+  settings.json (eyd.lexOwned) names them, so this runs at usUninstall, before any file is removed and
+  before the settings folder is offered for deletion. True only when the cleaner ran and exited 0. }
+function RunLexCleaner(): Boolean;
+var
+  Script: String;
+  ResultCode: Integer;
+begin
+  Result := False;
+  Script := ExpandConstant('{app}\eyd-lex-clean.ps1');
+  if not FileExists(Script) then
+    exit;
+  if Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'),
+          '-NoProfile -ExecutionPolicy Bypass -File "' + Script + '" -SettingsPath "' +
+          ExpandConstant('{app}\settings.json') + '"',
+          '', SW_HIDE, ewWaitUntilTerminated, ResultCode) then
+    Result := (ResultCode = 0);
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
+  if CurUninstallStep = usUninstall then
+    LexCleanOk := RunLexCleaner();
   if CurUninstallStep = usPostUninstall then
-    if MsgBox('Hapus juga pengaturan dan profil SkripsiKit Anda?' + #13#10 +
-              'Pilih No (bawaan) bila ingin memasang lagi nanti dengan pengaturan yang sama.',
-              mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+  begin
+    if not LexCleanOk then
+      { the settings name the entries still to remove: keep them so a later uninstall can retry }
+      MsgBox('Kata dari SkripsiKit di kamus pengecualian Word belum bisa dibersihkan.' + #13#10 +
+             'Pengaturan SkripsiKit disimpan agar penghapusan berikutnya bisa mencoba lagi.',
+             mbInformation, MB_OK)
+    else if MsgBox('Hapus juga pengaturan dan profil SkripsiKit Anda?' + #13#10 +
+                   'Pilih No (bawaan) bila ingin memasang lagi nanti dengan pengaturan yang sama.',
+                   mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(ExpandConstant('{userappdata}\SkripsiKit'), True, True, True);
+  end;
 end;
