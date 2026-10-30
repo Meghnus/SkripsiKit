@@ -297,6 +297,7 @@
  "action.eyd.lexToggle": "Word underline for non-standard words",
  "action.eyd.enableRules": "Re-enable switched-off EYD rules",
  "action.eyd.shortcut": "Change the Check EYD shortcut",
+ "msg.eyd.busy": "Check EYD is running. Wait until it finishes, then run the command again.",
  "msg.eyd.checkDone": "EYD check finished: {0} findings.",
  "msg.eyd.loading": "SkripsiKit: loading EYD data… {0}%",
  "msg.eyd.checking": "SkripsiKit: checking EYD… {0}%",

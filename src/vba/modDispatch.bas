@@ -13,6 +13,10 @@ Public Sub SK_Run(ByVal actionId As String)
     EnsureStarted
     SK_ClearLastMessage
     gStep = "precheck"
+    If NeedsDocument(actionId) And EydChecking() Then       ' M11: Periksa EYD is running (DoEvents)
+        Notify T("msg.eyd.busy")
+        Exit Sub
+    End If
     If Not PreCheck(actionId) Then Exit Sub
     gStep = "prepare"
     ' the EYD checker respects Track Changes and the field-code view and opens its own undo records

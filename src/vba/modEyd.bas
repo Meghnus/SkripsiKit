@@ -36,6 +36,8 @@ Private mChkDec As Long
 Private mKandSeen As Object     ' kandidat.tsv words already in the file or written this session
 Private mKandPath As String     ' the file mKandSeen belongs to
 Private mKandRows As Long       ' data lines in that file
+Private mKandLen As Long        ' FileLen of that file when it was last read or written (-1 = none)
+Private mLangNo As Object       ' doc.FullName -> True: No to the language offer, kept for the Word session
 
 Private Function NewDict() As Object
     Set NewDict = CreateObject("Scripting.Dictionary")
@@ -75,13 +77,33 @@ Private Sub FlipEydSetting(ByVal name As String)
 End Sub
 
 Private Sub RunCheckAction()
-    Dim res As Object
-    Set res = EydCheckDocument(ActiveDocument)
+    Dim res As Object, doc As Document
+    Set doc = ActiveDocument
+    Set res = EydCheckDocument(doc)
     If res Is Nothing Then Exit Sub
-    If res("langOffer") Then
-        If Ask(T("msg.eyd.langOffer")) Then SetProofingLanguage
-    End If
+    If res("langOffer") Then OfferLanguage doc
     Notify T("msg.eyd.checkDone", res("findings").Count)
+End Sub
+
+' Spec 10.6: Yes sets the proofing language of the whole document exactly as the proofing.language
+' action does (SK_Run: Track Changes paused, one undo record); the selection is collapsed for it and
+' put back. No is kept for this document for the Word session (fix round 1, M6).
+Private Sub OfferLanguage(ByVal doc As Document)
+    Dim key As String, s As Long, e As Long, st As Long
+    key = doc.FullName
+    If mLangNo Is Nothing Then Set mLangNo = NewDict()
+    If mLangNo.Exists(key) Then Exit Sub
+    If Not Ask(T("msg.eyd.langOffer")) Then
+        mLangNo(key) = True
+        Exit Sub
+    End If
+    st = Selection.StoryType
+    s = Selection.Start
+    e = Selection.End
+    Selection.Collapse wdCollapseStart
+    SK_Run "proofing.language"
+    On Error Resume Next
+    If st = wdMainTextStory Then doc.Range(s, e).Select
 End Sub
 
 ' ---------- the full-document check ----------
@@ -129,13 +151,15 @@ Public Function EydCheckDocument(ByVal doc As Document) As Object
             CountSkip res("skipped"), CStr(it("skipWhy"))
             If Len(it("text")) > 0 Then
                 If it("headingLevel") > 0 Then EydScanFeed scan, CStr(it("text")), "judul" Else EydScanFeed scan, CStr(it("text")), "isi"
+            Else
+                scan("td03Block") = False               ' ruling: an unreadable (peta) or hidden paragraph closes a legend block
             End If
         Else
             CheckEntry doc, it, ctx, scan, labels, cache, kand, res("findings")
         End If
         ChkTick i, n
     Next it
-    model("lang") = MajorityLang(items)
+    model("lang") = EydLastMajority()
     model("complete") = res("complete")
     res("langOffer") = LangOfferDue(doc, items)
     WriteKandidat kand
@@ -221,7 +245,7 @@ End Function
 Private Sub CheckEntry(ByVal doc As Document, ByVal it As Object, ByVal ctx As Object, ByVal scan As Object, _
                        ByVal labels As Object, ByVal cache As Object, ByVal kand As Object, ByVal all As Collection)
     Dim ck As String, hit As Variant, found As Collection, kc As Collection, v As Variant, first As Boolean
-    ck = CStr(it("paraKey")) & "|" & it("zone") & "|" & it("headingCase") & "|" & CStr(CBool(scan("td03Block")))
+    ck = it("zone") & "|" & it("headingCase") & "|" & CStr(CBool(scan("td03Block"))) & "|" & CStr(it("text"))
     If cache.Exists(ck) Then
         hit = cache(ck)
         scan("td03Block") = hit(4)                      ' the state after this text, as the engine left it
@@ -368,24 +392,14 @@ Fail:
     MixedFormat = True                                  ' unknown counts as mixed: never apply-safe
 End Function
 
-' P2 over one run, as ApplyMajority of modEydScan counts it.
-Private Function MajorityLang(ByVal items As Collection) As String
-    Dim it As Object, enS As Long, idS As Long
-    For Each it In items
-        If it("skipWhy") = "" Or it("skipWhy") = "asing" Then
-            If it("lang") = "en" Then enS = enS + it("langWords")
-            If it("lang") = "id" Then idS = idS + it("langWords")
-        End If
-    Next it
-    If enS > idS Then MajorityLang = "en" Else MajorityLang = "id"
-End Function
-
 ' Spec 10.6: of the paragraphs checked as Indonesian (at least OFFER_MIN), more than half are tagged
 ' English (US). Not on a protected document (the offer would change the language).
 Private Function LangOfferDue(ByVal doc As Document, ByVal items As Collection) As Boolean
-    Dim it As Object, total As Long, seen As Long, en As Long, r As Range
+    Dim it As Object, total As Long, seen As Long, en As Long, r As Range, lid As Long
     On Error GoTo Fail
-    If doc.ProtectionType <> wdNoProtection Then Exit Function
+    If doc.ProtectionType <> wdNoProtection Or doc.ReadOnly Then Exit Function
+    lid = doc.StoryRanges(wdMainTextStory).LanguageID     ' M8: one read decides a uniformly tagged document
+    If lid <> LANG_EN_US And lid <> WD_UNDEF Then Exit Function
     For Each it In items
         If it("zone") <> "skip" And it("lang") = "id" Then total = total + 1
     Next it
@@ -427,18 +441,23 @@ Private Sub KeepKandidat(ByVal it As Object, ByVal item As String, ByVal kand As
 End Sub
 
 ' Appends the new words of one check to <EydDataDir()>\kandidat.tsv: each word once per Word session
-' (and never when the file already holds it), at most KAND_MAX data lines.
+' (and never when the file already holds it), at most KAND_MAX data lines. A word counts as written only
+' after the write succeeded. The file is read again when it changed outside this session (or is gone).
 Private Sub WriteKandidat(ByVal kand As Object)
-    Dim path As String, k As Variant, add As String, text As String, nAdd As Long
+    Dim path As String, k As Variant, add As String, text As String, nAdd As Long, done As New Collection
     If kand.Count = 0 Then Exit Sub
     On Error GoTo Fail
     path = EydDataDir() & "\kandidat.tsv"
-    If mKandSeen Is Nothing Or mKandPath <> path Or Not FileExists(path) Then LoadKandidat path
+    If mKandSeen Is Nothing Or mKandPath <> path Then
+        LoadKandidat path
+    ElseIf KandLen(path) <> mKandLen Then
+        LoadKandidat path
+    End If
     For Each k In kand.Keys
         If Not mKandSeen.Exists(CStr(k)) Then
             If mKandRows + nAdd >= KAND_MAX Then Exit For
-            mKandSeen(CStr(k)) = True
             add = add & kand(k) & vbCrLf
+            done.Add CStr(k)
             nAdd = nAdd + 1
         End If
     Next k
@@ -451,18 +470,29 @@ Private Sub WriteKandidat(ByVal kand As Object)
         text = "kata" & vbTab & "saran" & vbCrLf
     End If
     WriteTextUtf8 path, text & add
+    For Each k In done
+        mKandSeen(CStr(k)) = True
+    Next k
     mKandRows = mKandRows + nAdd
+    mKandLen = KandLen(path)
     Exit Sub
 Fail:
     WriteLog "WARN  EYD: kandidat.tsv not written (" & Err.Description & ")"
 End Sub
+
+Private Function KandLen(ByVal path As String) As Long
+    KandLen = -1
+    On Error Resume Next
+    If FileExists(path) Then KandLen = FileLen(path)
+End Function
 
 Private Sub LoadKandidat(ByVal path As String)
     Dim lines() As String, i As Long, ln As String, t As Long
     Set mKandSeen = NewDict()
     mKandPath = path
     mKandRows = 0
-    If Not FileExists(path) Then Exit Sub
+    mKandLen = KandLen(path)
+    If mKandLen < 0 Then Exit Sub                       ' no file: the session set starts again (intended)
     lines = Split(ReadTextUtf8(path), vbLf)
     For i = 1 To UBound(lines)                          ' line 0 is the header
         ln = Replace(lines(i), vbCr, "")
@@ -531,6 +561,17 @@ End Sub
 
 ' ---------- model queries ----------
 
+' Fix round 1, M11: True while EydCheckDocument runs (its progress calls DoEvents); SK_Run then refuses
+' every document action until the check ends.
+Public Function EydChecking() As Boolean
+    EydChecking = mChecking
+End Function
+
+' test hook: pretend a check is running (True) or not (False)
+Public Sub SK_EYD_SetChecking(ByVal v As Boolean)
+    mChecking = v
+End Sub
+
 Public Function EydFinding(ByVal id As String) As Object
     EnsureState
     If mById.Exists(id) Then Set EydFinding = mById(id)
@@ -549,6 +590,7 @@ End Function
 ' The entry f belongs to, while f is still in the model.
 Private Function EntryOf(ByVal doc As Document, ByVal f As Object) As Object
     Dim m As Object, key As String
+    If Not (f.Exists("id") And f.Exists("story") And f.Exists("paraStart")) Then Exit Function
     If Not mById.Exists(CStr(f("id"))) Then Exit Function
     If Not mById(CStr(f("id"))) Is f Then Exit Function
     Set m = ModelOf(doc)
@@ -560,6 +602,7 @@ End Function
 Private Sub DropFinding(ByVal doc As Document, ByVal f As Object)
     Dim it As Object
     On Error Resume Next
+    If Not f.Exists("id") Then Exit Sub
     Set it = EntryOf(doc, f)
     If Not it Is Nothing Then it("findings").Remove CStr(f("id"))
     If mById.Exists(CStr(f("id"))) Then
@@ -640,6 +683,9 @@ Public Function EydFindingsAt(ByVal doc As Document, ByVal sel As Range) As Coll
     If Not m("idx").Exists(key) Then Exit Function
     Set it = m("idx")(key)
     If TextHash(CStr(cur("text"))) <> it("paraKey") Then Exit Function
+    ' fix round 1, I2: equal text is not an equal map (an edit inside a quote, field result, NoProofing
+    ' run or tracked deletion leaves the engine text alone); equal segs and ph are
+    If cur("segs") <> it("segs") Or cur("ph") <> it("ph") Or cur("end") <> it("end") Then Exit Function
     s = sel.Start
     e = sel.End
     For Each f In it("findings")

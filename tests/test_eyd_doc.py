@@ -701,7 +701,7 @@ def test_footnote_finding_selects_in_footnote(eyd, new_doc):
         assert (sel.StoryType, sel.Text, sel.Start) == (story, "dimana", f["mulai"])
 
 
-def test_en_us_tagged_indonesian_is_checked_and_language_offered(eyd, new_doc):
+def _en_tagged_doc(new_doc):
     d = new_doc()
     b = DocBuilder(d)
     for _ in range(5):
@@ -709,6 +709,11 @@ def test_en_us_tagged_indonesian_is_checked_and_language_offered(eyd, new_doc):
     b.para("Data penelitian ini dimana diolah oleh peneliti dengan teliti sekali setiap hari.")
     d.Content.LanguageID = 1033                                     # wdEnglishUS on Indonesian text
     d.Range(0, 0).Select()
+    return d
+
+
+def test_en_us_tagged_indonesian_is_checked_and_language_offered(eyd, new_doc):
+    d = _en_tagged_doc(new_doc)
     eyd.word.Run("SK_ClearLastAsk")
     eyd.word.Run("SK_SetTestAnswer", False)
     run(eyd.word, "eyd.check")
@@ -716,10 +721,31 @@ def test_en_us_tagged_indonesian_is_checked_and_language_offered(eyd, new_doc):
     assert d.Paragraphs(1).Range.LanguageID == 1033                 # No: nothing changed
     out = eyd.doc_check()
     assert out["langOffer"] is True and "KD-01" in rules(out["findings"])   # still checked
-    eyd.word.Run("SK_SetTestAnswer", True)
+    eyd.word.Run("SK_ClearLastAsk")
     run(eyd.word, "eyd.check")
-    assert d.Paragraphs(1).Range.LanguageID == 1057                 # Yes: SetProofingLanguage ran
-    assert eyd.doc_check()["langOffer"] is False
+    assert eyd.word.Run("SK_LastAsk") == ""                         # M6: No is kept for this document
+    assert d.Paragraphs(1).Range.LanguageID == 1033
+
+
+def test_language_offer_yes_is_one_untracked_undo_step(eyd, new_doc):
+    """I1: Yes runs the proofing.language action as SK_Run does: tracking paused, one undo record, and the
+    whole document (the selection is collapsed for it and put back)."""
+    d = _en_tagged_doc(new_doc)
+    sel = d.Paragraphs(2).Range
+    d.Range(sel.Start, sel.Start + 10).Select()
+    d.TrackRevisions = True
+    try:
+        eyd.word.Run("SK_SetTestAnswer", True)
+        msg = run(eyd.word, "eyd.check")
+        assert msg == lang("msg.eyd.checkDone").replace("{0}", "1")
+        assert all(p.Range.LanguageID == 1057 for p in d.Paragraphs)   # every paragraph, not the selection
+        assert d.Revisions.Count == 0 and d.TrackRevisions is True
+        assert (eyd.word.Selection.Start, eyd.word.Selection.End) == (sel.Start, sel.Start + 10)
+        assert eyd.doc_check()["langOffer"] is False
+        d.Undo(1)
+        assert d.Paragraphs(1).Range.LanguageID == 1033             # one undo step restores the language
+    finally:
+        d.TrackRevisions = False
 
 
 def test_too_few_indonesian_paragraphs_offer_nothing(eyd, new_doc):
@@ -780,6 +806,22 @@ def test_findings_at_ignores_stale_paragraph(eyd, new_doc):
     assert [g["id"] for g in got] == [f["id"]]
     d.Range(s, s).InsertBefore("x")                                 # typed since the check
     d.Range(f["mulai"] + 3, f["mulai"] + 3).Select()
+    assert json.loads(eyd.word.Run("SK_EYD_FindingsAtJson")) == []
+
+
+def test_findings_at_ignores_edit_inside_skipped_quote(eyd, new_doc):
+    """I2: typing inside a quote (one placeholder) leaves the engine text and its hash alone, but the map
+    moved: the stale finding must not come back."""
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para('Informan berkata "gak tau" lalu data dimana diolah.')
+    f = of_rule(eyd.doc_check()["findings"], "KD-01")[0]
+    d.Range(f["mulai"] + 2, f["mulai"] + 2).Select()
+    assert [g["id"] for g in json.loads(eyd.word.Run("SK_EYD_FindingsAtJson"))] == [f["id"]]
+    q = b.find(s, "tau")
+    d.Range(q, q).InsertBefore("x")                                 # inside the quote: "gak xtau"
+    assert doc_paras(eyd.word)[0]["text"] == "Informan berkata " + OBJ + " lalu data dimana diolah."
+    d.Range(f["mulai"] + 2, f["mulai"] + 2).Select()
     assert json.loads(eyd.word.Run("SK_EYD_FindingsAtJson")) == []
 
 
@@ -871,6 +913,21 @@ def test_check_writes_kandidat_once_per_word(eyd, new_doc):
     assert [ln for ln in lines if ln.split("\t")[0] == "fasar"] == ["fasar\tpasar"]
 
 
+def test_kandidat_capped_at_2000_lines(eyd, new_doc):
+    path = eyd.dir / "kandidat.tsv"
+    rows = [f"katauji{i}\tsaran{i}" for i in range(1999)]
+    path.write_text("kata\tsaran\n" + "\n".join(rows) + "\n", encoding="utf-8")
+    b = DocBuilder(new_doc())
+    b.para("Mereka berbelanja di fasar pagi hari.")
+    b.para("Sambal itu rasanya fedas sekali.")
+    assert {"fasar", "fedas"} <= {f["teks"] for f in of_rule(eyd.doc_check()["findings"], "LX-K")}
+    lines = path.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 + 2000                                   # header + the cap: one of the two words
+    assert len([ln for ln in lines if ln.split("\t")[0] in ("fasar", "fedas")]) == 1
+    eyd.doc_check()
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 1 + 2000
+
+
 def test_kandidat_only_from_visible_lxk_findings(eyd, new_doc):
     b = DocBuilder(new_doc())
     b.para("Mereka berbelanja di fasar pagi hari.")
@@ -956,3 +1013,37 @@ def test_cold_check_reports_progress(eyd, new_doc):
     eyd.doc_check()                                                 # warm: no loading step
     log = json.loads(eyd.word.Run("SK_EYD_ProgressLog"))
     assert not pcts(log, loading) and len(pcts(log, checking)) >= 3
+
+
+def test_unreadable_paragraph_closes_legend_block(eyd, new_doc):
+    """M4 ruling: an empty peta / tersembunyi paragraph resets the TD-03 legend block."""
+    legend, line = "Keterangan : X1 = motivasi", "Hasil uji : signifikan"
+    assert not of_rule(eyd.batch([legend, line])[1], "TD-03")       # inside an open block: legend line
+    assert of_rule(eyd.batch([line])[0], "TD-03")                   # alone: TD-03
+    b = DocBuilder(new_doc())
+    b.para(legend)
+    b.para("Baris PETAUJI rusak.")
+    b.para(line)
+    eyd.word.Run("SK_EYD_SetMapFault", "PETAUJI")
+    try:
+        out = eyd.doc_check()
+    finally:
+        eyd.word.Run("SK_EYD_SetMapFault", "")
+    assert out["skipped"] == {"peta": 1}
+    td = [f for f in of_rule(out["findings"], "TD-03") if f["paraStart"] > 0]
+    assert len(td) == 1                                             # the block was closed by the peta paragraph
+
+
+def test_actions_refused_while_check_runs(eyd, new_doc):
+    """M11: while Periksa EYD runs (DoEvents), document actions are refused; document-free ones still run."""
+    new_doc(["x"])
+    eyd.word.Run("SK_EYD_SetChecking", True)
+    try:
+        assert run(eyd.word, "sk.ping") == lang("msg.eyd.busy")
+        assert run(eyd.word, "heading.1") == lang("msg.eyd.busy")
+        with eyd_setting(eyd, "advanced", "false"):
+            run(eyd.word, "eyd.toggleAdvanced")
+            assert json.loads(eyd.word.Run("SK_EYD_Setting", "advanced")) is True
+    finally:
+        eyd.word.Run("SK_EYD_SetChecking", False)
+    assert run(eyd.word, "sk.ping") == "pong"

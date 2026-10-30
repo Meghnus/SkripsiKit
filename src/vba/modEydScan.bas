@@ -89,6 +89,7 @@ Private mLastOk As Boolean                              ' the last EydParagraphs
 Private mRunFault As Boolean                            ' SK_EYD_SetRunFault (test hook)
 Private mAtFault As Boolean                             ' SK_EYD_SetAtFault (test hook)
 Private mWalkNoTime As Boolean                          ' SK_EYD_SetWalkTimeCap False (test hook)
+Private mLastMajority As String                         ' P2 majority of the last EydParagraphs run (EydLastMajority)
 
 ' ---------- normaliser ----------
 
@@ -1305,6 +1306,7 @@ Private Sub ApplyMajority(ByVal out As Collection)
     Next it
     maj = "id"
     If enS > idS Then maj = "en"
+    mLastMajority = maj
     If maj <> "en" Then Exit Sub
     For Each it In out
         If it("lang") = "?" And it("zone") <> "skip" Then
@@ -1319,6 +1321,7 @@ Public Function EydParagraphs(ByVal doc As Document) As Collection
     On Error GoTo Fail
     t0 = NowMs()
     mLastOk = False
+    mLastMajority = "id"
     InitRun doc
     WalkStory doc, doc.StoryRanges(wdMainTextStory), "m", out
     If mRunFault Then Err.Raise vbObjectError + 621, "EydParagraphs", "test fault"
@@ -1337,6 +1340,12 @@ Fail:
     On Error GoTo 0
     mLastMs = NowMs() - t0
     Set EydParagraphs = out
+End Function
+
+' P2 (ruling, Task 23 fix round): "id" or "en", the majority language ApplyMajority found in the last
+' EydParagraphs run (also after a partial run); EydDocLanguage keeps it per document.
+Public Function EydLastMajority() As String
+    If Len(mLastMajority) = 0 Then EydLastMajority = "id" Else EydLastMajority = mLastMajority
 End Function
 
 ' M1: False when the last EydParagraphs run stopped on an error and returned only the paragraphs read
