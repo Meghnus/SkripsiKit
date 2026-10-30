@@ -311,6 +311,8 @@
   "msg.eyd.enableRules": "Nyalakan lagi aturan EYD yang dimatikan?\r\rDimatikan: {0}",
   "msg.eyd.enableRulesDefaultOff": "Mati sejak awal, ikut dinyalakan: {0}",
   "msg.eyd.nothingToEnable": "Tidak ada aturan EYD yang dimatikan.",
+  "msg.eyd.ignoreFailed": "Tanda abaikan tidak bisa disimpan di dokumen ini (dokumen dilindungi atau daftarnya terlalu panjang). Temuan ini tetap ditampilkan.",
+  "msg.eyd.saveFailed": "Perubahan pengaturan EYD tidak bisa disimpan. Periksa apakah folder data SkripsiKit bisa ditulisi, lalu coba lagi.",
  "form.frmPageNum.kind.lowerRoman": "Romawi kecil (i, ii)",
  "form.frmPageNum.kind.upperRoman": "Romawi besar (I, II)",
  "form.frmPageNum.kind.arabic": "Angka (1, 2)",

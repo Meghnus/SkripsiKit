@@ -626,7 +626,6 @@ Public Function EydDefaultSettings() As Object
     d("kbbiUrl") = "https://kbbi.kemendikdasmen.go.id/entri/{0}"
     d("tickSeconds") = 1
     d("pendingUserName") = ""
-    d("pendingUseLocal") = ""               ' "off": a tracked apply-safe switched UseLocalUserInfo on (Task 24)
     Set d("enabledRules") = New Collection
     d("shortcut") = ""                      ' user choice (P11); "-" = none
     d("shortcutChosen") = ""                ' the auto pick (Task 29)

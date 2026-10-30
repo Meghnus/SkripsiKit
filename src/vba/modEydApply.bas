@@ -1,0 +1,819 @@
+Attribute VB_Name = "modEydApply"
+Option Explicit
+
+' EYD checker, the actions that change a document or the user's lists (Task 24): Terapkan
+' (SK_EYD_Apply), "Terapkan semua yang aman" (SK_EYD_SafeList, SK_EYD_ApplySafe), Abaikan / Abaikan semua
+' (SK_EYD_Ignore, DocVar SkripsiKit.EYD.Ignore), kamus saya (SK_EYD_AddToDict), rule off / on
+' (SK_EYD_DisableRule, eyd.enableRules). The findings model, the check and the model upkeep after an
+' edit (EydUpdateModel) live in modEyd. Every edit re-verifies its finding first (EydResolve, one seg, no
+' placeholder, no field / content control / OMath, no field-result edge) and replaces only the part of
+' teks that differs from the suggestion. gEydBusy (modEyd) is set while any of them works (R3).
+
+Private Const IGNORE_VAR As String = "SkripsiKit.EYD.Ignore"
+Private Const IGNORE_CTX As Long = 20         ' Abaikan: chars of context kept left and right of the finding
+Private Const USER_EYD As String = "SkripsiKit EYD"   ' author of the revisions of a tracked apply-safe
+Private Const UNDO_NAME As String = "perbaikan EYD"   ' Word shows "SkripsiKit: perbaikan EYD"
+Private Const WD_IN_FIELD_RESULT As Long = 45
+Private Const OBJ_CHAR As Long = &HFFFC&      ' engine-text placeholder of a skipped construct
+Private Const SAFE_PASSES As Long = 3         ' apply-safe: passes for findings that overlapped an applied one
+
+Private mFakeVer As Long        ' test hook: Word version for ApplySafeAllowed (0 = Application.Version)
+Private mFakeCoauth As Long     ' test hook: co-authors for ApplySafeAllowed (used when mFakeCoauthOn)
+Private mFakeCoauthOn As Boolean
+Private mFakeNoUndo As Boolean  ' test hook: BeginUndo counts as failed (review M3)
+Private mRefusal As String      ' why the last FixPlan refused ("" = it did not; SK_EYD_LastRefusal)
+
+Private Function NewDict() As Object
+    Set NewDict = CreateObject("Scripting.Dictionary")
+End Function
+
+' ---------- Terapkan (Task 24) ----------
+
+' Terapkan: applies suggestion saranIndex (0-based) of finding id as one undo record "SkripsiKit:
+' perbaikan EYD". Track Changes stays as the user set it (a tracked replacement by the user). False when
+' the finding is gone, stale (dropped, F8 final), has no such suggestion or may not be fixed (field,
+' content control, OMath, placeholder, more than one seg). A protected document shows
+' msg.eyd.applyProtected and changes nothing (F41). Afterwards the paragraph is re-checked directly,
+' the selection sits collapsed at the end of the changed text, and EydScheduleTick runs once after
+' gEydBusy is cleared (R3).
+Public Function SK_EYD_Apply(ByVal id As String, Optional ByVal saranIndex As Long = 0) As Boolean
+    Dim f As Object, doc As Document, it As Object, undoOpen As Boolean, changed As Boolean, ok As Boolean
+    Dim story As String, x As Long, y As Long, rep As String, fEnd As Long, delta As Long
+    Dim edits As Collection, touched As Object
+    If gEydBusy Then
+        Notify T("msg.eyd.busy")
+        Exit Function
+    End If
+    Set f = EydFinding(id)
+    If f Is Nothing Then Exit Function
+    Set doc = DocOf(f)
+    If doc Is Nothing Then Exit Function
+    If doc.ProtectionType <> wdNoProtection Then
+        Notify T("msg.eyd.applyProtected")
+        Exit Function
+    End If
+    gEydBusy = True
+    On Error GoTo Fail
+    story = CStr(f("story"))
+    Set it = EydEntryOf(doc, f)
+    If FixPlan(doc, f, saranIndex, x, y, rep, fEnd) Then
+        undoOpen = BeginUndo(UNDO_NAME)
+        FailPoint "eyd.apply"
+        delta = DoFix(doc, story, x, y, rep)
+        changed = True
+        If undoOpen Then EndUndo
+        undoOpen = False
+        ok = True
+        EydDropFinding doc, f
+        Set edits = New Collection
+        edits.Add Array(Left$(story, 1), x, delta)
+        Set touched = NewDict()
+        If Not it Is Nothing Then Set touched(CStr(ObjPtr(it))) = it
+        EydUpdateModel doc, edits, touched
+        SelectAt doc, story, fEnd + delta
+    End If
+Done:
+    gEydBusy = False
+    SK_EYD_Apply = ok
+    If ok Then EydScheduleTick
+    Exit Function
+Fail:
+    WriteLog "ERROR EYD: Terapkan stopped (" & Err.Number & " " & Err.Description & ")"
+    ok = False
+    Resume Rollback
+Rollback:
+    On Error Resume Next
+    If undoOpen Then EndUndo
+    If changed Then doc.Undo 1
+    GoTo Done
+End Function
+
+' The edit of finding f with suggestion k, checked right before it is made (F8 final, panel extra):
+' f resolves (its range text equals teks), lies inside one seg of its paragraph with no placeholder,
+' and its range holds no field, content control or OMath. Only the part between the common prefix and
+' suffix of teks and the suggestion changes: story range [x, y) gets rep (y = x: a pure insertion,
+' which must follow a visible char of the same seg; rep = "": a deletion, TD-01). Neither end may sit
+' inside a field result. fEnd = the end of f's range. A finding that fails is dropped (no edit).
+Private Function FixPlan(ByVal doc As Document, ByVal f As Object, ByVal k As Long, ByRef x As Long, _
+                         ByRef y As Long, ByRef rep As String, ByRef fEnd As Long) As Boolean
+    Dim it As Object, r As Range, s As String, p As Long, q As Long, story As String
+    mRefusal = "saran"
+    If Not SaranAt(f, k, s) Then Exit Function          ' no such suggestion: the finding stays
+    On Error GoTo Fail
+    mRefusal = "model"
+    Set it = EydEntryOf(doc, f)
+    If it Is Nothing Then GoTo Refuse
+    mRefusal = "text"
+    Set r = EydResolve(doc, f)                          ' drops f on a mismatch
+    If r Is Nothing Then Exit Function
+    mRefusal = "seg"
+    If Not FixAllowed(it, f) Then GoTo Refuse
+    mRefusal = "range"
+    If r.Fields.Count > 0 Or r.ContentControls.Count > 0 Or r.OMaths.Count > 0 Then GoTo Refuse
+    CommonEnds CStr(f("teks")), s, p, q
+    x = r.Start + p
+    y = r.End - q
+    rep = Mid$(s, p + 1, Len(s) - p - q)
+    If x = y Then
+        mRefusal = "same"
+        If Len(rep) = 0 Then GoTo Refuse                ' teks equals the suggestion: nothing to do
+        mRefusal = "insert"
+        If Not InsertAllowed(it, CLng(f("paraOffset")) + p, x) Then GoTo Refuse
+    End If
+    story = CStr(f("story"))
+    mRefusal = "fieldResult"
+    If InFieldResult(doc, story, x) Then GoTo Refuse
+    If InFieldResult(doc, story, y) Then GoTo Refuse
+    fEnd = r.End
+    mRefusal = ""
+    FixPlan = True
+    Exit Function
+Fail:
+    mRefusal = "error"
+    Resume Refuse
+Refuse:
+    On Error Resume Next
+    EydDropFinding doc, f
+    FixPlan = False
+End Function
+
+' Sets story range [x, y) to rep; the story's length change (under Track Changes the deleted text stays).
+Private Function DoFix(ByVal doc As Document, ByVal story As String, ByVal x As Long, ByVal y As Long, _
+                       ByVal rep As String) As Long
+    Dim r As Range, before As Long
+    before = StoryEnd(doc, story)
+    Set r = EydStoryRange(doc, story, x, y)
+    If r Is Nothing Then Err.Raise 5, "DoFix", "range " & x & "-" & y & " not found"
+    r.Text = rep
+    DoFix = StoryEnd(doc, story) - before
+End Function
+
+' Suggestion k (0-based) of f as text; False when there is none (saran [] = message only).
+Private Function SaranAt(ByVal f As Object, ByVal k As Long, ByRef s As String) As Boolean
+    Dim c As Object
+    If Not f.Exists("saran") Then Exit Function
+    If Not IsObject(f("saran")) Then Exit Function
+    Set c = f("saran")
+    If TypeName(c) <> "Collection" Then Exit Function
+    If k < 0 Or k >= c.Count Then Exit Function
+    If IsObject(c(k + 1)) Then Exit Function
+    s = CStr(c(k + 1))
+    SaranAt = True
+End Function
+
+' Task 22 rule: the span of f lies inside ONE seg of its paragraph and its engine text holds no
+' placeholder (U+FFFC). An empty span may also sit at the end of a seg.
+Private Function FixAllowed(ByVal it As Object, ByVal f As Object) As Boolean
+    Dim g() As String, h() As String, i As Long, off As Long, n As Long, t As Long, L As Long
+    off = CLng(f("paraOffset"))
+    n = CLng(f("panjang"))
+    If off < 0 Or n < 0 Or off + n > Len(CStr(it("text"))) Then Exit Function
+    If n > 0 Then
+        If InStr(Mid$(CStr(it("text")), off + 1, n), ChrW$(OBJ_CHAR)) > 0 Then Exit Function
+    End If
+    g = Split(CStr(it("segs")), ";")
+    For i = 0 To UBound(g)
+        If Len(g(i)) > 0 Then
+            h = Split(g(i), ":")
+            t = CLng(h(0))
+            L = CLng(h(2))
+            If off >= t And off + n <= t + L Then
+                FixAllowed = True
+                Exit Function
+            End If
+        End If
+    Next i
+End Function
+
+' A pure insertion at engine offset io (story position pos) lands right after the visible char before
+' it, never inside deleted, hidden or skipped text that the engine text leaves out (Task 22 review note):
+' io = 0 only at the paragraph start; otherwise char io - 1 must end exactly at pos.
+Private Function InsertAllowed(ByVal it As Object, ByVal io As Long, ByVal pos As Long) As Boolean
+    If io <= 0 Then
+        InsertAllowed = (pos = CLng(it("start")))
+    Else
+        InsertAllowed = (EydDocPosEnd(it, io - 1) = pos)
+    End If
+End Function
+
+' Lengths of the common prefix p and suffix q of a and b (p + q never exceeds the shorter one).
+Private Sub CommonEnds(ByVal a As String, ByVal b As String, ByRef p As Long, ByRef q As Long)
+    Dim m As Long
+    m = Len(a)
+    If Len(b) < m Then m = Len(b)
+    p = 0
+    Do While p < m
+        If Mid$(a, p + 1, 1) <> Mid$(b, p + 1, 1) Then Exit Do
+        p = p + 1
+    Loop
+    q = 0
+    Do While q < m - p
+        If Mid$(a, Len(a) - q, 1) <> Mid$(b, Len(b) - q, 1) Then Exit Do
+        q = q + 1
+    Loop
+End Sub
+
+' True when story position pos lies inside a field result (or cannot be read: refuse).
+Private Function InFieldResult(ByVal doc As Document, ByVal story As String, ByVal pos As Long) As Boolean
+    Dim r As Range
+    InFieldResult = True
+    On Error GoTo Fail
+    Set r = EydStoryRange(doc, story, pos, pos)
+    If r Is Nothing Then Exit Function
+    InFieldResult = CBool(r.Information(WD_IN_FIELD_RESULT))
+Fail:
+End Function
+
+Private Function StoryEnd(ByVal doc As Document, ByVal story As String) As Long
+    Select Case Left$(story, 1)
+    Case "f": StoryEnd = doc.StoryRanges(wdFootnotesStory).End
+    Case "e": StoryEnd = doc.StoryRanges(wdEndnotesStory).End
+    Case Else: StoryEnd = doc.StoryRanges(wdMainTextStory).End
+    End Select
+End Function
+
+' R3: the cursor stays at the changed text (collapsed at pos).
+Private Sub SelectAt(ByVal doc As Document, ByVal story As String, ByVal pos As Long)
+    Dim r As Range
+    On Error Resume Next
+    Set r = EydStoryRange(doc, story, pos, pos)
+    If Not r Is Nothing Then r.Select
+End Sub
+
+' The open document f was found in (its model key); Nothing when it is closed.
+Private Function DocOf(ByVal f As Object) As Document
+    Dim d As Document
+    If Not f.Exists("docKey") Then Exit Function
+    On Error Resume Next
+    For Each d In Documents
+        If d.FullName = CStr(f("docKey")) Then
+            Set DocOf = d
+            Exit Function
+        End If
+    Next d
+End Function
+
+' ---------- Terapkan semua yang aman (Task 24) ----------
+
+' The A findings of doc's model that apply-safe would change, in apply order (end to start of each
+' story): not lowered for mixed formatting, with a suggestion, fixable by the Task 22 rule. only =
+' Nothing for every entry, else a Dictionary ObjPtr -> entry; want (later passes, review M1): only the
+' re-checked findings of a deferred one (DeferredMatch), never a finding the shown list did not hold.
+Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optional ByVal want As Collection) As Collection
+    Dim m As Object, it As Variant, f As Variant, s As String, a As Long, b As Long, n As Long
+    Dim keys() As Double, objs() As Object, i As Long, j As Long, kv As Double, ov As Object
+    Dim out As New Collection
+    Set SafeFindings = out
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    ReDim keys(1 To 16)
+    ReDim objs(1 To 16)
+    For Each it In m("entries")
+        If only Is Nothing Then
+        ElseIf Not only.Exists(CStr(ObjPtr(it))) Then
+            GoTo NextEntry
+        End If
+        For Each f In it("findings")
+            If f("kategori") = "A" And Not CBool(f("campur")) Then
+                If SaranAt(f, 0, s) Then
+                    If FixAllowed(it, f) Then
+                        If Not EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
+                        ElseIf Not DeferredMatch(want, it, f, a, b) Then
+                        Else
+                            n = n + 1
+                            If n > UBound(keys) Then
+                                ReDim Preserve keys(1 To n * 2)
+                                ReDim Preserve objs(1 To n * 2)
+                            End If
+                            keys(n) = StoryRank(CStr(f("story"))) * 10000000000# + a
+                            Set objs(n) = f
+                        End If
+                    End If
+                End If
+            End If
+        Next f
+NextEntry:
+    Next it
+    For i = 2 To n                                      ' insertion sort, descending
+        kv = keys(i)
+        Set ov = objs(i)
+        j = i - 1
+        Do While j >= 1
+            If keys(j) >= kv Then Exit Do
+            keys(j + 1) = keys(j)
+            Set objs(j + 1) = objs(j)
+            j = j - 1
+        Loop
+        keys(j + 1) = kv
+        Set objs(j + 1) = ov
+    Next i
+    For i = 1 To n
+        out.Add objs(i)
+    Next i
+End Function
+
+' Review M1: True when want is Nothing, or when f (paragraph it, new story span [a, b)) has the rule of a
+' deferred finding of the same paragraph and lies in that finding's window: its old span widened by every
+' edit of the pass before it (Array(kind, aturan, entry ObjPtr, lo, hi)).
+Private Function DeferredMatch(ByVal want As Collection, ByVal it As Object, ByVal f As Object, _
+                               ByVal a As Long, ByVal b As Long) As Boolean
+    Dim w As Variant
+    If want Is Nothing Then DeferredMatch = True: Exit Function
+    For Each w In want
+        If w(2) = CStr(ObjPtr(it)) And w(1) = CStr(f("aturan")) Then
+            If a = b Then
+                If w(3) <= a And a <= w(4) Then DeferredMatch = True: Exit Function
+            ElseIf a < w(4) And w(3) < b Then
+                DeferredMatch = True: Exit Function
+            End If
+        End If
+    Next w
+End Function
+
+' The deferred findings of one pass as windows in the new positions: lo moves by every shrinking edit
+' before it, hi by every growing edit before it (edits: Array(kind, position, length change)).
+Private Function DeferredWindows(ByVal deferred As Collection, ByVal edits As Collection) As Collection
+    Dim out As New Collection, d As Variant, e As Variant, lo As Long, hi As Long
+    For Each d In deferred
+        lo = d(3)
+        hi = d(4)
+        For Each e In edits
+            If e(0) = d(0) Then
+                If e(1) < d(3) And e(2) < 0 Then lo = lo + e(2)
+                If e(1) <= d(4) And e(2) > 0 Then hi = hi + e(2)
+            End If
+        Next e
+        out.Add Array(d(0), d(1), d(2), lo, hi)
+    Next d
+    Set DeferredWindows = out
+End Function
+
+Private Function StoryRank(ByVal story As String) As Long
+    Select Case Left$(story, 1)
+    Case "f": StoryRank = 1
+    Case "e": StoryRank = 2
+    End Select
+End Function
+
+' R2, P13: may "Terapkan semua yang aman" run on doc? In this order: Word 2010 or newer (no UndoRecord
+' before), not protected, not co-authored; with Track Changes on and asTracked False the user is asked
+' (n = the number of findings in the list). False: why holds the message, or "" when the user said No.
+' Called with two arguments (the panel, Task 31) the question is left out.
+Public Function ApplySafeAllowed(ByVal doc As Document, ByRef why As String, _
+                                 Optional ByVal asTracked As Boolean = True, Optional ByVal n As Long = 0) As Boolean
+    why = ""
+    If WordVersion() < 14 Then
+        why = T("msg.eyd.batch2007")
+        Exit Function
+    End If
+    If doc.ProtectionType <> wdNoProtection Then
+        why = T("msg.eyd.batchProtected")
+        Exit Function
+    End If
+    If CoAuthors(doc) > 1 Then
+        why = T("msg.eyd.batchCoauthor")
+        Exit Function
+    End If
+    If doc.TrackRevisions And Not asTracked Then
+        If Not Ask(T("msg.eyd.batchTracked", n)) Then Exit Function
+    End If
+    ApplySafeAllowed = True
+End Function
+
+Private Function WordVersion() As Long
+    If mFakeVer > 0 Then
+        WordVersion = mFakeVer
+    Else
+        WordVersion = CLng(Val(Application.Version))
+    End If
+End Function
+
+' Authors editing doc together (late bound, Word 2010+); an error means not co-authored.
+Private Function CoAuthors(ByVal doc As Document) As Long
+    Dim o As Object
+    If mFakeCoauthOn Then
+        CoAuthors = mFakeCoauth
+        Exit Function
+    End If
+    On Error Resume Next
+    Set o = doc
+    CoAuthors = o.CoAuthoring.Authors.Count
+    If Err.Number <> 0 Then CoAuthors = 0
+End Function
+
+' Applies the SK_EYD_SafeList findings of the active document end to start, each re-verified right
+' before its replacement (a finding that fails is skipped and not counted). A finding that overlaps one
+' already applied is taken again after its paragraph is re-checked (only its own re-checked form, M1),
+' at most SAFE_PASSES passes. Everything is one undo record; without one (StartCustomRecord failed) the
+' run is refused (M3). asTracked: Track Changes on and Application.UserName = "SkripsiKit EYD" while it
+' runs (kept in eyd.pendingUserName until it is back, EydInit). The author is best effort: a signed-in
+' Office 2013+ may write its account name instead (controller ruling; no Office option is touched).
+' Returns the number applied, or -1 when blocked or cancelled (ApplySafeAllowed; the reason is in
+' SK_LastMessage) or when it failed: then the undo record is reverted (the text is exactly as before),
+' msg.eyd.batchFailed is shown, and the user name and Track Changes are restored.
+Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
+    Dim doc As Document, todo As Collection, why As String, applied As Long, pass As Long
+    Dim undoOpen As Boolean, changed As Boolean, swapped As Boolean, oldUser As String, oldTrack As Boolean
+    Dim trackSet As Boolean, edits As Collection, spans As Collection, redo As Object, touched As Object
+    Dim f As Variant, it As Object, a As Long, b As Long, x As Long, y As Long, rep As String, fEnd As Long
+    Dim story As String, delta As Long, failed As Boolean, deferred As Collection, want As Collection
+    SK_EYD_ApplySafe = -1
+    If gEydBusy Then
+        Notify T("msg.eyd.busy")
+        Exit Function
+    End If
+    If Documents.Count = 0 Then Exit Function
+    Set doc = ActiveDocument
+    Set todo = SafeFindings(doc, Nothing)
+    If Not ApplySafeAllowed(doc, why, asTracked Or todo.Count = 0, todo.Count) Then   ' M2: no question for 0
+        If Len(why) > 0 Then Notify why
+        Exit Function
+    End If
+    If todo.Count = 0 Then
+        SK_EYD_ApplySafe = 0
+        Exit Function
+    End If
+    gEydBusy = True
+    On Error GoTo Fail
+    oldTrack = doc.TrackRevisions
+    If asTracked Then
+        oldUser = Application.UserName
+        SetEydSetting "pendingUserName", oldUser
+        swapped = True
+        Application.UserName = USER_EYD
+        trackSet = True
+        doc.TrackRevisions = True
+    End If
+    undoOpen = BeginUndo(UNDO_NAME)
+    If mFakeNoUndo Then undoOpen = False
+    If Not undoOpen Then Err.Raise vbObjectError + 624, "SK_EYD_ApplySafe", "no undo record"   ' M3
+    FailPoint "eyd.applysafe"
+    For pass = 1 To SAFE_PASSES
+        Set edits = New Collection
+        Set spans = New Collection
+        Set redo = NewDict()
+        Set touched = NewDict()
+        Set deferred = New Collection
+        For Each f In todo
+            Set it = EydEntryOf(doc, f)
+            If Not it Is Nothing Then
+                If EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
+                    story = CStr(f("story"))
+                    If Overlaps(spans, Left$(story, 1), a, b) Then
+                        Set redo(CStr(ObjPtr(it))) = it
+                        deferred.Add Array(Left$(story, 1), CStr(f("aturan")), CStr(ObjPtr(it)), a, b)
+                    ElseIf FixPlan(doc, f, 0, x, y, rep, fEnd) Then
+                        delta = DoFix(doc, story, x, y, rep)
+                        changed = True
+                        applied = applied + 1
+                        spans.Add Array(Left$(story, 1), a, b)
+                        edits.Add Array(Left$(story, 1), x, delta)
+                        Set touched(CStr(ObjPtr(it))) = it
+                        EydDropFinding doc, f
+                        If applied = 2 Then FailPoint "eyd.applysafe.after2"
+                    End If
+                End If
+            End If
+        Next f
+        Set want = DeferredWindows(deferred, edits)       ' before the model moves: old positions + edits
+        EydUpdateModel doc, edits, touched
+        If redo.Count = 0 Then Exit For
+        Set todo = SafeFindings(doc, redo, want)
+        If todo.Count = 0 Then Exit For
+    Next pass
+    If undoOpen Then EndUndo
+    undoOpen = False
+    SK_EYD_ApplySafe = applied
+    GoTo Restore
+Fail:
+    WriteLog "ERROR EYD: Terapkan semua yang aman stopped after " & applied & " (" & Err.Number & " " & _
+             Err.Description & "); reverted"
+    failed = True
+    Resume Restore
+Restore:
+    On Error Resume Next
+    If failed Then
+        If undoOpen Then EndUndo
+        If changed Then doc.Undo 1
+    End If
+    If trackSet Then doc.TrackRevisions = oldTrack
+    If swapped Then
+        Application.UserName = oldUser
+        SetEydSetting "pendingUserName", ""
+    End If
+    gEydBusy = False
+    If failed Then
+        SK_EYD_ApplySafe = -1
+        Notify T("msg.eyd.batchFailed", applied), True
+        If changed Then EydCheckDocument doc             ' the undo made the updated model stale: rebuild it
+    ElseIf applied > 0 Then
+        EydScheduleTick
+    End If
+End Function
+
+Private Function Overlaps(ByVal spans As Collection, ByVal kind As String, ByVal a As Long, ByVal b As Long) As Boolean
+    Dim s As Variant
+    For Each s In spans
+        If s(0) = kind Then
+            If a < s(2) And s(1) < b Then Overlaps = True: Exit Function
+        End If
+    Next s
+End Function
+
+' JSON array of the findings SK_EYD_ApplySafe would change in the active document, in apply order:
+' [{id, aturan, teks, saran, story, mulai, panjang}] (saran = the first suggestion; story positions).
+Public Function SK_EYD_SafeList() As String
+    Dim out As New Collection, f As Variant, d As Object, it As Object, a As Long, b As Long, s As String
+    If Documents.Count > 0 Then
+        For Each f In SafeFindings(ActiveDocument, Nothing)
+            Set d = NewDict()
+            d("id") = f("id")
+            d("aturan") = f("aturan")
+            d("teks") = f("teks")
+            SaranAt f, 0, s
+            d("saran") = s
+            d("story") = f("story")
+            Set it = EydEntryOf(ActiveDocument, f)
+            If Not it Is Nothing Then
+                If EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
+                    d("mulai") = a
+                    d("panjang") = b - a
+                End If
+            End If
+            out.Add d
+        Next f
+    End If
+    SK_EYD_SafeList = JsonConverter.ConvertToJson(out)
+End Function
+
+' ---------- Abaikan, kamus saya, rules (Task 24) ----------
+
+' Abaikan (allInDoc False): this finding at this place, kept as {r, t, c} (c = 20 chars left | 20 chars
+' right of it in the paragraph). Abaikan semua (True): the rule on this text everywhere, {r, t} with t
+' lower case. The finding is re-verified first (EydResolve; a stale one is dropped, review M6). Both are
+' written at once into the DocVar SkripsiKit.EYD.Ignore and leave the model; a failed write shows
+' msg.eyd.ignoreFailed and changes nothing.
+Public Function SK_EYD_Ignore(ByVal id As String, ByVal allInDoc As Boolean) As Boolean
+    Dim f As Object, doc As Document, it As Object, st As Object, e As Object, lst As Collection
+    Dim rule As String, tx As String, c As String, v As String
+    If gEydBusy Then
+        Notify T("msg.eyd.busy")
+        Exit Function
+    End If
+    Set f = EydFinding(id)
+    If f Is Nothing Then Exit Function
+    Set doc = DocOf(f)
+    If doc Is Nothing Then Exit Function
+    gEydBusy = True
+    On Error GoTo Fail
+    If EydResolve(doc, f) Is Nothing Then GoTo Done
+    rule = UCase$(CStr(f("aturan")))
+    tx = LCase$(Trim$(CStr(f("teks"))))
+    Set st = IgnoreStore(doc)
+    Set e = NewDict()
+    e("r") = rule
+    e("t") = tx
+    If allInDoc Then
+        Set lst = st("all")
+        If Not HasIgnore(lst, rule, tx, "", False) Then lst.Add e
+    Else
+        Set it = EydEntryOf(doc, f)
+        If it Is Nothing Then GoTo Done
+        c = EydIgnoreContext(CStr(it("text")), CLng(f("paraOffset")), CLng(f("panjang")))
+        e("c") = c
+        Set lst = st("one")
+        If Not HasIgnore(lst, rule, tx, c, True) Then lst.Add e
+    End If
+    v = JsonConverter.ConvertToJson(st)
+    FailPoint "eyd.ignore.write"
+    If Not WriteIgnore(doc, v) Then
+        WriteLog "ERROR EYD: Abaikan not saved (" & IGNORE_VAR & ", " & Len(v) & " chars)"
+        Notify T("msg.eyd.ignoreFailed"), True
+        GoTo Done
+    End If
+    If allInDoc Then
+        EydDropMatching doc.FullName, rule, True, tx, False
+    Else
+        EydDropFinding doc, f
+    End If
+    SK_EYD_Ignore = True
+Done:
+    gEydBusy = False
+    Exit Function
+Fail:
+    WriteLog "ERROR EYD: Abaikan stopped (" & Err.Number & " " & Err.Description & ")"
+    Notify T("msg.eyd.ignoreFailed"), True
+    Resume Done
+End Function
+
+' Writes the ignore DocVar; True only when it reads back equal (protection, size limit).
+Private Function WriteIgnore(ByVal doc As Document, ByVal v As String) As Boolean
+    On Error Resume Next
+    doc.Variables(IGNORE_VAR).Value = v
+    If Err.Number <> 0 Then
+        Err.Clear
+        doc.Variables.Add IGNORE_VAR, v
+    End If
+    If Err.Number <> 0 Then Exit Function
+    WriteIgnore = (DocVar(doc, IGNORE_VAR) = v)
+End Function
+
+' The DocVar SkripsiKit.EYD.Ignore of doc as {"v":1,"one":[...],"all":[...]} (new when absent or broken).
+Private Function IgnoreStore(ByVal doc As Document) As Object
+    Dim s As String, d As Object
+    s = DocVar(doc, IGNORE_VAR)
+    If Len(s) > 0 Then
+        On Error Resume Next
+        Set d = JsonConverter.ParseJson(s)
+        If Err.Number <> 0 Then Set d = Nothing
+        On Error GoTo 0
+    End If
+    If d Is Nothing Then
+        Set d = NewDict()
+    ElseIf TypeName(d) <> "Dictionary" Then
+        Set d = NewDict()
+    End If
+    d("v") = 1
+    If Not d.Exists("one") Then Set d("one") = New Collection
+    If TypeName(d("one")) <> "Collection" Then Set d("one") = New Collection
+    If Not d.Exists("all") Then Set d("all") = New Collection
+    If TypeName(d("all")) <> "Collection" Then Set d("all") = New Collection
+    Set IgnoreStore = d
+End Function
+
+Private Function HasIgnore(ByVal lst As Collection, ByVal rule As String, ByVal tx As String, ByVal c As String, _
+                           ByVal withCtx As Boolean) As Boolean
+    Dim e As Variant
+    For Each e In lst
+        If withCtx Then
+            If IgnoreKeyOf(e, True) = rule & "|" & tx & "|" & c Then HasIgnore = True: Exit Function
+        ElseIf IgnoreKeyOf(e, False) = rule & "|" & tx Then
+            HasIgnore = True: Exit Function
+        End If
+    Next e
+End Function
+
+' "RULE|text" of an all entry, "RULE|text|context" of a one entry; "" when the entry is malformed.
+Private Function IgnoreKeyOf(ByVal e As Variant, ByVal withCtx As Boolean) As String
+    If Not IsObject(e) Then Exit Function
+    If TypeName(e) <> "Dictionary" Then Exit Function
+    If Not (e.Exists("r") And e.Exists("t")) Then Exit Function
+    If IsObject(e("r")) Or IsObject(e("t")) Then Exit Function
+    IgnoreKeyOf = UCase$(CStr(e("r"))) & "|" & LCase$(Trim$(CStr(e("t"))))
+    If withCtx Then
+        If Not e.Exists("c") Then IgnoreKeyOf = "": Exit Function
+        If IsObject(e("c")) Then IgnoreKeyOf = "": Exit Function
+        IgnoreKeyOf = IgnoreKeyOf & "|" & CStr(e("c"))
+    End If
+End Function
+
+' The ignore keys of doc for ctx("ignore"): "RULE|text" (Abaikan semua; the engine filter drops these)
+' and "RULE|text|context" (Abaikan; TakeFindings drops these per occurrence).
+Public Function IgnoreKeys(ByVal doc As Document) As Object
+    Dim d As Object, st As Object, e As Variant, k As String
+    Set d = NewDict()
+    Set IgnoreKeys = d
+    On Error GoTo Fail
+    Set st = IgnoreStore(doc)
+    For Each e In st("all")
+        k = IgnoreKeyOf(e, False)
+        If Len(k) > 0 Then d(k) = True
+    Next e
+    For Each e In st("one")
+        k = IgnoreKeyOf(e, True)
+        If Len(k) > 0 Then d(k) = True
+    Next e
+    Exit Function
+Fail:
+    WriteLog "WARN  EYD: ignore list unreadable (" & Err.Number & " " & Err.Description & ")"
+End Function
+
+' IGNORE_CTX chars left of the span, "|", IGNORE_CTX chars right of it, in the paragraph's engine text.
+Public Function EydIgnoreContext(ByVal text As String, ByVal off As Long, ByVal n As Long) As String
+    Dim a As Long
+    a = off - IGNORE_CTX
+    If a < 0 Then a = 0
+    EydIgnoreContext = Mid$(text, a + 1, off - a) & "|" & Mid$(text, off + n + 1, IGNORE_CTX)
+End Function
+
+' Kamus saya: the finding's word is correct from now on (kamus-saya.tsv, every document); the word
+' findings on it leave every model. Only for a word rule (EydIsWordRule): kamus saya hides nothing else
+' (review M5). A failed write shows msg.eyd.saveFailed.
+Public Sub SK_EYD_AddToDict(ByVal id As String)
+    Dim f As Object, w As String
+    Set f = EydFinding(id)
+    If f Is Nothing Then Exit Sub
+    If Not EydIsWordRule(UCase$(CStr(f("aturan")))) Then Exit Sub
+    w = LCase$(Trim$(CStr(f("teks"))))
+    If Len(w) = 0 Then Exit Sub
+    On Error GoTo Fail
+    FailPoint "eyd.save"
+    AddKamusSaya w
+    EydDropMatching "", "", True, w, True
+    Exit Sub
+Fail:
+    WriteLog "ERROR EYD: kamus saya not saved (" & Err.Number & " " & Err.Description & ")"
+    Notify T("msg.eyd.saveFailed"), True
+End Sub
+
+' Rule off: ruleId joins eyd.disabledRules (once); its findings leave every model. eyd.enableRules
+' turns it on again.
+Public Sub SK_EYD_DisableRule(ByVal ruleId As String)
+    Dim c As Collection, seen As Object, id As String
+    id = Trim$(ruleId)
+    If Len(id) = 0 Then Exit Sub
+    On Error GoTo Fail
+    FailPoint "eyd.save"
+    Set seen = NewDict()
+    Set c = IdList("disabledRules", seen)
+    If Not seen.Exists(UCase$(id)) Then
+        c.Add id
+        SetEydSetting "disabledRules", c
+    End If
+    EydDropMatching "", UCase$(id), False, "", False
+    Exit Sub
+Fail:
+    WriteLog "ERROR EYD: rule not turned off (" & Err.Number & " " & Err.Description & ")"
+    Notify T("msg.eyd.saveFailed"), True
+End Sub
+
+' F48, eyd.enableRules: one question listing eyd.disabledRules, and on a second line the defaultOff
+' rules that are not in eyd.enabledRules; Yes clears disabledRules and adds those to enabledRules.
+Public Sub EydEnableRules()
+    Dim dis As String, offIds As New Collection, offList As String, en As Object, v As Variant
+    Dim c As Collection, msg As String
+    On Error GoTo Fail
+    Set c = IdList("disabledRules", Nothing)
+    For Each v In c
+        If Len(dis) > 0 Then dis = dis & ", "
+        dis = dis & CStr(v)
+    Next v
+    Set en = NewDict()
+    Set c = IdList("enabledRules", en)
+    For Each v In EydDefaultOffRules()
+        If Not en.Exists(UCase$(CStr(v))) Then
+            offIds.Add CStr(v)
+            If Len(offList) > 0 Then offList = offList & ", "
+            offList = offList & CStr(v)
+        End If
+    Next v
+    If Len(dis) = 0 And offIds.Count = 0 Then
+        Notify T("msg.eyd.nothingToEnable")
+        Exit Sub
+    End If
+    If Len(dis) = 0 Then dis = "-"
+    msg = T("msg.eyd.enableRules", dis)
+    If offIds.Count > 0 Then msg = msg & vbCr & T("msg.eyd.enableRulesDefaultOff", offList)
+    If Not Ask(msg) Then Exit Sub
+    SetEydSetting "disabledRules", New Collection
+    If offIds.Count > 0 Then
+        For Each v In offIds
+            c.Add CStr(v)
+        Next v
+        SetEydSetting "enabledRules", c
+    End If
+    Exit Sub
+Fail:
+    WriteLog "ERROR EYD: rules not turned on (" & Err.Number & " " & Err.Description & ")"
+    Notify T("msg.eyd.saveFailed"), True
+End Sub
+
+' A copy of the settings id list eyd.<name> (trimmed, non-empty strings); seen (when given) gets each
+' id in upper case.
+Private Function IdList(ByVal name As String, ByVal seen As Object) As Collection
+    Dim c As New Collection, lst As Object, v As Variant
+    Set IdList = c
+    If Not IsObject(EydSetting(name)) Then Exit Function
+    Set lst = EydSetting(name)
+    If TypeName(lst) <> "Collection" Then Exit Function
+    For Each v In lst
+        If Not IsObject(v) Then
+            If Len(Trim$(CStr(v))) > 0 Then
+                c.Add Trim$(CStr(v))
+                If Not seen Is Nothing Then seen(UCase$(Trim$(CStr(v)))) = True
+            End If
+        End If
+    Next v
+End Function
+
+' P13: the Word version ApplySafeAllowed sees (0 = Application.Version)
+Public Sub SK_EYD_SetFakeVersion(ByVal v As Long)
+    mFakeVer = v
+End Sub
+
+' R2: the co-author count ApplySafeAllowed sees (-1 = the document's own)
+Public Sub SK_EYD_SetFakeCoauthors(ByVal n As Long)
+    mFakeCoauthOn = (n >= 0)
+    mFakeCoauth = n
+End Sub
+
+' review M3: True makes apply-safe treat its undo record as not opened
+Public Sub SK_EYD_SetFakeNoUndo(ByVal v As Boolean)
+    mFakeNoUndo = v
+End Sub
+
+' Why the last Terapkan check refused: "" (it did not), saran, model, text, seg, range, same, insert,
+' fieldResult or error.
+Public Function SK_EYD_LastRefusal() As String
+    SK_EYD_LastRefusal = mRefusal
+End Function

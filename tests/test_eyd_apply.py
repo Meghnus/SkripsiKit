@@ -5,14 +5,10 @@ SK_EYD_Apply / SK_EYD_ApplySafe. Apply-safe fixtures take their A findings from 
 diantara, kedepan), which are A without KBBI (F30).
 """
 import json
-import winreg
-
-import pytest
 
 from conftest import ROOT, run
 from eyd_util import DocBuilder, eyd_setting
 
-USER_INFO = r"Software\Microsoft\Office\Common\UserInfo"
 WD_ALLOW_ONLY_COMMENTS = 1
 EYD_AUTHOR = "SkripsiKit EYD"
 REPEAT = "Sumber: data dimana diolah"
@@ -22,38 +18,6 @@ THREE_FIXED = ["Data di mana diolah.", "Nilai di antara keduanya.", "Rencana ke 
 
 def lang(key, ui="id"):
     return json.loads((ROOT / "profiles" / "lang" / f"{ui}.json").read_text(encoding="utf-8"))[key]
-
-
-def _user_info():
-    try:
-        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, USER_INFO) as k:
-            out, i = {}, 0
-            while True:
-                try:
-                    name, value, kind = winreg.EnumValue(k, i)
-                except OSError:
-                    return out
-                out[name] = (value, kind)
-                i += 1
-    except OSError:
-        return None
-
-
-@pytest.fixture(autouse=True)
-def _keep_user_info():
-    """Application.UserName and Options.UseLocalUserInfo live in HKCU\\...\\Common\\UserInfo; setting the
-    option back through Word leaves a new UseLocal=0 value. Put the key back exactly as it was."""
-    before = _user_info()
-    yield
-    after = _user_info()
-    if before is None or after == before:
-        return
-    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, USER_INFO, 0, winreg.KEY_SET_VALUE) as k:
-        for name in set(after or {}) - set(before):
-            winreg.DeleteValue(k, name)
-        for name, (value, kind) in before.items():
-            if (after or {}).get(name) != (value, kind):
-                winreg.SetValueEx(k, name, 0, kind, value)
 
 
 def check(eyd):
@@ -365,19 +329,37 @@ def test_apply_safe_under_track_changes_asks_with_count(eyd, new_doc):
         d.TrackRevisions = False
 
 
+def _local_user_info(word):
+    """Options.UseLocalUserInfo (read only; Word 2013+), False when Word has no such option."""
+    try:
+        return bool(word.Options.UseLocalUserInfo)
+    except Exception:
+        return False
+
+
 def test_apply_safe_as_tracked_author_and_username_restored(eyd, new_doc):
-    orig, local = eyd.word.UserName, eyd.word.Options.UseLocalUserInfo
+    """Controller ruling: UserName is set and restored; the author is best effort (a signed-in Office 2013+
+    writes its account name unless "always use these values" is on), so it is asserted only where Word
+    honours UserName."""
+    orig = eyd.word.UserName
     try:
         with eyd_setting(eyd, "pendingUserName", '""'):
             d, b, _ = build(new_doc, THREE)
             check(eyd)
+            before = d.Content.Text
             assert apply_safe(eyd.word, True) == 3
-            revs = [d.Revisions(i) for i in range(1, d.Revisions.Count + 1)]
-            assert len(revs) >= 3 and all(r.Author == EYD_AUTHOR for r in revs), [r.Author for r in revs]
+            authors = [d.Revisions(i).Author for i in range(1, d.Revisions.Count + 1)]
+            assert len(authors) >= 3                                # tracked
             assert d.TrackRevisions is False                        # restored
             assert eyd.word.UserName == orig
-            assert eyd.word.Options.UseLocalUserInfo == local       # "always use these values" restored
-            assert setting(eyd.word, "pendingUserName") == "" and setting(eyd.word, "pendingUseLocal") == ""
+            assert setting(eyd.word, "pendingUserName") == ""
+            if EYD_AUTHOR in authors or _local_user_info(eyd.word):
+                assert all(a == EYD_AUTHOR for a in authors), authors
+            else:
+                print("author not checked: a signed-in Office writes the account name %r, not UserName"
+                      % authors[0])                                 # shown with pytest -rP
+            d.Undo(1)                                               # one undo record
+            assert d.Content.Text == before and d.Revisions.Count == 0
             # second case: a failure inside the run
             d2, b2, _ = build(new_doc, THREE)
             check(eyd)
@@ -387,17 +369,15 @@ def test_apply_safe_as_tracked_author_and_username_restored(eyd, new_doc):
             assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.batchFailed").replace("{0}", "0")
             assert d2.Content.Text == before and d2.Revisions.Count == 0
             assert d2.TrackRevisions is False
-            assert eyd.word.UserName == orig and eyd.word.Options.UseLocalUserInfo == local
+            assert eyd.word.UserName == orig
             assert setting(eyd.word, "pendingUserName") == ""
     finally:
         if eyd.word.UserName != orig:
             eyd.word.UserName = orig
-        if eyd.word.Options.UseLocalUserInfo != local:
-            eyd.word.Options.UseLocalUserInfo = local
 
 
 def test_apply_safe_failure_rolls_back(eyd, new_doc):
-    orig, local = eyd.word.UserName, eyd.word.Options.UseLocalUserInfo
+    orig = eyd.word.UserName
     try:
         with eyd_setting(eyd, "pendingUserName", '""'):
             d, b, _ = build(new_doc, THREE + ["Hasil dimana disimpan."])
@@ -410,39 +390,137 @@ def test_apply_safe_failure_rolls_back(eyd, new_doc):
             assert d.Content.Text == before
             assert d.Revisions.Count == revs
             assert eyd.word.UserName == orig and d.TrackRevisions is False
-            assert eyd.word.Options.UseLocalUserInfo == local
             assert setting(eyd.word, "pendingUserName") == ""
             assert eyd.word.Run("SK_EYD_Busy") is False
             assert len(safe_list(eyd.word)) == 4                    # the model was rebuilt after the undo
     finally:
         if eyd.word.UserName != orig:
             eyd.word.UserName = orig
-        if eyd.word.Options.UseLocalUserInfo != local:
-            eyd.word.Options.UseLocalUserInfo = local
+
+
+def test_apply_safe_refused_without_undo_record(eyd, new_doc):
+    """Review M3: no undo record means no run (a later failure could not be reverted in one step)."""
+    d, b, _ = build(new_doc, THREE)
+    check(eyd)
+    before = d.Content.Text
+    eyd.word.Run("SK_EYD_SetFakeNoUndo", True)
+    try:
+        assert apply_safe(eyd.word) == -1
+        assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.batchFailed").replace("{0}", "0")
+    finally:
+        eyd.word.Run("SK_EYD_SetFakeNoUndo", False)
+    assert d.Content.Text == before and eyd.word.Run("SK_EYD_Busy") is False
+
+
+def test_apply_safe_empty_list_asks_nothing(eyd, new_doc):
+    """Review M2: Track Changes on and nothing safe to apply: 0, no question."""
+    d, b, _ = build(new_doc, ["Kalimat ini sudah baik dan benar."])
+    check(eyd)
+    assert safe_list(eyd.word) == []
+    d.TrackRevisions = True
+    try:
+        eyd.word.Run("SK_ClearLastAsk")
+        assert apply_safe(eyd.word) == 0
+        assert eyd.word.Run("SK_LastAsk") == ""
+    finally:
+        d.TrackRevisions = False
 
 
 def test_eyd_init_restores_pending_user_name(eyd, new_doc):
-    orig, local = eyd.word.UserName, eyd.word.Options.UseLocalUserInfo
+    orig = eyd.word.UserName
     try:
         with eyd_setting(eyd, "pendingUserName", json.dumps(orig)):
             eyd.word.UserName = "Pengguna Sementara"
             eyd.word.Run("EydInit")
             assert eyd.word.UserName == orig
             assert setting(eyd.word, "pendingUserName") == ""
-        if not local:                                               # the option a crash left on goes off
-            with eyd_setting(eyd, "pendingUseLocal", '"off"'):
-                eyd.word.Options.UseLocalUserInfo = True
-                eyd.word.Run("EydInit")
-                assert eyd.word.Options.UseLocalUserInfo is False
-                assert setting(eyd.word, "pendingUseLocal") == ""
     finally:
         if eyd.word.UserName != orig:
             eyd.word.UserName = orig
-        if eyd.word.Options.UseLocalUserInfo != local:
-            eyd.word.Options.UseLocalUserInfo = local
 
 
-# ---------- Abaikan, kamus saya, rules ----------
+# ---------- the Terapkan guards (review M4) ----------
+
+def test_insertion_after_absent_gap_is_refused(eyd, new_doc):
+    """A pure insertion at a seg start after hidden or deleted text (absent from the engine text) is refused;
+    the same insertion after visible text is made."""
+    for gap in ("hidden", "deleted", None):
+        d = new_doc()
+        b = DocBuilder(d)
+        s = b.para("Kata AB" + ("ZZZ" if gap else "") + "CD ini.")
+        z = b.find(s, "AB") + 2
+        if gap == "hidden":
+            d.Range(z, z + 3).Font.Hidden = True
+        elif gap == "deleted":
+            d.TrackRevisions = True
+            d.Range(z, z + 3).Delete()
+            d.TrackRevisions = False
+        check(eyd)
+        item = [p for p in json.loads(eyd.word.Run("SK_EYD_Paras")) if p["start"] == s][0]
+        assert item["text"] == "Kata ABCD ini.", (gap, item["text"])
+        off = item["text"].index("CD")
+        fid = eyd.word.Run("SK_EYD_TestFinding", s, off, 2, " CD")      # insert " " before "CD"
+        assert fid
+        before = d.Content.Text
+        if gap:
+            assert apply(eyd.word, fid) is False, gap
+            assert eyd.word.Run("SK_EYD_LastRefusal") == "insert", gap
+            assert d.Content.Text == before, gap
+        else:
+            assert apply(eyd.word, fid) is True
+            assert paras(d) == ["Kata AB CD ini."]
+
+
+def _guard_doc(new_doc):
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Awal teks biasa sebelum bagian uji di sini.")
+    return d, b, s
+
+
+def test_range_with_field_content_control_or_equation_is_refused(eyd, new_doc):
+    """The text check passes (teks is the range's own text); the field / content control / OMath guard refuses."""
+    for kind in ("field", "cc", "omath"):
+        d, b, s = _guard_doc(new_doc)
+        a = b.find(s, "bagian")
+        lo, hi, end = b.find(s, "sebelum"), b.find(s, "uji", end=True), d.Content.End
+        if kind == "field":
+            d.Fields.Add(d.Range(a, a), -1, 'QUOTE "x"', False)
+        elif kind == "cc":
+            d.ContentControls.Add(1, d.Range(a, a + len("bagian")))    # wdContentControlText
+        else:
+            r = d.Range(a, a + len("bagian"))
+            r.Text = "x+y"
+            d.OMaths.Add(r)
+        check(eyd)
+        hi += d.Content.End - end                                       # the construct's own positions
+        fid = eyd.word.Run("SK_EYD_TestSpan", lo, hi, "pengganti")
+        text, nf = d.Content.Text, d.Fields.Count
+        assert apply(eyd.word, fid) is False, kind
+        assert eyd.word.Run("SK_EYD_LastRefusal") == "range", kind
+        assert (d.Content.Text, d.Fields.Count) == (text, nf), kind
+
+
+def test_edit_inside_field_result_is_refused(eyd, new_doc):
+    d, b, s = _guard_doc(new_doc)
+    a = b.find(s, "bagian")
+    d.Hyperlinks.Add(Anchor=d.Range(a, a + len("bagian")), Address="http://contoh.ac.id/")
+    end = d.Paragraphs(1).Range.End
+    a = next(p for p in range(a, end) if d.Range(p, p + 6).Text == "bagian")   # the result text
+    assert d.Range(a, a).Information(45)                               # wdInFieldResult
+    check(eyd)
+    fid = eyd.word.Run("SK_EYD_TestSpan", a + 1, a + 4, "AGI")
+    text = d.Content.Text
+    assert apply(eyd.word, fid) is False
+    assert eyd.word.Run("SK_EYD_LastRefusal") in ("fieldResult", "range")
+    assert d.Content.Text == text
+    plain = b.find(s, "teks")                                          # control: plain text is applied
+    fid = eyd.word.Run("SK_EYD_TestSpan", plain, plain + 4, "Teks")
+    assert apply(eyd.word, fid) is True
+    assert "Awal Teks biasa" in d.Content.Text
+
+
+# ---------- Abaikan, kamus saya, rules ----------# ---------- Abaikan, kamus saya, rules ----------
 
 def test_ignore_one_survives_save_reopen(eyd, new_doc, tmp_path):
     d, b, starts = build(new_doc, ["Data dimana diolah.", "Hasil dimana disimpan."])
@@ -502,7 +580,7 @@ def test_enable_rules_asks_and_clears(eyd, new_doc):
         eyd.word.Run("SK_SetTestAnswer", False)
         run(eyd.word, "eyd.enableRules")
         ask = eyd.word.Run("SK_LastAsk")
-        assert "SP-04" in ask and second not in ask                 # no defaultOff rule in the shipped data
+        assert "SP-04" in ask
         assert setting(eyd.word, "disabledRules") == ["SP-04"]      # No: unchanged
         eyd.word.Run("SK_SetTestAnswer", True)
         run(eyd.word, "eyd.enableRules")
@@ -522,3 +600,39 @@ def test_enable_rules_asks_and_clears(eyd, new_doc):
         assert setting(eyd.word, "disabledRules") == []
         assert setting(eyd.word, "enabledRules") == ["KD-02"]
         assert run(eyd.word, "eyd.enableRules") == lang("msg.eyd.nothingToEnable")
+
+
+def test_ignore_refuses_stale_finding_and_reports_write_failure(eyd, new_doc):
+    """Review M6: a stale finding is dropped, never ignored; a failed DocVar write shows msg.eyd.ignoreFailed."""
+    d, b, (s0, s1) = build(new_doc, ["Data dimana diolah.", "Hasil dimana disimpan."])
+    kd = sorted(of_rule(check(eyd), "KD-01"), key=lambda f: f["paraStart"])
+    o = b.find(s0, "dimana")
+    d.Range(o, o + 1).Text = "D"                                       # "Dimana": the finding is stale
+    assert eyd.word.Run("SK_EYD_Ignore", kd[0]["id"], False) is False
+    assert ignore_var(d) is None and model_finding(eyd.word, kd[0]["id"]) is None
+    eyd.word.Run("SK_SetFailPoint", "eyd.ignore.write")
+    assert eyd.word.Run("SK_EYD_Ignore", kd[1]["id"], False) is False
+    assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.ignoreFailed")
+    assert ignore_var(d) is None and model_finding(eyd.word, kd[1]["id"]) is not None
+    assert eyd.word.Run("SK_EYD_Busy") is False
+
+
+def test_add_to_dict_only_for_word_rules_and_reports_failure(eyd, new_doc):
+    """Review M5: kamus saya takes only a word-rule finding; a failed write shows msg.eyd.saveFailed."""
+    d, b, _ = build(new_doc, ["Data dimana diolah.", "Hasil resiko tinggi."])
+    fs = check(eyd)
+    kd = with_text(fs, "dimana", "KD-01")[0]
+    eyd.word.Run("SK_EYD_AddToDict", kd["id"])
+    kamus = eyd.dir / "kamus-saya.tsv"
+    assert not kamus.exists() and model_finding(eyd.word, kd["id"]) is not None
+    lx = with_text(fs, "resiko")[0]
+    eyd.word.Run("SK_SetFailPoint", "eyd.save")
+    eyd.word.Run("SK_EYD_AddToDict", lx["id"])
+    assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.saveFailed")
+    assert not kamus.exists() and model_finding(eyd.word, lx["id"]) is not None
+    with eyd_setting(eyd, "disabledRules", "[]"):
+        eyd.word.Run("SK_SetFailPoint", "eyd.save")
+        eyd.word.Run("SK_ClearLastMessage")
+        eyd.word.Run("SK_EYD_DisableRule", "KD-01")
+        assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.saveFailed")
+        assert setting(eyd.word, "disabledRules") == []

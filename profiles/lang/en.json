@@ -311,6 +311,8 @@
   "msg.eyd.enableRules": "Turn the disabled EYD rules on again?\r\rDisabled: {0}",
   "msg.eyd.enableRulesDefaultOff": "Off by default, also turned on: {0}",
   "msg.eyd.nothingToEnable": "No EYD rule is turned off.",
+  "msg.eyd.ignoreFailed": "The ignore mark cannot be saved in this document (it is protected or the list is too long). The finding stays visible.",
+  "msg.eyd.saveFailed": "The EYD setting could not be saved. Check that the SkripsiKit data folder is writable, then try again.",
  "form.frmPageNum.kind.lowerRoman": "Lower-case Roman (i, ii)",
  "form.frmPageNum.kind.upperRoman": "Upper-case Roman (I, II)",
  "form.frmPageNum.kind.arabic": "Arabic (1, 2)",
