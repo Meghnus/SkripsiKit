@@ -931,7 +931,7 @@ Public Sub EydOpenPanel()
         PlacePanel
     End If
     If Not frmEydPanel.Visible Then frmEydPanel.Show vbModeless
-    frmEydPanel.FocusList
+    frmEydPanel.FocusList True                          ' the open action is the user's
     Exit Sub
 Fail:
     PanelLog "open"
@@ -962,6 +962,28 @@ End Sub
 
 Public Function EydPanelOpen() As Boolean
     EydPanelOpen = mPanelOpen
+End Function
+
+' Fix round 2: True when frm (the panel) is the foreground window; never in quiet mode (nothing is shown).
+Public Function EydPanelIsForeground(ByVal frm As Object) As Boolean
+#If VBA7 Then
+    Dim h As LongPtr
+#Else
+    Dim h As Long
+#End If
+    Dim cap As String
+    On Error GoTo Quit
+    If SK_IsQuiet() Then Exit Function
+    If Not frm.Visible Then Exit Function
+    cap = frm.Caption
+    h = FindWindowExW(0, 0, StrPtr("ThunderDFrame"), StrPtr(cap))
+    Do While h <> 0
+        If OwnWindow(h) Then Exit Do
+        h = FindWindowExW(0, h, StrPtr("ThunderDFrame"), StrPtr(cap))
+    Loop
+    If h = 0 Then Exit Function
+    EydPanelIsForeground = (GetForegroundWindow() = h)
+Quit:
 End Function
 
 ' True when frmEydPanel is loaded as the open panel (not in quiet mode).

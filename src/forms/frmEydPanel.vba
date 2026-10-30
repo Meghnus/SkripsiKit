@@ -98,11 +98,18 @@ Done:
     ShowMode False                                      ' also after a failed fill: never stuck in confirm mode
     mFilling = False
     ThemeRefit Me                                       ' the flat button faces follow (modTheme)
-    FocusList
+    FocusList                                           ' model-driven: only when the panel is in front
 End Sub
 
-' Review I1: the list holds the focus, never cboGroup (modWheel's drop-down branch); only while shown.
-Public Sub FocusList()
+' Review I1, fix round 2: the list takes the focus (never cboGroup, for modWheel's drop-down branch), but only
+' on a user action in the panel (userAction: Show from the open action, a filter change, a panel button) or
+' when the panel is already the foreground window. A refill driven by the model (a live tick, the bubble, a
+' document switch) never takes the focus from the text the user is typing in.
+Public Sub FocusList(Optional ByVal userAction As Boolean = False)
+    If Not userAction Then
+        If Not EydPanelIsForeground(Me) Then Exit Sub
+    End If
+    EydCount "panelFocus"
     On Error Resume Next
     If Me.Visible Then lstFindings.SetFocus
 End Sub
@@ -220,7 +227,8 @@ Public Sub cboGroup_Change()
     If mFilling Then Exit Sub
     If cboGroup.ListIndex < 0 Then Exit Sub
     mGroup = CStr(cboGroup.List(cboGroup.ListIndex, 1))
-    Refill                                              ' the list then has the focus (FocusList)
+    Refill
+    FocusList True
 End Sub
 
 ' P1: the document's own "Periksa saat mengetik" (eyd.toggleLiveDoc); the box then shows EydLiveFor again.
@@ -238,7 +246,10 @@ Private Sub RowAction(ByVal what As String)
     id = SelectedId()
     If Len(id) = 0 Then Exit Sub
     EydPanelAct what, id
-    If what <> "kbbi" And what <> "rule" Then Refill
+    If what <> "kbbi" And what <> "rule" Then
+        Refill
+        FocusList True
+    End If
 End Sub
 
 Public Sub btnApply_Click()
@@ -293,7 +304,8 @@ End Sub
 ' The confirm mode with the current SK_EYD_SafeList of doc, in document order (the JSON is in apply order,
 ' end to start); note goes in front of the confirm text. False (nothing changed) when the list is empty.
 Private Function ShowSafeList(ByVal doc As Document, ByVal note As String) As Boolean
-    Dim ids As Collection, safe As Object, s As Object, i As Long, r As Long, a() As Variant, track As Boolean
+    Dim safe As Object, s As Object, i As Long, r As Long, a() As Variant, track As Boolean
+    On Error GoTo Fail
     Set safe = JsonConverter.ParseJson(SK_EYD_SafeList())
     If safe.Count = 0 Then Exit Function
     track = mConfirm And CBool(chkTrack.Value)          ' a re-shown list keeps the user's choice
@@ -314,8 +326,14 @@ Private Function ShowSafeList(ByVal doc As Document, ByVal note As String) As Bo
     ShowMode True
     mFilling = False
     ThemeRefit Me
-    FocusList
+    FocusList True                                      ' from btnApplySafe / btnConfirm: a user action
     ShowSafeList = True
+    Exit Function
+Fail:
+    WriteLog "WARN  EYD: panel confirm list failed (" & Err.Number & " " & Err.Description & ")"
+    mFilling = False                                    ' re-review: never left set
+    Refill                                              ' the list mode (it ends any half-built confirm mode)
+    ShowSafeList = True                                 ' handled: the caller shows no "nothing safe" text
 End Function
 
 ' The ids of SK_EYD_SafeList now, in document order, joined with "|" (the shown list's order).
@@ -366,11 +384,13 @@ Public Sub btnConfirm_Click()
     n = SK_EYD_ApplySafe(CBool(chkTrack.Value))
     If n >= 0 Then mNote = T("eyd.panel.applied", n)
     Refill
+    FocusList True
 End Sub
 
 Public Sub btnCancel_Click()
     If gEydBusy Then Exit Sub
     Refill
+    FocusList True
 End Sub
 
 ' Periksa ulang: eyd.panel refills the open panel; a form that is not the open panel (a probe) refills
@@ -390,7 +410,7 @@ End Sub
 ' btn=<name>, safe, track=<0|1>, confirm, cancel, live, group=<i>), then returns what the form shows (JSON).
 ' Model changes from outside while the form is open: bubble=<apply|ignore|ignoreAll>:<id> (the bubble's own
 ' action), add=<text> (a new paragraph, then a full check), other=<document name> (that document becomes
-' active, then the sync of EydPanelChanged).
+' active, then the sync of EydPanelChanged), sync (the sync of EydPanelChanged on its own).
 Public Function ProbeOps(ByVal ops As String) As String
     Dim op As Variant, k As String, v As String, p As Long, r As Range
     If Len(ops) > 0 Then
@@ -430,6 +450,7 @@ Public Function ProbeOps(ByVal ops As String) As String
                 Case "other"
                     Documents(v).Activate
                     SyncFromModel
+                Case "sync": SyncFromModel                  ' a model-driven refill (EydPanelSync)
             End Select
         Next op
     End If

@@ -1055,3 +1055,29 @@ def test_panel_focus_and_single_refill_rules():
     ui = module("modEydUI.bas")
     assert "frmEydPanel.FocusList" in proc_body(ui, "EydOpenPanel")
     assert "SyncFromModel" in proc_body(ui, "EydPanelSync")
+
+
+def test_panel_focus_only_on_user_actions(eyd, word, new_doc):
+    """Fix round 2: a refill driven by the model (EydPanelChanged's sync: a live tick, the bubble, a document
+    switch) never takes the focus while the panel is not the foreground window; a user action in the panel
+    (a filter change, a button, the open action) gives the list the focus (counter panelFocus)."""
+    new_doc(["Data dimana diolah dengan analisa yang baik."])
+    eyd.doc_check()
+    word.Run("SK_EYD_ResetCounters")
+    panel(word, "eydpanel:sync;sync")                               # Initialize's fill + two model refills
+    word.Run("SK_EydInvalidateCount")
+    assert counters(word).get("panelFocus", 0) == 0
+    panel(word, "eydpanel:group=1")                                  # the user picks a group
+    assert counters(word)["panelFocus"] == 1
+    panel(word, "eydpanel:safe;cancel")                              # Terapkan semua yang aman, then Batal
+    assert counters(word)["panelFocus"] == 3
+    code = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    done = proc_body(code, "Refill").split("Done:", 1)[1]
+    assert re.search(r"^\s*FocusList\s*(?:'.*)?$", done, re.M)          # no userAction on the model path
+    for h in ("cboGroup_Change", "btnConfirm_Click", "btnCancel_Click", "RowAction", "ShowSafeList"):
+        assert "FocusList True" in proc_body(code, h), h
+    assert "EydPanelIsForeground(Me)" in proc_body(code, "FocusList")
+    fg = proc_body(module("modEydUI.bas"), "EydPanelIsForeground")
+    assert "GetForegroundWindow() = h" in fg and "SK_IsQuiet()" in fg
+    ssl = proc_body(code, "ShowSafeList")
+    assert "On Error GoTo Fail" in ssl and "mFilling = False" in ssl.split("Fail:", 1)[1]
