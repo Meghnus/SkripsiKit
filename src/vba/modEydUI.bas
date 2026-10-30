@@ -44,6 +44,7 @@ Private Const ARROW As Long = &H2192&
 Private Const CTX_FIXES As Long = 3                 ' fix1..fix3 in contextMenus14.xml
 Private Const CTX_DATA_ON As Boolean = False         ' ctxEydData: eyd.markData is Task 32's; hidden until then
 Private Const LINK_ARROW As Long = &H2197&           ' the bubble links end in " " & this arrow
+Private mCtxCutLogged As Boolean                     ' review M5: the WARN about more suggestions than items, once
 
 Private Type RECT
     Left As Long
@@ -680,9 +681,10 @@ Public Sub SK_EydCtxOnAction(ByVal control As Object)
     CtxAct CStr(control.Tag)
 End Sub
 
-' The cached right-click finding while it is still in the active document's model (an Apply, Abaikan or a
-' new check drops it; another document is not its own), with the checker idle; else Nothing. Cheap: two
-' Dictionary lookups, no document read.
+' The cached right-click finding while the selection is still the one that click left (EydContextFinding,
+' review I1) and the finding is still in the active document's model (an Apply, Abaikan or a new check
+' drops it; another document is not its own), with the checker idle; else Nothing. Cheap: a few selection
+' reads and two Dictionary lookups, no document text read.
 Private Function CtxFinding() As Object
     Dim f As Object
     If gEydBusy Or gEydStopped Then Exit Function
@@ -722,12 +724,14 @@ End Function
 ' Whether item tag shows for the cached finding: a suggestion item per suggestion, Abaikan and Mengapa
 ' always, the KBBI link as in the bubble (word findings only).
 Public Function EydCtxVisible(ByVal tag As String) As Boolean
-    Dim f As Object, n As Long
+    Dim f As Object, n As Long, cnt As Long
     Set f = CtxFinding()
     If f Is Nothing Then Exit Function
     n = CtxFixNo(tag)
     If n > 0 Then
-        EydCtxVisible = (n <= EydSaranTexts(f).Count And n <= CTX_FIXES)
+        cnt = EydSaranTexts(f).Count
+        EydCtxVisible = (n <= cnt And n <= CTX_FIXES)
+        If n = CTX_FIXES And cnt > CTX_FIXES Then NoteCtxCut f, cnt
         Exit Function
     End If
     Select Case tag
@@ -736,6 +740,14 @@ Public Function EydCtxVisible(ByVal tag As String) As Boolean
         Case "data": EydCtxVisible = CTX_DATA_ON
     End Select
 End Function
+
+' Review M5: a finding with more suggestions than fix items (the bubble lists them all, the menu only the
+' first CTX_FIXES): one WARN per session, so the cut is not silent.
+Private Sub NoteCtxCut(ByVal f As Object, ByVal cnt As Long)
+    If mCtxCutLogged Then Exit Sub
+    mCtxCutLogged = True
+    WriteLog "WARN  EYD: right-click shows " & CTX_FIXES & " of " & cnt & " suggestions (" & CStr(f("aturan")) & ")"
+End Sub
 
 ' A bubble link caption without its trailing link arrow ("Lihat di KBBI " & arrow -> "Lihat di KBBI").
 Public Function EydLinkText(ByVal s As String) As String

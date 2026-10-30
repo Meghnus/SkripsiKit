@@ -8,6 +8,7 @@ real-Word check is Task 39.
 """
 import json
 import re
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -543,11 +544,33 @@ def test_ctx_callbacks_do_not_raise(eyd, word, new_doc):
     other.Close(0)
     d.Activate()
     assert ctx_items(word)["fix1"][0] is True
-    d.Close(0)
-    assert ctx_items(word) == hidden                            # no document (or not its document)
+    for doc in list(word.Documents):                            # review M2: really no document open
+        doc.Close(0)
+    assert word.Documents.Count == 0
+    assert ctx_items(word) == hidden
     for t in CTX_TAGS:
         word.Run("SK_EYD_CtxClick", t)
     assert word.Run("SK_EYD_CtxProbe") == ""
+
+
+def test_ctx_cache_belongs_to_the_click(eyd, word, new_doc):
+    """Review I1: the cached finding counts only while the selection is the one the right-click left. A menu
+    opened without that event (Shift+F10 after the caret moved) shows no EYD item, so no fix lands on a
+    place the user did not pick."""
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi dan analisa data."])
+    finding(eyd, "resiko")
+    right_click(word, d, 8)
+    assert word.Run("SK_EYD_CtxProbe") == CTX_RESIKO
+    d.Range(2, 2).Select()                                      # caret moved, no new right-click event
+    assert word.Run("SK_EYD_CtxProbe") == ""
+    assert ctx_items(word) == {t: (False, "") for t in CTX_TAGS}
+    word.Run("SK_EYD_CtxClick", "fix1")
+    assert d.Content.Text.startswith("Hasil resiko tinggi")     # nothing applied
+    d.Range(7, 9).Select()                                      # inside the same word, another selection
+    assert word.Run("SK_EYD_CtxProbe") == ""
+    right_click(word, d, 8)                                     # a new right-click at the finding
+    assert word.Run("SK_EYD_CtxProbe") == CTX_RESIKO
 
 
 def test_ctx_hidden_while_busy(eyd, word, new_doc):
@@ -597,7 +620,6 @@ def test_ctx_ids_unique_and_callbacks_prefixed():
     """Every control id of contextMenus14.xml is unique; every getLabel / getVisible / onAction value starts
     with SK_ and is defined exactly once in src/vba (Word finds a callback by macro name across all loaded
     templates, Spike 2 finding 1)."""
-    import xml.etree.ElementTree as ET
     root = ET.fromstring((ROOT / "src" / "ribbon" / "contextMenus14.xml").read_text(encoding="ascii"))
     ids = [el.get("id") for el in root.iter() if el.get("id")]
     assert len(ids) == 6 * len(CTX_TAGS) and len(set(ids)) == len(ids)

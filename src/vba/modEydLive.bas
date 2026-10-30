@@ -69,6 +69,10 @@ Private mLastKey As String      ' the paragraph at the cursor as the last tick s
 Private mLastPrev As String     ' ... and the one before it
 Private mStatus As String       ' the status bar text the tick set ("" = none)
 Private mCtxFinding As Object   ' App_WindowBeforeRightClick: the finding at the clicked place
+Private mCtxStart As Long       ' ... and the selection that click left: Start, End, StoryType, document
+Private mCtxEnd As Long
+Private mCtxStory As Long
+Private mCtxDoc As String       ' its FullName (no Document reference kept)
 Private mBusySkip As Boolean    ' a tick gave up because gEydBusy was set
 Private mFailLogged As Long
 ' test hooks
@@ -516,22 +520,42 @@ Fail:
     LogEventError "selection"
 End Sub
 
-' Caches the finding under the click; Word asks the menu items for their state right after (Spike 2).
+' Caches the finding under the click and the selection the click left (Word moves the caret before this
+' event, Spike 2); Word asks the menu items for their state right after.
 Public Sub EydOnRightClick(ByVal sel As Selection)
-    Dim fs As Collection
+    Dim fs As Collection, f As Object
     Set mCtxFinding = Nothing
     If gEydBusy Or gEydStopped Then Exit Sub
     On Error GoTo Fail
     Set fs = EydFindingsAt(sel.Document, sel.Range)
-    If fs.Count > 0 Then Set mCtxFinding = fs(1)
+    If fs.Count = 0 Then Exit Sub
+    Set f = fs(1)
+    mCtxStart = sel.Start
+    mCtxEnd = sel.End
+    mCtxStory = sel.StoryType
+    mCtxDoc = sel.Document.FullName
+    Set mCtxFinding = f
     Exit Sub
 Fail:
+    Set mCtxFinding = Nothing
     LogEventError "right-click"
 End Sub
 
-' Task 30: the finding the last right-click landed on (Nothing when none).
+' Task 30 (review I1): the finding the last right-click landed on, only while the selection is still the one
+' that click left (same Start, End, story and document); Nothing otherwise. A menu opened without that event
+' (Shift+F10, the menu key) after the caret moved therefore shows no EYD item: hiding is the safe side.
 Public Function EydContextFinding() As Object
+    Dim sel As Selection
+    If mCtxFinding Is Nothing Then Exit Function
+    On Error GoTo Fail
+    Set sel = Application.Selection
+    If sel.Start <> mCtxStart Or sel.End <> mCtxEnd Then Exit Function
+    If sel.StoryType <> mCtxStory Then Exit Function
+    If sel.Document.FullName <> mCtxDoc Then Exit Function
     Set EydContextFinding = mCtxFinding
+    Exit Function
+Fail:
+    Set EydContextFinding = Nothing
 End Function
 
 ' Another document became active: hide the bubble; a live one starts a stopped chain, a lost tick is armed
