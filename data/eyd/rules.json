@@ -341,9 +341,9 @@
       "eyd": "unsur-serapan/umum/",
       "zones": ["isi", "poin", "catatan", "tabel", "judul", "keterangan"],
       "message": "Serapan qu ditulis ku, bukan kw: {saran}.",
-      "note": "Kata huruf kecil yang berisi kw + vokal di awal atau sesudah huruf (kwalitas jadi kualitas): kw pertama diganti ku. A hanya bila hasilnya dikenal leksikon (confirmLexicon), kalau tidak B. Kata yang ada di baku.tsv dikerjakan LX (F31). Kata yang ada di daftar Inggris (backward, awkward, clockwise) dilewati (eng: false) dan jatuh ke HM-03. Kata baku yang memang ditulis kw (dakwah, takwa, beserta turunannya: pendakwah, ketakwaan) dilewati (notLike; gerbang positif palsu Task 37, korpus bersih).",
+      "note": "Kata huruf kecil yang berisi kw + vokal di awal atau sesudah huruf (kwalitas jadi kualitas): kw pertama diganti ku. A hanya bila hasilnya dikenal leksikon (confirmLexicon), kalau tidak B. Kata yang ada di baku.tsv dikerjakan LX (F31). Kata yang ada di daftar Inggris (backward, awkward, clockwise) dilewati (eng: false) dan jatuh ke HM-03. Kata baku yang memang ditulis kw dilewati (notLike): keluarga dakwa (dakwah, pendakwah, terdakwa, dakwaan, didakwa), takwa (ketakwaan, bertakwa), takwil, takwim (gerbang positif palsu Task 37: dakwah di korpus bersih; terdakwa dari tinjauan).",
       "patterns": [
-        {"match": [{"like": ["kw[aeiou]*", "*[a-z]kw[aeiou]*"], "notLike": ["*dakwah*", "*takwa*"], "case": "lower", "eng": false}], "fix": "{1:replace:kw:ku}", "confirmLexicon": true}
+        {"match": [{"like": ["kw[aeiou]*", "*[a-z]kw[aeiou]*"], "notLike": ["*dakwa*", "*takwa*", "*takwil*", "*takwim*"], "case": "lower", "eng": false}], "fix": "{1:replace:kw:ku}", "confirmLexicon": true}
       ]
     },
     {

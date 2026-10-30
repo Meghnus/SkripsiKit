@@ -21,8 +21,14 @@ as foreign: never checked, never counted, only used by the language check);
 `*...*` = an italic run (the markers are removed; findings with cekMiring inside it are dropped, as the
 document layer does).
 
-Output: per rule and corpus the findings, false positives, words and false positives per 1,000 words.
-The gate holds for a rule of category A when that rate is <= 1 on each corpus.
+Output: per rule and corpus the findings, false positives, unjudged findings, words and false positives
+per 1,000 words. The gate holds for a rule of category A when that (unrounded) rate is <= 1 on each corpus.
+Status of an A rule: LULUS, GAGAL (over the gate, even as a lower bound), or BELUM DINILAI (real-corpus
+findings without a verdict: never reported as passing). A real document whose SK_EYD_CheckDoc fails or is
+incomplete stops the run (its words would dilute every rate). Verdicts that match no current finding are
+counted and warned about. A corpus with 0 words is an error.
+Exit code: 1 when an A rule is GAGAL on either corpus, or BELUM DINILAI on the real corpus with --verdicts
+(also after --apply has demoted it: the gate failed and the data changed); otherwise 0.
 
 --apply (data changes only):
   - each A rule over 1 per 1,000 words on either corpus: `category: "B"` plus
@@ -62,6 +68,7 @@ RULES = ROOT / "data" / "eyd" / "rules.json"
 TURUN = ROOT / "data" / "eyd" / "src" / "turun.tsv"
 DOC = ROOT / "docs" / "research" / "eyd" / "gerbang-positif-palsu.md"
 GATE = 1.0                       # false positives per 1,000 words (P5b)
+TEKS_MAX = 40                    # most characters of a real-corpus finding text that --apply prints
 CORPORA = ("bersih", "nyata")
 DELETE = "∅"                # korpus harapan of a deletion fix (finding saran == [""])
 ABBREV = {"dkk", "hlm", "no", "dr", "al", "dll", "dsb", "dst", "yth", "prof", "ir", "drs", "m.pd", "s.pd",
@@ -189,8 +196,9 @@ def escape_kalimat(text: str) -> str:
 
 
 # ---------------------------------------------------------------- rules data (pure)
-def load_rules(path: Path = RULES) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
+def load_rules(path: Path | None = None) -> dict:
+    """rules.json; RULES is read at call time (tests point it at a temp copy)."""
+    return json.loads((path or RULES).read_text(encoding="utf-8"))
 
 
 def lang_call(probe: dict, settings: dict) -> str:
@@ -202,35 +210,63 @@ def lang_call(probe: dict, settings: dict) -> str:
     return "en" if probe["en"] >= ratio * probe["counted"] else "id"
 
 
+PASS, FAIL, OPEN = "LULUS", "GAGAL", "BELUM DINILAI"
+
+
 def rule_rows(rules: list, findings: list, words: int, verdicts: dict | None, judged: bool) -> list[dict]:
-    """One row per rule of rules.json (in file order). judged=False: real corpus without verdicts."""
+    """One row per rule of rules.json (in file order).
+
+    Clean corpus (judged=True, verdicts=None): every finding is a false positive. Real corpus without
+    verdicts (judged=False): nothing is judged. With verdicts: fp = findings marked "salah", unjudged =
+    findings without a verdict. The unrounded rate decides (as a lower bound while findings are
+    unjudged); per1000 is shown only when nothing is unjudged. Status of an A rule: GAGAL when the rate is
+    over the gate, else BELUM DINILAI when findings are unjudged, else LULUS."""
+    if words <= 0:
+        raise SystemExit("korpus tanpa kata: gerbang tidak dapat dihitung (0 kata bukan lulus)")
     by = Counter(f["aturan"] for f in findings)
     by_a = Counter(f["aturan"] for f in findings if f.get("kategori") == "A")
-    if verdicts is None:
-        fp = by
-    else:
-        fp = Counter(f["aturan"] for f in findings if verdicts.get(f["id"]) == "salah")
     rows = []
     for r in rules:
         rid = r["id"]
-        row = {"aturan": rid, "kategori": r["category"], "findings": by[rid], "findingsA": by_a[rid],
-               "words": words}
-        if judged:
-            row["fp"] = fp[rid]
-            row["per1000"] = round(1000.0 * fp[rid] / words, 3) if words else 0.0
+        n = by[rid]
+        row = {"aturan": rid, "kategori": r["category"], "findings": n, "findingsA": by_a[rid], "words": words}
+        if verdicts is None and judged:
+            fp, unjudged = n, 0
+        elif verdicts is None:
+            fp, unjudged = None, n
         else:
-            row["fp"] = None
-            row["per1000"] = None
-        if verdicts is not None:
-            row["judged"] = sum(1 for f in findings if f["aturan"] == rid and f["id"] in verdicts)
-            if row["findings"] and not row["judged"]:      # e.g. a B rule outside the owner review
-                row["fp"] = row["per1000"] = None
+            mine = [f for f in findings if f["aturan"] == rid]
+            row["judged"] = sum(1 for f in mine if f["id"] in verdicts)
+            fp = sum(1 for f in mine if verdicts.get(f["id"]) == "salah")
+            unjudged = n - row["judged"]
+        rate = None if fp is None else 1000.0 * fp / words
+        row["fp"], row["unjudged"], row["rate"] = fp, unjudged, rate
+        row["per1000"] = round(rate, 3) if rate is not None and not unjudged else None
+        if r["category"] == "A":
+            if rate is not None and rate > GATE:
+                row["status"] = FAIL
+            elif unjudged:
+                row["status"] = OPEN
+            else:
+                row["status"] = PASS
         rows.append(row)
     return rows
 
 
 def failures(rows: list) -> list[dict]:
-    return [r for r in rows if r["kategori"] == "A" and r["per1000"] is not None and r["per1000"] > GATE]
+    """A rules over the gate (the unrounded rate decides)."""
+    return [r for r in rows if r.get("status") == FAIL]
+
+
+def undecided(rows: list) -> list[dict]:
+    """A rules with findings that have no verdict: never reported as passing."""
+    return [r for r in rows if r.get("status") == OPEN]
+
+
+def orphan_verdicts(verdicts: dict, findings: list) -> list[str]:
+    """Verdict ids that match no current finding (offsets moved, data changed, finding gone)."""
+    ids = {f["id"] for f in findings}
+    return sorted(k for k in verdicts if k not in ids)
 
 
 def demote(text: str, rid: str, note: str) -> str:
@@ -325,7 +361,8 @@ def check_bersih(app, paras: list) -> tuple[list, int, dict]:
 
 def cold_start(app) -> dict:
     """Wall-clock ms (COM call included) of the first data load, lexicon load and English-list load
-    after SK_EYD_Reload, and of a warm language probe (carry: English list cold start)."""
+    after SK_EYD_Reload, and of a warm language probe (carry: English list cold start).
+    Side effect: SK_EYD_Reload on the Word it is given (the data is read again from the same home)."""
     import time
     app.Run("SK_EYD_Reload")
     marks = [time.perf_counter()]
@@ -393,7 +430,12 @@ def check_nyata(app, out: Path, tmp: Path, lang: bool, settings: dict) -> tuple[
                                  Revert=False, Visible=True, NoEncodingDialog=True)
         try:
             doc.Activate()
-            res = json.loads(app.Run("SK_EYD_CheckDoc") or "null") or {}
+            res = json.loads(app.Run("SK_EYD_CheckDoc") or "null")
+            if not isinstance(res, dict) or res.get("complete") is not True:
+                # a failed or partial check would add words without findings and dilute every rate
+                why = "null" if not isinstance(res, dict) else "complete=" + json.dumps(res.get("complete"))
+                raise SystemExit(f"berkas {short}: SK_EYD_CheckDoc gagal ({why}); gerbang dihentikan, "
+                                 "kata berkas ini tidak dihitung")
             paras = json.loads(app.Run("SK_EYD_Paras") or "[]")
             n = 0
             for p in paras:
@@ -428,15 +470,20 @@ def check_nyata(app, out: Path, tmp: Path, lang: bool, settings: dict) -> tuple[
 # ---------------------------------------------------------------- report
 def table(rows: list, corpus: str) -> list[str]:
     lines = [f"Korpus {corpus}: {rows[0]['words'] if rows else 0} kata",
-             "| Aturan | Kat. | Temuan | Temuan A | Positif palsu | Per 1.000 kata | Gerbang |",
-             "|---|---|---:|---:|---:|---:|---|"]
+             "| Aturan | Kat. | Temuan | Temuan A | Positif palsu | Belum dinilai | Per 1.000 kata | Gerbang |",
+             "|---|---|---:|---:|---:|---:|---:|---|"]
     for r in rows:
         if r["findings"] == 0 and r["kategori"] != "A" and r["aturan"] not in ("KT-01", "LX-R"):
             continue
-        rate = "-" if r["per1000"] is None else f"{r['per1000']:.2f}"
+        if r["per1000"] is not None:
+            rate = f"{r['per1000']:.2f}"
+        elif r["rate"] is not None:
+            rate = f">= {r['rate']:.2f}"                  # lower bound while findings are unjudged
+        else:
+            rate = "-"
         fp = "-" if r["fp"] is None else str(r["fp"])
-        gate = "" if r["kategori"] != "A" or r["per1000"] is None else ("LULUS" if r["per1000"] <= GATE else "GAGAL")
-        lines.append(f"| {r['aturan']} | {r['kategori']} | {r['findings']} | {r['findingsA']} | {fp} | {rate} | {gate} |")
+        lines.append(f"| {r['aturan']} | {r['kategori']} | {r['findings']} | {r['findingsA']} | {fp} | "
+                     f"{r['unjudged']} | {rate} | {r.get('status', '')} |")
     lines.append("(baris aturan B/C tanpa temuan tidak dicetak; JSON memuat semua aturan)")
     return lines
 
@@ -471,13 +518,13 @@ def apply(app, home: Path | None, report: dict, bersih: list, nyata: list, paras
             if f'"id": "{r["aturan"]}",' in text and re.search(
                     r'"id": "' + re.escape(r["aturan"]) + r'",\n\s*"category": "A"', text):
                 text = demote(text, r["aturan"], f"gerbang {date} {corpus}")
-                changes.append(f"{r['aturan']}: A -> B (gerbang {date} {corpus}, {r['per1000']:.2f} per 1.000 kata)")
+                changes.append(f"{r['aturan']}: A -> B (gerbang {date} {corpus}, {r['rate']:.3f} per 1.000 kata)")
     lxr = [r for r in report.get("nyata", {}).get("rows", []) if r["aturan"] == "LX-R"]
-    if lxr and lxr[0]["per1000"] is not None and lxr[0]["per1000"] > GATE:
+    if lxr and lxr[0]["rate"] is not None and lxr[0]["rate"] > GATE:      # a lower bound already decides
         new = default_off(text, "LX-R")
         if new != text:
             text = new
-            changes.append(f"LX-R: defaultOff (korpus nyata {lxr[0]['per1000']:.2f} per 1.000 kata)")
+            changes.append(f"LX-R: defaultOff (korpus nyata {lxr[0]['rate']:.3f} per 1.000 kata)")
     salah = set(report.get("_salah", []))
     fps = {"bersih": bersih, "nyata": [f for f in nyata if f["id"] in salah]}
     kt01 = [kt01_word(f["teks"]) for f in bersih if f["aturan"] == "KT-01"]
@@ -513,12 +560,41 @@ def apply(app, home: Path | None, report: dict, bersih: list, nyata: list, paras
             note = f"neg:{rule} gerbang {date} {p.where()}"
         rows.append("\t".join([escape_kalimat(sent), "" if p.zona == "isi" else p.zona, harapan(now), note]))
     for f in fps["nyata"]:
-        rows.append("\t".join([f"<KALIMAT SENDIRI yang memuat {json.dumps(f['teks'], ensure_ascii=False)}>", "",
-                               "", f"neg:{f['aturan']} gerbang {date} nyata {f['id']}"]))
+        rows.append("\t".join([f"<KALIMAT SENDIRI yang memuat {json.dumps(capped(f['teks']), ensure_ascii=False)}>",
+                               "", "", f"neg:{f['aturan']} gerbang {date} nyata {f['id']}"]))
     return rows
 
 
+def capped(teks, limit: int = TEKS_MAX) -> str:
+    """A real-corpus finding text as printed: at most `limit` characters, so it never carries a sentence."""
+    teks = re.sub(r"\s+", " ", str(teks or ""))
+    return teks if len(teks) <= limit else teks[:limit - 1] + "…"
+
+
 # ---------------------------------------------------------------- main
+def gate_line(rows: list) -> str:
+    """lulus only when every A rule is LULUS; otherwise the failed and the unjudged rules by name."""
+    bad, open_ = failures(rows), undecided(rows)
+    if not bad and not open_:
+        return "lulus"
+    parts = []
+    if bad:
+        parts.append("gagal " + ", ".join(f"{r['aturan']} {r['rate']:.3f}" for r in bad))
+    if open_:
+        parts.append("belum dinilai " + ", ".join(f"{r['aturan']} ({r['unjudged']} temuan tanpa putusan)"
+                                                  for r in open_))
+    return "; ".join(parts)
+
+
+def exit_code(report: dict, verdicts_given: bool) -> int:
+    """1 when an A rule failed on either corpus, or (with --verdicts) has unjudged real-corpus findings."""
+    for corpus in CORPORA:
+        rows = report.get(corpus, {}).get("rows", [])
+        if failures(rows) or (corpus == "nyata" and verdicts_given and undecided(rows)):
+            return 1
+    return 0
+
+
 def run(app, args, home: Path | None, tmp: Path) -> dict:
     data = load_rules()
     rules, settings = data["rules"], data.get("settings", {})
@@ -543,6 +619,11 @@ def run(app, args, home: Path | None, tmp: Path) -> dict:
                            "berkas": len({f["berkas"] for f in nyata})}
         if verdicts is not None:
             report["_salah"] = sorted(k for k, v in verdicts.items() if v == "salah")
+            orphans = orphan_verdicts(verdicts, nyata)
+            report["nyata"]["putusanYatim"] = len(orphans)
+            if orphans:
+                print(f"PERINGATAN: {len(orphans)} putusan tidak cocok dengan temuan sekarang (posisi atau data "
+                      "berubah sejak tinjauan?); putusan itu tidak dipakai")
         if args.lang_report:
             path = args.nyata / "bahasa.tsv"
             lines = ["# berisi teks nyata: jangan disalin ke repo",
@@ -554,9 +635,7 @@ def run(app, args, home: Path | None, tmp: Path) -> dict:
     for corpus in CORPORA:
         if corpus in report:
             print("\n".join(table(report[corpus]["rows"], corpus)))
-            bad = failures(report[corpus]["rows"])
-            print(f"GERBANG {corpus}: " + ("lulus" if not bad else
-                  "gagal " + ", ".join(f"{r['aturan']} {r['per1000']:.2f}" for r in bad)))
+            print(f"GERBANG {corpus}: " + gate_line(report[corpus]["rows"]))
     if args.nyata and not args.verdicts:
         print("korpus nyata belum dinilai: menunggu putusan pemilik (verdicts.json, Task 38)")
     if args.lang_report:
@@ -606,10 +685,11 @@ def main(argv: list[str] | None = None, app=None) -> int:
     starts its own private hidden Word under word.lock."""
     args = parse(argv)
     tmp = Path(tempfile.mkdtemp(prefix="sk-gate-"))
+    report: dict = {}
     try:
         if app is not None:
-            run(app, args, None, tmp)
-            return 0
+            report = run(app, args, None, tmp)
+            return exit_code(report, bool(args.verdicts))
         from eyd_nyata import Session
         from wordsession import LeftoverGuard
         if not (ROOT / "dist" / "SkripsiKit.dotm").exists():
@@ -620,14 +700,14 @@ def main(argv: list[str] | None = None, app=None) -> int:
         try:
             with LeftoverGuard("eyd_gate"):
                 with Session(tmp / "word") as s:
-                    run(s.app, args, s.home / "eyd", tmp)
+                    report = run(s.app, args, s.home / "eyd", tmp)
         finally:
             if not args.no_lock:
                 from run_tests import release_lock
                 release_lock()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
-    return 0
+    return exit_code(report, bool(args.verdicts))
 
 
 if __name__ == "__main__":

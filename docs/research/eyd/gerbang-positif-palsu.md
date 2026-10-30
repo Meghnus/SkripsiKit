@@ -61,13 +61,20 @@ Laju KT-01 korpus bersih (F54): 0 temuan, 0,00 per 1.000 kata (168 konteks "di +
    kali, saran *dakuah*) dan *pendakwah* (1 kali, saran *pendakuah*) di `bersih-06-komunikasi.txt`: 11 temuan,
    0,53 per 1.000 kata, semuanya kategori B karena sarannya tidak dikenal leksikon. Laju itu masih di bawah
    gerbang, tetapi skripsi komunikasi dakwah atau PAI memakai *dakwah* dan *takwa* puluhan kali, dan kedua kata
-   itu baku. Perubahan: predikat US-03 mendapat `"notLike": ["*dakwah*", "*takwa*"]` (juga menutup turunan:
-   *pendakwah*, *berdakwah*, *ketakwaan*, *bertakwa*). Sesudahnya: 0 temuan. Ini perbaikan data, bukan
-   penurunan kategori; US-03 tetap A. Baris regresi (`tests/eyd/korpus/leksikal.tsv`, `neg:US-03`):
+   itu baku. Perubahan: predikat US-03 mendapat `"notLike": ["*dakwa*", "*takwa*", "*takwil*", "*takwim*"]`.
+   `*dakwa*` menutup keluarga *dakwah* (*pendakwah*, *berdakwah*) dan keluarga *dakwa* yang dipakai skripsi
+   hukum pidana (*terdakwa*, *dakwaan*, *didakwa*, *mendakwa*; hasil tinjauan, tidak ada di korpus bersih);
+   `*takwa*` menutup *ketakwaan*, *bertakwa*; *takwil* dan *takwim* juga serapan Arab yang baku. Tidak ada
+   kesalahan qu→ku yang sungguhan (*kualitas*, *kuantitas*, *kuitansi*, *frekuensi*, *kuesioner*, ...) yang
+   mengandung pola itu. Sesudahnya: 0 temuan. Ini perbaikan data, bukan penurunan kategori; US-03 tetap A.
+   Baris regresi (`tests/eyd/korpus/leksikal.tsv`, `neg:US-03`):
    - Komunitas itu menyiarkan konten dakwah setiap pekan.
    - Para pendakwah muda aktif berdialog dengan pengikutnya.
    - Program itu menumbuhkan ketakwaan siswa madrasah.
    - Guru mengajak siswa bertakwa sejak dini.
+   - Terdakwa mengajukan banding atas putusan itu.
+   - Hakim membacakan dakwaan kepada terdakwa di ruang sidang.
+   - Ulama itu menulis takwil atas ayat tersebut.
 
    Kata lain yang baku dan mengandung kw (*bakwan*, *kwetiau*, *taekwondo*, *kwartir*) tidak ditambahkan karena
    belum muncul di korpus; bila muncul di korpus nyata, tambahkan ke `notLike` dengan cara yang sama.
@@ -114,9 +121,25 @@ karakter untuk tinjauan pemilik, `bahasa.tsv`).
 
 Laju LX-R korpus nyata (P7): belum diukur
 
-Aturan yang punya temuan di korpus nyata tetapi tidak punya satu pun putusan dicatat "belum dinilai", bukan
-0. LX-R adalah aturan B, jadi tinjauan Task 38 bagian 2 (temuan aturan A) harus juga memuat temuan LX-R;
-tanpa itu P7 tidak bisa diputuskan.
+Cara menilai korpus nyata (perbaikan tinjauan Task 37):
+
+- Positif palsu = temuan yang diberi putusan "salah". Temuan tanpa putusan dihitung per aturan (kolom
+  "Belum dinilai"). Aturan A dengan temuan tanpa putusan berstatus **BELUM DINILAI**, tidak pernah "lulus";
+  lajunya hanya batas bawah. Aturan A yang batas bawahnya pun di atas 1 per 1.000 kata langsung GAGAL.
+- Laju yang dibandingkan dengan gerbang adalah laju tanpa pembulatan; pembulatan hanya untuk tampilan.
+- Korpus dengan 0 kata adalah galat, bukan lulus.
+- Putusan yang tidak cocok dengan temuan sekarang (id `sha8:story:mulai:aturan` bergeser karena mesin atau
+  data berubah sesudah tinjauan) dihitung dan diperingatkan; putusan itu tidak dipakai, jadi temuannya
+  kembali "belum dinilai".
+- Berkas yang pemeriksaannya gagal atau tidak lengkap (`SK_EYD_CheckDoc` null atau `complete` false)
+  menghentikan gerbang dengan sha8 berkas itu; katanya tidak pernah dihitung.
+- Kode keluar 1 bila ada aturan A yang GAGAL, atau (dengan `--verdicts`) BELUM DINILAI.
+- Penyebut (kata) dihitung pada paragraf yang tidak dilewati; kata di dalam kutipan sebaris di paragraf
+  biasa ikut dihitung walaupun temuannya dibuang. Ini sedikit melonggarkan laju dan dipilih dengan sadar
+  (hitungan sama dengan `catatan.json` Task 36).
+- LX-R adalah aturan B, jadi tinjauan Task 38 bagian 2 harus juga memuat temuan LX-R; tanpa itu P7 tidak
+  bisa diputuskan (pengendali mengubah brief Task 38).
+- `--apply` mencetak baris templat untuk temuan nyata dengan teks temuan dipotong paling banyak 40 karakter.
 
 Fase 2 (sesudah keduanya ada):
 

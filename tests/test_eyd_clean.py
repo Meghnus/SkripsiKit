@@ -37,8 +37,11 @@ def report(eyd, tmp_path):
 
 
 def _a_rule_failures(rows):
-    return [f"{r['aturan']}: {r['fp']} positif palsu / {r['words']} kata = {r['per1000']:.2f} per 1.000 kata"
-            for r in rows if r["kategori"] == "A" and r["per1000"] > eyd_gate.GATE]
+    """A rules over the gate or with unjudged findings, each named (never a None comparison)."""
+    bad = [f"{r['aturan']}: {r['fp']} positif palsu / {r['words']} kata = {r['rate']:.3f} per 1.000 kata"
+           for r in eyd_gate.failures(rows)]
+    bad += [f"{r['aturan']}: {r['unjudged']} temuan tanpa putusan (belum dinilai)" for r in eyd_gate.undecided(rows)]
+    return bad
 
 
 # ---------------------------------------------------------------- pure checks (no Word)
@@ -99,12 +102,30 @@ def test_rule_rows_judge_only_with_verdicts():
     fs = [{"id": "a", "aturan": "ZZ-01", "kategori": "A"}, {"id": "b", "aturan": "ZZ-01", "kategori": "A"},
           {"id": "c", "aturan": "ZZ-02", "kategori": "B"}]
     open_rows = eyd_gate.rule_rows(rules, fs, 1000, None, False)
-    assert [(r["findings"], r["fp"], r["per1000"]) for r in open_rows] == [(2, None, None), (1, None, None)]
+    assert [(r["findings"], r["fp"], r["per1000"], r["unjudged"]) for r in open_rows] == \
+        [(2, None, None, 2), (1, None, None, 1)]
+    assert open_rows[0]["status"] == "BELUM DINILAI" and eyd_gate.gate_line(open_rows).startswith("belum dinilai")
     judged = eyd_gate.rule_rows(rules, fs, 1000, {"a": "salah", "b": "benar"}, True)
-    # ZZ-02 has a finding but no verdict (outside the owner review): not judged, not 0
-    assert [(r["fp"], r["per1000"], r["judged"]) for r in judged] == [(1, 1.0, 2), (None, None, 0)]
-    assert eyd_gate.failures(judged) == []
+    # ZZ-02 has a finding but no verdict (outside the owner review): unjudged, no rate shown
+    assert [(r["fp"], r["per1000"], r["judged"], r["unjudged"]) for r in judged] == [(1, 1.0, 2, 0), (0, None, 0, 1)]
+    assert judged[0]["status"] == "LULUS" and eyd_gate.failures(judged) == []
     assert [r["aturan"] for r in eyd_gate.failures(eyd_gate.rule_rows(rules, fs, 1000, None, True))] == ["ZZ-01"]
+    # I1: partial coverage is never a pass; a lower bound over the gate already fails
+    part = eyd_gate.rule_rows(rules, fs, 1000, {"a": "benar"}, True)
+    assert part[0]["status"] == "BELUM DINILAI" and part[0]["unjudged"] == 1 and part[0]["per1000"] is None
+    assert eyd_gate.gate_line(part) == "belum dinilai ZZ-01 (1 temuan tanpa putusan)"
+    assert eyd_gate.exit_code({"nyata": {"rows": part}}, True) == 1
+    assert eyd_gate.exit_code({"nyata": {"rows": part}}, False) == 0
+    low = eyd_gate.rule_rows(rules, fs, 999, {"a": "salah", "b": "salah"}, True)
+    assert low[0]["status"] == "GAGAL"
+    assert eyd_gate.orphan_verdicts({"a": "benar", "zz": "salah"}, fs) == ["zz"]
+    # minor: the unrounded rate decides (1.0003 per 1,000 would round to 1.0); 0 words is an error
+    three = [{"id": str(i), "aturan": "ZZ-01", "kategori": "A"} for i in range(3)]
+    edge = eyd_gate.rule_rows(rules, three, 2999, None, True)          # 1.000333 per 1,000
+    assert edge[0]["per1000"] == 1.0 and edge[0]["status"] == "GAGAL"
+    with pytest.raises(SystemExit):
+        eyd_gate.rule_rows(rules, fs, 0, None, True)
+    assert eyd_gate.capped("x" * 100) == "x" * 39 + "…" and eyd_gate.capped("resiko") == "resiko"
 
 
 def test_lxr_default_follows_gate():
@@ -168,11 +189,12 @@ def test_each_a_rule_within_gate_real(eyd, tmp_path):
     if not out or not (Path(out) / "verdicts.json").is_file():
         pytest.skip("menunggu korpus nyata dan putusan pemilik")
     rep = tmp_path / "nyata.json"
-    assert eyd_gate.main(["--nyata", out, "--verdicts", str(Path(out) / "verdicts.json"),
-                          "--report-json", str(rep)], app=eyd.word) == 0
+    code = eyd_gate.main(["--nyata", out, "--verdicts", str(Path(out) / "verdicts.json"),
+                          "--report-json", str(rep)], app=eyd.word)
     rows = json.loads(rep.read_text(encoding="utf-8"))["nyata"]["rows"]
-    bad = _a_rule_failures(rows)
-    assert not bad, "aturan A di atas gerbang (korpus nyata):\n" + "\n".join(bad)
+    bad = _a_rule_failures(rows)          # over the gate, or A findings without a verdict (I1)
+    assert not bad, "aturan A gagal atau belum dinilai (korpus nyata):\n" + "\n".join(bad)
+    assert code == 0
 
 
 SECRET = "Zelvarianto"          # stands in for real text: it must never reach the report or the console
@@ -214,11 +236,14 @@ def test_real_corpus_path_on_fixture(eyd, tmp_path, capsys, monkeypatch):
     report = json.loads(rep.read_text(encoding="utf-8"))
     lxa = next(r for r in report["nyata"]["rows"] if r["aturan"] == "LX-A")
     assert lxa["findings"] == 1 and lxa["fp"] is None and lxa["per1000"] is None   # not judged yet
-    assert SECRET not in rep.read_text(encoding="utf-8") and SECRET not in capsys.readouterr().out
+    assert lxa["status"] == "BELUM DINILAI" and lxa["unjudged"] == 1
+    printed = capsys.readouterr().out
+    assert SECRET not in rep.read_text(encoding="utf-8") and SECRET not in printed
+    assert "GERBANG nyata: belum dinilai" in printed and "GERBANG nyata: lulus" not in printed   # I1
 
     verdicts = tmp_path / "verdicts.json"
-    verdicts.write_text(json.dumps({by_rule["LX-A"]["id"]: "salah", by_rule["SP-04"]["id"]: "benar"}),
-                        encoding="utf-8")
+    verdicts.write_text(json.dumps({by_rule["LX-A"]["id"]: "salah", by_rule["SP-04"]["id"]: "benar",
+                                    "00000000:m:0:LX-A": "salah"}), encoding="utf-8")       # one orphan
     rules = tmp_path / "rules.json"
     rules.write_text(RULES.read_text(encoding="utf-8"), encoding="utf-8")
     turun = tmp_path / "turun.tsv"
@@ -227,10 +252,12 @@ def test_real_corpus_path_on_fixture(eyd, tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(eyd_gate, "TURUN", turun)
     monkeypatch.setattr(eyd_gate, "rebuild", lambda: None)
     assert eyd_gate.main(["--nyata", str(out), "--verdicts", str(verdicts), "--bersih", str(clean), "--apply",
-                          "--lang-report", "--report-json", str(rep)], app=eyd.word) == 0
+                          "--lang-report", "--report-json", str(rep)], app=eyd.word) == 1   # LX-A failed
     printed = capsys.readouterr().out
     report = json.loads(rep.read_text(encoding="utf-8"))
     rows = {r["aturan"]: r for r in report["nyata"]["rows"]}
+    assert report["nyata"]["putusanYatim"] == 1 and "PERINGATAN: 1 putusan tidak cocok" in printed
+    assert rows["SP-01"]["status"] == "BELUM DINILAI" and rows["LX-A"]["status"] == "GAGAL"
     assert (rows["LX-A"]["fp"], rows["LX-A"]["judged"]) == (1, 1) and rows["SP-04"]["fp"] == 0
     words = report["nyata"]["words"]
     assert rows["LX-A"]["per1000"] == round(1000.0 / words, 3)
@@ -243,3 +270,31 @@ def test_real_corpus_path_on_fixture(eyd, tmp_path, capsys, monkeypatch):
     bahasa = (out / "bahasa.tsv").read_text(encoding="utf-8")
     assert bahasa.startswith("# berisi teks nyata") and "\ten\t" in bahasa
     assert report["nyata"]["bahasa"]["en"] == 1
+
+
+class _CheckDocFails:
+    """The session Word, except SK_EYD_CheckDoc returns `result` (I2: a failed or partial check)."""
+
+    def __init__(self, app, result):
+        self._app, self._result = app, result
+
+    def Run(self, name, *args):
+        if name == "SK_EYD_CheckDoc":
+            return self._result
+        return self._app.Run(name, *args)
+
+    def __getattr__(self, name):
+        return getattr(self._app, name)
+
+
+@pytest.mark.parametrize("result", ["null", json.dumps({"ms": 1, "complete": False, "findings": []})],
+                         ids=["null", "incomplete"])
+def test_real_corpus_stops_on_failed_check(eyd, tmp_path, result):
+    """I2: a document whose check failed or is incomplete stops the gate with its sha8; its words are
+    never counted (they would dilute every rate)."""
+    out, clean = _fixture_corpus(eyd.word, tmp_path)
+    rep = tmp_path / "r.json"
+    with pytest.raises(SystemExit, match="abcd1234"):
+        eyd_gate.main(["--nyata", str(out), "--bersih", str(clean), "--report-json", str(rep)],
+                      app=_CheckDocFails(eyd.word, result))
+    assert not rep.exists() and not (out / "gate-findings.json").exists()
