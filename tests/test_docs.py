@@ -68,6 +68,34 @@ def test_pages_are_self_contained():
         assert "http://" not in text and "https://" not in text and "<script" not in text
 
 
+def _eyd_section():
+    text = _guide()
+    start = text.index('<h2 id="periksa-eyd">')
+    return " ".join(text[start:text.index("<h2 ", start + 1)].split())   # line breaks as single spaces
+
+
+def test_eyd_section_documents_limits():
+    """Task 34: the "Periksa EYD" section names every way in, the marks, the live-check switches, the shortcut
+    and the limits (P1, P3, P8, P11, P13, R1, R2, R4, Spike 1 OnTime cost), and never asks for a Word restart
+    for the underline (Word re-reads the exclusion list by itself, Spike 3)."""
+    sec = _eyd_section()
+    for needle in ("Periksa EYD", "Hapus tanda abaikan", "Tandai sebagai kutipan data",
+                   "Periksa saat mengetik di dokumen ini", "Ganti shortcut Periksa EYD", "Terapkan semua yang aman",
+                   "Lewati teks miring", "kamus saya", "Matikan aturan ini", "Daftar Shortcut", "Diturunkan profil",
+                   "A aman", "B saran", "C lanjutan", "Header, footer", "dilindungi", "Word 2007",
+                   "kamus pengecualian", "semua</em> dokumen", "beberapa detik", "Nyalakan pemeriksaan ejaan saat mengetik"):
+        assert needle in sec, needle
+    w2007 = sec[sec.index("<strong>Word 2007</strong>"):]
+    w2007 = w2007[:w2007.index("</li>")]
+    assert "Terapkan semua yang aman" in w2007 and "klik kanan" in w2007
+    live = sec[sec.index("<code>OnTime</code>") - 400:sec.index("<code>OnTime</code>") + 400]
+    assert "Periksa saat mengetik" in live and "2 detik" in live
+    low = sec.lower()
+    for stale in ("restart", "mulai ulang", "buka ulang", "tutup lalu buka", "buka lagi word", "nyalakan ulang"):
+        assert stale not in low, stale
+    assert "petik yang tidak ditutup tidak melewati apa pun" in low
+
+
 def test_drive_hotkey_and_native_shortcut_notes():
     """R32: Ctrl+Alt+G is taken by Google Drive on many PCs; R33: switched off, Alt+digit is Word's QAT."""
     guide, remove = _guide(), (PANDUAN / "cara-menghapus.html").read_text(encoding="utf-8")
