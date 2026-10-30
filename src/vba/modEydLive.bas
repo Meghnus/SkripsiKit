@@ -1,0 +1,654 @@
+Attribute VB_Name = "modEydLive"
+Option Explicit
+
+' EYD live check (Task 27): the idle tick, the application events (clsEydEvents) and their start and stop.
+'
+' OnTime coexistence (Spike 1, finding 1): Word has ONE OnTime slot per process; a new OnTime cancels the
+' pending one, ours or another add-in's (SK_DeferredStartup too). So:
+'   - EydArmTick is the only procedure of the EYD modules that calls OnTime, always for SK_EYD_LiveTick.
+'     Word's OnTime has no Schedule argument (Excel's has), so nothing can take a pending OnTime back:
+'     CancelTick drops it logically (mPending False) and the dropped tick, when it fires, returns at once
+'     without re-arming (as after EydShutdown, Spike 1 finding 8). Cancelling by scheduling something else
+'     would itself cancel another add-in's pending timer.
+'   - EydArmTick is called only from the end of a tick (the next tick), from the chain starts (EydInit,
+'     eyd.toggleLive on through EydScheduleTick, eyd.toggleLiveDoc on, App_DocumentChange to a live document
+'     with no tick pending), from App_WindowSelectionChange / App_DocumentChange when the tick is lost
+'     (EydTickLost) and, in Task 28, from the Esc path of the bubble hook.
+'   - The chain lives while eyd.live is on, the add-in is enabled and the active document is live (P1,
+'     EydLiveFor); otherwise a tick exits without re-arming and no EYD OnTime stays pending. It also keeps
+'     going while a Word underline refresh is due (Task 26, EydLexRecheckDue).
+'   - No EYD tick is armed while SK_DeferredStartup is pending; its last line arms the first one (EydInit).
+'   - Accepted cost (user guide, Task 34): while the live check runs on a live document, another add-in's
+'     OnTime due more than about 2 s ahead is cancelled. SetTimer + AddressOf is not used in v1.
+' The tick (1 s ahead; Now has one-second resolution, so the gap is 1 to 2 s) never writes to the document:
+' it reads the paragraph at the cursor and the one before it (EydParagraphAt, F12), re-checks them when they
+' changed (EydLiveUpdate, modEyd) at most every 1.5 s and only after 700 ms without input (ticks do fire
+' while typing, Spike 1), shows "n saran di paragraf ini" in the status bar, and loads cold data one slice
+' per tick (EydLoadStep, P14). It returns at once while gEydBusy is set (R3) and after EydShutdown (a tick
+' already pending then still fires, Spike 1 finding 8).
+' Tick counts (GetTickCount, GetLastInputInfo) are DWORDs: a VBA Long turns negative after about 24.8 days of
+' uptime, so they are read as unsigned Doubles and differences are taken modulo 2^32.
+'
+' Test mode (SK_SetTestMode): Application.OnTime is not called unless SK_EYD_SetRealTimer True, so no
+' background tick runs in the hidden test Word; the bookkeeping (pending, armCalls) is the same.
+
+Private Type LASTINPUTINFO
+    cbSize As Long
+    dwTime As Long
+End Type
+
+#If VBA7 Then
+Private Declare PtrSafe Function GetTickCount Lib "kernel32" () As Long
+Private Declare PtrSafe Function GetLastInputInfo Lib "user32" (ByRef plii As LASTINPUTINFO) As Long
+Private Declare PtrSafe Function QueryPerformanceCounter Lib "kernel32" (ByRef c As Currency) As Long
+Private Declare PtrSafe Function QueryPerformanceFrequency Lib "kernel32" (ByRef f As Currency) As Long
+#Else
+Private Declare Function GetTickCount Lib "kernel32" () As Long
+Private Declare Function GetLastInputInfo Lib "user32" (ByRef plii As LASTINPUTINFO) As Long
+Private Declare Function QueryPerformanceCounter Lib "kernel32" (ByRef c As Currency) As Long
+Private Declare Function QueryPerformanceFrequency Lib "kernel32" (ByRef f As Currency) As Long
+#End If
+
+Private Const TWO32 As Double = 4294967296#
+Private Const LOST_MS As Double = 3000#         ' a pending tick this far past its due time is lost
+Private Const SCAN_GAP_MS As Double = 1500#     ' the engine runs at most this often (Spike 1)
+Private Const IDLE_MS As Double = 700#          ' ... and only after this long without input
+Private Const LOAD_BUDGET_MS As Double = 20#    ' a cold-load slice starts no unit after this (P14: <= 40 ms)
+Private Const LIVE_VAR As String = "SkripsiKit.EYD.Live"
+
+' True after EydShutdown (add-in unload, ToggleAddin off): a tick still pending returns at once.
+Public gEydStopped As Boolean
+
+Private mEvents As clsEydEvents
+Private mPending As Boolean     ' an OnTime of ours is scheduled (believed pending)
+Private mDueMs As Double        ' its due time on TickNow
+Private mLastScan As Double     ' TickNow of the last engine run (mHaveScan)
+Private mHaveScan As Boolean
+Private mLastKey As String      ' the paragraph at the cursor as the last tick saw it
+Private mLastPrev As String     ' ... and the one before it
+Private mStatus As String       ' the status bar text the tick set ("" = none)
+Private mCtxFinding As Object   ' App_WindowBeforeRightClick: the finding at the clicked place
+Private mBusySkip As Boolean    ' a tick gave up because gEydBusy was set
+Private mFailLogged As Long
+' test hooks
+Private mFakeTick As Variant    ' Empty = GetTickCount, else a raw signed Long
+Private mFakeIdle As Variant    ' Empty = GetLastInputInfo, else milliseconds
+Private mClockAhead As Double   ' seconds the tick's date clock runs ahead (lexRecheckAt)
+Private mRealTimer As Boolean   ' test mode: really schedule the OnTime
+
+Private Function NewDict() As Object
+    Set NewDict = CreateObject("Scripting.Dictionary")
+End Function
+
+' ---------- clocks ----------
+
+' Milliseconds (QueryPerformanceCounter): for budgets and for the tick's own "ms" (F35: Timer is too coarse).
+Public Function EydNowMs() As Double
+    Static f As Currency
+    Dim c As Currency
+    If f = 0 Then QueryPerformanceFrequency f
+    QueryPerformanceCounter c
+    If f = 0 Then EydNowMs = Timer * 1000# Else EydNowMs = CDbl(c) * 1000# / CDbl(f)
+End Function
+
+' A DWORD tick count read into a signed Long, as the unsigned value it is.
+Private Function TickUnsigned(ByVal raw As Long) As Double
+    If raw < 0 Then TickUnsigned = CDbl(raw) + TWO32 Else TickUnsigned = CDbl(raw)
+End Function
+
+Private Function TickNow() As Double
+    If IsEmpty(mFakeTick) Then TickNow = TickUnsigned(GetTickCount()) Else TickNow = TickUnsigned(CLng(mFakeTick))
+End Function
+
+' a - b on the 2^32 tick circle, in -2^31 .. 2^31
+Private Function TickDiff(ByVal a As Double, ByVal b As Double) As Double
+    Dim d As Double
+    d = a - b
+    If d < -TWO32 / 2 Then d = d + TWO32
+    If d >= TWO32 / 2 Then d = d - TWO32
+    TickDiff = d
+End Function
+
+' Milliseconds since the last keyboard or mouse input (GetLastInputInfo, same clock as GetTickCount).
+Private Function IdleMs() As Double
+    Dim li As LASTINPUTINFO, d As Double
+    If Not IsEmpty(mFakeIdle) Then IdleMs = CDbl(mFakeIdle): Exit Function
+    li.cbSize = LenB(li)
+    If GetLastInputInfo(li) = 0 Then IdleMs = 1000000#: Exit Function
+    d = TickUnsigned(GetTickCount()) - TickUnsigned(li.dwTime)
+    If d < 0 Then d = d + TWO32
+    IdleMs = d
+End Function
+
+' The date clock of the tick (Task 26's lexRecheckAt is a Date).
+Private Function ClockNow() As Date
+    ClockNow = Now + mClockAhead / 86400#
+End Function
+
+' ---------- the OnTime slot ----------
+
+Private Function RealTimer() As Boolean
+    RealTimer = Not SK_IsTestMode() Or mRealTimer
+End Function
+
+' The one place that calls OnTime (always SK_EYD_LiveTick), whenSeconds ahead. Word keeps one OnTime: the
+' new one replaces a pending one, so at most one is pending. Nothing while SK_DeferredStartup is pending (its
+' last line arms the first tick).
+Public Sub EydArmTick(ByVal whenSeconds As Long)
+    Dim t As Date
+    If SK_DeferredPending() Then Exit Sub
+    EydCount "armCalls"
+    CancelTick
+    t = Now + TimeSerial(0, 0, whenSeconds)
+    If RealTimer() Then
+        On Error Resume Next
+        Application.OnTime When:=t, Name:="SK_EYD_LiveTick"
+        If Err.Number <> 0 Then
+            WriteLog "WARN  EYD: live tick not scheduled (" & Err.Number & " " & Err.Description & ")"
+            Exit Sub
+        End If
+        On Error GoTo 0
+    End If
+    mPending = True
+    mDueMs = TickNow() + whenSeconds * 1000#
+End Sub
+
+' Drops the pending tick: Word cannot take an OnTime back, so the tick, when it fires, finds itself dropped
+' (SK_EYD_LiveTick with mPending False) and returns without doing anything or re-arming.
+Private Sub CancelTick()
+    mPending = False
+End Sub
+
+Public Sub EydCancelTick()
+    CancelTick
+End Sub
+
+' modMain.ScheduleStartup took the slot: Word dropped our pending tick.
+Public Sub EydForgetTick()
+    mPending = False
+End Sub
+
+' A tick is believed pending, TickNow is more than 3 s past its due time and it has not run.
+Public Function EydTickLost() As Boolean
+    If Not mPending Then Exit Function
+    EydTickLost = (TickDiff(TickNow(), mDueMs) > LOST_MS)
+End Function
+
+Public Function EydTickPending() As Boolean
+    EydTickPending = mPending
+End Function
+
+Public Function EydEventsOn() As Boolean
+    EydEventsOn = Not mEvents Is Nothing
+End Function
+
+' ---------- when the live check runs ----------
+
+Private Function LiveOn() As Boolean
+    Dim v As Variant
+    v = EydSetting("live")
+    If VarType(v) = vbBoolean Then LiveOn = v
+End Function
+
+Private Function AddinOn() As Boolean
+    On Error Resume Next
+    AddinOn = CBool(SK_GetSetting("enabled"))
+End Function
+
+Private Function ActiveDoc() As Document
+    On Error Resume Next
+    If Documents.Count > 0 Then Set ActiveDoc = ActiveDocument
+End Function
+
+' P1: the live check runs on doc when eyd.live is on and the document has SkripsiKit.EYD.Live = "aktif", or a
+' SkripsiKit profile and no SkripsiKit.EYD.Live = "mati".
+Public Function EydLiveFor(ByVal doc As Document) As Boolean
+    If doc Is Nothing Then Exit Function
+    If Not LiveOn() Then Exit Function
+    EydLiveFor = LiveDocOn(doc)
+End Function
+
+' The document's own part of P1 (the panel checkbox "Periksa saat mengetik di dokumen ini").
+Private Function LiveDocOn(ByVal doc As Document) As Boolean
+    Dim v As String
+    v = DocVar(doc, LIVE_VAR)
+    If v = "aktif" Then
+        LiveDocOn = True
+    ElseIf v <> "mati" Then
+        LiveDocOn = (Len(DocVar(doc, "SkripsiKit.Profile")) > 0)
+    End If
+End Function
+
+' The chain should run now: live on, add-in enabled, a live document active, not stopped.
+Private Function ChainWanted() As Boolean
+    If gEydStopped Then Exit Function
+    If Not AddinOn() Then Exit Function
+    ChainWanted = EydLiveFor(ActiveDoc())
+End Function
+
+' ---------- start and stop ----------
+
+' Startup with the add-in enabled (SK_Startup, the last line of SK_DeferredStartup) and ToggleAddin on: the
+' user name restore (also run on its own at every startup), the application events, and the first tick when
+' the chain should run and none is pending (not while SK_DeferredStartup is pending; EydArmTick).
+Public Sub EydInit()
+    EydRestoreUserName
+    gEydStopped = False
+    On Error GoTo Fail
+    If mEvents Is Nothing Then
+        Set mEvents = New clsEydEvents
+        Set mEvents.App = Application
+    End If
+    If Not mPending And ChainWanted() Then EydArmTick 1
+    Exit Sub
+Fail:
+    WriteLog "WARN  EYD: live check not started (" & Err.Number & " " & Err.Description & ")"
+End Sub
+
+' AutoExit (add-in unload) and ToggleAddin off: the pending tick is dropped (it returns at once when it fires)
+' and the events released.
+Public Sub EydShutdown()
+    gEydStopped = True
+    On Error Resume Next
+    CancelTick
+    EydHideBubble
+    If Not mEvents Is Nothing Then Set mEvents.App = Nothing
+    Set mEvents = Nothing
+    Set mCtxFinding = Nothing
+    ClearStatus
+End Sub
+
+' After the checker's own change (Apply, apply-safe; R3) and eyd.toggleLive on: the pending tick is dropped
+' and the next one armed 1 s ahead. Nothing when eyd.live is off or the add-in disabled (F56).
+Public Sub EydScheduleTick()
+    If gEydStopped Then Exit Sub
+    If Not LiveOn() Or Not AddinOn() Then Exit Sub
+    CancelTick
+    EydArmTick 1
+    If mPending Then EydCount "ticksScheduled"
+End Sub
+
+' A full check (DoEvents) is over: a tick that fired meanwhile gave up (R3), so the chain goes on.
+Public Sub EydResumeAfterBusy()
+    If Not mBusySkip Then Exit Sub
+    mBusySkip = False
+    If Not mPending Then EydScheduleTick
+End Sub
+
+' The next tick re-reads the paragraph at the cursor even when its text did not change (Task 25 M8: after
+' "Hapus tanda abaikan" its engine text did).
+Public Sub EydLiveDirty()
+    mLastKey = ""
+    mLastPrev = ""
+End Sub
+
+' eyd.toggleLive (F56): flips eyd.live; on arms the tick (EydScheduleTick), off cancels it.
+Public Sub EydToggleLive()
+    Dim isOn As Boolean
+    isOn = Not LiveOn()
+    SetEydSetting "live", isOn
+    If isOn Then
+        EydScheduleTick
+    Else
+        CancelTick
+        EydHideBubble
+        ClearStatus
+    End If
+End Sub
+
+' eyd.toggleLiveDoc (P1): flips the active document's own live state by writing SkripsiKit.EYD.Live
+' ("aktif" / "mati"; one undo record, only on this click). On starts the chain, off cancels the tick.
+Public Sub EydToggleLiveDoc()
+    Dim doc As Document, isOn As Boolean, undoOpen As Boolean
+    Set doc = ActiveDocument
+    isOn = Not LiveDocOn(doc)
+    undoOpen = BeginUndo("periksa saat mengetik")
+    If isOn Then SetDocVar doc, LIVE_VAR, "aktif" Else SetDocVar doc, LIVE_VAR, "mati"
+    If undoOpen Then EndUndo
+    If isOn Then
+        If Not mPending And ChainWanted() Then EydArmTick 1
+    Else
+        CancelTick
+        EydHideBubble
+        ClearStatus
+    End If
+End Sub
+
+' ---------- the tick ----------
+
+' The OnTime target (public and parameterless: it is in the macro table). A dropped tick (CancelTick,
+' EydShutdown, a newer arm) returns at once.
+Public Sub SK_EYD_LiveTick()
+    If Not mPending Then Exit Sub
+    RunTick
+End Sub
+
+' One tick: {ran, skippedTyping, scanned (paragraphs the engine re-checked), ms}.
+Private Function RunTick() As Object
+    Dim t0 As Double, r As Object, doc As Document, more As Boolean
+    t0 = EydNowMs()
+    Set r = NewDict()
+    r("ran") = False
+    r("skippedTyping") = False
+    r("scanned") = 0
+    r("ms") = 0#
+    Set RunTick = r
+    If gEydStopped Then GoTo Done                       ' Spike 1 finding 8: pending when we stopped
+    mPending = False                                    ' this is the pending tick: it ran
+    If gEydBusy Then                                    ' R3: our own change; Apply reschedules at its end
+        mBusySkip = True
+        GoTo Done
+    End If
+    EydCount "ticksRun"
+    r("ran") = True
+    On Error GoTo Fail
+    If Not LiveOn() Or Not AddinOn() Then GoTo Done     ' F56: no idle OnTime loop
+    EydLexRecheckDue ClockNow()                         ' Task 26: through EydSpellOk, once; never asks
+    more = EydLexRecheckPending()
+    Set doc = ActiveDoc()
+    If doc Is Nothing Then GoTo Last
+    If Not EydLiveFor(doc) Then GoTo Last               ' P1: the chain stops on a document that is not live
+    If Not EydLiveReady() Then                          ' P14: one slice of the cold load, then the next tick
+        EydLoadStep t0 + LOAD_BUDGET_MS
+        GoTo Rearm
+    End If
+    If mHaveScan Then
+        If TickDiff(TickNow(), mLastScan) < SCAN_GAP_MS Then GoTo Rearm
+    End If
+    If IdleMs() < IDLE_MS Then                          ' ticks fire while typing (Spike 1): wait for a pause
+        r("skippedTyping") = True
+        GoTo Rearm
+    End If
+    r("scanned") = ScanAtCursor(doc)
+    If r("scanned") > 0 Then
+        mLastScan = TickNow()
+        mHaveScan = True
+    End If
+Rearm:
+    EydArmTick 1
+    GoTo Done
+Last:
+    If more Then EydArmTick 1                           ' an underline refresh is still due
+Done:
+    r("ms") = EydNowMs() - t0
+    Exit Function
+Fail:
+    If mFailLogged < 20 Then
+        mFailLogged = mFailLogged + 1
+        WriteLog "WARN  EYD: live tick failed (" & Err.Number & " " & Err.Description & ")"
+    End If
+    Resume Rearm
+End Function
+
+' The paragraph at the cursor and the one before it (same story, same note): re-checked when either
+' changed since the last tick and its model entry is stale. The TD-03 state comes from a walk back to the
+' previous heading (EydScanBefore, Task 13 hand-off). The number of paragraphs the engine re-checked.
+Private Function ScanAtCursor(ByVal doc As Document) As Long
+    Dim sel As Range, st As Long, p As Paragraph, pv As Paragraph, lo As Long, key As String, pkey As String
+    Dim lang As String, scan As Object, cur As Object, dCount As Long, n As Long, here As Long
+    Set sel = Selection.Range
+    st = sel.StoryType
+    If st <> wdMainTextStory And st <> wdFootnotesStory And st <> wdEndnotesStory Then Exit Function
+    Set p = sel.Paragraphs(1)
+    lo = NoteStart(doc, st, p.Range.Start)
+    Set pv = p.Previous
+    If Not pv Is Nothing Then
+        If pv.Range.Start < lo Then Set pv = Nothing
+    End If
+    key = doc.FullName & "|" & st & "|" & p.Range.Start & "|" & TextHash(p.Range.Text)
+    If Not pv Is Nothing Then pkey = pv.Range.Start & "|" & TextHash(pv.Range.Text)
+    If key = mLastKey And pkey = mLastPrev Then Exit Function
+    mLastKey = key
+    mLastPrev = pkey
+    lang = EydDocLanguage(doc)
+    If pv Is Nothing Then Set scan = EydScanBefore(doc, p, lo) Else Set scan = EydScanBefore(doc, pv, lo)
+    If Not pv Is Nothing Then
+        Set cur = EydParagraphAt(doc, pv.Range, lang)
+        If Not cur Is Nothing Then
+            If EydLiveUpdate(doc, cur, scan, dCount) Then n = n + 1
+        End If
+    End If
+    Set cur = EydParagraphAt(doc, p.Range, lang)
+    If Not cur Is Nothing Then
+        If EydLiveUpdate(doc, cur, scan, dCount) Then n = n + 1
+        here = FindingsOf(doc, cur)
+    End If
+    ShowStatus here
+    If dCount <> 0 Then SK_EydInvalidateCount
+    ScanAtCursor = n
+End Function
+
+' The findings the model holds for the paragraph item cur.
+Private Function FindingsOf(ByVal doc As Document, ByVal cur As Object) As Long
+    Dim m As Object, key As String
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    key = CStr(cur("story")) & "|" & CLng(cur("start"))
+    If m("idx").Exists(key) Then FindingsOf = m("idx")(key)("findings").Count
+End Function
+
+' The start of the note that holds story position pos (0 in the main text).
+Private Function NoteStart(ByVal doc As Document, ByVal st As Long, ByVal pos As Long) As Long
+    Dim notes As Object, i As Long
+    If st = wdFootnotesStory Then
+        Set notes = doc.Footnotes
+    ElseIf st = wdEndnotesStory Then
+        Set notes = doc.Endnotes
+    Else
+        Exit Function
+    End If
+    For i = 1 To notes.Count
+        If pos < notes(i).Range.End Then NoteStart = notes(i).Range.Start: Exit Function
+    Next i
+End Function
+
+Private Sub ShowStatus(ByVal n As Long)
+    On Error Resume Next
+    If n > 0 Then
+        mStatus = T("msg.eyd.statusPara", n)
+        Application.StatusBar = mStatus
+    Else
+        ClearStatus
+    End If
+End Sub
+
+Private Sub ClearStatus()
+    On Error Resume Next
+    If Len(mStatus) = 0 Then Exit Sub
+    mStatus = ""
+    Application.StatusBar = ""
+End Sub
+
+' ---------- application events (clsEydEvents) ----------
+
+' Model lookup only (F52), then the bubble; OnTime only when the tick is lost.
+Public Sub EydOnSelection(ByVal sel As Selection)
+    Dim fs As Collection
+    If gEydBusy Or gEydStopped Then Exit Sub
+    On Error GoTo Fail
+    Set fs = EydFindingsAt(sel.Document, sel.Range)
+    If fs.Count > 0 Then EydShowBubble fs(1), sel.Range Else EydHideBubble
+    If EydTickLost() Then EydArmTick 1
+    Exit Sub
+Fail:
+    LogEventError "selection"
+End Sub
+
+' Caches the finding under the click; Word asks the menu items for their state right after (Spike 2).
+Public Sub EydOnRightClick(ByVal sel As Selection)
+    Dim fs As Collection
+    Set mCtxFinding = Nothing
+    If gEydBusy Or gEydStopped Then Exit Sub
+    On Error GoTo Fail
+    Set fs = EydFindingsAt(sel.Document, sel.Range)
+    If fs.Count > 0 Then Set mCtxFinding = fs(1)
+    Exit Sub
+Fail:
+    LogEventError "right-click"
+End Sub
+
+' Task 30: the finding the last right-click landed on (Nothing when none).
+Public Function EydContextFinding() As Object
+    Set EydContextFinding = mCtxFinding
+End Function
+
+' Another document became active: hide the bubble; a live one starts a stopped chain, a lost tick is armed
+' again, a document that is not live arms nothing.
+Public Sub EydOnDocumentChange()
+    If gEydBusy Or gEydStopped Then Exit Sub
+    On Error GoTo Fail
+    EydHideBubble
+    If mPending Then
+        If EydTickLost() Then EydArmTick 1
+    ElseIf ChainWanted() Then
+        EydArmTick 1
+    End If
+    Exit Sub
+Fail:
+    LogEventError "document change"
+End Sub
+
+Public Sub EydOnBeforeSave()
+    If gEydBusy Or gEydStopped Then Exit Sub
+    On Error Resume Next
+    EydHideBubble
+End Sub
+
+' The model of doc goes; the last open document takes the pending OnTime with it (panel extra).
+Public Sub EydOnBeforeClose(ByVal doc As Document)
+    Dim d As Document, others As Long
+    If gEydBusy Or gEydStopped Then Exit Sub
+    On Error GoTo Fail
+    EydForgetModel doc
+    For Each d In Documents
+        If Not d Is doc Then
+            If d.Type = wdTypeDocument Then others = others + 1
+        End If
+    Next d
+    If others = 0 Then
+        CancelTick
+        ClearStatus
+    End If
+    Exit Sub
+Fail:
+    LogEventError "document close"
+End Sub
+
+Private Sub LogEventError(ByVal what As String)
+    If mFailLogged < 20 Then
+        mFailLogged = mFailLogged + 1
+        WriteLog "WARN  EYD: " & what & " event failed (" & Err.Number & " " & Err.Description & ")"
+    End If
+End Sub
+
+' ---------- test hooks ----------
+
+Public Function SK_EYD_StatusText() As String
+    SK_EYD_StatusText = mStatus
+End Function
+
+' One synchronous tick: JSON {ran, skippedTyping, scanned, ms}; ms with one decimal (F35).
+Public Function SK_EYD_Tick() As String
+    Dim r As Object
+    Set r = RunTick()
+    SK_EYD_Tick = "{""ran"":" & JsonBool(r("ran")) & ",""skippedTyping"":" & JsonBool(r("skippedTyping")) & _
+                  ",""scanned"":" & CLng(r("scanned")) & ",""ms"":" & Replace(Format$(r("ms"), "0.0"), ",", ".") & "}"
+End Function
+
+Private Function JsonBool(ByVal v As Boolean) As String
+    If v Then JsonBool = "true" Else JsonBool = "false"
+End Function
+
+' Runs the App_WindowSelectionChange handler body on the current selection.
+Public Sub SK_EYD_FireSelection()
+    EydOnSelection Selection
+End Sub
+
+Public Sub SK_EYD_FireDocumentChange()
+    EydOnDocumentChange
+End Sub
+
+' Empty = the real GetTickCount; else a raw signed Long as GetTickCount would return it.
+Public Sub SK_EYD_SetFakeTick(ByVal v As Variant)
+    If IsEmpty(v) Or IsNull(v) Then mFakeTick = Empty Else mFakeTick = CLng(v)
+End Sub
+
+' Empty (or negative) = GetLastInputInfo; else the idle time in milliseconds.
+Public Sub SK_EYD_SetFakeIdleMs(ByVal v As Variant)
+    If IsEmpty(v) Or IsNull(v) Then
+        mFakeIdle = Empty
+    ElseIf CDbl(v) < 0 Then
+        mFakeIdle = Empty
+    Else
+        mFakeIdle = CDbl(v)
+    End If
+End Sub
+
+Public Function SK_EYD_TickUnsigned(ByVal raw As Long) As Double
+    SK_EYD_TickUnsigned = TickUnsigned(raw)
+End Function
+
+' The idle time between two raw tick counts (across the 2^32 wrap).
+Public Function SK_EYD_IdleSpan(ByVal rawLast As Long, ByVal rawNow As Long) As Double
+    Dim d As Double
+    d = TickUnsigned(rawNow) - TickUnsigned(rawLast)
+    If d < 0 Then d = d + TWO32
+    SK_EYD_IdleSpan = d
+End Function
+
+Public Sub SK_EYD_SetFakeDeferredPending(ByVal v As Boolean)
+    SK_SetDeferPending v
+End Sub
+
+' The tick's date clock runs seconds ahead of Now (Task 26's lexRecheckAt).
+Public Sub SK_EYD_SetClockAhead(ByVal seconds As Double)
+    mClockAhead = seconds
+End Sub
+
+' Test mode: True makes EydArmTick call Application.OnTime for real.
+Public Sub SK_EYD_SetRealTimer(ByVal v As Boolean)
+    mRealTimer = v
+End Sub
+
+' Loads what the live check needs, slice after slice as the ticks would; True when ready.
+Public Function SK_EYD_LiveWarm() As Boolean
+    Dim i As Long
+    Do While Not EydLiveReady() And i < 100000
+        i = i + 1
+        EydLoadStep EydNowMs() + LOAD_BUDGET_MS
+    Loop
+    SK_EYD_LiveWarm = EydLiveReady()
+End Function
+
+Public Function SK_EYD_LiveReady() As Boolean
+    SK_EYD_LiveReady = EydLiveReady()
+End Function
+
+Public Function SK_EYD_LiveFor() As Boolean
+    SK_EYD_LiveFor = EydLiveFor(ActiveDoc())
+End Function
+
+Public Function SK_EYD_TickLost() As Boolean
+    SK_EYD_TickLost = EydTickLost()
+End Function
+
+' A clean live state for a test: nothing pending, nothing seen, no scan yet, fakes off.
+Public Sub SK_EYD_LiveReset()
+    CancelTick
+    mPending = False
+    mHaveScan = False
+    mLastKey = ""
+    mLastPrev = ""
+    mBusySkip = False
+    mFailLogged = 0
+    ClearStatus
+    EydLiveTestReset
+End Sub
+
+' Test mode (SK_SetTestMode, before every test): the fakes go back to real and the real timer off.
+Public Sub EydLiveTestReset()
+    mFakeTick = Empty
+    mFakeIdle = Empty
+    mClockAhead = 0
+    mRealTimer = False
+End Sub

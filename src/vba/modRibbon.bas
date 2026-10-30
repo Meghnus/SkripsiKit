@@ -147,6 +147,11 @@ Public Function SK_RibbonInvalidations() As Long
     SK_RibbonInvalidations = mInvalidations
 End Function
 
+' The EYD finding count of the document changed (Task 27's live tick); Task 29 refreshes its ribbon label.
+Public Sub SK_EydInvalidateCount()
+    ' TEMP stub: replaced by Task 29
+End Sub
+
 Private Sub RibbonFail(ByVal where As String, ByVal errNum As Long, ByVal errDesc As String)
     On Error Resume Next
     Notify T("msg.err.ribbon", errDesc), True

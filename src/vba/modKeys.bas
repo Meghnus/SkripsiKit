@@ -183,11 +183,13 @@ Public Sub ToggleAddin()
         SK_SetSetting "enabled", False
         FailPoint "togglebind"
         BindToggleOnly
+        EydShutdown                                 ' Task 27 (F20): no live tick, no events while off
         Notify T("msg.keys.off")
     Else
         SK_SetSetting "enabled", True
         FailPoint "togglebind"
         BindProfile CStr(SK_GetSetting("keysProfile"))
+        EydInit                                     ' Task 27 (F20)
         Notify T("msg.keys.on")
     End If
     InvalidateRibbonSafe

@@ -30,6 +30,56 @@ Private mKnown As Object         ' lower word -> Boolean: KnownWord memo (this l
 Private mTickA As Long           ' EydLoadTicks: the lexicon loops report mTickA..mTickB % (0, 0 = off)
 Private mTickB As Long
 
+' The live tick's chunked load (Task 27, P14; EydLoadStep). mStaging: mData is published but its lists and
+' baku are not built yet (EydData then loads everything at once instead).
+Private mStaging As Boolean
+Private mLs As Long              ' next step (LS_*; 0 = not started)
+Private mLsI As Long             ' position inside the step
+Private mLsDir As String         ' the data dir the steps belong to
+Private mLsSource As String      ' "file" or "embedded"
+Private mLsDoc As Object         ' rules.json without its rules (parsed)
+Private mLsEls As Collection     ' the rule texts of rules.json, in order
+Private mLsRules As Collection   ' the rules parsed so far
+Private mLsStems() As String     ' the shipped TSV stems to load
+Private mLsTsv As Object         ' stem -> rows, loaded so far
+Private mLsText As String        ' the text of the file being loaded
+Private mLsPos As Long           ' the lexicon / English text: where the next line starts (1-based)
+Private mLsLines() As String     ' the lines of the TSV being loaded
+Private mLsHead() As String      ' TSV header of the file being loaded
+Private mLsHave As Boolean
+Private mLsRows As Collection
+Private mLsDict As Object        ' the lexicon (or English list) being built
+Private mLsMs As Double          ' work time of the lexicon load so far
+Private mLsKeys As Variant       ' list names to resolve
+Private mLsBaku As Object        ' the lower tidak_baku forms, left out of the lexicon
+Private mLsRule As Object        ' a big rule whose patterns are being parsed
+Private mLsPats As Collection    ' ... their texts
+Private mLsPatOut As Collection  ' ... the patterns parsed so far
+Private mLsStream As Object      ' the lexicon file being read (ADODB.Stream, utf-8)
+Private mLsJ As Long             ' line index inside mLsLines / line number in mLsText
+
+Private Const LS_SPLIT As Long = 1
+Private Const LS_REST As Long = 2
+Private Const LS_RULES As Long = 3
+Private Const LS_TSV As Long = 4
+Private Const LS_PUBLISH As Long = 5
+Private Const LS_LISTS As Long = 6
+Private Const LS_BAKU As Long = 7
+Private Const LS_LEX_READ As Long = 8
+Private Const LS_LEX_LOAD As Long = 9      ' the text converted in parts (ReadTextUtf8 of 450 KB: about 60 ms)
+Private Const LS_LEX As Long = 10
+Private Const LS_ENG_READ As Long = 11
+Private Const LS_ENG_LOAD As Long = 12
+Private Const LS_ENG As Long = 13
+Private Const LS_MISC As Long = 14
+Private Const LS_COMPILE As Long = 15
+Private Const LS_DONE As Long = 16
+Private Const RULE_HEAVY As Long = 1000   ' a longer rule text is parsed pattern by pattern (SP-04: 37 objects,
+                                          ' about 60 ms in one parse)
+Private Const LS_CHARS As Long = 60000    ' characters of a lexicon file converted per unit
+Private Const LS_LINES As Long = 400  ' lexicon lines per unit (read with InStr: a Split of 60,000 lines,
+                                      ' and freeing them, cost 50-100 ms in one go)
+
 ' The one place that names the affixes KnownWord strips. Suffixes: at most one of group 1, then at
 ' most one of group 2. Prefixes: at most two, any of the list.
 Private Const AFX_SUF1 As String = "nya lah kah pun ku mu"
@@ -42,7 +92,7 @@ Private mAffixOk As Boolean
 
 ' True when rules, lists and both lexicons are loaded for the current data dir (a check is warm).
 Public Function EydDataWarm() As Boolean
-    If mData Is Nothing Then Exit Function
+    If mData Is Nothing Or mStaging Then Exit Function
     If mDir <> EydDataDir() Then Exit Function
     If mLex Is Nothing Or mEng Is Nothing Then Exit Function
     EydDataWarm = True
@@ -78,12 +128,17 @@ Public Sub SK_EYD_Reload()
     Set mKamus = Nothing
     Set mOvWarned = Nothing
     mDir = ""
+    LiveLoadReset
 End Sub
 
 ' Keys: "rules" (Collection, file order = priority), "lists" (name -> Dictionary), "baku" (lower
 ' tidak_baku -> row), "bakuPhrases" (first word -> Collection of rows), "settings", "source"
 ' ("file" or "embedded"), "version", "eydBase", "listDefs" (the raw rules.json "lists").
 Public Function EydData() As Object
+    If mStaging Then                    ' the live tick's chunked load is half way: load it all now
+        LiveLoadReset
+        Set mData = Nothing
+    End If
     If Not mData Is Nothing Then
         If mDir = EydDataDir() Then
             Set EydData = mData
@@ -157,33 +212,36 @@ End Function
 ' TSV text -> Collection of Dictionaries keyed by the header. Lines starting with "#" and blank lines
 ' are skipped; the first other line is the header; CRLF and LF both work; cells are trimmed.
 Public Function ReadTsvText(ByVal text As String) As Collection
-    Dim out As New Collection, lines() As String, i As Long, j As Long, line As String
-    Dim head() As String, cells() As String, haveHead As Boolean, row As Object
+    Dim out As New Collection, lines() As String, i As Long, head() As String, haveHead As Boolean
     Set ReadTsvText = out
     If Len(text) = 0 Then Exit Function
     lines = Split(text, vbLf)
     For i = 0 To UBound(lines)
-        line = lines(i)
-        If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
-        If Len(Trim$(line)) = 0 Then GoTo NextLine
-        If Left$(line, 1) = "#" Then GoTo NextLine
-        cells = Split(line, vbTab)
-        If Not haveHead Then
-            head = cells
-            For j = 0 To UBound(head)
-                head(j) = Trim$(head(j))
-            Next j
-            haveHead = True
-            GoTo NextLine
-        End If
-        Set row = NewDict()
-        For j = 0 To UBound(head)
-            If j <= UBound(cells) Then row(head(j)) = Trim$(cells(j)) Else row(head(j)) = ""
-        Next j
-        out.Add row
-NextLine:
+        TsvLine lines(i), head, haveHead, out
     Next i
 End Function
+
+' One line of a TSV text (ReadTsvText and the live tick's chunked load): the header, or a row added to out.
+Private Sub TsvLine(ByVal line As String, ByRef head() As String, ByRef haveHead As Boolean, ByVal out As Collection)
+    Dim cells() As String, j As Long, row As Object
+    If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+    If Len(Trim$(line)) = 0 Then Exit Sub
+    If Left$(line, 1) = "#" Then Exit Sub
+    cells = Split(line, vbTab)
+    If Not haveHead Then
+        head = cells
+        For j = 0 To UBound(head)
+            head(j) = Trim$(head(j))
+        Next j
+        haveHead = True
+        Exit Sub
+    End If
+    Set row = NewDict()
+    For j = 0 To UBound(head)
+        If j <= UBound(cells) Then row(head(j)) = Trim$(cells(j)) Else row(head(j)) = ""
+    Next j
+    out.Add row
+End Sub
 
 Public Function SK_EYD_DataInfo() As String
     Dim d As Object, o As Object
@@ -340,6 +398,482 @@ Public Function EydEnglish() As Object
     Set EydEnglish = mEng
 End Function
 
+' ---------- the live tick's chunked load (Task 27, P14) ----------
+
+' The live check never blocks typing with a cold load: each tick runs one slice (EydLoadStep) and
+' reschedules. The steps build what LoadEydData, EydLexicon, EydEnglish and the rule compile build, in this
+' order: rules.json split into its rules (one text scan), the rules parsed one by one, the shipped TSVs
+' line by line, the data published (mStaging while its lists and baku are built), the lexicon and the
+' English lines in blocks, kamus saya, then the rules compiled one by one (EydCompileStep). A file read, a
+' split or a compile slice is a unit of its own and ends the slice. Anything unusual (an unreadable file,
+' malformed JSON) is left to the one-go loaders, which log it as they always do.
+
+' True when a check needs no load: rules, lists, both lexicons and the compiled rule index are ready.
+Public Function EydLiveReady() As Boolean
+    If Not EydDataWarm() Then Exit Function
+    EydLiveReady = EydRulesReady(mData)
+End Function
+
+' One slice of the cold load; True when everything is loaded. No unit starts after untilMs (EydNowMs).
+Public Function EydLoadStep(ByVal untilMs As Double) As Boolean
+    On Error GoTo Fail
+    If mLs <> 0 And mLsDir <> EydDataDir() Then LiveLoadReset
+    Do
+        If mLs = 0 Then mLs = FirstLiveStep()
+        If mLs = LS_DONE Then
+            EydLoadStep = EydLiveReady()
+            If Not EydLoadStep Then LiveLoadReset       ' unloaded meanwhile: start again on the next tick
+            Exit Function
+        End If
+        If LiveUnit(untilMs) Then Exit Function
+        If EydNowMs() >= untilMs Then Exit Function
+        If HeavyStep(mLs) Then Exit Function            ' a heavy unit starts a slice, never ends one
+    Loop
+Fail:
+    WriteLog "WARN  EYD: live load step " & mLs & " stopped (" & Err.Number & " " & Err.Description & _
+             "); the rest is loaded in one go"
+    LiveLoadAll
+    EydLoadStep = EydLiveReady()
+End Function
+
+' Steps whose unit is a file read, a split, a JSON parse of the rest of rules.json or a compile slice: each
+' runs first in its slice.
+Private Function HeavyStep(ByVal st As Long) As Boolean
+    Select Case st
+    Case LS_SPLIT, LS_REST, LS_LEX_READ, LS_ENG_READ, LS_COMPILE
+        HeavyStep = True
+    Case LS_TSV
+        HeavyStep = mLsRows Is Nothing                  ' opening the next TSV file
+    End Select
+End Function
+
+' test hook: "step|i|j|pos|text length" of the live load (step 0 = not started)
+Public Function SK_EYD_LoadDebug() As String
+    SK_EYD_LoadDebug = mLs & "|" & mLsI & "|" & mLsJ & "|" & mLsPos & "|" & Len(mLsText)
+End Function
+
+' Forgets the steps; a published but half-built mData (mStaging) is dropped too.
+Private Sub LiveLoadReset()
+    If mStaging Then Set mData = Nothing
+    mStaging = False
+    mLs = 0
+    mLsI = 0
+    mLsJ = 0
+    mLsDir = ""
+    Set mLsDoc = Nothing
+    Set mLsEls = Nothing
+    Set mLsRules = Nothing
+    Set mLsTsv = Nothing
+    Set mLsRows = Nothing
+    Set mLsDict = Nothing
+    Set mLsBaku = Nothing
+    Set mLsRule = Nothing
+    Set mLsPats = Nothing
+    Set mLsPatOut = Nothing
+    If Not mLsStream Is Nothing Then
+        On Error Resume Next
+        mLsStream.Close
+        On Error GoTo 0
+        Set mLsStream = Nothing
+    End If
+    mLsText = ""
+    Erase mLsLines
+    mLsHave = False
+End Sub
+
+Private Function FirstLiveStep() As Long
+    mLsDir = EydDataDir()
+    If mData Is Nothing Or mDir <> mLsDir Then
+        FirstLiveStep = LS_SPLIT
+    ElseIf mLex Is Nothing Then
+        FirstLiveStep = LS_LEX_READ
+    ElseIf mEng Is Nothing Then
+        FirstLiveStep = LS_ENG_READ
+    Else
+        FirstLiveStep = LS_MISC
+    End If
+End Function
+
+' The one-go fallback: what ColdLoad loads, without progress.
+Private Sub LiveLoadAll()
+    Dim scratch As Object
+    On Error Resume Next
+    LiveLoadReset
+    EydData
+    EydLexicon
+    EydEnglish
+    KamusSaya
+    EydList "@pustaka-judul"
+    Set scratch = NewDict()
+    EydCheckText "", scratch                            ' compiles the rule index
+    mLsDir = EydDataDir()
+    mLs = LS_DONE
+End Sub
+
+' One unit of the current step; True when it was heavy (a file read, a split, a compile slice) and the
+' slice ends with it.
+Private Function LiveUnit(ByVal untilMs As Double) As Boolean
+    Dim path As String, txt As String, o As Object, t As Double
+    Select Case mLs
+    Case LS_SPLIT
+        path = mLsDir & "\rules.json"
+        If FileExists(path) Then
+            mLsSource = "file"
+            mLsText = ReadTextUtf8(path)                ' an error ends the steps: the one-go load logs it
+        Else
+            mLsSource = "embedded"
+            mLsText = EmbeddedEydJson("eyd/rules")
+        End If
+        Set mLsEls = New Collection
+        If Not ArraySplit(mLsText, "rules", mLsEls) Then Err.Raise vbObjectError + 640, "EydLoadStep", "rules.json has no rules array"
+        mLs = LS_REST
+        LiveUnit = True
+    Case LS_REST
+        Set mLsDoc = ValidRules(ParseJsonObject(mLsText))   ' the text without its rules ("rules": [])
+        mLsText = ""
+        If mLsDoc Is Nothing Then Err.Raise vbObjectError + 641, "EydLoadStep", "rules.json unreadable"
+        Set mLsRules = New Collection
+        mLsI = 0
+        mLs = LS_RULES
+    Case LS_RULES
+        If Not mLsRule Is Nothing Then                  ' one pattern of a big rule
+            Set o = ParseJsonObject(CStr(mLsPats(mLsPatOut.Count + 1)))
+            If o Is Nothing Then Err.Raise vbObjectError + 643, "EydLoadStep", "rule " & mLsI & " pattern unreadable"
+            mLsPatOut.Add o
+            If mLsPatOut.Count >= mLsPats.Count Then RuleDone
+        ElseIf mLsI < mLsEls.Count Then
+            mLsI = mLsI + 1
+            txt = CStr(mLsEls(mLsI))
+            Set mLsPats = New Collection
+            If Len(txt) > RULE_HEAVY Then
+                If Not ArraySplit(txt, "patterns", mLsPats) Then Set mLsPats = New Collection
+            End If
+            Set o = ParseJsonObject(txt)               ' a big rule without its patterns (they follow one by one)
+            If o Is Nothing Then Err.Raise vbObjectError + 642, "EydLoadStep", "rule " & mLsI & " unreadable"
+            If mLsPats.Count > 0 Then
+                Set mLsRule = o
+                Set mLsPatOut = New Collection
+            Else
+                mLsRules.Add o
+            End If
+        Else
+            Set mLsEls = Nothing
+            mLsStems = TsvStems()
+            Set mLsTsv = NewDict()
+            Set mLsRows = Nothing
+            mLsI = 0
+            mLs = LS_TSV
+        End If
+    Case LS_TSV
+        If mLsI > UBound(mLsStems) Then
+            mLs = LS_PUBLISH
+        ElseIf mLsRows Is Nothing Then
+            If LiveTsvOpen(mLsStems(mLsI)) Then
+                Set mLsRows = New Collection
+                mLsHave = False
+                mLsJ = 0
+            Else
+                mLsI = mLsI + 1                         ' neither a file nor an embedded copy
+            End If
+        Else
+            TsvLine mLsLines(mLsJ), mLsHead, mLsHave, mLsRows
+            mLsJ = mLsJ + 1
+            If mLsJ > UBound(mLsLines) Then
+                Set mLsTsv(mLsStems(mLsI)) = mLsRows
+                Set mLsRows = Nothing
+                Erase mLsLines
+                mLsI = mLsI + 1
+            End If
+        End If
+    Case LS_PUBLISH
+        LivePublish
+    Case LS_LISTS
+        If mLsI > UBound(mLsKeys) Then
+            mLs = LS_BAKU
+        Else
+            mDepth = 0
+            Set mData("lists")(CStr(mLsKeys(mLsI))) = ResolveList("@" & CStr(mLsKeys(mLsI)))
+            mLsI = mLsI + 1
+        End If
+    Case LS_BAKU
+        BuildBaku mData
+        mStaging = False
+        mLs = LS_LEX_READ
+    Case LS_LEX_READ, LS_ENG_READ
+        If mLs = LS_LEX_READ And Not mLex Is Nothing Then
+            mLs = LS_ENG_READ
+        ElseIf mLs = LS_ENG_READ And Not mEng Is Nothing Then
+            mLs = LS_MISC
+        Else
+            t = EydNowMs()
+            If mLs = LS_LEX_READ Then path = mDir & "\id_ID.dic" Else path = mDir & "\en_US.txt"
+            mLsText = ""
+            Set mLsStream = Nothing
+            If FileExists(path) Then                    ' as ReadTextUtf8, in parts (LS_*_LOAD)
+                Set mLsStream = CreateObject("ADODB.Stream")
+                mLsStream.Type = 2
+                mLsStream.Charset = "utf-8"
+                mLsStream.Open
+                mLsStream.LoadFromFile path             ' an error ends the steps: the one-go load logs it
+            End If
+            Set mLsDict = NewDict()
+            mLsDict.CompareMode = vbBinaryCompare
+            mLsPos = 1
+            mLsJ = 0                                    ' line number (id_ID.dic: line 0 is the count)
+            Set mLsBaku = mData("baku")
+            If mLs = LS_LEX_READ Then mLs = LS_LEX_LOAD Else mLs = LS_ENG_LOAD
+            If mLs = LS_LEX_LOAD Then mLsMs = EydNowMs() - t
+            LiveUnit = True
+        End If
+    Case LS_LEX_LOAD, LS_ENG_LOAD
+        t = EydNowMs()
+        If LoadPart() Then
+            If mLs = LS_LEX_LOAD Then mLs = LS_LEX Else mLs = LS_ENG
+        End If
+        If mLs = LS_LEX_LOAD Or mLs = LS_LEX Then mLsMs = mLsMs + EydNowMs() - t
+    Case LS_LEX
+        If Not mLex Is Nothing Then                     ' a full check loaded it meanwhile
+            mLsText = ""
+            mLs = LS_ENG_READ
+        Else
+            t = EydNowMs()
+            LexLines
+            mLsMs = mLsMs + EydNowMs() - t
+        End If
+    Case LS_ENG
+        If Not mEng Is Nothing Then
+            mLsText = ""
+            mLs = LS_MISC
+        Else
+            EngLines
+        End If
+    Case LS_MISC
+        KamusSaya
+        EydList "@pustaka-judul"
+        mLs = LS_COMPILE
+    Case LS_COMPILE
+        If EydCompileStep(mData, untilMs) Then mLs = LS_DONE
+        LiveUnit = True
+    End Select
+End Function
+
+' The shipped TSV stems (the embedded copies; a file in the data dir overrides each one).
+Private Function TsvStems() As String()
+    Dim keys() As String, out() As String, i As Long, n As Long
+    keys = Split(SK_EmbeddedEydKeys(), "|")
+    ReDim out(0 To UBound(keys))
+    n = -1
+    For i = 0 To UBound(keys)
+        If keys(i) <> "eyd/rules" And Left$(keys(i), 4) = "eyd/" Then
+            n = n + 1
+            out(n) = Mid$(keys(i), 5)
+        End If
+    Next i
+    If n < 0 Then
+        ReDim out(0 To 0)
+        out(0) = "baku"
+    Else
+        ReDim Preserve out(0 To n)
+    End If
+    TsvStems = out
+End Function
+
+' The lines of stem's TSV into mLsLines, as EydTsv finds it (file first, then the embedded copy). False when
+' there is neither.
+Private Function LiveTsvOpen(ByVal stem As String) As Boolean
+    Dim path As String, text As String, j As Object
+    path = mLsDir & "\" & stem & ".tsv"
+    If FileExists(path) Then
+        text = ReadTextUtf8(path)                       ' an error ends the steps (EydTsv logs it later)
+    Else
+        Set j = ParseJsonObject(EmbeddedEydJson("eyd/" & stem))
+        If j Is Nothing Then Exit Function
+        If Not j.Exists("tsv") Then Exit Function
+        text = CStr(j("tsv"))
+    End If
+    mLsLines = Split(text, vbLf)
+    If UBound(mLsLines) < 0 Then Exit Function
+    LiveTsvOpen = True
+End Function
+
+' The rules and TSVs become the loaded data (as LoadEydData leaves it); lists and baku follow in steps.
+Private Sub LivePublish()
+    Dim d As Object, doc As Object
+    Set doc = mLsDoc
+    Set mTsv = mLsTsv
+    Set mLsTsv = Nothing
+    Set mRefs = NewDict()
+    Set mCats = NewDict()
+    mDir = mLsDir
+    Set mLex = Nothing
+    Set mEng = Nothing
+    mLexMs = 0
+    Set mKnown = Nothing
+    Set d = NewDict()
+    d("source") = mLsSource
+    Set d("rules") = mLsRules
+    If doc.Exists("version") Then d("version") = doc("version") Else d("version") = 0
+    If doc.Exists("eydBase") Then d("eydBase") = CStr(doc("eydBase")) Else d("eydBase") = ""
+    Set d("settings") = ObjOr(doc, "settings")
+    Set d("listDefs") = ObjOr(doc, "lists")
+    Set d("lists") = NewDict()
+    Set mLsDoc = Nothing
+    Set mLsRules = Nothing
+    Set mData = d
+    mStaging = True
+    mLsKeys = d("listDefs").Keys
+    mLsI = 0
+    mLs = LS_LISTS
+End Sub
+
+' One part of the open lexicon stream appended to mLsText; True when the file is read (BOM dropped, as
+' ReadTextUtf8 does).
+Private Function LoadPart() As Boolean
+    Dim v As Variant
+    If mLsStream Is Nothing Then LoadPart = True: Exit Function
+    v = mLsStream.ReadText(LS_CHARS)
+    If Not IsNull(v) Then
+        If Len(mLsText) = 0 And Len(v) > 0 Then
+            If AscW(Left$(v, 1)) = &HFEFF Then v = Mid$(v, 2)
+        End If
+        mLsText = mLsText & v
+    End If
+    If mLsStream.EOS Then
+        mLsStream.Close
+        Set mLsStream = Nothing
+        LoadPart = True
+    End If
+End Function
+
+' A big rule's patterns are all parsed: it joins the rules.
+Private Sub RuleDone()
+    Set mLsRule("patterns") = mLsPatOut
+    mLsRules.Add mLsRule
+    Set mLsRule = Nothing
+    Set mLsPatOut = Nothing
+    Set mLsPats = Nothing
+End Sub
+
+' The next line of mLsText (without its LF); False at the end.
+Private Function NextLine(ByRef line As String) As Boolean
+    Dim q As Long
+    If mLsPos > Len(mLsText) Then Exit Function
+    q = InStr(mLsPos, mLsText, vbLf)
+    If q = 0 Then q = Len(mLsText) + 1
+    line = Mid$(mLsText, mLsPos, q - mLsPos)
+    mLsPos = q + 1
+    mLsJ = mLsJ + 1
+    NextLine = True
+End Function
+
+' One block of id_ID.dic lines (as EydLexicon reads them, the tidak_baku forms left out as it removes them:
+' removing 300 keys from the finished 46,000-key Dictionary took about 100 ms); after the last, the lexicon
+' is published.
+Private Sub LexLines()
+    Dim i As Long, line As String, p As Long
+    For i = 1 To LS_LINES
+        If Not NextLine(line) Then Exit For
+        If mLsJ > 1 Then                                ' line 1 is the count
+            p = InStr(line, "/")
+            If p > 0 Then line = Left$(line, p - 1)
+            If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+            If Len(line) > 0 Then
+                If Left$(line, 1) <> "-" Then
+                    line = LCase$(line)
+                    If Not mLsBaku.Exists(line) Then mLsDict(line) = True
+                End If
+            End If
+        End If
+    Next i
+    If mLsPos <= Len(mLsText) Then Exit Sub
+    mLsText = ""
+    Set mLsBaku = Nothing
+    Set mLex = mLsDict
+    Set mLsDict = Nothing
+    mLexMs = CLng(mLsMs)
+    WriteLog "INFO  EYD: lexicon " & mLex.Count & " stems in " & mLexMs & " ms (live, in steps)"
+    mLs = LS_ENG_READ
+End Sub
+
+' One block of en_US.txt lines (as EydEnglish reads them); after the last, the list is published.
+Private Sub EngLines()
+    Dim i As Long, line As String
+    For i = 1 To LS_LINES
+        If Not NextLine(line) Then Exit For
+        If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+        If Len(line) > 0 Then mLsDict(LCase$(line)) = True
+    Next i
+    If mLsPos <= Len(mLsText) Then Exit Sub
+    mLsText = ""
+    Set mEng = mLsDict
+    Set mLsDict = Nothing
+    mLs = LS_MISC
+End Sub
+
+' JSON object text -> the texts of the elements of its top-level array member key (els, in order); text keeps
+' everything else, with key: []. One scan over the UTF-16 code units: strings (with escapes) are skipped,
+' brackets counted. False when there is no such top-level array (rules.json "rules", a rule's "patterns").
+Private Function ArraySplit(ByRef text As String, ByVal key As String, ByVal els As Collection) As Boolean
+    Dim b() As Byte, n As Long, i As Long, c As Long, depth As Long, inS As Boolean, esc As Boolean
+    Dim sS As Long, sE As Long, curKey As String, arrS As Long, arrE As Long, elAt As Long, capt As Boolean
+    If Len(text) = 0 Then Exit Function
+    b = text
+    n = (UBound(b) + 1) \ 2
+    arrS = -1
+    arrE = -1
+    elAt = -1
+    For i = 0 To n - 1
+        c = b(2 * i) + 256& * b(2 * i + 1)
+        If inS Then
+            If esc Then
+                esc = False
+            ElseIf c = 92 Then                          ' \
+                esc = True
+            ElseIf c = 34 Then                          ' "
+                inS = False
+                sE = i
+            End If
+        Else
+            Select Case c
+            Case 34
+                If capt And depth = 2 And elAt < 0 Then elAt = i
+                inS = True
+                sS = i
+            Case 58                                     ' :
+                If depth = 1 Then curKey = Mid$(text, sS + 2, sE - sS - 1)
+            Case 44                                     ' ,
+                If depth = 1 Then curKey = ""
+                If capt And depth = 2 Then
+                    If elAt >= 0 Then els.Add Mid$(text, elAt + 1, i - elAt)
+                    elAt = -1
+                End If
+            Case 123, 91                                ' { [
+                If capt And depth = 2 And elAt < 0 Then elAt = i
+                depth = depth + 1
+                If depth = 2 And c = 91 And arrS < 0 And curKey = key Then
+                    capt = True
+                    arrS = i
+                    elAt = -1
+                End If
+            Case 125, 93                                ' } ]
+                depth = depth - 1
+                If capt And depth = 1 Then
+                    If elAt >= 0 Then els.Add Mid$(text, elAt + 1, i - elAt)
+                    elAt = -1
+                    capt = False
+                    arrE = i
+                End If
+            Case 32, 9, 10, 13
+            Case Else
+                If capt And depth = 2 And elAt < 0 Then elAt = i
+            End Select
+        End If
+    Next i
+    If arrS < 0 Or arrE < 0 Then Exit Function
+    text = Left$(text, arrS + 1) & Mid$(text, arrE + 1)
+    ArraySplit = True
+End Function
+
 ' A lower-case word is known when it, or a stem left after stripping affixes, is in EydLexicon.
 ' Stems are at least 3 chars. Suffixes first (one of group 1, then one of group 2), then up to two
 ' prefixes, restoring a melted initial (meny/peny -> s, mem/pem -> p, men/pen -> t, meng/peng -> k).
@@ -426,8 +960,6 @@ End Function
 
 Private Sub LoadEydData()
     Dim d As Object, doc As Object, path As String, text As String, ok As Boolean, k As Variant
-    Dim row As Variant, key As String, first As String, baku As Object, phrases As Object
-    Dim rows As Collection
     Set mTsv = NewDict()
     Set mRefs = NewDict()
     Set mCats = NewDict()
@@ -468,6 +1000,12 @@ Private Sub LoadEydData()
         mDepth = 0
         Set d("lists")(CStr(k)) = ResolveList("@" & CStr(k))
     Next k
+    BuildBaku d
+End Sub
+
+' d("baku") (lower tidak_baku -> row) and d("bakuPhrases") (first word -> rows) from baku.tsv.
+Private Sub BuildBaku(ByVal d As Object)
+    Dim row As Variant, key As String, first As String, baku As Object, phrases As Object, rows As Collection
     Set baku = NewDict()
     Set phrases = NewDict()
     Set rows = EydTsv("baku")

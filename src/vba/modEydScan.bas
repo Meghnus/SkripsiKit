@@ -60,6 +60,7 @@ Private Const OPENER_MAX As Long = 60     ' a body-level paragraph longer than t
 Private Const WD_IN_FIELD_RESULT As Long = 45
 Private Const WALK_CAP_DEFAULT As Long = 200
 Private Const WALK_MS As Double = 20#
+Private Const TD03_WALK As Long = 30      ' Task 27: paragraphs walked back for the live TD-03 state
 
 ' story spans (sorted, merged). Kinds: placeholders F field, Q SEQ field, C content control, M OMath,
 ' S inline shape, R STYLEREF field, N NoProofing run, I italic run (skipItalic), P balanced quote; gap D (deleted text).
@@ -1438,6 +1439,46 @@ Private Function WalkBack(ByVal doc As Document, ByVal p As Paragraph) As Long
         Set pp = pp.Previous
     Loop
     WalkBack = 0
+End Function
+
+' Task 27 (Task 13 hand-off): the TD-03 scan state before paragraph p, as the full check has it there. The
+' walk goes back over Paragraph.Previous to the previous heading (style level 1-9 or SK Judul Non-Bab, which
+' closes any legend block), at most TD03_WALK paragraphs, and never before story position lo (the start of
+' p's note); the paragraphs after that point are fed forward (EydScanFeed) from a closed block. Their text
+' is HeadingText (hidden and deleted text left out), so a field result counts as words here where the full
+' check has a placeholder (rare in a short legend line). A closed block when anything fails.
+Public Function EydScanBefore(ByVal doc As Document, ByVal p As Paragraph, ByVal lo As Long) As Object
+    Dim scan As Object, pp As Paragraph, texts As New Collection, n As Long, sn As String, lvl As Long
+    Dim i As Long, t As String
+    On Error GoTo Fail
+    Set scan = EydNewScanState()
+    If p Is Nothing Then GoTo Done
+    Set mLvl = CreateObject("Scripting.Dictionary")
+    Set pp = p.Previous
+    Do While Not pp Is Nothing
+        If pp.Range.Start < lo Then Exit Do
+        n = n + 1
+        If n > TD03_WALK Then Exit Do
+        sn = ParaStyle(pp)
+        lvl = StyleLevel(doc, sn)
+        If sn = ST_NONCHAPTER Then lvl = 1
+        If lvl >= 1 And lvl <= 9 Then Exit Do
+        t = HeadingText(pp.Range)
+        Do While Len(t) > 0
+            If AscW(Right$(t, 1)) <> 13 And AscW(Right$(t, 1)) <> 7 Then Exit Do
+            t = Left$(t, Len(t) - 1)
+        Loop
+        texts.Add t
+        Set pp = pp.Previous
+    Loop
+    For i = texts.Count To 1 Step -1
+        EydScanFeed scan, CStr(texts(i)), "isi"
+    Next i
+Done:
+    Set EydScanBefore = scan
+    Exit Function
+Fail:
+    Set EydScanBefore = EydNewScanState()
 End Function
 
 ' M2: the item EydParagraphAt returns when reading the paragraph failed: nothing to check (skip / peta).

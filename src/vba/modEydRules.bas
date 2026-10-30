@@ -158,6 +158,9 @@ Private Type ERule
 End Type
 
 Private mFor As Object           ' the EydData() Dictionary the index below was built for
+Private mCmpFor As Object        ' Task 27: the data a chunked compile (EydCompileStep) is working on
+Private mCmpI As Long            ' ... the rules compiled so far
+Private mCmpBase As String       ' eydBase of the data being compiled
 Private mR() As ERule
 Private mRN As Long
 Private mPt() As EPat
@@ -2653,9 +2656,71 @@ Private Sub EnsureCompiled()
     Set mFor = d
 End Sub
 
-Private Sub Compile(ByVal d As Object)
-    Dim r As Variant, base As String, n As Long
+' Task 27 (P14): True when the rule index is compiled for the data d.
+Public Function EydRulesReady(ByVal d As Object) As Boolean
+    If d Is Nothing Then Exit Function
+    EydRulesReady = (d Is mFor)
+End Function
+
+' Task 27 (P14): the live tick compiles the rules of d one by one; no rule starts after untilMs (EydNowMs).
+' True when the index is compiled. A sync compile meanwhile (EnsureCompiled) simply finishes it.
+Public Function EydCompileStep(ByVal d As Object, ByVal untilMs As Double) As Boolean
+    Dim r As Variant
+    If d Is Nothing Then Exit Function
+    If d Is mFor Then EydCompileStep = True: Exit Function
+    If Not mCmpFor Is d Then
+        CompileBegin d
+        Set mCmpFor = d
+        mCmpI = 0
+    End If
     On Error GoTo Fail
+    Do While mCmpI < d("rules").Count
+        mCmpI = mCmpI + 1
+        If IsObject(d("rules")(mCmpI)) Then
+            Set r = d("rules")(mCmpI)
+            CompileRule r, mCmpBase
+        Else
+            WriteLog "WARN  EYD: rules.json holds a rule that is not an object; skipped"
+        End If
+        If EydNowMs() >= untilMs Then Exit Do
+    Loop
+    If mCmpI < d("rules").Count Then Exit Function
+Finish:
+    On Error GoTo 0
+    CompileEnd
+    Set mFor = d
+    Set mCmpFor = Nothing
+    EydCompileStep = True
+    Exit Function
+Fail:
+    WriteLog "ERROR EYD: rules.json not fully compiled (" & Err.Description & ")"
+    Resume Finish
+End Function
+
+Private Sub Compile(ByVal d As Object)
+    Dim r As Variant
+    Set mCmpFor = Nothing
+    CompileBegin d
+    On Error GoTo Fail
+    For Each r In d("rules")
+        If IsObject(r) Then
+            CompileRule r, mCmpBase
+        Else
+            WriteLog "WARN  EYD: rules.json holds a rule that is not an object; skipped"
+        End If
+    Next r
+Sized:
+    On Error GoTo 0
+    CompileEnd
+    Exit Sub
+Fail:
+    WriteLog "ERROR EYD: rules.json not fully compiled (" & Err.Description & ")"
+    Resume Sized
+End Sub
+
+' The empty index for d (Compile and EydCompileStep).
+Private Sub CompileBegin(ByVal d As Object)
+    Dim n As Long
     mErrLogged = 0
     mKeyPri = Array(0, 1, 2, 3, 4)
     mKeyOut = Array(2, 0, 3, 4)
@@ -2673,16 +2738,13 @@ Private Sub Compile(ByVal d As Object)
     Next n
     Set mWarned = NewDict()
     Set mDeadNat = NewDict()
-    If d.Exists("eydBase") Then base = CStr(d("eydBase"))
-    For Each r In d("rules")
-        If IsObject(r) Then
-            CompileRule r, base
-        Else
-            WriteLog "WARN  EYD: rules.json holds a rule that is not an object; skipped"
-        End If
-    Next r
-Sized:
-    On Error GoTo 0
+    mCmpBase = ""
+    If d.Exists("eydBase") Then mCmpBase = CStr(d("eydBase"))
+End Sub
+
+' Sizes the per-check arrays after the last rule (Compile and EydCompileStep).
+Private Sub CompileEnd()
+    Dim n As Long
     n = mPtN
     If n < 1 Then n = 1
     ReDim mStamp(1 To n)
@@ -2695,10 +2757,6 @@ Sized:
     ReDim mCT(1 To n)
     ReDim mCK(1 To n)
     ReDim mCR(1 To n)
-    Exit Sub
-Fail:
-    WriteLog "ERROR EYD: rules.json not fully compiled (" & Err.Description & ")"
-    Resume Sized
 End Sub
 
 ' One rule. On any error the rule is rolled back, logged once (this load) and skipped.

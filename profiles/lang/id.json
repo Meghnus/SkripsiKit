@@ -323,6 +323,7 @@
  "msg.eyd.noIdProofing": "Garis bawah Word untuk kata tidak baku butuh alat pemeriksa bahasa Indonesia di Office. Gelembung dan panel SkripsiKit tetap jalan.",
  "msg.eyd.lexSpellOff": "Pemeriksaan ejaan saat mengetik di Word sedang mati. Tanpa itu Word tidak menampilkan garis bawah, tetapi gelembung, panel, dan menu klik kanan SkripsiKit tetap jalan.",
  "msg.eyd.lexSpellBox": "Nyalakan pemeriksaan ejaan saat mengetik",
+ "msg.eyd.statusPara": "SkripsiKit: {0} saran di paragraf ini",
  "form.frmPageNum.kind.lowerRoman": "Romawi kecil (i, ii)",
  "form.frmPageNum.kind.upperRoman": "Romawi besar (I, II)",
  "form.frmPageNum.kind.arabic": "Angka (1, 2)",

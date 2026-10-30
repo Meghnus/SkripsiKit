@@ -4,6 +4,7 @@ Option Explicit
 Public Const APP_VERSION As String = "0.1.0"
 Private mStarted As Boolean
 Private mDeferTries As Long
+Private mDeferPending As Boolean    ' an OnTime for SK_DeferredStartup is scheduled (EYD arms no tick meanwhile)
 
 Public Function SK_Version() As String
     SK_Version = APP_VERSION
@@ -13,8 +14,11 @@ Public Sub AutoExec()
     SK_Startup
 End Sub
 
-' Word runs AutoExit when it quits or unloads the add-in: no mouse hook may outlive the code it calls.
+' Word runs AutoExit when it quits or unloads the add-in: no mouse hook may outlive the code it calls, and no
+' EYD tick stays scheduled (Task 27).
 Public Sub AutoExit()
+    On Error Resume Next
+    EydShutdown
     WheelOff
 End Sub
 
@@ -22,20 +26,41 @@ End Sub
 ' double-click it starts as a COM server (-Embedding), or with /x, and AutoExec never runs: no key was
 ' bound and Ctrl+1 stayed Word's own line spacing (owner report 2026-10-22). The ribbon load then
 ' starts SkripsiKit once Word is idle; an invisible Word (automation, tests) is left to its caller.
+' Task 27 (Spike 1): Word has one OnTime slot, so no EYD tick is armed while this is pending; its last line
+' arms the first one (through EydInit, which arms only when no tick is pending).
 Public Sub SK_DeferredStartup()
-    If mStarted Then Exit Sub
-    If Not Application.Visible Then
-        mDeferTries = mDeferTries + 1
-        If mDeferTries < 30 Then ScheduleStartup 2
-        Exit Sub
+    mDeferPending = False
+    If Not mStarted Then
+        If Not Application.Visible Then
+            mDeferTries = mDeferTries + 1
+            If mDeferTries < 30 Then ScheduleStartup 2
+            Exit Sub
+        End If
+        SK_Startup
     End If
-    SK_Startup
+    On Error Resume Next
+    If CBool(SK_GetSetting("enabled")) Then EydInit
 End Sub
 
 Public Sub ScheduleStartup(ByVal seconds As Long)
     On Error Resume Next
     Application.OnTime When:=Now + TimeSerial(0, 0, seconds), Name:="SK_DeferredStartup"
-    If Err.Number <> 0 Then WriteLog "WARN startup schedule err=" & Err.Number & " " & Err.Description
+    If Err.Number <> 0 Then
+        WriteLog "WARN startup schedule err=" & Err.Number & " " & Err.Description
+    Else
+        mDeferPending = True
+        EydForgetTick                                   ' Word's one OnTime slot: a pending EYD tick is gone
+    End If
+End Sub
+
+' Task 27: True while SK_DeferredStartup is scheduled and has not run.
+Public Function SK_DeferredPending() As Boolean
+    SK_DeferredPending = mDeferPending
+End Function
+
+' Test hook (SK_EYD_SetFakeDeferredPending): pretend SK_DeferredStartup is (not) pending.
+Public Sub SK_SetDeferPending(ByVal v As Boolean)
+    mDeferPending = v
 End Sub
 
 ' A ribbon click can come before the deferred start (SK_Run).
@@ -53,9 +78,10 @@ Public Sub SK_Startup()
     mStarted = True
     On Error GoTo Fail
     LoadSettings
-    EydInit                                             ' Task 24: user name left by an unfinished apply-safe
+    EydRestoreUserName                                  ' Task 24: always, also with the add-in switched off
     If CBool(SK_GetSetting("enabled")) Then
         BindProfile CStr(SK_GetSetting("keysProfile")), False
+        EydInit                                         ' Task 27: the live check (never when disabled, F20)
     Else
         BindToggleOnly False
     End If

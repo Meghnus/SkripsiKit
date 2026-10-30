@@ -14,6 +14,7 @@ Public Sub SK_SetTestMode(ByVal enabled As Boolean)
     mLastAsk = ""
     SK_SetTestChoice ""
     EydLexTestReset                ' Task 26: .lex fakes and the consent flag back to real
+    EydLiveTestReset               ' Task 27: tick fakes back to real, no real OnTime
 End Sub
 
 Public Sub SK_SetTestAnswer(ByVal answer As Boolean)

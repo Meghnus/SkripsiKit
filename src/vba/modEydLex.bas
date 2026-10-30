@@ -599,6 +599,11 @@ Public Function EydLexRecheckDue(Optional ByVal atTime As Date = 0) As Long
     EydLexRecheckDue = n
 End Function
 
+' Task 27: True while an underline refresh is waiting for its time (the tick keeps running until it ran).
+Public Function EydLexRecheckPending() As Boolean
+    EydLexRecheckPending = mRecheckDue
+End Function
+
 ' The main text is tagged id-ID, or mixed with an Indonesian majority (EydDocLanguage).
 Private Function IsIdDocument(ByVal d As Document) As Boolean
     Dim lid As Long
@@ -1483,6 +1488,10 @@ Public Sub EydClearMarksAction()
     On Error GoTo Fail
     n = ClearMarks(doc)
     gEydBusy = False
+    ' Task 25 M8 (Task 27, the cheapest way): a cleared paragraph's engine text changes, so its model entry is
+    ' stale and the live tick re-checks it when the cursor reaches it; the tick also forgets what it last saw,
+    ' so the paragraph at the cursor is re-checked on the next tick. "Periksa EYD" re-checks them all.
+    If n > 0 Then EydLiveDirty
     If n >= 0 Then Notify T("msg.eyd.marksCleared", n)
     Exit Sub
 Fail:

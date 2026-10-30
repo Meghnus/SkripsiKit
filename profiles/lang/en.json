@@ -323,6 +323,7 @@
  "msg.eyd.noIdProofing": "Word's underline for non-standard words needs the Indonesian proofing tools of Office. The SkripsiKit bubble and panel still work.",
  "msg.eyd.lexSpellOff": "Word's check spelling as you type is off. Without it Word shows no underline, but the SkripsiKit bubble, panel and right-click menu still work.",
  "msg.eyd.lexSpellBox": "Turn on check spelling as you type",
+ "msg.eyd.statusPara": "SkripsiKit: {0} suggestion(s) in this paragraph",
  "form.frmPageNum.kind.lowerRoman": "Lower-case Roman (i, ii)",
  "form.frmPageNum.kind.upperRoman": "Upper-case Roman (I, II)",
  "form.frmPageNum.kind.arabic": "Arabic (1, 2)",
