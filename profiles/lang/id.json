@@ -306,7 +306,7 @@
   "msg.eyd.batch2007": "Terapkan semua yang aman butuh Word 2010 atau lebih baru. Terapkan satu per satu.",
   "msg.eyd.batchProtected": "Dokumen ini dilindungi, jadi Terapkan semua yang aman tidak bisa dijalankan. Buka proteksinya dulu, lalu coba lagi.",
   "msg.eyd.batchCoauthor": "Dokumen ini sedang disunting bersama orang lain. Terapkan perbaikan satu per satu agar tidak bentrok dengan suntingan mereka.",
-  "msg.eyd.batchTracked": "Track Changes menyala: {0} perubahan akan menjadi revisi. Lanjutkan?",
+  "msg.eyd.batchTracked": "Track Changes menyala, jadi setiap perubahan akan tercatat sebagai revisi. Terapkan {0} perubahan sebagai revisi?",
   "msg.eyd.batchFailed": "Terapkan semua yang aman berhenti karena galat setelah {0} perbaikan. Semua perubahannya dibatalkan, jadi teks kembali seperti semula.",
   "msg.eyd.enableRules": "Nyalakan lagi aturan EYD yang dimatikan?\r\rDimatikan: {0}",
   "msg.eyd.enableRulesDefaultOff": "Mati sejak awal, ikut dinyalakan: {0}",

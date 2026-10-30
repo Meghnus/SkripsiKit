@@ -306,7 +306,7 @@
   "msg.eyd.batch2007": "Apply all safe fixes needs Word 2010 or newer. Apply the fixes one by one.",
   "msg.eyd.batchProtected": "This document is protected, so Apply all safe fixes cannot run. Remove the protection first, then try again.",
   "msg.eyd.batchCoauthor": "Other people are editing this document with you. Apply the fixes one by one so they do not clash with their edits.",
-  "msg.eyd.batchTracked": "Track Changes is on: {0} changes will become revisions. Continue?",
+  "msg.eyd.batchTracked": "Track Changes is on, so every change will be recorded as a revision. Apply {0} changes as revisions?",
   "msg.eyd.batchFailed": "Apply all safe fixes stopped with an error after {0} fixes. All its changes were undone, so the text is as it was.",
   "msg.eyd.enableRules": "Turn the disabled EYD rules on again?\r\rDisabled: {0}",
   "msg.eyd.enableRulesDefaultOff": "Off by default, also turned on: {0}",
