@@ -15,7 +15,7 @@ import pytest
 import pythoncom
 
 from conftest import (DOTM, ROOT, _forget_addin, _quiet_word, _restore_vbom, _unload_third_party, _unquiet_word,
-                      _vbom_value, cursor_in_para, run, spelling_errors)
+                      _vbom_value, cursor_in_para, para_text, run, spelling_errors)
 from eyd_util import CSL, H1, KUTIPAN, DocBuilder
 from vbadialog import DialogWatchdog
 from vbom import wait_exit
@@ -745,3 +745,179 @@ def test_find_error_resets_find_formatting(eyd, new_doc):
     assert d.Content.Find.Format is False
     assert word_at(d, "dimana").NoProofing == -1                     # nothing was cleared
     assert eyd.word.Run("SK_EYD_LeakBatch", 0, True) is False         # the batch was closed
+
+
+# ---------- "Tandai sebagai kutipan data" (Task 32, spec 10.15) ----------
+
+DATA_UNDO = "SkripsiKit: kutipan data"
+SLANG = "gak tau sih tapi udah bagus bgt"
+
+
+def mark_data(word, italic=False, quotes=False):
+    return word.Run("SK_EYD_MarkData", italic, quotes)
+
+
+def body(d, i):
+    """Paragraph i without its paragraph mark."""
+    r = d.Paragraphs(i).Range
+    return d.Range(r.Start, r.End - 1)
+
+
+def cell_body(t, row, col):
+    r = t.Cell(row, col).Range
+    r.MoveEnd(1, -1)                                                    # without the end-of-cell mark
+    return r
+
+
+def look(d, i):
+    f = d.Paragraphs(i).Range.Font
+    return f.Italic, f.Bold, f.Name, f.Size, f.Underline
+
+
+def test_mark_data_default_changes_no_look(eyd, new_doc):
+    """Without the ticks only NoProofing and a registry entry of kind data change; the model entry is skip /
+    data at once. eyd.markData (ribbon bEydData) in quiet mode is the form with both ticks off."""
+    d = new_doc(["Kalimat pembuka yang biasa.", SLANG, "Kalimat penutup yang biasa."])
+    d.Paragraphs(1).Range.Font.Bold = True
+    check_findings(eyd)
+    text = d.Content.Text
+    before = [look(d, i) for i in (1, 2, 3)]
+    cursor_in_para(d, 2)
+    assert run(eyd.word, "eyd.markData") == ""
+    assert d.Content.Text == text and d.Revisions.Count == 0
+    assert [look(d, i) for i in (1, 2, 3)] == before
+    assert body(d, 2).NoProofing == -1
+    assert d.Paragraphs(1).Range.NoProofing == 0 and d.Paragraphs(3).Range.NoProofing == 0
+    assert kinds(d) == ["data"] and registry(d)["marks"][0]["t"] == SLANG
+    assert eyd.word.Run("SK_EYD_EntryZone", 2) == "skip|data"          # the model entry, no tick needed
+    assert eyd.word.Run("SK_EYD_Busy") is False
+    assert not [f for f in check_findings(eyd) if f["paraStart"] == d.Paragraphs(2).Range.Start]
+    assert eyd.word.Run("SK_EYD_EntryZone", 2) == "skip|data"          # a full check agrees
+    d.Range(0, 0).Select()
+    assert mark_data(eyd.word) is True                                  # SK_EYD_MarkData: the test entry
+    assert body(d, 1).NoProofing == -1 and kinds(d) == ["data", "data"]
+
+
+def test_mark_data_italic_and_quotes_only_when_ticked(eyd, new_doc):
+    d = new_doc(["Kalimat pembuka.", "kata gak tau.", "kata udah tau.", "kata nggak ada."])
+    check_findings(eyd)
+    cursor_in_para(d, 2)
+    assert mark_data(eyd.word, True, False) is True                     # Miringkan only
+    assert para_text(d, 2) == "kata gak tau."
+    assert body(d, 2).Font.Italic == -1 and body(d, 2).NoProofing == -1
+    cursor_in_para(d, 3)
+    assert mark_data(eyd.word, False, True) is True                     # Beri tanda petik only
+    assert para_text(d, 3) == '"kata udah tau."'
+    assert body(d, 3).Font.Italic == 0 and body(d, 3).NoProofing == -1
+    word_at(d, "nggak").Select()                                         # a selection: only that text
+    assert mark_data(eyd.word, True, True) is True
+    assert para_text(d, 4) == 'kata "nggak" ada.'
+    assert word_at(d, '"nggak"').Font.Italic == -1 and word_at(d, '"nggak"').NoProofing == -1
+    assert word_at(d, "ada.").Font.Italic == 0 and word_at(d, "ada.").NoProofing == 0
+    assert para_text(d, 1) == "Kalimat pembuka." and d.Paragraphs(1).Range.Font.Italic == 0
+    assert kinds(d) == ["data", "data", "data"]
+    assert registry(d)["marks"][1]["t"] == '"kata udah tau."'
+    assert eyd.word.Run("SK_EYD_EntryZone", 3) == "skip|data"          # the model followed the inserted quotes
+    assert eyd.word.Run("SK_EYD_EntryZone", 1) == "isi|"
+
+
+def test_mark_data_table_cells(eyd, new_doc):
+    """A selection over the table: every cell is one piece (quotes around the cell's text); the text around
+    the table is left alone. A collapsed cursor in a cell marks that cell only."""
+    d = new_doc(["Kalimat pembuka.", "", "Kalimat penutup."])
+    t = d.Tables.Add(d.Paragraphs(2).Range, 2, 2)
+    texts = {(1, 1): "gak tau", (1, 2): "udah bagus", (2, 1): "Data dimana", (2, 2): "nggak ada"}
+    for (r, c), s in texts.items():
+        t.Cell(r, c).Range.Text = s
+    check_findings(eyd)
+    t.Range.Select()
+    assert mark_data(eyd.word, False, True) is True
+    for (r, c), s in texts.items():
+        assert cell_body(t, r, c).Text == f'"{s}"', (r, c)
+        assert cell_body(t, r, c).NoProofing == -1, (r, c)
+    assert para_text(d, 1) == "Kalimat pembuka." and d.Paragraphs(1).Range.NoProofing == 0
+    last = d.Paragraphs(d.Paragraphs.Count).Range
+    assert last.Text.rstrip("\r") == "Kalimat penutup." and last.NoProofing == 0
+    assert kinds(d) == ["data"] * 4
+    assert not [f for f in check_findings(eyd) if f["teks"] == "dimana"]
+    d = new_doc(["Kalimat pembuka.", ""])                               # a table of its own (a table added
+    t2 = d.Tables.Add(d.Paragraphs(2).Range, 1, 2)                     # next to t would join it)
+    t2.Cell(1, 1).Range.Text = "satu dua"
+    t2.Cell(1, 2).Range.Text = "tiga empat"
+    c = cell_body(t2, 1, 2)
+    d.Range(c.Start + 1, c.Start + 1).Select()
+    assert mark_data(eyd.word, False, True) is True
+    assert cell_body(t2, 1, 2).Text == '"tiga empat"' and cell_body(t2, 1, 1).Text == "satu dua"
+    assert cell_body(t2, 1, 1).NoProofing == 0 and cell_body(t2, 1, 2).NoProofing == -1
+
+
+def test_mark_data_one_undo_step(eyd, new_doc):
+    """Italics, quotes (tracked changes while Track Changes is on) and the marks are one undo record."""
+    d = new_doc(["Kalimat pembuka.", SLANG])
+    check_findings(eyd)
+    text = d.Content.Text
+    d.TrackRevisions = True
+    try:
+        cursor_in_para(d, 2)
+        assert mark_data(eyd.word, True, True) is True
+        assert para_text(d, 2) == f'"{SLANG}"'
+        assert d.Revisions.Count >= 2 and d.TrackRevisions is True       # the quotes and the italics are tracked
+        assert body(d, 2).NoProofing == -1 and body(d, 2).Font.Italic == -1
+        assert undo_names(eyd.word)[0] == DATA_UNDO
+        assert eyd.word.UndoRecord.IsRecordingCustomRecord is False
+        d.Undo(1)
+        assert d.Content.Text == text and d.Revisions.Count == 0
+        assert d.Content.NoProofing == 0 and d.Content.Font.Italic == 0
+        assert d.TrackRevisions is True
+    finally:
+        d.TrackRevisions = False
+
+
+def test_mark_data_failure_takes_everything_back(eyd, new_doc):
+    """A failure after the quotes (fail point inside the marks, or a failed registry save) takes the quotes,
+    the italics and the marks back and names eyd.markData."""
+    head = lang("msg.err.command").split("{0}")[0]
+    for point in ("eyd.mark", "eyd.marks.save"):
+        d = new_doc(["Kalimat pembuka.", SLANG])
+        text = d.Content.Text
+        cursor_in_para(d, 2)
+        eyd.word.Run("SK_ClearLastMessage")
+        eyd.word.Run("SK_SetFailPoint", point)
+        assert mark_data(eyd.word, True, True) is False, point
+        msg = eyd.word.Run("SK_LastMessage")
+        assert msg.startswith(head) and "eyd.markData" in msg, (point, msg)
+        assert d.Content.Text == text, point
+        assert d.Content.NoProofing == 0 and d.Content.Font.Italic == 0, point
+        assert registry(d) is None, point
+        assert eyd.word.UndoRecord.IsRecordingCustomRecord is False, point
+        assert eyd.word.Run("SK_EYD_Busy") is False, point
+        assert mark_data(eyd.word) is True, point                       # the next mark works
+        assert body(d, 2).NoProofing == -1, point
+
+
+def test_clear_marks_removes_data_marks(eyd, new_doc):
+    """"Hapus tanda abaikan" removes kind data too, never the italics or quotes the user asked for."""
+    d = new_doc(["Kalimat pembuka yang biasa.", SLANG])
+    cursor_in_para(d, 2)
+    assert mark_data(eyd.word, True, True) is True
+    word_at(d, "pembuka").Select()
+    run(eyd.word, "eyd.skipMark")
+    assert kinds(d) == ["data", "skip"]
+    assert run(eyd.word, "eyd.clearMarks") == lang("msg.eyd.marksCleared").replace("{0}", "2")
+    assert d.Content.NoProofing == 0 and registry(d) is None
+    assert para_text(d, 2) == f'"{SLANG}"' and body(d, 2).Font.Italic == -1
+
+
+def test_mark_data_on_protected_doc_shows_message(eyd, new_doc):
+    """F41: SK_EYD_MarkData and eyd.markData explain the protection; no NoProofing is set."""
+    d = new_doc([SLANG])
+    d.Range(0, 0).Select()
+    d.Protect(WD_ALLOW_ONLY_COMMENTS)
+    try:
+        eyd.word.Run("SK_ClearLastMessage")
+        assert mark_data(eyd.word) is False
+        assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.markProtected")
+        assert run(eyd.word, "eyd.markData") == lang("msg.eyd.markProtected")
+        assert d.Content.NoProofing == 0 and registry(d) is None
+    finally:
+        d.Unprotect()

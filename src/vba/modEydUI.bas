@@ -42,7 +42,6 @@ Private Const VK_CONTROL As Long = &H11
 Private Const VK_MENU As Long = &H12
 Private Const ARROW As Long = &H2192&
 Private Const CTX_FIXES As Long = 3                 ' fix1..fix3 in contextMenus14.xml
-Private Const CTX_DATA_ON As Boolean = False         ' ctxEydData: eyd.markData is Task 32's; hidden until then
 Private Const LINK_ARROW As Long = &H2197&           ' the bubble links end in " " & this arrow
 Private mCtxCutLogged As Boolean                     ' review M5: the WARN about more suggestions than items, once
 Private Const QUOTE_MAX As Long = 40                 ' panel (Task 31): a quote is at most this many chars
@@ -51,6 +50,8 @@ Private Const GROUP_ORDER As String = "tidakBaku kataDepan penulisanKata tandaBa
 Private mPanelOpen As Boolean        ' the panel is open (in quiet mode: would be; never shown there)
 Private mPanelLoaded As Boolean      ' frmEydPanel is loaded as the open panel (never in quiet mode)
 Private mPanelDirty As Boolean       ' the model changed while the open panel could not refill
+Private Const HINT_ID As String = "hint:"   ' Task 32: a panel row id of a data-quote hint (hint:<story>|<start>)
+Private mQuoteResult As Boolean      ' Task 32: what the last Tandai of frmEydQuote returned
 
 Private Type RECT
     Left As Long
@@ -393,6 +394,7 @@ Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saran
         Case "apply": SK_EYD_Apply id, saranIndex
         Case "ignore": SK_EYD_Ignore id, False
         Case "ignoreAll": SK_EYD_Ignore id, True
+        Case "data": EydMarkHintOf id                   ' Task 32: the data-quote hint's button
     End Select
     FocusDocument
     EydPanelSync                                        ' Task 31: the open panel follows the model
@@ -732,8 +734,8 @@ Public Function EydCtxLabel(ByVal tag As String) As String
     End Select
 End Function
 
-' Whether item tag shows for the cached finding: a suggestion item per suggestion, Abaikan and Mengapa
-' always, the KBBI link as in the bubble (word findings only).
+' Whether item tag shows for the cached finding: a suggestion item per suggestion, Abaikan, Mengapa and
+' "Tandai sebagai kutipan data" always, the KBBI link as in the bubble (word findings only).
 Public Function EydCtxVisible(ByVal tag As String) As Boolean
     Dim f As Object, n As Long, cnt As Long
     Set f = CtxFinding()
@@ -746,9 +748,8 @@ Public Function EydCtxVisible(ByVal tag As String) As Boolean
         Exit Function
     End If
     Select Case tag
-        Case "ignore", "why": EydCtxVisible = True
+        Case "ignore", "why", "data": EydCtxVisible = True     ' data: Task 32, eyd.markData on the paragraph
         Case "kbbi": EydCtxVisible = (Len(EydFindingKbbi(f)) > 0)
-        Case "data": EydCtxVisible = CTX_DATA_ON
     End Select
 End Function
 
@@ -1050,7 +1051,13 @@ End Function
 
 ' A row button: the bubble's own actions and links; the rule and kamus saya actions of Task 24.
 Public Sub EydPanelAct(ByVal what As String, ByVal id As String)
-    Dim f As Object
+    Dim f As Object, it As Object
+    If EydIsHintId(id) Then                             ' Task 32: the hint row's one button
+        If what <> "data" Then Exit Sub
+        Set it = EydHintEntry(id)
+        If DataHint(it) Then EydMarkHint EydPanelDoc(), it
+        Exit Sub
+    End If
     Set f = EydFinding(id)
     If f Is Nothing Then Exit Sub
     On Error GoTo Fail
@@ -1107,6 +1114,129 @@ End Function
 
 Public Function SK_EYD_PanelLoaded() As Boolean
     SK_EYD_PanelLoaded = mPanelLoaded
+End Function
+
+' ---------- data quotes (Task 32, spec 10.15) ----------
+' eyd.markData (ribbon bEydData, right-click ctxEydData, the hint's button in the bubble and the panel) opens
+' frmEydQuote ("Miringkan", "Beri tanda petik", both unticked); Tandai runs SK_EYD_MarkData (modEydLex). A
+' paragraph that DataHint (modEyd) marks shows one hint instead of its findings: in the panel one row
+' "Sepertinya ini kutipan data", in the bubble the same text, each with the button "Tandai sebagai kutipan
+' data", which selects the paragraph's text and runs eyd.markData. Quiet mode (tests): no form, both
+' ticks off.
+
+' eyd.markData (modEyd EydRunAction; SK_Run's PreCheck already refused a protected or read-only document).
+Public Sub EydMarkDataAction()
+    Dim st As Long
+    If Documents.Count = 0 Then Exit Sub
+    st = Selection.StoryType
+    If st <> wdMainTextStory And st <> wdFootnotesStory And st <> wdEndnotesStory Then
+        Notify T("msg.doc.notBody")
+        Exit Sub
+    End If
+    If SK_IsQuiet() Then
+        mQuoteResult = SK_EYD_MarkData(False, False)
+        Exit Sub
+    End If
+    EydHideBubble
+    frmEydQuote.Show                                    ' modal; Tandai calls EydQuoteMark
+End Sub
+
+' frmEydQuote's Tandai: the ticks as the user left them.
+Public Function EydQuoteMark(ByVal italic As Boolean, ByVal quotes As Boolean) As Boolean
+    mQuoteResult = SK_EYD_MarkData(italic, quotes)
+    EydQuoteMark = mQuoteResult
+End Function
+
+Public Function EydQuoteResult() As Boolean
+    EydQuoteResult = mQuoteResult
+End Function
+
+' The hint's button: the text of entry it (without its paragraph mark) is selected, then eyd.markData runs.
+Public Sub EydMarkHint(ByVal doc As Document, ByVal it As Object)
+    Dim r As Range, b As Long
+    If doc Is Nothing Or it Is Nothing Then Exit Sub
+    b = CLng(it("end")) - 1
+    If b <= CLng(it("start")) Then b = CLng(it("end"))
+    Set r = EydStoryRange(doc, CStr(it("story")), CLng(it("start")), b)
+    If r Is Nothing Then Exit Sub
+    r.Select
+    SK_Run "eyd.markData"
+End Sub
+
+' The bubble's hint button for finding id: its paragraph.
+Public Sub EydMarkHintOf(ByVal id As String)
+    Dim f As Object, doc As Document
+    Set f = EydFinding(id)
+    If f Is Nothing Then Exit Sub
+    Set doc = EydDocOf(f)
+    If doc Is Nothing Then Exit Sub
+    EydMarkHint doc, EydEntryOf(doc, f)
+End Sub
+
+' The panel's rows of doc in document order: per model entry either one hint item (DataHint) or its findings.
+' A hint item is a Dictionary {hint: True, id: "hint:<story>|<start>", teks: the paragraph text, kelompok "",
+' kategori ""}; an entry with no finding still gives its hint (LX-R hidden by defaultOff, P7).
+Public Function EydPanelRows(ByVal doc As Document) As Collection
+    Dim out As New Collection, m As Object, it As Variant, f As Variant, h As Object
+    Set EydPanelRows = out
+    If doc Is Nothing Then Exit Function
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    For Each it In m("entries")
+        If DataHint(it) Then
+            Set h = CreateObject("Scripting.Dictionary")
+            h("hint") = True
+            h("id") = HINT_ID & CStr(it("story")) & "|" & CStr(it("start"))
+            h("teks") = CStr(it("text"))
+            h("kelompok") = ""
+            h("kategori") = ""
+            out.Add h
+        Else
+            For Each f In it("findings")
+                out.Add f
+            Next f
+        End If
+    Next it
+End Function
+
+Public Function EydIsHintRow(ByVal row As Object) As Boolean
+    If row Is Nothing Then Exit Function
+    If row.Exists("hint") Then EydIsHintRow = CBool(row("hint"))
+End Function
+
+Public Function EydIsHintId(ByVal id As String) As Boolean
+    EydIsHintId = (Left$(id, Len(HINT_ID)) = HINT_ID)
+End Function
+
+' The model entry of a hint row id of the active document, or Nothing.
+Public Function EydHintEntry(ByVal id As String) As Object
+    Dim p As Long, rest As String
+    If Not EydIsHintId(id) Or EydPanelDoc() Is Nothing Then Exit Function
+    rest = Mid$(id, Len(HINT_ID) + 1)
+    p = InStr(rest, "|")
+    If p <= 1 Then Exit Function
+    Set EydHintEntry = EydEntryAt(EydPanelDoc(), Left$(rest, p - 1), CLng(Mid$(rest, p + 1)))
+End Function
+
+' A hint row click: the paragraph's text is selected (Word scrolls to it); no bubble. False when the entry
+' is gone or no longer hinted.
+Public Function EydPanelSelectHint(ByVal id As String) As Boolean
+    Dim it As Object, r As Range, b As Long
+    On Error GoTo Fail
+    Set it = EydHintEntry(id)
+    If Not DataHint(it) Then Exit Function
+    b = CLng(it("end")) - 1
+    If b <= CLng(it("start")) Then b = CLng(it("end"))
+    Set r = EydStoryRange(EydPanelDoc(), CStr(it("story")), CLng(it("start")), b)
+    If r Is Nothing Then Exit Function
+    EydHideBubble
+    r.Select
+    On Error Resume Next
+    ActiveWindow.ScrollIntoView Selection.Range, True
+    EydPanelSelectHint = True
+    Exit Function
+Fail:
+    PanelLog "hint row"
 End Function
 
 ' ---------- test hooks ----------

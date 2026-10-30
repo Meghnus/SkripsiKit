@@ -1,0 +1,7 @@
+{ "name": "frmEydQuote", "caption": "Tandai sebagai kutipan data", "width": 300, "height": 214,
+  "controls": [
+    {"type": "Label", "name": "lblInfo", "left": 12, "top": 12, "width": 270, "height": 70, "props": {"WordWrap": true, "Caption": "Teks yang dipilih (atau paragraf di kursor, atau sel tabel yang dipilih) tidak lagi diperiksa ejaannya. Tampilannya tetap sama, kecuali Anda mencentang pilihan di bawah."}},
+    {"type": "CheckBox", "name": "chkItalic", "left": 12, "top": 88, "width": 270, "height": 18, "props": {"Caption": "Miringkan"}},
+    {"type": "CheckBox", "name": "chkQuotes", "left": 12, "top": 110, "width": 270, "height": 18, "props": {"Caption": "Beri tanda petik"}},
+    {"type": "CommandButton", "name": "btnMark", "left": 126, "top": 140, "width": 75, "height": 21, "props": {"Caption": "Tandai", "Default": true}},
+    {"type": "CommandButton", "name": "btnCancel", "left": 207, "top": 140, "width": 75, "height": 21, "props": {"Caption": "Batal", "Cancel": true}} ] }

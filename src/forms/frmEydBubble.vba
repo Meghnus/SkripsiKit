@@ -8,24 +8,37 @@ Option Explicit
 '   cboSaran  only with more than one suggestion
 '   btnApply  only with a suggestion; btnIgnore; btnIgnoreAll
 '   lblKbbi   word findings only;    lblEyd   the rule's EYD page
+' Task 32: a finding in a paragraph that looks like a data quote (DataHint) shows the hint instead: the title
+' "Sepertinya ini kutipan data", a short explanation and only btnData "Tandai sebagai kutipan data".
 
 Private mFindingId As String
 Private mTeks As String
 Private mKbbi As String
 Private mEyd As String
 Private mSaran As Collection
+Private mHint As Boolean        ' Task 32: the data-quote hint is shown
 
 Private Sub UserForm_Initialize()
     ApplyFormCaptions Me
     Me.StartUpPosition = 0                              ' manual: modEydUI sets Left / Top
     lblKbbi.Font.Underline = True
     lblEyd.Font.Underline = True
+    btnData.Caption = T("ribbon.bEydData.label")        ' the same text as the ribbon and the right-click item
+    btnData.Visible = False                             ' only the data-quote hint shows it (ShowHint)
 End Sub
 
 ' Fills the bubble with finding f and lays it out (rows move up over the hidden ones).
 Public Sub ShowFinding(ByVal f As Object)
     Dim i As Long, has As Boolean
     mFindingId = CStr(f("id"))
+    mHint = EydHintedFinding(f)
+    If mHint Then
+        ShowHint
+        Exit Sub
+    End If
+    btnData.Visible = False
+    btnIgnore.Visible = True
+    btnIgnoreAll.Visible = True
     mTeks = CStr(f("teks"))
     mKbbi = EydFindingKbbi(f)
     mEyd = EydFindingEydUrl(f)
@@ -43,6 +56,26 @@ Public Sub ShowFinding(ByVal f As Object)
     btnApply.Visible = has
     lblKbbi.Visible = (Len(mKbbi) > 0)
     lblEyd.Visible = (Len(mEyd) > 0)
+    Arrange
+End Sub
+
+' Task 32: the hint, not the finding (spec 10.15: a hint, not an action; the user decides).
+Private Sub ShowHint()
+    mTeks = ""
+    mKbbi = ""
+    mEyd = ""
+    Set mSaran = New Collection
+    cboSaran.Clear
+    cboSaran.Visible = False
+    lblTitle.Caption = T("eyd.hint.title")
+    lblKind.Caption = ""
+    lblMsg.Caption = T("eyd.hint.msg")
+    btnApply.Visible = False
+    btnIgnore.Visible = False
+    btnIgnoreAll.Visible = False
+    btnData.Visible = True
+    lblKbbi.Visible = False
+    lblEyd.Visible = False
     Arrange
 End Sub
 
@@ -80,6 +113,7 @@ Private Sub Arrange()
     PlaceButton btnApply, x, y
     PlaceButton btnIgnore, x, y
     PlaceButton btnIgnoreAll, x, y
+    PlaceButton btnData, x, y
     y = y + btnIgnore.Height + GAP
     x = M
     If lblKbbi.Visible Then
@@ -103,9 +137,13 @@ Private Sub PlaceButton(ByVal b As Object, ByRef x As Single, ByVal y As Single)
 End Sub
 
 ' Test hook text (SK_FormProbe "eydbubble:<id>"): title|group|message|Terapkan|Abaikan|Abaikan semua|
-' KBBI link|EYD link; a hidden control gives "".
+' KBBI link|EYD link; a hidden control gives "". The data-quote hint (Task 32): title|btnData|message.
 Public Function ProbeText() As String
     Dim s As String
+    If mHint Then
+        ProbeText = lblTitle.Caption & "|" & btnData.Caption & "|" & lblMsg.Caption
+        Exit Function
+    End If
     s = lblTitle.Caption & "|" & lblKind.Caption & "|" & lblMsg.Caption & "|"
     If btnApply.Visible Then s = s & btnApply.Caption
     s = s & "|" & btnIgnore.Caption & "|" & btnIgnoreAll.Caption & "|"
@@ -144,6 +182,11 @@ End Sub
 
 Public Sub btnIgnoreAll_Click()
     EydBubbleAction "ignoreAll", mFindingId, 0
+End Sub
+
+' Task 32: the hint's button marks the finding's paragraph as a data quote (eyd.markData).
+Public Sub btnData_Click()
+    EydBubbleAction "data", mFindingId, 0
 End Sub
 
 Private Sub lblKbbi_Click()

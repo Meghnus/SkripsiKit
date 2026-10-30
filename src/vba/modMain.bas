@@ -121,6 +121,7 @@ Public Function SK_FormSmokeTest() As String
     Load frmGantt: Unload frmGantt
     Load frmEydBubble: Unload frmEydBubble
     Load frmEydKey: Unload frmEydKey
+    Load frmEydQuote: Unload frmEydQuote
     EydUnloadPanel                                  ' Task 31: an open panel first (the shared form instance)
     Load frmEydPanel: Unload frmEydPanel
     SK_FormSmokeTest = "ok"
@@ -209,6 +210,29 @@ Public Function SK_FormProbe(ByVal which As String) As String
         End If
         Unload frmEydPanel
         SK_FormProbe = s
+        Exit Function
+    End If
+    If which = "eydquote" Then                      ' Task 32: caption|lblInfo|Miringkan 0/1|petik 0/1|Tandai|Batal
+        Load frmEydQuote
+        s = frmEydQuote.Caption & "|" & frmEydQuote.lblInfo.Caption & "|" & frmEydQuote.chkItalic.Caption & "=" & _
+            IIf(CBool(frmEydQuote.chkItalic.Value), "1", "0") & "|" & frmEydQuote.chkQuotes.Caption & "=" & _
+            IIf(CBool(frmEydQuote.chkQuotes.Value), "1", "0") & "|" & frmEydQuote.btnMark.Caption & "|" & _
+            frmEydQuote.btnCancel.Caption
+        Unload frmEydQuote
+        SK_FormProbe = s
+        Exit Function
+    End If
+    If Left$(which, 13) = "eydquotemark:" Then     ' Task 32: ticks <italic 0/1><quotes 0/1>, then Tandai (or
+        Load frmEydQuote                            ' "eydquotemark:cancel": Batal); "1" when it marked
+        If Mid$(which, 14) = "cancel" Then
+            frmEydQuote.btnCancel_Click
+            SK_FormProbe = "0"
+            Exit Function
+        End If
+        frmEydQuote.chkItalic.Value = (Mid$(which, 14, 1) = "1")
+        frmEydQuote.chkQuotes.Value = (Mid$(which, 15, 1) = "1")
+        frmEydQuote.btnMark_Click                   ' marks and unloads the form
+        If EydQuoteResult() Then SK_FormProbe = "1" Else SK_FormProbe = "0"
         Exit Function
     End If
     If which = "eydkey" Then                        ' Task 29: selected row|every row (shown text)

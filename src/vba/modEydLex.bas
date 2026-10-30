@@ -24,7 +24,9 @@ Option Explicit
 '                                 semua on an EydLexWanted word), skip ("Lewati pemeriksaan"), data (Task 32)
 '   MarkZones(doc)                the bibliography zone (skipWhy pustaka) of the last full check (P8)
 '   ClearMarks(doc)               "Hapus tanda abaikan": every SkripsiKit mark in the R1 stories
-'   SK_EYD_MarkSelection(kind)    "Lewati pemeriksaan" (skip) / "Tandai sebagai kutipan data" (data)
+'   SK_EYD_MarkSelection(kind)    "Lewati pemeriksaan" (skip)
+'   SK_EYD_MarkData(italic, quotes)  "Tandai sebagai kutipan data" (kind data, Task 32): selection, paragraph
+'                                 or table cells; optional italics and quotes in one undo record
 ' Every mark written is recorded in the DocVar SkripsiKit.EYD.NoProof =
 '   {"v":1,"marks":[{"k":kind,"h":TextHash(range text),"t":Left$(range text, 40)}]}
 ' Spike 5 rules: a mark is read as "<> False" (a mixed range reads wdUndefined 9999999); it is written
@@ -36,6 +38,8 @@ Option Explicit
 
 Private Const NOPROOF_VAR As String = "SkripsiKit.EYD.NoProof"
 Private Const MARK_UNDO As String = "tanda abaikan EYD"   ' Word shows "SkripsiKit: tanda abaikan EYD"
+Private Const DATA_UNDO As String = "kutipan data"        ' Task 32: "SkripsiKit: kutipan data"
+Private Const QUOTE_CHAR As Long = 34                     ' Task 32: the straight double quote
 Private Const T_LEN As Long = 40
 Private Const WD_UNDEF As Long = 9999999
 
@@ -968,7 +972,9 @@ Private Sub RevertWrites(ByVal doc As Document)
     Next x
 End Sub
 
-' Before the first assignment of a batch: Track Changes paused, one undo record opened.
+' Before the first assignment of a batch: Track Changes paused, one undo record opened. Inside a record the
+' caller already opened (Task 32: "SkripsiKit: kutipan data") the batch opens none: the marks join that
+' record, and a failed batch takes its assignments back piece by piece (RevertWrites without Undo).
 Private Sub OpenWrite()
     If mOpen Then Exit Sub
     mOpen = True
@@ -976,8 +982,17 @@ Private Sub OpenWrite()
         mDoc.TrackRevisions = False
         mTrackSet = True
     End If
-    mUndoOpen = BeginUndo(MARK_UNDO)
+    If UndoRecording() Then mUndoOpen = False Else mUndoOpen = BeginUndo(MARK_UNDO)
 End Sub
+
+' True while a custom undo record is being recorded (late bound; False on Word 2007 or on an error).
+Private Function UndoRecording() As Boolean
+    Dim app As Object
+    On Error Resume Next
+    Set app = Application
+    UndoRecording = CBool(app.UndoRecord.IsRecordingCustomRecord)
+    If Err.Number <> 0 Then UndoRecording = False
+End Function
 
 ' One mark of kind on rng (zone, ignore, skip, data); a range over several paragraphs is marked per
 ' paragraph, so each paragraph's piece has its own registry entry (ClearMarks and the F51 notice match
@@ -1504,23 +1519,190 @@ End Sub
 
 ' The model entries of r's story kind that overlap r are re-checked (EydUpdateModel, no length change).
 Private Sub ReCheckTouched(ByVal doc As Document, ByVal r As Range)
+    ReCheckSpan doc, r.StoryType, r.Start, r.End, New Collection
+End Sub
+
+' The model entries of story type st that overlap [lo, hi) (positions before the edits) are re-checked;
+' edits (Array(story kind, position before the edit, length change)) move the later entries first.
+Private Sub ReCheckSpan(ByVal doc As Document, ByVal st As Long, ByVal lo As Long, ByVal hi As Long, _
+                        ByVal edits As Collection)
     Dim m As Object, it As Variant, kind As String, touched As Object
     FailPoint "eyd.mark.recheck"
     Set m = EydModelOf(doc)
     If m Is Nothing Then Exit Sub
-    Select Case r.StoryType
-    Case wdFootnotesStory: kind = "f"
-    Case wdEndnotesStory: kind = "e"
-    Case Else: kind = "m"
-    End Select
+    kind = StoryKind(st)
     Set touched = NewDict()
     For Each it In m("entries")
         If Left$(CStr(it("story")), 1) = kind Then
-            If CLng(it("start")) < r.End And r.Start < CLng(it("end")) Then Set touched(CStr(ObjPtr(it))) = it
+            If CLng(it("start")) < hi And lo < CLng(it("end")) Then Set touched(CStr(ObjPtr(it))) = it
         End If
     Next it
-    If touched.Count > 0 Then EydUpdateModel doc, New Collection, touched
+    If touched.Count > 0 Or edits.Count > 0 Then EydUpdateModel doc, edits, touched
 End Sub
+
+Private Function StoryKind(ByVal st As Long) As String
+    Select Case st
+    Case wdFootnotesStory: StoryKind = "f"
+    Case wdEndnotesStory: StoryKind = "e"
+    Case Else: StoryKind = "m"
+    End Select
+End Function
+
+' ---------- "Tandai sebagai kutipan data" (Task 32, spec 10.15) ----------
+
+' eyd.markData without its form (frmEydQuote's Tandai; the test entry). The pieces (DataPieces): the
+' selection, the paragraph at a collapsed selection, or every cell of a selection that reaches past one
+' table cell, in the main text, a footnote or an endnote. Each piece gets NoProofing and a registry entry of
+' kind data; without the ticks nothing else changes (the look stays). italic sets Font.Italic and quotes puts
+' a straight double quote before and after each piece, only when ticked, and as tracked changes when Track
+' Changes is on (the marks themselves never make a revision, Spike 5). All of it is one undo record
+' "SkripsiKit: kutipan data"; the marks batch adds no record of its own inside it (OpenWrite). A failure
+' takes everything back (that record undone) and shows msg.err.command. A protected document shows
+' msg.eyd.markProtected and changes nothing (F41). The touched model entries are re-checked at once (their
+' findings and the data-quote hint go; no tick, R3). False when nothing was marked.
+Public Function SK_EYD_MarkData(ByVal italic As Boolean, ByVal quotes As Boolean) As Boolean
+    Dim doc As Document, r As Range, st As Long, pieces As Collection, pc As Variant, i As Long
+    Dim undoOpen As Boolean, changed As Boolean, began As Boolean, ed As String
+    Dim lo As Long, hi As Long, edits As New Collection, kind As String, x As Range
+    If gEydBusy Then
+        Notify T("msg.eyd.busy")
+        Exit Function
+    End If
+    If Documents.Count = 0 Then Exit Function
+    Set doc = ActiveDocument
+    If doc.ProtectionType <> wdNoProtection Then
+        Notify T("msg.eyd.markProtected")
+        Exit Function
+    End If
+    Set r = Selection.Range.Duplicate
+    st = r.StoryType
+    If st <> wdMainTextStory And st <> wdFootnotesStory And st <> wdEndnotesStory Then
+        Notify T("msg.doc.notBody")
+        Exit Function
+    End If
+    If r.End <= r.Start Then Set r = r.Paragraphs(1).Range
+    Set pieces = DataPieces(r)
+    If pieces.Count = 0 Then Exit Function
+    lo = pieces(1).Start                                ' the model's positions are the ones before the edits
+    hi = pieces(pieces.Count).End
+    kind = StoryKind(st)
+    If quotes Then
+        For Each pc In pieces
+            edits.Add Array(kind, CLng(pc.Start), 1)
+            edits.Add Array(kind, CLng(pc.End), 1)
+        Next pc
+    End If
+    gEydBusy = True
+    On Error GoTo Fail
+    undoOpen = BeginUndo(DATA_UNDO)
+    For i = pieces.Count To 1 Step -1                   ' end to start (the ranges follow the inserts anyway)
+        Set x = pieces(i)
+        If quotes Then
+            x.InsertBefore ChrW(QUOTE_CHAR)             ' the range grows to hold the new text
+            changed = True
+            x.InsertAfter ChrW(QUOTE_CHAR)
+        End If
+        If italic Then
+            x.Font.Italic = True
+            changed = True
+        End If
+    Next i
+    FailPoint "eyd.markData"
+    EydBeginMarks doc, "eyd.markData"
+    began = True
+    For Each pc In pieces
+        Set x = pc
+        MarkNoProof doc, x, "data"
+    Next pc
+    began = False
+    If EydEndMarks() < 0 Then GoTo Cleanup              ' taken back; msg.err.command was shown
+    If undoOpen Then EndUndo
+    undoOpen = False
+    SK_EYD_MarkData = True
+    On Error Resume Next                                ' the marks are set and recorded: a failed model
+    ReCheckSpan doc, st, lo, hi, edits                  ' refresh is only logged (as SK_EYD_MarkSelection)
+    If Err.Number <> 0 Then WriteLog "WARN  EYD: model not refreshed after a data mark (" & Err.Number & " " & _
+                                     Err.Description & ")"
+    On Error GoTo 0
+    GoTo Done
+Fail:
+    ed = Err.Number & " " & Err.Description
+    Resume Cleanup
+Cleanup:
+    On Error Resume Next
+    If began Then EydEndMarks True
+    If undoOpen Then
+        EndUndo
+        If changed Then doc.Undo 1                      ' the quotes and the italics go with the record
+    End If
+    If Len(ed) > 0 Then
+        WriteLog "ERROR EYD: data quote not marked (" & ed & ")"
+        Notify T("msg.err.command", "eyd.markData", ed, SK_HomeDir()), True
+    End If
+Done:
+    gEydBusy = False
+    EydPanelSync                                        ' an open panel follows the model (Task 31)
+End Function
+
+' The pieces of a data mark as ranges, in document order: per paragraph of r, the part r covers, without its
+' paragraph or cell mark; a paragraph in a table cell that r reaches past gives the whole cell's text
+' instead (once per cell). Empty pieces, empty cells and end-of-row marks give nothing.
+Private Function DataPieces(ByVal r As Range) As Collection
+    Dim out As New Collection, seen As Object, p As Paragraph, pr As Range, c As Range, x As Range
+    Set DataPieces = out
+    Set seen = NewDict()
+    For Each p In r.Paragraphs
+        Set pr = p.Range
+        Set x = Nothing
+        If CBool(pr.Information(wdWithInTable)) Then
+            Set c = CellText(pr)
+            If Not c Is Nothing Then
+                If r.Start >= c.Start And r.End <= c.End Then
+                    Set x = Clipped(pr, r)
+                Else
+                    Set x = c                           ' the selection reaches past this cell: all of it
+                End If
+            End If
+        Else
+            Set x = Clipped(pr, r)
+        End If
+        If Not x Is Nothing Then
+            If Not seen.Exists(CStr(x.Start)) Then
+                seen(CStr(x.Start)) = True
+                out.Add x
+            End If
+        End If
+    Next p
+End Function
+
+' The text of the cell pr lies in, without the end-of-cell mark; Nothing for an empty cell or an end-of-row
+' mark.
+Private Function CellText(ByVal pr As Range) As Range
+    Dim c As Range
+    On Error GoTo Quit
+    Set c = pr.Cells(1).Range.Duplicate
+    c.MoveEnd wdCharacter, -1
+    If c.End > c.Start Then Set CellText = c
+Quit:
+End Function
+
+' pr clipped to r, without trailing paragraph or cell marks; Nothing when nothing is left.
+Private Function Clipped(ByVal pr As Range, ByVal r As Range) As Range
+    Dim x As Range, a As Long, b As Long, c As Long
+    a = pr.Start
+    b = pr.End
+    If a < r.Start Then a = r.Start
+    If b > r.End Then b = r.End
+    If b <= a Then Exit Function
+    Set x = pr.Duplicate
+    x.SetRange a, b
+    Do While x.End > x.Start
+        c = AscW(Right$(x.Text, 1))
+        If c <> 13 And c <> 7 Then Exit Do
+        If x.MoveEnd(wdCharacter, -1) = 0 Then Exit Do
+    Loop
+    If x.End > x.Start Then Set Clipped = x
+End Function
 
 ' ---------- test hooks ----------
 

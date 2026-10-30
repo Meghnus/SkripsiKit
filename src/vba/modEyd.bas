@@ -27,11 +27,15 @@ Option Explicit
 ' shifted by the length change and the edited paragraph is re-checked directly, no tick, R3), applies
 ' Abaikan per occurrence (IgnoredHere) and holds the busy flag gEydBusy and the startup user-name restore.
 ' Task 27: the live tick (modEydLive) keeps the entries of the paragraphs it re-checks (EydLiveUpdate).
+' Task 32: DataHint(entry) tells the bubble and the panel that a paragraph looks like a verbatim data quote;
+' eyd.markData (EydMarkDataAction, modEydUI) marks it.
 
 Private Const WD_UNDEF As Long = 9999999
 Private Const LANG_EN_US As Long = 1033
 Private Const OFFER_MIN As Long = 5           ' language offer: at least this many Indonesian paragraphs
 Private Const KAND_MAX As Long = 2000         ' kandidat.tsv: data lines at most
+Private Const HINT_COUNT As Long = 3          ' data-quote hint (Task 32): rules.json settings dataHintCount ...
+Private Const HINT_RATIO As Double = 0.3      ' ... and dataHintRatio, when the settings do not say
 
 ' R3: True while the checker itself works on a document (full check, Apply, apply-safe, Abaikan, marks).
 ' Event handlers and the live tick return at once while it is set; SK_Run refuses document actions
@@ -91,7 +95,9 @@ Public Sub EydRunAction(ByVal actionId As String)
         EydLexToggle
     Case "eyd.shortcut"                          ' Task 29, modEydKeys (frmEydKey)
         EydShortcutAction
-    Case Else                                    ' markData (32)
+    Case "eyd.markData"                          ' Task 32: frmEydQuote, then SK_EYD_MarkData (modEydLex)
+        EydMarkDataAction
+    Case Else
         Notify T("msg.dispatch.unknown", actionId), True
     End Select
 End Sub
@@ -729,6 +735,102 @@ Public Function EydRelocate(ByVal doc As Document, ByVal f As Object) As Object
         End If
     Next g
     Set EydRelocate = best
+End Function
+
+' ---------- the data-quote hint (Task 32, spec 10.15, P7) ----------
+
+' One model entry (a paragraph occurrence or a table cell's paragraph, F8) looks like a verbatim data quote:
+' its ragam count (word tokens on a ragam row of baku.tsv, written by the engine whether LX-R shows or not:
+' defaultOff, P7, F33) is at least dataHintCount, or the word tokens its findings cover are at least
+' dataHintRatio of its words. The share needs at least dataHintCount covered tokens too: a short normal
+' sentence with one finding ("Data dimana diolah.", 1 of 3 words) is not a data quote (a false hint hides
+' real findings, so it is worse than a missing one). Skip entries are never hinted.
+Public Function DataHint(ByVal entry As Object) As Boolean
+    Dim cnt As Long, ratio As Double, words As Long, covered As Long
+    On Error GoTo Fail
+    If entry Is Nothing Then Exit Function
+    If Not entry.Exists("ragam") Then Exit Function
+    If entry.Exists("zone") Then
+        If entry("zone") = "skip" Then Exit Function
+    End If
+    HintSettings cnt, ratio
+    If CLng(entry("ragam")) >= cnt Then
+        DataHint = True
+        Exit Function
+    End If
+    words = CLng(entry("words"))
+    If words <= 0 Then Exit Function
+    If entry("findings").Count = 0 Then Exit Function
+    covered = CoveredWords(entry)
+    If covered < cnt Then Exit Function
+    DataHint = (CDbl(covered) >= ratio * words - 0.000001)
+    Exit Function
+Fail:
+    DataHint = False
+End Function
+
+' The finding f sits in an entry that DataHint marks (the bubble and the panel show the hint instead).
+Public Function EydHintedFinding(ByVal f As Object) As Boolean
+    Dim doc As Document
+    On Error GoTo Fail
+    If f Is Nothing Then Exit Function
+    Set doc = EydDocOf(f)
+    If doc Is Nothing Then Exit Function
+    EydHintedFinding = DataHint(EydEntryOf(doc, f))
+    Exit Function
+Fail:
+    EydHintedFinding = False
+End Function
+
+Private Sub HintSettings(ByRef cnt As Long, ByRef ratio As Double)
+    Dim st As Object
+    cnt = HINT_COUNT
+    ratio = HINT_RATIO
+    On Error Resume Next
+    Set st = EydData()("settings")
+    If st Is Nothing Then Exit Sub
+    If st.Exists("dataHintCount") Then cnt = CLng(st("dataHintCount"))
+    If st.Exists("dataHintRatio") Then ratio = CDbl(st("dataHintRatio"))
+End Sub
+
+' The word tokens (runs of letters and digits) of the entry's engine text that any of its findings touches.
+Private Function CoveredWords(ByVal it As Object) As Long
+    Dim txt As String, n As Long, hit() As Boolean, f As Variant, a As Long, b As Long, p As Long
+    Dim inWord As Boolean, touched As Boolean
+    txt = CStr(it("text"))
+    n = Len(txt)
+    If n = 0 Then Exit Function
+    ReDim hit(1 To n)
+    For Each f In it("findings")
+        a = CLng(f("paraOffset")) + 1
+        b = a + CLng(f("panjang")) - 1
+        If a < 1 Then a = 1
+        If b > n Then b = n
+        For p = a To b
+            hit(p) = True
+        Next p
+    Next f
+    For p = 1 To n + 1
+        If p <= n Then
+            If IsWordChar(Mid$(txt, p, 1)) Then
+                inWord = True
+                If hit(p) Then touched = True
+                GoTo NextChar
+            End If
+        End If
+        If inWord And touched Then CoveredWords = CoveredWords + 1
+        inWord = False
+        touched = False
+NextChar:
+    Next p
+End Function
+
+Private Function IsWordChar(ByVal ch As String) As Boolean
+    If ch Like "[0-9A-Za-z]" Then
+        IsWordChar = True
+    ElseIf AscW(ch) > 191 Then
+        IsWordChar = (LCase$(ch) <> UCase$(ch))
+    End If
 End Function
 
 ' P2 (F22): the majority language of the last full check of doc; "id" when it was never checked.
@@ -1372,6 +1474,11 @@ Public Function SK_EYD_EntryZone(ByVal i As Long) As String
     Dim it As Object
     Set it = EydEntryAt(ActiveDocument, "m", ActiveDocument.Paragraphs(i).Range.Start)
     If Not it Is Nothing Then SK_EYD_EntryZone = it("zone") & "|" & it("skipWhy")
+End Function
+
+' Task 32: DataHint of the model entry of paragraph i of the active document's main text (False: none).
+Public Function SK_EYD_EntryHint(ByVal i As Long) As Boolean
+    SK_EYD_EntryHint = DataHint(EydEntryAt(ActiveDocument, "m", ActiveDocument.Paragraphs(i).Range.Start))
 End Function
 
 Public Function SK_EYD_DocLanguage() As String

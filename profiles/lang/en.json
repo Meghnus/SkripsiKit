@@ -584,5 +584,14 @@
  "eyd.cat.off": "off",
  "eyd.panel.noDoc": "No document is open.",
  "eyd.panel.otherDoc": "That list belonged to another document; these are the active document's findings.",
- "eyd.panel.listChanged": "The list of fixes changed, so nothing was applied. Check this list, then click Apply again."
+ "eyd.panel.listChanged": "The list of fixes changed, so nothing was applied. Check this list, then click Apply again.",
+ "eyd.hint.title": "This looks like a data quote",
+ "eyd.hint.msg": "This paragraph holds many colloquial words or many findings. If it is a data quote (comments, an interview transcript), mark it so it is not checked. Its text is not changed.",
+ "eyd.panel.hints": "Likely data quotes: {0} paragraphs.",
+ "form.frmEydQuote.caption": "Mark as a data quote",
+ "form.frmEydQuote.lblInfo": "The selected text (or the paragraph at the cursor, or the selected table cells) is no longer spell-checked. It looks the same unless you tick an option below.",
+ "form.frmEydQuote.chkItalic": "Italicise",
+ "form.frmEydQuote.chkQuotes": "Add quotation marks",
+ "form.frmEydQuote.btnMark": "Mark",
+ "form.frmEydQuote.btnCancel": "Cancel"
 }

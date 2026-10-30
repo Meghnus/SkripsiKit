@@ -10,7 +10,8 @@ def test_layouts_have_code_and_valid_types():
     layouts = sorted((ROOT / "src" / "forms").glob("*.json"))
     assert {p.stem for p in layouts} == {"frmShortcuts", "frmCaptionLabel", "frmRemap", "frmPageGen",
                                           "frmSetup", "frmWelcome", "frmPageNum", "frmOldDoc",
-                                          "frmOutline", "frmGantt", "frmEydBubble", "frmEydKey", "frmEydPanel"}
+                                          "frmOutline", "frmGantt", "frmEydBubble", "frmEydKey", "frmEydPanel",
+                                          "frmEydQuote"}
     for p in layouts:
         spec = json.loads(p.read_text(encoding="utf-8"))
         assert spec["name"] == p.stem
@@ -375,3 +376,34 @@ def test_eyd_key_form_lists_usable_candidates_and_saves(word, new_doc):
             settings.write_bytes(old)
         word.Run("SK_ReloadSettings")
         run(word, "settings.keysCtrl")
+
+
+# ---- Task 32: Tandai sebagai kutipan data (frmEydQuote) ---------------------------------------------
+
+def test_eyd_quote_form_ticks_off_and_marks(word, new_doc):
+    """frmEydQuote: "Miringkan" and "Beri tanda petik" start unticked; Tandai marks with the ticks as left,
+    Batal changes nothing."""
+    run(word, "settings.langId")
+    lang = json.loads((ROOT / "profiles" / "lang" / "id.json").read_text(encoding="utf-8"))
+    parts = word.Run("SK_FormProbe", "eydquote").split("|")
+    assert parts == [lang["form.frmEydQuote.caption"], lang["form.frmEydQuote.lblInfo"], "Miringkan=0",
+                     "Beri tanda petik=0", "Tandai", "Batal"]
+    assert lang["form.frmEydQuote.caption"] == lang["ribbon.bEydData.label"] == "Tandai sebagai kutipan data"
+    d = new_doc(["Kalimat pembuka.", "gak tau sih", "udah bagus"])
+    r = d.Paragraphs(2).Range
+    r.Collapse(1)
+    r.Select()
+    assert word.Run("SK_FormProbe", "eydquotemark:cancel") == "0"
+    assert d.Content.NoProofing == 0 and d.Paragraphs(2).Range.Text == "gak tau sih\r"
+    assert word.Run("SK_FormProbe", "eydquotemark:11") == "1"
+    p2 = d.Paragraphs(2).Range
+    assert p2.Text == '"gak tau sih"\r'
+    body = d.Range(p2.Start, p2.End - 1)
+    assert body.Font.Italic == -1 and body.NoProofing == -1
+    r = d.Paragraphs(3).Range
+    r.Collapse(1)
+    r.Select()
+    assert word.Run("SK_FormProbe", "eydquotemark:00") == "1"
+    p3 = d.Paragraphs(3).Range
+    assert p3.Text == "udah bagus\r" and p3.Font.Italic == 0
+    assert d.Range(p3.Start, p3.End - 1).NoProofing == -1

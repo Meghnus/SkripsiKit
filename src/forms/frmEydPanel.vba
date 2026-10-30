@@ -16,6 +16,9 @@ Option Explicit
 '                Terapkan applies only when the safe list is still exactly the one shown (review C1).
 '   chkLiveDoc   EydLiveFor (P1); a click runs eyd.toggleLiveDoc; disabled while eyd.live is off
 '   lblProfile   the rules the campus profile lowered (P3); hidden when none
+' Task 32: a paragraph that looks like a data quote (DataHint) shows one row "Sepertinya ini kutipan data" (its
+' text in the second column) instead of its findings, in the "Semua" filter only; its one row button btnData
+' "Tandai sebagai kutipan data" selects the paragraph and runs eyd.markData (EydPanelAct "data").
 ' MSForms raises Change / Click for changes made by code too: mFilling makes those handlers do nothing.
 ' Every handler returns at once while the checker works (gEydBusy, R3; review I2): a full check calls
 ' DoEvents, and the modeless panel stays clickable meanwhile.
@@ -39,22 +42,28 @@ Private Sub UserForm_Initialize()
     btnKbbi.Caption = EydLinkText(T("form.frmEydBubble.lblKbbi"))
     btnRule.Caption = EydLinkText(T("form.frmEydBubble.lblEyd"))
     btnConfirm.Caption = T("eyd.panel.confirm", 0)
+    btnData.Caption = T("ribbon.bEydData.label")        ' Task 32: the ribbon's and the menu's text
     Refill
 End Sub
 
 ' The list mode, filled from the model of the active document.
 Public Sub Refill()
     Dim doc As Document, fs As Collection, f As Variant, counts As Object, groups As Collection, g As Variant
-    Dim sel As Long, n As Long, s As String, parts As String, k As String
+    Dim sel As Long, n As Long, s As String, parts As String, k As String, nf As Long, nh As Long
     mFilling = True
     EydPanelFilled                                      ' modEydUI: no refill pending any more
     On Error GoTo Fail
     Set doc = EydPanelDoc()
-    Set fs = EydPanelFindings(doc)
+    Set fs = EydPanelRows(doc)                          ' findings, and one hint row per likely data quote
     Set counts = CreateObject("Scripting.Dictionary")
     For Each f In fs
-        k = EydKelompokOf(f)
-        counts(k) = counts(k) + 1
+        If EydIsHintRow(f) Then
+            nh = nh + 1
+        Else
+            nf = nf + 1
+            k = EydKelompokOf(f)
+            counts(k) = counts(k) + 1
+        End If
     Next f
     Set groups = EydPanelGroups(counts)
     cboGroup.Clear
@@ -76,8 +85,11 @@ Public Sub Refill()
         s = T("eyd.panel.notChecked")
     ElseIf fs.Count = 0 Then
         s = T("eyd.panel.none")
+    ElseIf nf = 0 Then
+        s = T("eyd.panel.hints", nh)
     Else
-        s = T("eyd.panel.summary", fs.Count, parts)
+        s = T("eyd.panel.summary", nf, parts)
+        If nh > 0 Then s = s & " " & T("eyd.panel.hints", nh)
     End If
     If Len(mNote) > 0 Then s = mNote & " " & s
     mNote = ""
@@ -123,17 +135,22 @@ Private Sub PutRow(ByRef a() As Variant, ByVal r As Long, ByVal teks As String, 
     a(r, 3) = id
 End Sub
 
-' The rows of fs in the group filter (one array: fast for long lists); no row chosen.
+' The rows of fs in the group filter (one array: fast for long lists); no row chosen. A hint row (Task 32)
+' shows in the "Semua" filter only: "Sepertinya ini kutipan data" | the paragraph's text | "" | its id.
 Private Sub FillRows(ByVal fs As Collection)
     Dim f As Variant, n As Long, r As Long, a() As Variant
     For Each f In fs
-        If Len(mGroup) = 0 Or EydKelompokOf(f) = mGroup Then n = n + 1
+        If InFilter(f) Then n = n + 1
     Next f
     lstFindings.Clear
     If n > 0 Then
         ReDim a(0 To n - 1, 0 To 3)
         For Each f In fs
-            If Len(mGroup) = 0 Or EydKelompokOf(f) = mGroup Then
+            If Not InFilter(f) Then
+            ElseIf EydIsHintRow(f) Then
+                PutRow a, r, T("eyd.hint.title"), EydShortQuote(CStr(f("teks"))), "", CStr(f("id"))
+                r = r + 1
+            Else
                 PutRow a, r, CStr(f("teks")), EydPanelSaran(f), CStr(f("kategori")), CStr(f("id"))
                 r = r + 1
             End If
@@ -144,15 +161,25 @@ Private Sub FillRows(ByVal fs As Collection)
     ShowRowButtons Nothing
 End Sub
 
-' The row buttons that apply to finding f (Nothing: none).
-Private Sub ShowRowButtons(ByVal f As Object)
+Private Function InFilter(ByVal f As Object) As Boolean
+    If Len(mGroup) = 0 Then
+        InFilter = True
+    ElseIf Not EydIsHintRow(f) Then
+        InFilter = (EydKelompokOf(f) = mGroup)
+    End If
+End Function
+
+' The row buttons that apply to finding f (Nothing: none); a hint row (Task 32) has btnData only.
+Private Sub ShowRowButtons(ByVal f As Object, Optional ByVal hint As Boolean = False)
     Dim b As Variant
-    If f Is Nothing Or mConfirm Then
+    If f Is Nothing Or mConfirm Or hint Then
         For Each b In Array(btnApply, btnIgnore, btnIgnoreAll, btnKbbi, btnRule, btnDisable, btnAddDict)
             b.Visible = False
         Next b
+        btnData.Visible = hint And Not mConfirm
         Exit Sub
     End If
+    btnData.Visible = False
     btnApply.Visible = (EydSaranTexts(f).Count > 0)
     btnIgnore.Visible = True
     btnIgnoreAll.Visible = True
@@ -208,6 +235,15 @@ Public Sub lstFindings_Click()
     If mFilling Then Exit Sub
     id = SelectedId()
     If Len(id) = 0 Then Exit Sub
+    If EydIsHintId(id) Then                             ' Task 32: the paragraph of a data-quote hint
+        If Not EydPanelSelectHint(id) Then
+            If Not mConfirm Then Refill
+            Exit Sub
+        End If
+        ShowRowButtons Nothing, True
+        ThemeRefit Me
+        Exit Sub
+    End If
     If Not EydPanelSelect(id) Then                      ' gone or changed: the list follows the model
         If Not mConfirm Then Refill
         Exit Sub
@@ -285,6 +321,12 @@ End Sub
 Public Sub btnAddDict_Click()
     If gEydBusy Then Exit Sub
     RowAction "dict"
+End Sub
+
+' Task 32: "Tandai sebagai kutipan data" on the chosen hint row.
+Public Sub btnData_Click()
+    If gEydBusy Then Exit Sub
+    RowAction "data"
 End Sub
 
 ' R2: ApplySafeAllowed before the confirm mode (2 arguments: no Track Changes question here); a block shows
@@ -486,7 +528,7 @@ Private Function ProbeJson() As String
     d("confirmBtn") = Array(btnConfirm.Visible, btnConfirm.Caption)
     Set b = CreateObject("Scripting.Dictionary")
     For Each nm In Array("btnApply", "btnIgnore", "btnIgnoreAll", "btnKbbi", "btnRule", "btnDisable", "btnAddDict", _
-                         "btnApplySafe", "btnRecheck", "btnClose", "btnConfirm", "btnCancel")
+                         "btnApplySafe", "btnRecheck", "btnClose", "btnConfirm", "btnCancel", "btnData")
         b(CStr(nm)) = Me.Controls(CStr(nm)).Visible
     Next nm
     Set d("buttons") = b

@@ -275,6 +275,7 @@ Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optio
         ElseIf Not only.Exists(CStr(ObjPtr(it))) Then
             GoTo NextEntry
         End If
+        If DataHint(it) Then GoTo NextEntry             ' Task 32: a likely data quote is never changed in bulk
         For Each f In it("findings")
             If f("kategori") = "A" And Not CBool(f("campur")) Then
                 If SaranAt(f, 0, s) Then

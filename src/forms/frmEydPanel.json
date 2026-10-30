@@ -12,6 +12,7 @@
       "props": { "Caption": "Matikan aturan ini" } },
     { "type": "CommandButton", "name": "btnAddDict", "left": 12, "top": 273, "width": 140, "height": 21,
       "props": { "Caption": "Tambah ke kamus saya" } },
+    { "type": "CommandButton", "name": "btnData", "left": 12, "top": 219, "width": 172, "height": 21, "props": {} },
     { "type": "CheckBox", "name": "chkTrack", "left": 12, "top": 219, "width": 312, "height": 18,
       "props": { "Caption": "sebagai Track Changes" } },
     { "type": "Label", "name": "lblProfile", "left": 12, "top": 300, "width": 312, "height": 26,

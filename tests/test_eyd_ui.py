@@ -423,7 +423,7 @@ def test_busy_selection_shows_no_bubble(live, eyd, new_doc):
 
 CTX_TAGS = ["fix1", "fix2", "fix3", "ignore", "kbbi", "why", "data"]
 CTX_CALLBACKS = ("SK_EydCtxGetLabel", "SK_EydCtxGetVisible", "SK_EydCtxOnAction")
-CTX_RESIKO = "risiko (SkripsiKit)|Abaikan|Lihat di KBBI|Mengapa? (EYD)"
+CTX_RESIKO = "risiko (SkripsiKit)|Abaikan|Lihat di KBBI|Mengapa? (EYD)|Tandai sebagai kutipan data"
 
 
 def ctx_items(w):
@@ -452,8 +452,8 @@ def test_ctx_probe_for_resiko(eyd, word, new_doc):
     right_click(word, d, 8)
     assert word.Run("SK_EYD_CtxProbe") == CTX_RESIKO
     items = ctx_items(word)
-    assert all(items[t][0] for t in ("fix1", "ignore", "kbbi", "why"))
-    assert not any(items[t][0] for t in ("fix2", "fix3", "data"))   # one suggestion; data quotes are Task 32
+    assert all(items[t][0] for t in ("fix1", "ignore", "kbbi", "why", "data"))
+    assert not any(items[t][0] for t in ("fix2", "fix3"))           # one suggestion
     assert items["fix2"][1] == "" and items["fix3"][1] == ""
 
 
@@ -473,7 +473,7 @@ def test_ctx_message_only_finding_has_no_fix_item(eyd, word, new_doc):
     f = finding(eyd, "2020", "AB-04")
     assert f["saran"] == []
     right_click(word, d, 1)
-    assert word.Run("SK_EYD_CtxProbe") == "Abaikan|Mengapa? (EYD)"
+    assert word.Run("SK_EYD_CtxProbe") == "Abaikan|Mengapa? (EYD)|Tandai sebagai kutipan data"
 
 
 def test_ctx_labels_identical_to_bubble(eyd, word, new_doc):
@@ -961,7 +961,7 @@ def test_panel_source_rules():
 # ---------- panel, review fix round 1 ----------
 
 PANEL_HANDLERS = ["lstFindings_Click", "cboGroup_Change", "chkLiveDoc_Click"] + [
-    f"{b}_Click" for b in ROW_BUTTONS + ["btnApplySafe", "btnConfirm", "btnCancel", "btnRecheck", "btnClose"]]
+    f"{b}_Click" for b in ROW_BUTTONS + ["btnApplySafe", "btnConfirm", "btnCancel", "btnRecheck", "btnClose", "btnData"]]
 
 
 def safe_ids(w):
@@ -1081,3 +1081,147 @@ def test_panel_focus_only_on_user_actions(eyd, word, new_doc):
     assert "GetForegroundWindow() = h" in fg and "SK_IsQuiet()" in fg
     ssl = proc_body(code, "ShowSafeList")
     assert "On Error GoTo Fail" in ssl and "mFilling = False" in ssl.split("Fail:", 1)[1]
+
+
+# ---------- data quotes (Task 32, spec 10.15, P7) ----------
+# A paragraph with at least dataHintCount (3) ragam words, or whose findings cover at least dataHintRatio (0.3)
+# of its words (and at least 3 of them), shows one hint instead of its findings: one panel row "Sepertinya ini
+# kutipan data" and the same text in the bubble, each with the button "Tandai sebagai kutipan data".
+
+SLANG = "gak tau sih tapi udah bagus bgt"
+DATA_LABEL = "Tandai sebagai kutipan data"
+NOPROOF_VAR = "SkripsiKit.EYD.NoProof"
+
+
+def data_kinds(d):
+    for v in d.Variables:
+        if v.Name == NOPROOF_VAR:
+            return sorted(m["k"] for m in json.loads(v.Value)["marks"])
+    return []
+
+
+def hint_row():
+    return [lang("eyd.hint.title"), SLANG, ""]
+
+
+def test_data_hint_groups_slang_paragraph(eyd, word, new_doc):
+    """The comment shows one hint row and none of its single findings; its button marks the paragraph."""
+    run(word, "settings.langId")
+    d = new_doc(["Data dimana diolah.", SLANG])
+    found = eyd.doc_check()["findings"]
+    assert {f["aturan"] for f in found if f["paraStart"] == d.Paragraphs(2).Range.Start} == {"LX-R"}
+    assert word.Run("SK_EYD_EntryHint", 2) is True and word.Run("SK_EYD_EntryHint", 1) is False
+    p = panel(word)
+    assert p["rows"] == [["dimana", "di mana", CAT_LABEL["A"]], hint_row()]
+    assert p["ids"][1].startswith("hint:")
+    assert p["groups"][0] == "Semua (2)"
+    assert p["summary"] == fill(lang("eyd.panel.summary"), 1, lang("eyd.group.kataDepan") + " 1") + " " + \
+        fill(lang("eyd.panel.hints"), 1)
+    assert panel(word, "eydpanel:group=1")["rows"] == [["dimana", "di mana", CAT_LABEL["A"]]]   # all rows only
+    b = panel(word, "eydpanel:row=1")
+    assert b["buttons"]["btnData"] is True and not any(b["buttons"][n] for n in ROW_BUTTONS)
+    sel = word.Selection
+    assert sel.Text == SLANG                                         # the paragraph's text is selected
+    assert panel(word, "eydpanel:row=0")["buttons"]["btnData"] is False
+    p = panel(word, "eydpanel:row=1;btn=btnData")
+    assert data_kinds(d) == ["data"]
+    assert d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.End - 1).NoProofing == -1
+    assert d.Paragraphs(2).Range.Text.rstrip("\r") == SLANG                # ticks off: the text is unchanged
+    assert p["rows"] == [["dimana", "di mana", CAT_LABEL["A"]]] and word.Run("SK_EYD_EntryZone", 2) == "skip|data"
+
+
+def test_data_hint_not_for_normal_paragraph(eyd, word, new_doc):
+    """Short sentences with one or two findings (33 % of 3 words) and long ones are no data quotes; their
+    findings stay single rows and stay in "Terapkan semua yang aman"."""
+    run(word, "settings.langId")
+    texts = ["Data dimana diolah.", "Data dimana diolah dan dimana disimpan.",
+             "Penelitian ini memakai analisa data dan resiko yang dihitung dengan cermat sekali.", "Ada tapi lain."]
+    new_doc(texts)
+    found = eyd.doc_check()["findings"]
+    assert all(word.Run("SK_EYD_EntryHint", i) is False for i in range(1, len(texts) + 1))
+    p = panel(word)
+    assert p["ids"] == [f["id"] for f in found]
+    assert lang("eyd.hint.title") not in [r[0] for r in p["rows"]]
+    assert [s["teks"] for s in json.loads(word.Run("SK_EYD_SafeList"))].count("dimana") == 3
+
+
+def test_data_hint_by_share_of_words(eyd, word, new_doc):
+    """dataHintRatio: findings on 4 of 4 words make a hint without any ragam word; its A findings leave
+    "Terapkan semua yang aman" (a likely data quote is never changed in bulk)."""
+    run(word, "settings.langId")
+    new_doc(["Data dimana diolah.", "analisa resiko dimana kedepan"])
+    found = eyd.doc_check()["findings"]
+    assert len([f for f in found if f["paraStart"] > 0]) >= 4
+    assert word.Run("SK_EYD_EntryHint", 2) is True
+    assert [r[0] for r in panel(word)["rows"]] == ["dimana", lang("eyd.hint.title")]
+    assert [s["teks"] for s in json.loads(word.Run("SK_EYD_SafeList"))] == ["dimana"]
+
+
+def test_data_hint_counts_ragam_when_lxr_off(eyd, word, new_doc):
+    """P7: with defaultOff on LX-R the comment shows no LX-R finding, and still the one hint row."""
+    run(word, "settings.langId")
+    doc = json.loads((eyd.dir / "rules.json").read_text(encoding="utf-8"))
+    for r in doc["rules"]:
+        if r["id"] == "LX-R":
+            r["defaultOff"] = True
+    (eyd.dir / "rules.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    eyd.reload()
+    new_doc([SLANG])
+    found = eyd.doc_check()["findings"]
+    assert not [f for f in found if f["aturan"] == "LX-R"]
+    assert panel(word)["rows"] == [hint_row()]
+    assert panel(word)["summary"] == fill(lang("eyd.panel.hints"), 1)
+
+
+def test_data_hint_in_bubble(eyd, word, new_doc):
+    """P7: the bubble on any finding of that paragraph shows the hint and its button; the button marks the
+    paragraph. A finding elsewhere keeps the usual bubble."""
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi.", SLANG])
+    found = eyd.doc_check()["findings"]
+    mine = [f for f in found if f["paraStart"] == d.Paragraphs(2).Range.Start]
+    assert len(mine) >= 3
+    for f in mine:
+        assert probe(word, f["id"]) == [lang("eyd.hint.title"), DATA_LABEL, lang("eyd.hint.msg")], f["teks"]
+    other = finding(eyd, "resiko", found=found)
+    assert probe(word, other["id"])[0] == f"resiko {ARROW} risiko"
+    assert lang("ribbon.bEydData.label") == DATA_LABEL
+    d.Range(0, 0).Select()
+    word.Run("EydBubbleAction", "data", mine[0]["id"], 0)                    # the hint's button
+    assert data_kinds(d) == ["data"]
+    assert d.Range(d.Paragraphs(2).Range.Start, d.Paragraphs(2).Range.End - 1).NoProofing == -1
+    assert d.Paragraphs(1).Range.NoProofing == 0
+    assert word.Run("SK_EYD_FindingJson", mine[0]["id"]) == "null"
+
+
+def test_no_lxr_inside_balanced_quote(eyd, word, new_doc):
+    """P7, P8: ragam words inside balanced quotes are never reported; outside them LX-R reports them."""
+    new_doc(['ia menulis "gak tau sih" lalu pergi'])
+    assert not [f for f in eyd.doc_check()["findings"] if f["aturan"] == "LX-R"]
+    new_doc(["ia menulis gak tau"])
+    assert [f["teks"] for f in eyd.doc_check()["findings"] if f["aturan"] == "LX-R"] == ["gak"]
+
+
+def test_ctx_data_item_marks_paragraph(eyd, word, new_doc):
+    """Task 30 carry: ctxEydData shows on a finding with the ribbon's label and runs eyd.markData on the
+    paragraph at the click."""
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi.", "Kalimat lain yang biasa."])
+    finding(eyd, "resiko")
+    right_click(word, d, 8)
+    assert ctx_items(word)["data"] == (True, DATA_LABEL)
+    text = d.Content.Text
+    word.Run("SK_EYD_CtxClick", "data")
+    assert d.Content.Text == text and data_kinds(d) == ["data"]
+    assert d.Range(0, d.Paragraphs(1).Range.End - 1).NoProofing == -1
+    assert d.Paragraphs(2).Range.NoProofing == 0
+    assert word.Run("SK_EYD_CtxProbe") == ""                                 # the finding left the model
+
+
+def test_no_temp_stub_remains():
+    """F22, the final check of the UI tasks: no line of the VBA sources (comments included) holds a TEMP stub."""
+    files = sorted(VBA.glob("*.bas")) + sorted(VBA.glob("*.cls")) + sorted((ROOT / "src" / "forms").glob("*.vba"))
+    assert files
+    hits = [f"{p.name}:{i}" for p in files
+            for i, line in enumerate(p.read_text(encoding="ascii").splitlines(), 1) if "TEMP stub" in line]
+    assert hits == []

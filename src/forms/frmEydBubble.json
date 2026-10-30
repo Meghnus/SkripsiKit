@@ -11,6 +11,8 @@
       "props": { "Caption": "Abaikan" } },
     { "type": "CommandButton", "name": "btnIgnoreAll", "left": 184, "top": 84, "width": 104, "height": 21,
       "props": { "Caption": "Abaikan semua" } },
+    { "type": "CommandButton", "name": "btnData", "left": 12, "top": 84, "width": 170, "height": 21,
+      "props": { "Tag": "primary" } },
     { "type": "Label", "name": "lblKbbi", "left": 12, "top": 112, "width": 134, "height": 15,
       "props": {} },
     { "type": "Label", "name": "lblEyd", "left": 152, "top": 112, "width": 136, "height": 15,
