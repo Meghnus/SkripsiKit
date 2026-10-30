@@ -75,7 +75,7 @@ Public Function SK_EYD_Apply(ByVal id As String, Optional ByVal saranIndex As Lo
         SelectAt doc, story, fEnd + delta
     End If
 Done:
-    gEydBusy = False
+    EydEndBusy
     SK_EYD_Apply = ok
     If ok Then EydScheduleTick
     Exit Function
@@ -96,8 +96,12 @@ End Function
 ' suffix of teks and the suggestion changes: story range [x, y) gets rep (y = x: a pure insertion,
 ' which must follow a visible char of the same seg; rep = "": a deletion, TD-01). Neither end may sit
 ' inside a field result. fEnd = the end of f's range. A finding that fails is dropped (no edit).
+' Final review I1: last, f's entry must still describe its paragraph (EydEntryFresh): an equal teks at a
+' place the model moved wrongly is not enough. fresh: apply-safe's per-pass cache (ObjPtr of the entry ->
+' freshness read before the pass's first edit); Nothing reads it now (Terapkan, one edit).
 Private Function FixPlan(ByVal doc As Document, ByVal f As Object, ByVal k As Long, ByRef x As Long, _
-                         ByRef y As Long, ByRef rep As String, ByRef fEnd As Long) As Boolean
+                         ByRef y As Long, ByRef rep As String, ByRef fEnd As Long, _
+                         Optional ByVal fresh As Object = Nothing) As Boolean
     Dim it As Object, r As Range, s As String, p As Long, q As Long, story As String
     mRefusal = "saran"
     If Not SaranAt(f, k, s) Then Exit Function          ' no such suggestion: the finding stays
@@ -126,6 +130,14 @@ Private Function FixPlan(ByVal doc As Document, ByVal f As Object, ByVal k As Lo
     mRefusal = "fieldResult"
     If InFieldResult(doc, story, x) Then GoTo Refuse
     If InFieldResult(doc, story, y) Then GoTo Refuse
+    mRefusal = "stale"
+    If fresh Is Nothing Then
+        If Not EydEntryFresh(doc, it) Then GoTo Refuse
+    ElseIf Not fresh.Exists(CStr(ObjPtr(it))) Then
+        GoTo Refuse
+    ElseIf Not fresh(CStr(ObjPtr(it))) Then
+        GoTo Refuse
+    End If
     fEnd = r.End
     mRefusal = ""
     FixPlan = True
@@ -261,15 +273,22 @@ End Function
 ' story): not lowered for mixed formatting, with a suggestion, fixable by the Task 22 rule. only =
 ' Nothing for every entry, else a Dictionary ObjPtr -> entry; want (later passes, review M1): only the
 ' re-checked findings of a deferred one (DeferredMatch), never a finding the shown list did not hold.
-Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optional ByVal want As Collection) As Collection
+' Final review I1: only findings of entries that still describe their paragraph (EydEntryFresh, read once
+' per entry), so the confirm list never shows a row apply-safe would skip; fresh (optional) receives that
+' cache (ObjPtr of the entry -> True / False) for the pass that follows.
+Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optional ByVal want As Collection, _
+                              Optional ByVal fresh As Object = Nothing) As Collection
     Dim m As Object, it As Variant, f As Variant, s As String, a As Long, b As Long, n As Long
     Dim keys() As Double, objs() As Object, i As Long, j As Long, kv As Double, ov As Object
-    Dim out As New Collection
+    Dim out As New Collection, began As Boolean, en As Long, es As String, ed As String
     Set SafeFindings = out
     Set m = EydModelOf(doc)
     If m Is Nothing Then Exit Function
+    If fresh Is Nothing Then Set fresh = NewDict()
     ReDim keys(1 To 16)
     ReDim objs(1 To 16)
+    On Error GoTo Fail
+    began = EydFreshBegin(doc)
     For Each it In m("entries")
         If only Is Nothing Then
         ElseIf Not only.Exists(CStr(ObjPtr(it))) Then
@@ -282,6 +301,8 @@ Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optio
                     If FixAllowed(it, f) Then
                         If Not EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
                         ElseIf Not DeferredMatch(want, it, f, a, b) Then
+                        ElseIf Not FreshCached(doc, it, fresh) Then
+                            GoTo NextEntry              ' a stale entry: none of its findings
                         Else
                             n = n + 1
                             If n > UBound(keys) Then
@@ -297,6 +318,9 @@ Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optio
         Next f
 NextEntry:
     Next it
+    If began Then EydScanTickEnd
+    began = False
+    On Error GoTo 0
     For i = 2 To n                                      ' insertion sort, descending
         kv = keys(i)
         Set ov = objs(i)
@@ -313,6 +337,21 @@ NextEntry:
     For i = 1 To n
         out.Add objs(i)
     Next i
+    Exit Function
+Fail:
+    en = Err.Number
+    es = Err.Source
+    ed = Err.Description
+    If began Then EydScanTickEnd
+    Err.Raise en, es, ed
+End Function
+
+' EydEntryFresh of entry it, read once per cache.
+Private Function FreshCached(ByVal doc As Document, ByVal it As Object, ByVal cache As Object) As Boolean
+    Dim k As String
+    k = CStr(ObjPtr(it))
+    If Not cache.Exists(k) Then cache(k) = EydEntryFresh(doc, it)
+    FreshCached = cache(k)
 End Function
 
 ' Review M1: True when want is Nothing, or when f (paragraph it, new story span [a, b)) has the rule of a
@@ -431,6 +470,7 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
     Dim trackSet As Boolean, edits As Collection, spans As Collection, redo As Object, touched As Object
     Dim f As Variant, it As Object, a As Long, b As Long, x As Long, y As Long, rep As String, fEnd As Long
     Dim story As String, delta As Long, failed As Boolean, deferred As Collection, want As Collection
+    Dim fresh As Object
     SK_EYD_ApplySafe = -1
     If gEydBusy Then
         Notify T("msg.eyd.busy")
@@ -438,7 +478,8 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
     End If
     If Documents.Count = 0 Then Exit Function
     Set doc = ActiveDocument
-    Set todo = SafeFindings(doc, Nothing)
+    Set fresh = NewDict()                               ' I1: read before any edit of pass 1 (no typing under
+    Set todo = SafeFindings(doc, Nothing, Nothing, fresh)   ' the modal question in between)
     If Not ApplySafeAllowed(doc, why, asTracked Or todo.Count = 0, todo.Count) Then   ' M2: no question for 0
         If Len(why) > 0 Then Notify why
         Exit Function
@@ -475,7 +516,7 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
                     If Overlaps(spans, Left$(story, 1), a, b) Then
                         Set redo(CStr(ObjPtr(it))) = it
                         deferred.Add Array(Left$(story, 1), CStr(f("aturan")), CStr(ObjPtr(it)), a, b)
-                    ElseIf FixPlan(doc, f, 0, x, y, rep, fEnd) Then
+                    ElseIf FixPlan(doc, f, 0, x, y, rep, fEnd, fresh) Then   ' I1: freshness as read before the pass
                         delta = DoFix(doc, story, x, y, rep)
                         changed = True
                         applied = applied + 1
@@ -491,7 +532,8 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
         Set want = DeferredWindows(deferred, edits)       ' before the model moves: old positions + edits
         EydUpdateModel doc, edits, touched
         If redo.Count = 0 Then Exit For
-        Set todo = SafeFindings(doc, redo, want)
+        Set fresh = NewDict()                           ' I1: the next pass reads it again, before its first edit
+        Set todo = SafeFindings(doc, redo, want, fresh)
         If todo.Count = 0 Then Exit For
     Next pass
     If undoOpen Then EndUndo
@@ -514,7 +556,7 @@ Restore:
         Application.UserName = oldUser
         SetEydSetting "pendingUserName", ""
     End If
-    gEydBusy = False
+    EydEndBusy
     If failed Then
         SK_EYD_ApplySafe = -1
         Notify T("msg.eyd.batchFailed", applied), True
@@ -612,7 +654,7 @@ Public Function SK_EYD_Ignore(ByVal id As String, ByVal allInDoc As Boolean) As 
     End If
     SK_EYD_Ignore = True
 Done:
-    gEydBusy = False
+    EydEndBusy
     Exit Function
 Fail:
     WriteLog "ERROR EYD: Abaikan stopped (" & Err.Number & " " & Err.Description & ")"

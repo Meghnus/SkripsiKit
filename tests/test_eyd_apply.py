@@ -148,6 +148,27 @@ def test_apply_drops_finding_when_text_changed(eyd, new_doc):
     assert model_finding(eyd.word, f["id"]) is None
 
 
+def test_apply_refuses_stale_entry_with_equal_teks(eyd, new_doc):
+    """Final review I1: an edit before a finding leaves its old place holding an equal teks by chance (the
+    later "dimana" moved onto it). The entry no longer describes its paragraph, so Terapkan refuses ("stale")
+    and apply-safe lists and changes nothing; the text check alone would have let both through."""
+    text = "Ini dimana kami tahu dimana itu."
+    d, b, (s,) = build(new_doc, [text])
+    kd = sorted(with_text(check(eyd), "dimana", "KD-01"), key=lambda f: f["mulai"])
+    first, second = s + text.index("dimana"), s + text.index("dimana", text.index("dimana") + 1)
+    assert [f["mulai"] for f in kd] == [first, second]
+    cut = second - first
+    d.Range(s, s + cut).Delete()                                    # no re-check: the model is stale
+    assert d.Range(first, first + len("dimana")).Text == "dimana"   # the old place reads "dimana" again
+    after = d.Content.Text
+    assert safe_list(eyd.word) == []
+    assert apply_safe(eyd.word) == 0
+    assert apply(eyd.word, kd[0]["id"]) is False
+    assert eyd.word.Run("SK_EYD_LastRefusal") == "stale"
+    assert d.Content.Text == after
+    assert model_finding(eyd.word, kd[0]["id"]) is None             # dropped, as any refused finding
+
+
 def test_apply_refuses_range_with_field(eyd, new_doc):
     d, b, (s,) = build(new_doc, ["Data dimana diolah."])
     f = with_text(check(eyd), "dimana", "KD-01")[0]
@@ -519,8 +540,8 @@ def test_edit_inside_field_result_is_refused(eyd, new_doc):
     assert apply(eyd.word, fid) is False
     assert eyd.word.Run("SK_EYD_LastRefusal") == "fieldResult"
     assert d.Content.Text == text
-    plain = b.find(s, "teks")                                          # control: plain text is applied
-    fid = eyd.word.Run("SK_EYD_TestSpan", plain, plain + 4, "Teks")
+    plain = b.find(s, "teks") - s                                      # control: plain text is applied (a real
+    fid = eyd.word.Run("SK_EYD_TestFinding", s, plain, 4, "Teks")     # entry: final review I1 wants it fresh)
     assert apply(eyd.word, fid) is True
     assert "Awal Teks biasa" in d.Content.Text
 

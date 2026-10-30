@@ -13,11 +13,13 @@ Option Explicit
 '   - EydArmTick is called only from the end of a tick (the next tick), from the chain starts (EydInit,
 '     eyd.toggleLive on through EydScheduleTick, eyd.toggleLiveDoc on, App_DocumentChange to a live document
 '     with no tick pending), from App_WindowSelectionChange / App_DocumentChange when the tick is lost
-'     (EydTickLost) and from the bubble's keyboard hook (modEydUI HookKey, Task 28: Esc or a typed key while
-'     the bubble shows; the tick then hides it).
+'     (EydTickLost), from the bubble's keyboard hook (modEydUI HookKey, Task 28: Esc or a typed key while
+'     the bubble shows; the tick then hides it) and from EydArmRefresh (final review I2: a click wrote the
+'     .lex or asked for the underline refresh, and no tick is pending to run it).
 '   - The chain lives while eyd.live is on, the add-in is enabled and the active document is live (P1,
 '     EydLiveFor); otherwise a tick exits without re-arming and no EYD OnTime stays pending. It also keeps
-'     going while a Word underline refresh is due (Task 26, EydLexRecheckDue).
+'     going while a Word underline refresh is due (Task 26, EydLexRecheckDue), with or without a live
+'     document (final review I2: the refresh step runs before the live gate).
 '   - No EYD tick is armed while SK_DeferredStartup is pending; its last line arms the first one (EydInit).
 '   - Accepted cost (user guide, Task 34): while the live check runs on a live document, another add-in's
 '     OnTime due more than about 2 s ahead is cancelled. SetTimer + AddressOf is not used in v1.
@@ -56,6 +58,7 @@ Private Const SCAN_GAP_MS As Double = 1500#     ' the engine runs at most this o
 Private Const IDLE_MS As Double = 700#          ' ... and only after this long without input
 Private Const LOAD_BUDGET_MS As Double = 20#    ' a cold-load slice starts no unit after this (P14: <= 40 ms)
 Private Const LIVE_VAR As String = "SkripsiKit.EYD.Live"
+Private Const REFRESH_S As Long = 6             ' I2: one second past the .lex refresh delay (modEydLex, 5 s)
 
 ' True after EydShutdown (add-in unload, ToggleAddin off): a tick still pending returns at once.
 Public gEydStopped As Boolean
@@ -283,11 +286,30 @@ Public Sub EydScheduleTick()
     If mPending Then EydCount "ticksScheduled"
 End Sub
 
-' A full check (DoEvents) is over: a tick that fired meanwhile gave up (R3), so the chain goes on.
+' A busy section is over (a full check's DoEvents, or a modal question asked while busy): a tick that fired
+' meanwhile gave up (R3), so the chain goes on, or the underline refresh it was due to run (I2).
 Public Sub EydResumeAfterBusy()
     If Not mBusySkip Then Exit Sub
     mBusySkip = False
-    If Not mPending Then EydScheduleTick
+    If mPending Then Exit Sub
+    EydScheduleTick
+    EydArmRefresh
+End Sub
+
+' Final review M1: the one way a busy section ends (R3). Every exit of the checker's own change clears
+' gEydBusy here, so a tick skipped meanwhile is never lost (it re-arms once, EydResumeAfterBusy).
+Public Sub EydEndBusy()
+    gEydBusy = False
+    EydResumeAfterBusy
+End Sub
+
+' Final review I2: a click wrote the .lex (or Periksa EYD asked for a refresh, modEydLex): the tick that
+' runs Word's underline refresh is armed even when no live document keeps the chain going. Nothing when a
+' tick is pending (that one runs it), while stopped, or when no refresh is due.
+Public Sub EydArmRefresh()
+    If gEydStopped Or mPending Then Exit Sub
+    If Not EydLexRecheckPending() Then Exit Sub
+    EydArmTick REFRESH_S
 End Sub
 
 ' The next tick re-reads the paragraph at the cursor even when its text did not change (Task 25 M8: after
@@ -358,9 +380,9 @@ Private Function RunTick() As Object
     r("ran") = True
     On Error GoTo Fail
     If EydBubbleHideDue() Then EydDismissBubble         ' Task 28: the bubble's hook saw Esc or typing
-    If Not LiveOn() Or Not AddinOn() Then GoTo Done     ' F56: no idle OnTime loop
-    EydLexRecheckDue ClockNow()                         ' Task 26: through EydSpellOk, once; never asks
-    more = EydLexRecheckPending()
+    EydLexRecheckDue ClockNow()                         ' Task 26: through EydSpellOk, once; never asks; I2:
+    more = EydLexRecheckPending()                       ' also with live off or no live document
+    If Not LiveOn() Or Not AddinOn() Then GoTo Last     ' F56: no idle OnTime loop (only a due refresh re-arms)
     Set doc = ActiveDoc()
     If doc Is Nothing Then GoTo Last
     If Not EydLiveFor(doc) Then GoTo Last               ' P1: the chain stops on a document that is not live
@@ -378,12 +400,14 @@ Private Function RunTick() As Object
     End If
     If IdleMs() < IDLE_MS Then                          ' ticks fire while typing (Spike 1): wait for a pause
         r("skippedTyping") = True
+        EydCount "ticksSkippedTyping"
         GoTo Rearm
     End If
     r("scanned") = ScanAtCursor(doc)
     If r("scanned") > 0 Then
         mLastScan = TickNow()
         mHaveScan = True
+        EydCount "ticksScanned"
     End If
 Rearm:
     EydArmTick 1
@@ -393,6 +417,7 @@ Last:
 Done:
     EydScanTickEnd                                      ' Task 35: also after an error inside the tick
     r("ms") = EydNowMs() - t0
+    EydCountMax "tickMaxMs", CDbl(r("ms"))
     Exit Function
 Fail:
     If mFailLogged < 20 Then

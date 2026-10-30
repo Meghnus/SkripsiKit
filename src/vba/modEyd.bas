@@ -59,6 +59,7 @@ Private mHintLogged As Long     ' Task 32 review: DataHint errors logged so far 
 Private mHintFor As Object      ' Task 35 review: the EydData() mHintCnt / mHintRatio were read from
 Private mHintCnt As Long
 Private mHintRatio As Double
+Private mCheckEdit As String    ' final review I3 test hook: typed at the start of the main text during a check
 
 Private Function NewDict() As Object
     Set NewDict = CreateObject("Scripting.Dictionary")
@@ -131,7 +132,7 @@ Private Sub RunCheckAction(ByVal withZones As Boolean)
     If withZones Then
         gEydBusy = True                                 ' R3: the marks are the checker's own change
         MarkZones doc
-        gEydBusy = False
+        EydEndBusy
     End If
     If res("complete") Then
         msg = T("msg.eyd.checkDone", res("findings").Count)
@@ -244,8 +245,7 @@ Done:
     If ms < 0 Then ms = ms + 86400000#
     res("ms") = CLng(ms)
     Application.StatusBar = ""
-    gEydBusy = False
-    EydResumeAfterBusy                                  ' Task 27: a tick that fired during DoEvents gave up
+    EydEndBusy                                          ' Task 27: a tick that fired during DoEvents gave up
     Set EydCheckDocument = res
 End Function
 
@@ -627,11 +627,21 @@ End Sub
 
 Private Sub ChkTick(ByVal i As Long, ByVal n As Long)
     Dim dec As Long
+    If i > 0 And Len(mCheckEdit) > 0 Then CheckEditNow
     If n <= 0 Then Exit Sub
     dec = (i * 10) \ n
     If dec <= mChkDec Then Exit Sub
     mChkDec = dec
     ShowProgress T("msg.eyd.checking", dec * 10)
+End Sub
+
+' Test hook (final review I3): the user types above everything while the check's DoEvents runs.
+Private Sub CheckEditNow()
+    Dim s As String
+    s = mCheckEdit
+    mCheckEdit = ""
+    On Error Resume Next
+    ActiveDocument.StoryRanges(wdMainTextStory).InsertBefore s
 End Sub
 
 Private Sub ShowProgress(ByVal msg As String)
@@ -787,23 +797,54 @@ End Function
 ' Task 32 review I1: entry it still describes its paragraph in doc as the document reads now (the F52 test of
 ' EydFindingsAt: same place, text hash, map and end). False when text above or inside it changed since the
 ' check, so a hint never selects or marks stale positions.
+' Final review I1: also the guard of every writer that trusts model positions (FixPlan, apply-safe and its
+' list, MarkZones).
 Public Function EydEntryFresh(ByVal doc As Document, ByVal it As Object) As Boolean
-    Dim r As Range, cur As Object, m As Object
+    Dim m As Object
     On Error GoTo Fail
     If doc Is Nothing Or it Is Nothing Then Exit Function
     Set m = EydModelOf(doc)
     If m Is Nothing Then Exit Function
-    Set r = EydStoryRange(doc, CStr(it("story")), CLng(it("start")), CLng(it("start")))
-    If r Is Nothing Then Exit Function
-    Set cur = EydParagraphAt(doc, r, CStr(m("lang")))
-    If cur Is Nothing Then Exit Function
-    If CStr(cur("story")) <> CStr(it("story")) Or CLng(cur("start")) <> CLng(it("start")) Then Exit Function
-    If TextHash(CStr(cur("text"))) <> it("paraKey") Then Exit Function
-    If cur("segs") <> it("segs") Or cur("ph") <> it("ph") Or cur("end") <> it("end") Then Exit Function
-    EydEntryFresh = True
+    EydEntryFresh = EntryFreshAt(doc, it, 0, CStr(m("lang")))
     Exit Function
 Fail:
     EydEntryFresh = False
+End Function
+
+' Entry it, moved by s, describes the paragraph doc holds there now: same story and start, text hash, end,
+' and map (segs and ph moved by s, as ShiftEntry moves them). The bibliography walk is left out (knownBib
+' 0): the zone is not compared, and the text, map and end do not depend on it.
+Private Function EntryFreshAt(ByVal doc As Document, ByVal it As Object, ByVal s As Long, _
+                              ByVal lang As String) As Boolean
+    Dim r As Range, cur As Object, a As Long
+    On Error GoTo Fail
+    a = CLng(it("start")) + s
+    Set r = EydStoryRange(doc, CStr(it("story")), a, a)
+    If r Is Nothing Then Exit Function
+    Set cur = EydParagraphAt(doc, r, lang, 0)
+    If cur Is Nothing Then Exit Function
+    If CStr(cur("story")) <> CStr(it("story")) Or CLng(cur("start")) <> a Then Exit Function
+    If TextHash(CStr(cur("text"))) <> it("paraKey") Then Exit Function
+    If CLng(cur("end")) <> CLng(it("end")) + s Then Exit Function
+    If s = 0 Then
+        If cur("segs") <> it("segs") Or cur("ph") <> it("ph") Then Exit Function
+    Else
+        If CStr(cur("segs")) <> ShiftList(CStr(it("segs")), s, 1, -1) Then Exit Function
+        If CStr(cur("ph")) <> ShiftList(CStr(it("ph")), s, 1, 2) Then Exit Function
+    End If
+    EntryFreshAt = True
+    Exit Function
+Fail:
+    EntryFreshAt = False
+End Function
+
+' Many freshness checks in a row (apply-safe and its list, MarkZones): the scan's run settings are made once
+' (EydScanTickBegin) unless a live tick holds them already. True when this call began them: the caller then
+' ends them (EydScanTickEnd) on every path.
+Public Function EydFreshBegin(ByVal doc As Document) As Boolean
+    If EydScanTickOn() Then Exit Function
+    EydScanTickBegin doc
+    EydFreshBegin = True
 End Function
 
 Private Sub HintLog(ByVal where As String)
@@ -1154,7 +1195,7 @@ Public Function EydLiveUpdate(ByVal doc As Document, ByVal cur As Object, ByVal 
         ElseIf cur("skipWhy") = "peta" Then
             scan("td03Block") = False
         End If
-        LiveEntry m, it, cur, scanIn, dCount            ' an entry without findings
+        LiveEntry doc, m, it, cur, scanIn, dCount       ' an entry without findings
         Exit Function
     End If
     If Not it Is Nothing Then
@@ -1163,7 +1204,7 @@ Public Function EydLiveUpdate(ByVal doc As Document, ByVal cur As Object, ByVal 
             Exit Function
         End If
     End If
-    LiveEntry m, it, cur, scanIn, dCount
+    LiveEntry doc, m, it, cur, scanIn, dCount
     EngineCheck doc, it, scan, RunLabels(doc), IgnoreKeys(doc)   ' advances scan past this paragraph
     dCount = dCount + it("findings").Count
     EydLiveUpdate = True
@@ -1171,12 +1212,24 @@ End Function
 
 ' it (the entry at cur's place, or Nothing) holds cur's reading without findings afterwards. An entry at the
 ' same place that changed length moves the later entries of its story kind; a new entry (cur itself, panel
-' ruling) replaces the entries it overlaps.
-Private Sub LiveEntry(ByVal m As Object, ByRef it As Object, ByVal cur As Object, ByVal scanIn As Boolean, _
-                      ByRef dCount As Long)
+' ruling) replaces the entries it overlaps. Final review I1: the move is right only when the edit stayed
+' inside the paragraph (typing). Enter splits it and Backspace joins two, and then the later entries did not
+' move by the length change: so they move only when the next entry, moved, still describes the paragraph
+' there (NextMoves); otherwise they leave the model (fewer findings until the next tick or check there,
+' never findings at wrong places).
+Private Sub LiveEntry(ByVal doc As Document, ByVal m As Object, ByRef it As Object, ByVal cur As Object, _
+                      ByVal scanIn As Boolean, ByRef dCount As Long)
+    Dim s As Long
     If Not it Is Nothing Then
         dCount = dCount - it("findings").Count
-        If CLng(it("end")) <> CLng(cur("end")) Then LiveShift m, it, CLng(cur("end")) - CLng(it("end"))
+        s = CLng(cur("end")) - CLng(it("end"))
+        If s <> 0 Then
+            If NextMoves(doc, m, it, s) Then
+                LiveShift m, it, s
+            Else
+                dCount = dCount - LiveDropAfter(m, it)
+            End If
+        End If
         ClearEntryFindings it
         TakeReading it, cur
     Else
@@ -1221,6 +1274,52 @@ Private Sub LiveShift(ByVal m As Object, ByVal it As Object, ByVal s As Long)
     Next e
     Set m("idx") = d
 End Sub
+
+' Final review I1: the first entry of it's story kind after it, moved by s, still describes its paragraph
+' (EntryFreshAt). True when there is no such entry (nothing to move).
+Private Function NextMoves(ByVal doc As Document, ByVal m As Object, ByVal it As Object, ByVal s As Long) As Boolean
+    Dim e As Variant, kind As String, st As Long, nx As Object
+    kind = Left$(CStr(it("story")), 1)
+    st = CLng(it("start"))
+    For Each e In m("entries")
+        If Left$(CStr(e("story")), 1) = kind Then
+            If CLng(e("start")) > st Then
+                If nx Is Nothing Then
+                    Set nx = e
+                ElseIf CLng(e("start")) < CLng(nx("start")) Then
+                    Set nx = e
+                End If
+            End If
+        End If
+    Next e
+    If nx Is Nothing Then
+        NextMoves = True
+    Else
+        NextMoves = EntryFreshAt(doc, nx, s, CStr(m("lang")))
+    End If
+End Function
+
+' Final review I1: the entries of it's story kind after it leave the model, their findings mById; the number
+' of findings they held.
+Private Function LiveDropAfter(ByVal m As Object, ByVal it As Object) As Long
+    Dim e As Variant, kind As String, st As Long, keep As New Collection, f As Variant, gone As Boolean
+    kind = Left$(CStr(it("story")), 1)
+    st = CLng(it("start"))
+    For Each e In m("entries")
+        If Left$(CStr(e("story")), 1) = kind And CLng(e("start")) > st Then
+            For Each f In e("findings")
+                If mById.Exists(CStr(f("id"))) Then mById.Remove CStr(f("id"))
+                LiveDropAfter = LiveDropAfter + 1
+            Next f
+            gone = True
+        Else
+            keep.Add e
+        End If
+    Next e
+    If Not gone Then Exit Function
+    Set m("entries") = keep
+    RebuildIdx m
+End Function
 
 ' Removes the entries of cur's story kind that overlap cur's range (stale after an edit the tick did not
 ' see); the number of findings they held.
@@ -1406,6 +1505,16 @@ Public Sub EydCount(ByVal name As String)
     If mCounters.Exists(name) Then mCounters(name) = mCounters(name) + 1 Else mCounters(name) = 1
 End Sub
 
+' The largest value seen for name since the last reset (tickMaxMs).
+Public Sub EydCountMax(ByVal name As String, ByVal v As Double)
+    If mCounters Is Nothing Then SK_EYD_ResetCounters
+    If Not mCounters.Exists(name) Then
+        mCounters(name) = v
+    ElseIf v > CDbl(mCounters(name)) Then
+        mCounters(name) = v
+    End If
+End Sub
+
 Public Sub SK_EYD_ResetCounters()
     Set mCounters = NewDict()
     mCounters("bubbleShows") = 0
@@ -1416,9 +1525,13 @@ Public Sub SK_EYD_ResetCounters()
     mCounters("spellBlocked") = 0                       ' ... or stopped it (no proofing tools)
     mCounters("armCalls") = 0                           ' Task 27: calls of EydArmTick that scheduled
     mCounters("armNow") = 0                             ' ... of them EydArmTick 0 (the cold load while idle)
+    mCounters("ticksSkippedTyping") = 0                 ' ticks that waited because the user was typing
+    mCounters("ticksScanned") = 0                       ' ticks that re-checked at least one paragraph
+    mCounters("tickMaxMs") = 0#                         ' the slowest tick (ms) since the reset
 End Sub
 
-' JSON {bubbleShows, bubbleMoves, ticksRun, ticksScheduled, spellCalls, spellBlocked, armCalls, armNow, pending,
+' JSON {bubbleShows, bubbleMoves, ticksRun, ticksScheduled, spellCalls, spellBlocked, armCalls, armNow,
+' ticksSkippedTyping, ticksScanned, tickMaxMs (the real-Word script reads these three), pending,
 ' pendingTarget, events, bubbleShown, hookInstalled}; pending (0 or 1: a live tick is scheduled), its macro
 ' and events (the clsEydEvents object is set) are read now (Task 27), and so are bubbleShown and
 ' hookInstalled (0 or 1, Task 28).
@@ -1548,6 +1661,46 @@ Public Function SK_EYD_EntryFindings(ByVal i As Long) As String
         out.Add d
     Next f
     SK_EYD_EntryFindings = JsonConverter.ConvertToJson(out)
+End Function
+
+' Final review I3: text typed at the start of the main text after the next check has read its paragraphs
+' (at its first progress step after the extraction), as typing during its DoEvents would; "" = none.
+Public Sub SK_EYD_SetCheckEdit(ByVal s As String)
+    mCheckEdit = s
+End Sub
+
+' Final review I1: JSON {count, findings: [{id, aturan, teks, fresh, here}]} of the active document's model:
+' count is EydFindingCount (the ribbon and the panel), fresh is EydEntryFresh of the finding's entry and here
+' the text the document holds at the finding's mapped span now (no finding is dropped, unlike EydResolve).
+Public Function SK_EYD_ModelAudit() As String
+    Dim doc As Document, m As Object, it As Variant, f As Variant, d As Object, out As New Collection
+    Dim res As Object, a As Long, b As Long, r As Range, fresh As Boolean
+    Set doc = ActiveDocument
+    Set res = NewDict()
+    res("count") = EydFindingCount(doc)
+    Set m = EydModelOf(doc)
+    If Not m Is Nothing Then
+        For Each it In m("entries")
+            If it("findings").Count > 0 Then
+                fresh = EydEntryFresh(doc, it)
+                For Each f In it("findings")
+                    Set d = NewDict()
+                    d("id") = f("id")
+                    d("aturan") = f("aturan")
+                    d("teks") = f("teks")
+                    d("fresh") = fresh
+                    d("here") = Null
+                    If EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
+                        Set r = EydStoryRange(doc, CStr(f("story")), a, b)
+                        If Not r Is Nothing Then d("here") = r.Text
+                    End If
+                    out.Add d
+                Next f
+            End If
+        Next it
+    End If
+    Set res("findings") = out
+    SK_EYD_ModelAudit = JsonConverter.ConvertToJson(res)
 End Function
 
 ' "zone|skipWhy" of the model entry of paragraph i of the active document's main text; "" when none.

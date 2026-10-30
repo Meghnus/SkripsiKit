@@ -549,6 +549,11 @@ Public Sub EydScanTickEnd()
     Set mTickDoc = Nothing
 End Sub
 
+' Final review I1: a tick (or EydFreshBegin) holds the run settings now.
+Public Function EydScanTickOn() As Boolean
+    EydScanTickOn = Not mTickDoc Is Nothing
+End Function
+
 Private Function InTick(ByVal doc As Document) As Boolean
     If mTickDoc Is Nothing Then Exit Function
     InTick = (mTickDoc Is doc)

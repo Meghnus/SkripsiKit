@@ -126,6 +126,26 @@ def test_check_marks_bibliography_zone_noproof(eyd, new_doc):
     assert d.Variables(NOPROOF_VAR).Value == before
 
 
+def test_check_typing_during_check_marks_nothing_outside_zone(eyd, new_doc):
+    """Final review I3: text typed above the bibliography during the check's DoEvents moves it. The zone
+    marks follow only entries that still describe their paragraph, so no NoProofing lands on the body or
+    the heading; the next Periksa EYD marks the zone."""
+    d, b, body, starts = biblio(new_doc)
+    typed = "Ketikan baru selama pemeriksaan berjalan. "
+    eyd.word.Run("SK_EYD_SetCheckEdit", typed)
+    try:
+        run(eyd.word, "eyd.check")
+    finally:
+        eyd.word.Run("SK_EYD_SetCheckEdit", "")
+    assert d.Content.Text.startswith(typed)                            # the hook typed during the check
+    assert d.Paragraphs(1).Range.NoProofing == 0
+    assert d.Paragraphs(2).Range.NoProofing == 0
+    assert all(d.Paragraphs(i).Range.NoProofing in (0, -1) for i in (3, 4))   # never part of a paragraph
+    run(eyd.word, "eyd.check")
+    assert d.Paragraphs(3).Range.NoProofing == -1 and d.Paragraphs(4).Range.NoProofing == -1
+    assert d.Paragraphs(1).Range.NoProofing == 0 and d.Paragraphs(2).Range.NoProofing == 0
+
+
 def test_check_does_not_mark_quotes_or_fields(eyd, new_doc):
     d = new_doc()
     b = DocBuilder(d)

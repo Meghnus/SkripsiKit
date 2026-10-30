@@ -16,7 +16,9 @@ Option Explicit
 '   EydLexEnsureConsent()     the one-time question, from a click only (eyd.check, eyd.lexToggle, panel)
 '   EydSpellOk(langId)        the speller guard: the only gate before a Word speller call or a
 '                             SpellingChecked write on text of language langId
-'   EydLexRecheckDue()        the EYD tick (Task 27) refreshes Word's underline once, 5 s after a write
+'   EydLexRecheckDue()        the EYD tick (Task 27) refreshes Word's underline once, 5 s after a write;
+'                             a click that wrote (or Periksa EYD) arms that tick itself when none is
+'                             pending (EydArmRefresh, final review I2), so no live document is needed
 ' Test mode (F11): EydLexPath is "" unless SK_EYD_SetLexPath set it, and "" writes nothing.
 '
 ' This part (Task 25) holds the marks:
@@ -686,11 +688,13 @@ Private Sub TurnSpellOn()
     If Err.Number <> 0 Then WriteLog "WARN  EYD: check spelling as you type not switched on (" & Err.Description & ")"
 End Sub
 
-' The message after a write: msg.eyd.lexDone, or msg.err.command when it failed.
+' The message after a write: msg.eyd.lexDone, or msg.err.command when it failed. Final review I2: a write
+' arms the tick that refreshes Word's underline (EydArmRefresh), live document or not.
 Private Sub LexWritten(ByVal n As Long, ByVal label As String)
     If n < 0 Then
         Notify T("msg.err.command", label, mLexError, SK_HomeDir()), True
     Else
+        EydArmRefresh
         Notify T("msg.eyd.lexDone")
     End If
 End Sub
@@ -706,10 +710,17 @@ End Sub
 
 ' eyd.check and kamus saya: with consent, the .lex follows the data (baku.tsv, kamus saya) quietly; only
 ' a failed write is reported (msg.err.command with label), e.g. a .lex that is not UTF-16 LE (review I2).
+' Final review I2: with nothing to write the underline refresh is still asked for (the guide: "klik Periksa
+' EYD; garis bawahnya diperbarui"), and the tick that runs it is armed (EydArmRefresh).
 Public Sub EydLexRefresh(Optional ByVal label As String = "eyd.check")
     If LexConsent() <> "ya" Then Exit Sub
     If Not EydLexAvailable() Then Exit Sub
-    If EydLexSync() < 0 Then Notify T("msg.err.command", label, mLexError, SK_HomeDir()), True
+    If EydLexSync() < 0 Then
+        Notify T("msg.err.command", label, mLexError, SK_HomeDir()), True
+        Exit Sub
+    End If
+    If Not mRecheckDue Then ArmRecheck
+    EydArmRefresh
 End Sub
 
 ' Abaikan (ruling, fix round 1): the NoProofing mark of a .lex word is set only with consent; without it
@@ -728,6 +739,7 @@ Public Sub EydLexToggle()
         SetEydSetting "lexConsent", "tidak"
         n = EydLexRemoveOwned()
         If n < 0 Then Notify T("msg.err.command", "eyd.lexToggle", mLexError, SK_HomeDir()), True
+        If n > 0 Then EydArmRefresh                     ' I2: the removed words lose their underline
         SK_InvalidateRibbon
         Exit Sub
     End If
@@ -759,6 +771,7 @@ Public Sub EydLexTestReset()
     mHookSeen = ""
     mConsentAsked = 0
     mConsentBox = ""
+    mRecheckDue = False                                 ' final review I2: no refresh left from another test
 End Sub
 
 Public Sub SK_EYD_SetLexPath(ByVal path As String)
@@ -1170,30 +1183,40 @@ End Function
 ' Marks every main-story paragraph of the last full check of doc with skipWhy pustaka (the paragraph
 ' with its mark). Nothing on a protected document (F41: the check still runs, no mark, no message) and,
 ' silently, nothing on a read-only one (review M6: it could not be saved in place). Called by eyd.check
-' only.
+' only. Final review I3: text typed during the check's DoEvents moves the paragraphs, so only an entry that
+' still describes its paragraph (EydEntryFresh) is marked; the next Periksa EYD marks the rest.
 Public Sub MarkZones(ByVal doc As Document)
-    Dim m As Object, it As Variant, r As Range, en As Long, ed As String, began As Boolean
+    Dim m As Object, it As Variant, r As Range, en As Long, ed As String, began As Boolean, scanOn As Boolean
+    Dim stale As Long
     If doc Is Nothing Then Exit Sub
     On Error GoTo Fail
     If doc.ProtectionType <> wdNoProtection Then Exit Sub
     If doc.ReadOnly Then Exit Sub
     Set m = EydModelOf(doc)
     If m Is Nothing Then Exit Sub
+    scanOn = EydFreshBegin(doc)
     EydBeginMarks doc, "eyd.check"
     began = True
     For Each it In m("entries")
         If it("story") = "m" And it("skipWhy") = "pustaka" Then
-            Set r = EydStoryRange(doc, "m", CLng(it("start")), CLng(it("end")))
-            If Not r Is Nothing Then MarkNoProof doc, r, "zone"
+            If EydEntryFresh(doc, it) Then
+                Set r = EydStoryRange(doc, "m", CLng(it("start")), CLng(it("end")))
+                If Not r Is Nothing Then MarkNoProof doc, r, "zone"
+            Else
+                stale = stale + 1
+            End If
         End If
     Next it
     began = False
     EydEndMarks
+    If scanOn Then EydScanTickEnd
+    If stale > 0 Then WriteLog "INFO  EYD: bibliography zone: " & stale & " moved paragraph(s) not marked"
     Exit Sub
 Fail:
     en = Err.Number
     ed = Err.Description
     If began Then EydEndMarks True
+    If scanOn Then EydScanTickEnd
     WriteLog "WARN  EYD: bibliography zone not marked (" & en & " " & ed & ")"
 End Sub
 
@@ -1484,7 +1507,7 @@ Public Function SK_EYD_MarkSelection(ByVal kind As String) As Boolean
                                      Err.Description & ")"
     On Error GoTo 0
 Done:
-    gEydBusy = False
+    EydEndBusy
     Exit Function
 Fail:
     ed = Err.Number & " " & Err.Description
@@ -1510,7 +1533,7 @@ Public Sub EydClearMarksAction()
     gEydBusy = True
     On Error GoTo Fail
     n = ClearMarks(doc)
-    gEydBusy = False
+    EydEndBusy
     ' Task 25 M8 (Task 27, the cheapest way): a cleared paragraph's engine text changes, so its model entry is
     ' stale and the live tick re-checks it when the cursor reaches it; the tick also forgets what it last saw,
     ' so the paragraph at the cursor is re-checked on the next tick. "Periksa EYD" re-checks them all.
@@ -1520,7 +1543,7 @@ Public Sub EydClearMarksAction()
     Exit Sub
 Fail:
     ed = Err.Number & " " & Err.Description
-    gEydBusy = False
+    EydEndBusy
     WriteLog "ERROR EYD: marks not cleared (" & ed & ")"
     Notify T("msg.err.command", "eyd.clearMarks", ed, SK_HomeDir()), True
 End Sub
@@ -1659,7 +1682,7 @@ Cleanup:
         Notify T("msg.err.command", "eyd.markData", ed, SK_HomeDir()), True
     End If
 Done:
-    gEydBusy = False
+    EydEndBusy
     EydPanelSync                                        ' an open panel follows the model (Task 31)
 End Function
 

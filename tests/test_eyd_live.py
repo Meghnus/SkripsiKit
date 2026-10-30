@@ -171,8 +171,9 @@ def test_ontime_armed_only_by_eydarmtick():
     assert other == [], other
     # the sanctioned arm sites: next tick, chain starts, lost tick, and (Task 28) the bubble's keyboard hook
     # (HookKey: Esc or a typed key while the bubble shows; the tick hides it)
+    # and (final review I2) EydArmRefresh: a click wrote the .lex or asked for the underline refresh
     assert callers <= {"RunTick", "EydInit", "EydScheduleTick", "EydToggleLiveDoc", "EydOnSelection",
-                       "EydOnDocumentChange", "HookKey"}, callers
+                       "EydOnDocumentChange", "HookKey", "EydArmRefresh"}, callers
     assert "EydForgetTick" in (VBA / "modMain.bas").read_text(encoding="ascii")   # ScheduleStartup takes the slot
 
 
@@ -776,3 +777,206 @@ def test_live_reach_deep_in_chapter(live, new_doc, n):
     tick(live)
     assert entry(live, n + 1) == []
     assert live.Run("SK_EYD_EntryZone", n + 1) == "skip|pustaka"
+
+
+# ---------- final review fix round ----------
+
+def audit(w):
+    return json.loads(w.Run("SK_EYD_ModelAudit"))
+
+
+def assert_model_in_place(w):
+    """Every finding the model holds (the panel rows, the ribbon count) sits in a fresh entry and its span
+    reads its teks; the count is the number of rows."""
+    a = audit(w)
+    bad = [f for f in a["findings"] if not f["fresh"] or f["here"] != f["teks"]]
+    assert bad == [], bad
+    assert a["count"] == len(a["findings"])
+    return a
+
+
+def assert_safe_list_in_place(w, doc):
+    for x in json.loads(w.Run("SK_EYD_SafeList")):
+        assert doc.Range(x["mulai"], x["mulai"] + x["panjang"]).Text == x["teks"], x
+
+
+def _revisit(w, clock, d, paras):
+    for i in paras:
+        cursor(d, i)
+        clock.advance()
+        tick(w)
+
+
+def _texts(d):
+    return [d.Paragraphs(i).Range.Text.rstrip("\r") for i in range(1, d.Paragraphs.Count + 1)]
+
+
+SPLIT = ["Hasil penelitian ini sudah baik dan data diolah.", "Data dimana diolah.", "Rencana kedepan disusun."]
+
+
+def test_live_enter_split_keeps_later_entries_aligned(live, eyd, new_doc):
+    """Final review I1: Enter in the middle of a paragraph moves the later paragraphs by +1, not by the
+    paragraph's length change. The tick drops the later entries instead of shifting them to wrong places:
+    no panel row, count or safe-list row points at a stale place, and Terapkan / apply-safe edit only the
+    right text once the cursor has visited the paragraphs again."""
+    warm(live)
+    clock = Clock(live)
+    d = live_doc(new_doc, SPLIT)
+    found = eyd.doc_check()["findings"]
+    assert sorted(f["teks"] for f in found if f["aturan"] == "KD-01") == ["dimana", "kedepan"]
+    at = d.Paragraphs(1).Range.Start + len("Hasil penelitian ini")
+    d.Range(at, at).Select()
+    live.Selection.TypeParagraph()                                # Enter: the cursor is in the new paragraph 2
+    assert d.Paragraphs.Count == 4
+    clock.advance()
+    assert tick(live)["scanned"] >= 1
+    assert_model_in_place(live)
+    assert_safe_list_in_place(live, d)
+    _revisit(live, clock, d, (3, 4))                              # the tick finds them again, in place
+    assert [f["teks"] for f in entry(live, 3)] == ["dimana"]
+    assert [f["teks"] for f in entry(live, 4)] == ["kedepan"]
+    assert_model_in_place(live)
+    assert_safe_list_in_place(live, d)
+    fid = entry(live, 3)[0]["id"]
+    assert live.Run("SK_EYD_Apply", fid, 0) is True               # Terapkan (a panel row)
+    assert live.Run("SK_EYD_ApplySafe", False) == 1
+    assert _texts(d) == ["Hasil penelitian ini", " sudah baik dan data diolah.", "Data di mana diolah.",
+                         "Rencana ke depan disusun."]
+
+
+JOIN = ["Hasil penelitian ini sudah baik.", "Data diolah dengan cermat.", "Data dimana diolah.",
+        "Rencana kedepan disusun."]
+
+
+def test_live_backspace_join_keeps_later_entries_aligned(live, eyd, new_doc):
+    """Final review I1: Backspace at a paragraph start joins two paragraphs; the later ones move by -1. The
+    tick never shifts the later entries onto other paragraphs, and the writers stay on the right text."""
+    warm(live)
+    clock = Clock(live)
+    d = live_doc(new_doc, JOIN)
+    eyd.doc_check()
+    assert sorted(f["teks"] for f in audit(live)["findings"]) == ["dimana", "kedepan"]
+    r = d.Paragraphs(2).Range
+    d.Range(r.Start, r.Start).Select()
+    live.Selection.TypeBackspace()                                # joins paragraphs 1 and 2
+    assert d.Paragraphs.Count == 3
+    clock.advance()
+    assert tick(live)["scanned"] >= 1
+    assert_model_in_place(live)
+    assert_safe_list_in_place(live, d)
+    _revisit(live, clock, d, (2, 3))
+    assert [f["teks"] for f in entry(live, 2)] == ["dimana"]
+    assert [f["teks"] for f in entry(live, 3)] == ["kedepan"]
+    assert_model_in_place(live)
+    assert_safe_list_in_place(live, d)
+    safe = json.loads(live.Run("SK_EYD_SafeList"))
+    assert {"dimana", "kedepan"} <= {x["teks"] for x in safe}      # (the join itself may add "baik.Data")
+    assert live.Run("SK_EYD_ApplySafe", False) == len(safe)
+    assert _texts(d)[1:] == ["Data di mana diolah.", "Rencana ke depan disusun."]
+    assert _texts(d)[0].startswith("Hasil penelitian ini sudah baik.")
+
+
+def test_live_typing_still_shifts_later_entries(live, eyd, new_doc):
+    """Final review I1, the common case kept: typing inside a paragraph moves the later entries with it (the
+    next entry, moved, still describes its paragraph), so their findings stay listed and in place."""
+    warm(live)
+    clock = Clock(live)
+    d = live_doc(new_doc, SPLIT)
+    eyd.doc_check()
+    d.Paragraphs(1).Range.InsertBefore("Sangat ")
+    cursor(d, 1)
+    clock.advance()
+    assert tick(live)["scanned"] == 1
+    a = assert_model_in_place(live)
+    assert sorted(f["teks"] for f in a["findings"]) == ["dimana", "kedepan"]
+
+
+def test_lex_refresh_runs_without_live_document(live, eyd, new_doc):
+    """Final review I2: Periksa EYD on a document that is not live (no profile; also with eyd.live off) arms
+    the tick that refreshes Word's underline, also when nothing new is written to the .lex; that tick runs
+    the refresh through EydSpellOk, keeps doc.Saved and arms nothing after it."""
+    warm(live)
+    Clock(live)
+    d = live_doc(new_doc, ["Data dimana diolah."], profile=False)
+    d.Content.LanguageID = 1057
+    cursor(d, 1)
+    live.Run("SK_EYD_SetLexConsent", "ya")
+    live.Run("SK_EYD_SetFakeLexAvailable", True)
+    live.Run("SK_EYD_SetFakeProofing", True)
+    assert live.Run("SK_EYD_LiveFor") is False
+    for live_on in ("true", "false"):
+        with eyd_setting(eyd, "live", live_on):
+            for _ in range(2):                                    # the second check has nothing to write
+                live.Run("SK_EYD_SetClockAhead", 0)
+                live.Run("SK_EYD_LiveReset")
+                live.Run("SK_EYD_SetFakeIdleMs", 60000)
+                live.Run("SK_EYD_ResetCounters")
+                run(live, "eyd.check")
+                assert json.loads(live.Run("SK_EYD_LexRecheckInfo"))["due"] is True
+                c = counters(live)
+                assert (c["pending"], c["armCalls"]) == (1, 1), (live_on, c)
+                d.SpellingChecked = True
+                d.Saved = True
+                live.Run("SK_EYD_SetClockAhead", 7)
+                live.Run("SK_EYD_LiveTick")                       # the armed tick fires
+                c = counters(live)
+                assert c["spellCalls"] >= 1, (live_on, c)
+                assert d.SpellingChecked is False and d.Saved is True
+                assert json.loads(live.Run("SK_EYD_LexRecheckInfo"))["due"] is False
+                assert c["pending"] == 0, (live_on, c)            # not live: no further tick
+
+
+def test_end_busy_resumes_skipped_tick(live, new_doc):
+    """Final review M1: a tick that fires during any busy section (also under a modal question asked while
+    busy) gives up; EydEndBusy, the one way a busy section ends, arms it again. Statically: no busy section
+    clears gEydBusy any other way."""
+    d = live_doc(new_doc, ["Data dimana diolah."])
+    cursor(d, 1)
+    live.Run("SK_EYD_SetBusy", True)
+    assert tick(live)["ran"] is False
+    assert counters(live)["pending"] == 0
+    live.Run("EydEndBusy")
+    c = counters(live)
+    assert live.Run("SK_EYD_Busy") is False and c["pending"] == 1
+    live.Run("EydEndBusy")                                        # nothing skipped: nothing more armed
+    assert counters(live)["armCalls"] == c["armCalls"]
+    clears = []
+    files = sorted(VBA.glob("*.bas")) + sorted(VBA.glob("*.cls")) + sorted((ROOT / "src" / "forms").glob("*.vba"))
+    for f in files:
+        proc = None
+        for line in code_lines(f.read_text(encoding="ascii")):
+            m = re.match(r"\s*(?:Public |Private )?(?:Sub|Function) (\w+)", line)
+            if m:
+                proc = m.group(1)
+            if re.search(r"\bgEydBusy\s*=\s*False\b", line):
+                clears.append((f.name, proc))
+    assert clears == [("modEydLive.bas", "EydEndBusy")], clears
+
+
+def test_tick_counters_typing_scanned_max(live, new_doc):
+    """Coordinator addition: ticksSkippedTyping, ticksScanned and tickMaxMs (read by the real-Word script)."""
+    warm(live)
+    clock = Clock(live)
+    d = live_doc(new_doc, ["Data dimana diolah."])
+    cursor(d, 1)
+    c = counters(live)
+    assert (c["ticksSkippedTyping"], c["ticksScanned"], c["tickMaxMs"]) == (0, 0, 0)
+    live.Run("SK_EYD_SetFakeIdleMs", 100)
+    assert tick(live)["skippedTyping"] is True
+    c = counters(live)
+    assert (c["ticksSkippedTyping"], c["ticksScanned"]) == (1, 0)
+    live.Run("SK_EYD_SetFakeIdleMs", 60000)
+    clock.advance()
+    t = tick(live)
+    assert t["scanned"] == 1
+    c = counters(live)
+    assert (c["ticksSkippedTyping"], c["ticksScanned"]) == (1, 1)
+    assert c["tickMaxMs"] >= 0 and c["tickMaxMs"] >= t["ms"] - 0.1
+    clock.advance()
+    assert tick(live)["scanned"] == 0                             # unchanged: neither count moves
+    c2 = counters(live)
+    assert (c2["ticksSkippedTyping"], c2["ticksScanned"]) == (1, 1)
+    assert c2["tickMaxMs"] >= c["tickMaxMs"]
+    live.Run("SK_EYD_ResetCounters")
+    c = counters(live)
+    assert (c["ticksSkippedTyping"], c["ticksScanned"], c["tickMaxMs"]) == (0, 0, 0)
