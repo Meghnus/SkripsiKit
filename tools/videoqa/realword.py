@@ -1,5 +1,5 @@
 """User-like smoke test: start Word the way a person does (shell launch, no COM automation, so the
-STARTUP add-in, Grammarly and AutoExec behave as on the owner's PC), press real keys, screenshot.
+STARTUP add-in, third-party typing add-ins and AutoExec behave as on the owner's PC), press real keys, screenshot.
 
     python tools/videoqa/realword.py OUT_DIR
 

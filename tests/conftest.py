@@ -133,7 +133,7 @@ _UNLOADED = []
 
 
 def _unload_third_party(w):
-    """Third-party COM add-ins (Grammarly) and STARTUP templates (Mendeley) hook typing, proofing
+    """Third-party COM add-ins (e.g. a third-party typing add-in) and STARTUP templates (Mendeley) hook typing, proofing
     and document events of every Word instance, including a hidden automation one; they are the
     prime suspects for the random 0xc0000005 crashes. Unloading is per-process (nothing persisted)."""
     for ca in list(w.COMAddIns):

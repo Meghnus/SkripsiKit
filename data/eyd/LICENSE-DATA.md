@@ -23,7 +23,7 @@ pada `rules.json`).
 **Isi KBBI tidak disertakan.** Data hanya mencatat status baku/tidak baku suatu kata menurut pengecekan
 manual dan tautan ke entri KBBI Daring (`https://kbbi.kemendikdasmen.go.id/entri/<kata>`). Tidak ada definisi,
 contoh, atau isi entri KBBI lain yang disalin. Kaidah EYD Edisi V diimplementasikan dengan kata-kata sendiri;
-contoh resmi EYD V tidak disalin.
+contoh resmi EYD V tidak disalin sebagai korpus atau contoh data.
 
 **Berkas pihak ketiga tetap memakai lisensinya sendiri** dan tidak termasuk lisensi ganda di atas:
 

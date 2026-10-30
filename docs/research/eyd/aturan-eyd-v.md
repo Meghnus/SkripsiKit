@@ -115,7 +115,7 @@ huruf *dh* (contoh *Ramadhan*) tidak terdapat dalam EYD → aturan US-08.
 |---|---|---|---|---|---|---|
 | KT-01 | 1a | B | Awalan *di-* terpisah dari verba: `di` + token yang berupa dasar verba dan `di`+token ada di leksikon | Kata benda tempat/waktu (KD-01 sebaliknya); `di` + kata berawalan per-/peN- yang berupa nomina (di pertunjukan itu) | `data di analisis` → `data dianalisis`; `di kembangkan` → `dikembangkan` | 1 |
 | KT-01b | 1a | B | Awalan lain terpisah (`ter`, `ber`, `se`, `ke` + dasar), dan akhiran terpisah (`kan`, `an`, `i` berdiri sendiri) | `se` sebagai singkatan tidak ada | `ter jadi` → `terjadi` | 2 |
-| KT-02 | 1b | A | Bentuk terikat terpisah (spasi atau hubung) dari kata dasar huruf kecil. Daftar A: non, antar, pasca, pra, multi, sub, semi, swa, tuna, ekstra, infra, intra, poli, dwi, tri, eka, nir, pramu, purna, ultra | Kata berikut berhuruf kapital (KT-03) atau miring (KT-04); bentuk terikat diikuti *dan/atau* atau kata berkapital (`Usaha Mikro Kecil dan Menengah`, `mikro dan makro`); *pro/anti/super/kontra/tele/trans/ko/bi/de/in* → B karena bisa berdiri sebagai kata (*pro dan kontra*); *mikro*/*makro* → hanya B (korpus UPI: dipakai sebagai kata mandiri), tidak pernah A | `non formal`, `non-formal` → `nonformal`; `sub bab` → `subbab`; `pasca panen` → `pascapanen` | 1 |
+| KT-02 | 1b | A | Bentuk terikat terpisah (spasi atau hubung) dari kata dasar huruf kecil. Daftar A (sama dengan `data/eyd/terikat.tsv`): non, pasca, pra, multi, sub, swa, infra, intra, dwi, tri, eka, nir, pramu, ultra | Kata berikut berhuruf kapital (KT-03) atau miring (KT-04); bentuk terikat diikuti *dan/atau* atau kata berkapital (`Usaha Mikro Kecil dan Menengah`, `mikro dan makro`); *antar/ekstra/semi/tuna/purna/poli* → B (data: bentuk kategori B, ditandai hanya bila bentuk serangkainya terkonfirmasi); *pro/anti/super/kontra/tele/trans/ko/bi/de/in* → B karena bisa berdiri sebagai kata (*pro dan kontra*); *mikro*/*makro* → hanya B (korpus UPI: dipakai sebagai kata mandiri), tidak pernah A | `non formal`, `non-formal` → `nonformal`; `sub bab` → `subbab`; `pasca panen` → `pascapanen` | 1 |
 | KT-03 | 1c | A | Bentuk terikat + kata berhuruf awal kapital tanpa hubung (`pasca Covid-19`, `nonMuslim`) | Singkatan nama diri di dalam kata (sudah benar bila berhubung) | `pasca Reformasi` → `pasca-Reformasi`; `non ASEAN` → `non-ASEAN` | 2 |
 | KT-04 | 1d | B | Bentuk terikat + kata asing miring tanpa hubung | Perlu deteksi miring | `pasca` *`pandemic`* → `pasca-`*`pandemic`* | 3 |
 | KT-05 | 1e | A | *Maha* + nama/sifat Tuhan ditulis serangkai: `Yang Mahaesa`, `Maha Kuasa` kecil → `Yang Maha Esa`, `Yang Maha Kuasa` (perubahan dari PUEBI) | Kata umum dengan *maha-* (mahasiswa, mahaguru, mahakarya, mahabesar sebagai sifat bukan Tuhan) → hanya setelah *Yang/Tuhan/Allah* | `Tuhan Yang Mahaesa` → `Tuhan Yang Maha Esa` | 2 |
@@ -350,7 +350,8 @@ penulisan kata berimbuhan (Kata Turunan) dan serapan.
 | Leksikon & morfologi (LX, MF) | 6 | 2 | 4 | 0 | 0 |
 | **Jumlah** | **136** | **45** | **69** | **16** | **6** |
 
-Angka di atas termasuk baris rujukan silang (mis. TK-12 → AB-11) dan baris "tidak diperiksa" yang sengaja dicatat
+Tabel ini menghitung baris katalog riset, bukan aturan yang dibangun; kategori akhir tiap aturan ada di
+`data/eyd/rules.json` (sumber yang berlaku bila berbeda dengan katalog ini). Angka di atas termasuk baris rujukan silang (mis. TK-12 → AB-11) dan baris "tidak diperiksa" yang sengaja dicatat
 agar pembangun tidak menambah aturan yang EYD V sebut opsional (TK-14, HM-02). Aturan yang benar-benar
 diimplementasikan di v1 diusulkan: semua P1 dan P2 kategori A/B, ± 75 aturan.
 
