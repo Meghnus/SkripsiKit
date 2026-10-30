@@ -118,6 +118,7 @@ Public Function SK_FormSmokeTest() As String
     Load frmOldDoc: Unload frmOldDoc
     Load frmOutline: Unload frmOutline
     Load frmGantt: Unload frmGantt
+    Load frmEydBubble: Unload frmEydBubble
     SK_FormSmokeTest = "ok"
 End Function
 
@@ -171,6 +172,19 @@ Public Function SK_FormProbe(ByVal which As String) As String
         s = ComboChoiceId(frmOutline.lstOutlines) & "|" & frmOutline.lstParts.ListCount & "|" & _
             frmOutline.PartsMask() & "|" & frmOutline.btnInsert.Top & "|" & frmOutline.Height
         Unload frmOutline
+        SK_FormProbe = s
+        Exit Function
+    End If
+    If Left$(which, 10) = "eydbubble:" Or Left$(which, 15) = "eydbubblesaran:" Then
+        ' EYD bubble filled with model finding <id> (Task 28): its texts, or its suggestion list
+        Dim fnd As Object
+        Set fnd = EydFinding(Mid$(which, InStr(which, ":") + 1))
+        If Not fnd Is Nothing Then
+            Load frmEydBubble
+            frmEydBubble.ShowFinding fnd
+            If Left$(which, 15) = "eydbubblesaran:" Then s = frmEydBubble.SaranProbe() Else s = frmEydBubble.ProbeText()
+            Unload frmEydBubble
+        End If
         SK_FormProbe = s
         Exit Function
     End If

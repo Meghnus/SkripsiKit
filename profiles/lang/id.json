@@ -517,5 +517,19 @@
  "form.frmOldDoc.btnCancel": "Batal",
  "msg.oldDoc.switchNumbered": "Dokumen ini memakai penomoran judul buatan Anda sendiri. Bila dilanjutkan, judul ber-style Heading akan diberi nomor otomatis SkripsiKit (BAB I, 1.1, ...).\r\rLanjutkan dengan nomor judul otomatis?",
  "msg.oldDoc.noTitles": "Tidak ditemukan judul lama yang bisa dirapikan otomatis. Perintah tadi belum dijalankan.\r\rUlangi perintahnya lalu pilih \"Pakai tanpa nomor judul otomatis\" bila penomoran Anda ingin dibiarkan seperti semula.",
- "msg.oldDoc.numbersOff": "Nomor judul otomatis sedang dimatikan di dokumen ini (dulu dipilih \"Pakai tanpa nomor judul otomatis\"), jadi judul tidak diberi BAB I, 1.1, dan seterusnya.\r\rNyalakan nomor judul otomatis sekarang? Judul yang sudah ada ikut diberi nomor; nomor yang Anda ketik sendiri di judul dihapus agar tidak dobel.\rPilih Tidak untuk tetap tanpa nomor (bisa diubah nanti lewat Setup Dokumen)."
+ "msg.oldDoc.numbersOff": "Nomor judul otomatis sedang dimatikan di dokumen ini (dulu dipilih \"Pakai tanpa nomor judul otomatis\"), jadi judul tidak diberi BAB I, 1.1, dan seterusnya.\r\rNyalakan nomor judul otomatis sekarang? Judul yang sudah ada ikut diberi nomor; nomor yang Anda ketik sendiri di judul dihapus agar tidak dobel.\rPilih Tidak untuk tetap tanpa nomor (bisa diubah nanti lewat Setup Dokumen).",
+ "form.frmEydBubble.caption": "SkripsiKit EYD",
+ "form.frmEydBubble.btnApply": "Terapkan",
+ "form.frmEydBubble.btnIgnore": "Abaikan",
+ "form.frmEydBubble.btnIgnoreAll": "Abaikan semua",
+ "form.frmEydBubble.lblKbbi": "Lihat di KBBI ↗",
+ "form.frmEydBubble.lblEyd": "Kaidah EYD ↗",
+ "eyd.saran.delete": "Hapus",
+ "eyd.group.tidakBaku": "Kata tidak baku",
+ "eyd.group.kataDepan": "Kata depan",
+ "eyd.group.penulisanKata": "Penulisan kata",
+ "eyd.group.tandaBaca": "Tanda baca",
+ "eyd.group.hurufKapital": "Huruf kapital",
+ "eyd.group.angka": "Angka",
+ "eyd.group.hurufMiring": "Huruf miring"
 }

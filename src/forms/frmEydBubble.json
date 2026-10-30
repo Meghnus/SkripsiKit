@@ -1,0 +1,17 @@
+{ "name": "frmEydBubble", "caption": "SkripsiKit EYD", "width": 300, "height": 166,
+  "controls": [
+    { "type": "Label", "name": "lblTitle", "left": 12, "top": 9, "width": 178, "height": 15, "props": {} },
+    { "type": "Label", "name": "lblKind", "left": 196, "top": 9, "width": 92, "height": 15,
+      "props": { "Tag": "note", "TextAlign": 3 } },
+    { "type": "Label", "name": "lblMsg", "left": 12, "top": 28, "width": 276, "height": 28, "props": { "WordWrap": true } },
+    { "type": "ComboBox", "name": "cboSaran", "left": 12, "top": 60, "width": 276, "height": 18, "props": { "Style": 2 } },
+    { "type": "CommandButton", "name": "btnApply", "left": 12, "top": 84, "width": 80, "height": 21,
+      "props": { "Caption": "Terapkan", "Tag": "primary" } },
+    { "type": "CommandButton", "name": "btnIgnore", "left": 98, "top": 84, "width": 80, "height": 21,
+      "props": { "Caption": "Abaikan" } },
+    { "type": "CommandButton", "name": "btnIgnoreAll", "left": 184, "top": 84, "width": 104, "height": 21,
+      "props": { "Caption": "Abaikan semua" } },
+    { "type": "Label", "name": "lblKbbi", "left": 12, "top": 112, "width": 134, "height": 15,
+      "props": { "Caption": "Lihat di KBBI ↗" } },
+    { "type": "Label", "name": "lblEyd", "left": 152, "top": 112, "width": 136, "height": 15,
+      "props": { "Caption": "Kaidah EYD ↗" } } ] }

@@ -13,7 +13,8 @@ Option Explicit
 '   - EydArmTick is called only from the end of a tick (the next tick), from the chain starts (EydInit,
 '     eyd.toggleLive on through EydScheduleTick, eyd.toggleLiveDoc on, App_DocumentChange to a live document
 '     with no tick pending), from App_WindowSelectionChange / App_DocumentChange when the tick is lost
-'     (EydTickLost) and, in Task 28, from the Esc path of the bubble hook.
+'     (EydTickLost) and from the bubble's keyboard hook (modEydUI HookKey, Task 28: Esc or a typed key while
+'     the bubble shows; the tick then hides it).
 '   - The chain lives while eyd.live is on, the add-in is enabled and the active document is live (P1,
 '     EydLiveFor); otherwise a tick exits without re-arming and no EYD OnTime stays pending. It also keeps
 '     going while a Word underline refresh is due (Task 26, EydLexRecheckDue).
@@ -60,7 +61,7 @@ Private Const LIVE_VAR As String = "SkripsiKit.EYD.Live"
 Public gEydStopped As Boolean
 
 Private mEvents As clsEydEvents
-Private mPending As Boolean     ' an OnTime of ours is scheduled (believed pending)
+Private mPending As Boolean     ' an OnTime of ours is scheduled (believed pending; always SK_EYD_LiveTick)
 Private mDueMs As Double        ' its due time on TickNow
 Private mLastScan As Double     ' TickNow of the last engine run (mHaveScan)
 Private mHaveScan As Boolean
@@ -179,6 +180,11 @@ Public Function EydTickPending() As Boolean
     EydTickPending = mPending
 End Function
 
+' The macro the pending tick runs ("" when none is pending); EydArmTick schedules only this one.
+Public Function EydPendingTarget() As String
+    If mPending Then EydPendingTarget = "SK_EYD_LiveTick"
+End Function
+
 Public Function EydEventsOn() As Boolean
     EydEventsOn = Not mEvents Is Nothing
 End Function
@@ -252,7 +258,7 @@ Public Sub EydShutdown()
     gEydStopped = True
     On Error Resume Next
     CancelTick
-    EydHideBubble
+    EydReleaseBubble                                    ' Task 28: hidden, no keyboard hook, form unloaded
     If Not mEvents Is Nothing Then Set mEvents.App = Nothing
     Set mEvents = Nothing
     Set mCtxFinding = Nothing
@@ -345,6 +351,7 @@ Private Function RunTick() As Object
     EydCount "ticksRun"
     r("ran") = True
     On Error GoTo Fail
+    If EydBubbleHideDue() Then EydHideBubble            ' Task 28: the bubble's hook saw Esc or typing
     If Not LiveOn() Or Not AddinOn() Then GoTo Done     ' F56: no idle OnTime loop
     EydLexRecheckDue ClockNow()                         ' Task 26: through EydSpellOk, once; never asks
     more = EydLexRecheckPending()
@@ -490,13 +497,13 @@ End Sub
 
 ' ---------- application events (clsEydEvents) ----------
 
-' Model lookup only (F52), then the bubble; OnTime only when the tick is lost.
+' Model lookup only (F52), then the bubble (Task 28); OnTime only when the tick is lost.
 Public Sub EydOnSelection(ByVal sel As Selection)
-    Dim fs As Collection
+    Dim f As Object
     If gEydBusy Or gEydStopped Then Exit Sub
     On Error GoTo Fail
-    Set fs = EydFindingsAt(sel.Document, sel.Range)
-    If fs.Count > 0 Then EydShowBubble fs(1), sel.Range Else EydHideBubble
+    Set f = BubbleFindingAt(sel.Document, sel.Range)
+    If f Is Nothing Then EydHideBubble Else EydShowBubble f, sel.Range
     If EydTickLost() Then EydArmTick 1
     Exit Sub
 Fail:
@@ -677,4 +684,5 @@ Public Sub EydLiveTestReset()
     mFakeIdle = Empty
     mClockAhead = 0
     mRealTimer = False
+    EydBubbleTestReset                                  ' Task 28: no bubble, no hook, DPI fakes off
 End Sub

@@ -10,7 +10,7 @@ def test_layouts_have_code_and_valid_types():
     layouts = sorted((ROOT / "src" / "forms").glob("*.json"))
     assert {p.stem for p in layouts} == {"frmShortcuts", "frmCaptionLabel", "frmRemap", "frmPageGen",
                                           "frmSetup", "frmWelcome", "frmPageNum", "frmOldDoc",
-                                          "frmOutline", "frmGantt"}
+                                          "frmOutline", "frmGantt", "frmEydBubble"}
     for p in layouts:
         spec = json.loads(p.read_text(encoding="utf-8"))
         assert spec["name"] == p.stem

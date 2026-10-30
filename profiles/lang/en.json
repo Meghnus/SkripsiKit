@@ -517,5 +517,19 @@
  "form.frmOldDoc.btnCancel": "Cancel",
  "msg.oldDoc.switchNumbered": "This document uses your own title numbering. If you continue, titles in a Heading style get SkripsiKit's automatic numbers (CHAPTER I, 1.1, ...).\r\rContinue with automatic title numbers?",
  "msg.oldDoc.noTitles": "No old titles were found that can be tidied up automatically. Your command has not been run yet.\r\rRepeat the command and choose \"Use without automatic title numbers\" if you want your numbering left as it is.",
- "msg.oldDoc.numbersOff": "Automatic title numbers are off in this document (\"Use without automatic title numbers\" was chosen), so titles get no CHAPTER I, 1.1 and so on.\r\rTurn automatic title numbers on now? Existing titles get numbers too; numbers you typed in titles are removed so they do not appear twice.\rChoose No to keep titles unnumbered (you can change this later in Document Setup)."
+ "msg.oldDoc.numbersOff": "Automatic title numbers are off in this document (\"Use without automatic title numbers\" was chosen), so titles get no CHAPTER I, 1.1 and so on.\r\rTurn automatic title numbers on now? Existing titles get numbers too; numbers you typed in titles are removed so they do not appear twice.\rChoose No to keep titles unnumbered (you can change this later in Document Setup).",
+ "form.frmEydBubble.caption": "SkripsiKit EYD",
+ "form.frmEydBubble.btnApply": "Apply",
+ "form.frmEydBubble.btnIgnore": "Ignore",
+ "form.frmEydBubble.btnIgnoreAll": "Ignore all",
+ "form.frmEydBubble.lblKbbi": "View in KBBI ↗",
+ "form.frmEydBubble.lblEyd": "EYD rule ↗",
+ "eyd.saran.delete": "Delete",
+ "eyd.group.tidakBaku": "Non-standard word",
+ "eyd.group.kataDepan": "Preposition",
+ "eyd.group.penulisanKata": "Word form",
+ "eyd.group.tandaBaca": "Punctuation",
+ "eyd.group.hurufKapital": "Capital letters",
+ "eyd.group.angka": "Numbers",
+ "eyd.group.hurufMiring": "Italics"
 }

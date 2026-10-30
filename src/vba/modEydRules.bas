@@ -1484,14 +1484,6 @@ Public Function IsEnglishToken(ByVal lower As String) As Boolean
     IsEnglishToken = Not KnownWord(lower)
 End Function
 
-Public Function EydKbbiUrl(ByVal word As String) As String
-    ' TEMP stub: replaced by Task 28
-    Dim u As String
-    u = CStr(EydSetting("kbbiUrl"))
-    If Len(u) = 0 Then u = "https://kbbi.kemendikdasmen.go.id/entri/{0}"
-    EydKbbiUrl = Replace(u, "{0}", Replace(LCase$(Trim$(word)), " ", "%20"))
-End Function
-
 ' The rule indexes of LX-A, LX-B and LX-R in the loaded rules.json (0 = absent).
 Private Sub LxRules()
     Dim r As Long

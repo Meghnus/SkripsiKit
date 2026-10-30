@@ -49,7 +49,7 @@ Private mKandPath As String     ' the file mKandSeen belongs to
 Private mKandRows As Long       ' data lines in that file
 Private mKandLen As Long        ' FileLen of that file when it was last read or written (-1 = none)
 Private mLangNo As Object       ' doc.FullName -> True: No to the language offer, kept for the Word session
-Private mCounters As Object     ' SK_EYD_Counters: bubbleShows, ticksRun, ticksScheduled (Tasks 27, 28 count)
+Private mCounters As Object     ' SK_EYD_Counters: bubbleShows, bubbleMoves, ticksRun, ticksScheduled (Tasks 27, 28)
 
 Private Function NewDict() As Object
     Set NewDict = CreateObject("Scripting.Dictionary")
@@ -1201,6 +1201,7 @@ End Sub
 Public Sub SK_EYD_ResetCounters()
     Set mCounters = NewDict()
     mCounters("bubbleShows") = 0
+    mCounters("bubbleMoves") = 0                        ' Task 28: the shown finding moved (same id)
     mCounters("ticksRun") = 0
     mCounters("ticksScheduled") = 0
     mCounters("spellCalls") = 0                         ' Task 26: EydSpellOk let a speller call through
@@ -1209,12 +1210,17 @@ Public Sub SK_EYD_ResetCounters()
     mCounters("armNow") = 0                             ' ... of them EydArmTick 0 (the cold load while idle)
 End Sub
 
-' JSON {bubbleShows, ticksRun, ticksScheduled, spellCalls, spellBlocked, armCalls, pending, events}; pending
-' (0 or 1: a live tick is scheduled) and events (the clsEydEvents object is set) are read now (Task 27).
+' JSON {bubbleShows, bubbleMoves, ticksRun, ticksScheduled, spellCalls, spellBlocked, armCalls, armNow, pending,
+' pendingTarget, events, bubbleShown, hookInstalled}; pending (0 or 1: a live tick is scheduled), its macro
+' and events (the clsEydEvents object is set) are read now (Task 27), and so are bubbleShown and
+' hookInstalled (0 or 1, Task 28).
 Public Function SK_EYD_Counters() As String
     If mCounters Is Nothing Then SK_EYD_ResetCounters
     If EydTickPending() Then mCounters("pending") = 1 Else mCounters("pending") = 0
+    mCounters("pendingTarget") = EydPendingTarget()
     mCounters("events") = EydEventsOn()
+    If EydBubbleShown() Then mCounters("bubbleShown") = 1 Else mCounters("bubbleShown") = 0
+    If EydBubbleHookOn() Then mCounters("hookInstalled") = 1 Else mCounters("hookInstalled") = 0
     SK_EYD_Counters = JsonConverter.ConvertToJson(mCounters)
 End Function
 

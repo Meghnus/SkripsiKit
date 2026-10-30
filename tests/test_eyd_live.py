@@ -169,9 +169,10 @@ def test_ontime_armed_only_by_eydarmtick():
     assert calls[0][:2] == ("modEydLive.bas", "EydArmTick"), calls
     assert 'Name:="SK_EYD_LiveTick"' in calls[0][2], calls
     assert other == [], other
-    # the sanctioned arm sites: next tick, chain starts, lost tick (Task 28 adds the Esc path)
+    # the sanctioned arm sites: next tick, chain starts, lost tick, and (Task 28) the bubble's keyboard hook
+    # (HookKey: Esc or a typed key while the bubble shows; the tick hides it)
     assert callers <= {"RunTick", "EydInit", "EydScheduleTick", "EydToggleLiveDoc", "EydOnSelection",
-                       "EydOnDocumentChange"}, callers
+                       "EydOnDocumentChange", "HookKey"}, callers
     assert "EydForgetTick" in (VBA / "modMain.bas").read_text(encoding="ascii")   # ScheduleStartup takes the slot
 
 

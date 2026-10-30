@@ -1,12 +1,675 @@
 Attribute VB_Name = "modEydUI"
 Option Explicit
 
-' EYD bubble (Task 28 fills this module). Task 27 needs only the two calls below.
+' EYD bubble (Task 28): frmEydBubble under the finding at the cursor, the KBBI and EYD links, and the
+' keyboard hook that hides the bubble on Esc or on typing. Mechanics from Spike 1
+' (docs/research/eyd/spikes/spike-1-gelembung.md):
+'   - Caption: after Load and before Show, SetWindowLongPtr(GWL_STYLE) on the form's ThunderDFrame window
+'     drops the caption and the system menu (SWP_FRAMECHANGED); a 3 px frame remains (Task 39 polish).
+'   - Position: Window.GetPoint gives physical screen pixels; points = px * 72 / DPI, the DPI from
+'     GetDpiForWindow on Word's main window (fallback GetDeviceCaps(LOGPIXELSX): Windows 7). The form's
+'     top edge sits at the bottom of the finding (gap 0); above it when there is no room below.
+'   - Focus: after Show vbModeless, Win32 SetFocus to the _WwG document window (OpusApp > _WwF > _WwB >
+'     _WwG) gives the focus back to the text in 0 to 16 ms with no lost character. The OpusApp handle is
+'     read late-bound (Window.Hwnd exists from Word 2013; an early-bound call does not compile on Word
+'     2010); Word 2010 takes the foreground window or a FindWindow of this process.
+'   - Esc and typing: a thread-local WH_KEYBOARD hook lives only while the bubble shows (removed on hide
+'     and on EydShutdown). Its callback never swallows a key (CallNextHookEx), is not re-entrant, shows no
+'     dialog and touches no form: on Esc or a typed character key it sets a flag and calls EydArmTick 0,
+'     so the EYD tick itself (SK_EYD_LiveTick, Word's one OnTime slot, Task 27 coexistence rule) hides
+'     the bubble. Typing raises no selection event (Spike 1 finding 5), hence the hook.
+'   - The same finding again (every Left inside "resiko") shows nothing new: no move, no refocus, no
+'     bubbleShows.
+' Quiet mode (tests, an invisible Word): the bookkeeping and the hook run, the form is never shown.
+' Crash safety as modWheel: no End statement anywhere while the hook is in place.
 
+Private Const GWL_STYLE As Long = -16
+Private Const WS_CAPTION As Long = &HC00000
+Private Const WS_SYSMENU As Long = &H80000
+Private Const WS_THICKFRAME As Long = &H40000
+Private Const SWP_NOSIZE As Long = &H1
+Private Const SWP_NOMOVE As Long = &H2
+Private Const SWP_NOZORDER As Long = &H4
+Private Const SWP_NOACTIVATE As Long = &H10
+Private Const SWP_FRAMECHANGED As Long = &H20
+Private Const WH_KEYBOARD As Long = 2
+Private Const HC_ACTION As Long = 0
+Private Const LOGPIXELSX As Long = 88
+Private Const VK_ESCAPE As Long = 27
+Private Const VK_CONTROL As Long = &H11
+Private Const VK_MENU As Long = &H12
+Private Const ARROW As Long = &H2192&
+
+Private Type RECT
+    Left As Long
+    Top As Long
+    Right As Long
+    Bottom As Long
+End Type
+
+#If VBA7 Then
+Private Declare PtrSafe Function SetWindowsHookEx Lib "user32" Alias "SetWindowsHookExA" ( _
+    ByVal idHook As Long, ByVal lpfn As LongPtr, ByVal hmod As LongPtr, ByVal dwThreadId As Long) As LongPtr
+Private Declare PtrSafe Function UnhookWindowsHookEx Lib "user32" (ByVal hHook As LongPtr) As Long
+Private Declare PtrSafe Function CallNextHookEx Lib "user32" (ByVal hHook As LongPtr, ByVal nCode As Long, _
+    ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+Private Declare PtrSafe Function GetCurrentThreadId Lib "kernel32" () As Long
+Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
+Private Declare PtrSafe Function GetWindowThreadProcessId Lib "user32" (ByVal hwnd As LongPtr, _
+    ByRef lpdwProcessId As Long) As Long
+Private Declare PtrSafe Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
+Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
+Private Declare PtrSafe Function apiSetFocus Lib "user32" Alias "SetFocus" (ByVal hwnd As LongPtr) As LongPtr
+Private Declare PtrSafe Function FindWindowExW Lib "user32" (ByVal hParent As LongPtr, ByVal hAfter As LongPtr, _
+    ByVal lpClassName As LongPtr, ByVal lpWindowName As LongPtr) As LongPtr
+Private Declare PtrSafe Function GetClassNameW Lib "user32" (ByVal hwnd As LongPtr, ByVal lpClassName As LongPtr, _
+    ByVal nMaxCount As Long) As Long
+Private Declare PtrSafe Function GetWindowRect Lib "user32" (ByVal hwnd As LongPtr, ByRef lpRect As RECT) As Long
+Private Declare PtrSafe Function GetDpiForWindow Lib "user32" (ByVal hwnd As LongPtr) As Long
+Private Declare PtrSafe Function GetDC Lib "user32" (ByVal hwnd As LongPtr) As LongPtr
+Private Declare PtrSafe Function ReleaseDC Lib "user32" (ByVal hwnd As LongPtr, ByVal hdc As LongPtr) As Long
+Private Declare PtrSafe Function GetDeviceCaps Lib "gdi32" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
+Private Declare PtrSafe Function SetWindowPos Lib "user32" (ByVal hwnd As LongPtr, ByVal hWndInsertAfter As LongPtr, _
+    ByVal X As Long, ByVal Y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
+#If Win64 Then
+Private Declare PtrSafe Function GetWindowLongPtrW Lib "user32" (ByVal hwnd As LongPtr, ByVal nIndex As Long) As LongPtr
+Private Declare PtrSafe Function SetWindowLongPtrW Lib "user32" (ByVal hwnd As LongPtr, ByVal nIndex As Long, _
+    ByVal dwNewLong As LongPtr) As LongPtr
+#Else
+Private Declare PtrSafe Function GetWindowLongPtrW Lib "user32" Alias "GetWindowLongW" (ByVal hwnd As LongPtr, _
+    ByVal nIndex As Long) As LongPtr
+Private Declare PtrSafe Function SetWindowLongPtrW Lib "user32" Alias "SetWindowLongW" (ByVal hwnd As LongPtr, _
+    ByVal nIndex As Long, ByVal dwNewLong As LongPtr) As LongPtr
+#End If
+Private mHook As LongPtr            ' the WH_KEYBOARD hook while the bubble shows
+Private mFormHwnd As LongPtr        ' frmEydBubble's ThunderDFrame window
+#Else
+Private Declare Function SetWindowsHookEx Lib "user32" Alias "SetWindowsHookExA" ( _
+    ByVal idHook As Long, ByVal lpfn As Long, ByVal hmod As Long, ByVal dwThreadId As Long) As Long
+Private Declare Function UnhookWindowsHookEx Lib "user32" (ByVal hHook As Long) As Long
+Private Declare Function CallNextHookEx Lib "user32" (ByVal hHook As Long, ByVal nCode As Long, _
+    ByVal wParam As Long, ByVal lParam As Long) As Long
+Private Declare Function GetCurrentThreadId Lib "kernel32" () As Long
+Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
+Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hwnd As Long, ByRef lpdwProcessId As Long) As Long
+Private Declare Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
+Private Declare Function GetForegroundWindow Lib "user32" () As Long
+Private Declare Function apiSetFocus Lib "user32" Alias "SetFocus" (ByVal hwnd As Long) As Long
+Private Declare Function FindWindowExW Lib "user32" (ByVal hParent As Long, ByVal hAfter As Long, _
+    ByVal lpClassName As Long, ByVal lpWindowName As Long) As Long
+Private Declare Function GetClassNameW Lib "user32" (ByVal hwnd As Long, ByVal lpClassName As Long, _
+    ByVal nMaxCount As Long) As Long
+Private Declare Function GetWindowRect Lib "user32" (ByVal hwnd As Long, ByRef lpRect As RECT) As Long
+Private Declare Function GetDpiForWindow Lib "user32" (ByVal hwnd As Long) As Long
+Private Declare Function GetDC Lib "user32" (ByVal hwnd As Long) As Long
+Private Declare Function ReleaseDC Lib "user32" (ByVal hwnd As Long, ByVal hdc As Long) As Long
+Private Declare Function GetDeviceCaps Lib "gdi32" (ByVal hdc As Long, ByVal nIndex As Long) As Long
+Private Declare Function SetWindowPos Lib "user32" (ByVal hwnd As Long, ByVal hWndInsertAfter As Long, _
+    ByVal X As Long, ByVal Y As Long, ByVal cx As Long, ByVal cy As Long, ByVal wFlags As Long) As Long
+Private Declare Function GetWindowLongPtrW Lib "user32" Alias "GetWindowLongW" (ByVal hwnd As Long, _
+    ByVal nIndex As Long) As Long
+Private Declare Function SetWindowLongPtrW Lib "user32" Alias "SetWindowLongW" (ByVal hwnd As Long, _
+    ByVal nIndex As Long, ByVal dwNewLong As Long) As Long
+Private mHook As Long
+Private mFormHwnd As Long
+#End If
+
+Private mShown As Boolean           ' the bubble shows a finding (in quiet mode: would show it)
+Private mShownId As String               ' ... this one
+Private mStart As Long              ' ... at this document range
+Private mEnd As Long
+Private mStory As Long
+Private mLoaded As Boolean          ' frmEydBubble is loaded (never in quiet mode)
+Private mHideDue As Boolean         ' the hook saw Esc or a typed key: the next tick hides the bubble
+Private mHookBusy As Boolean        ' the hook callback is running (no re-entry)
+Private mFailLogged As Long
+' test hooks
+Private mNoGetDpi As Boolean        ' act as if GetDpiForWindow did not exist (Windows 7)
+Private mFakeLogPx As Long          ' > 0: the LOGPIXELSX value
+
+' ---------- links ----------
+
+' F49: the KBBI entry link of a word (setting kbbiUrl, {0} = the word, percent-encoded as UTF-8). The word
+' keeps its case when its first letter is upper case (Islam, Ramadan, Senin) and is lower-cased otherwise.
+Public Function EydKbbiUrl(ByVal word As String) As String
+    Dim u As String, w As String, first As String
+    u = CStr(EydSetting("kbbiUrl"))
+    If Len(u) = 0 Then u = "https://kbbi.kemendikdasmen.go.id/entri/{0}"
+    w = Trim$(word)
+    first = Left$(w, 1)
+    If Not (first = UCase$(first) And first <> LCase$(first)) Then w = LCase$(w)
+    EydKbbiUrl = Replace(u, "{0}", UrlEncode(w))
+End Function
+
+' The rule's page in EYD V: eydBase & rule.eyd ("" for an unknown rule or one without a page).
+Public Function EydRuleUrl(ByVal ruleId As String) As String
+    Dim d As Object, r As Variant
+    On Error GoTo Fail
+    Set d = EydData()
+    For Each r In d("rules")
+        If UCase$(CStr(r("id"))) = UCase$(Trim$(ruleId)) Then
+            If r.Exists("eyd") Then
+                If Len(CStr(r("eyd"))) > 0 Then EydRuleUrl = CStr(d("eydBase")) & CStr(r("eyd"))
+            End If
+            Exit Function
+        End If
+    Next r
+    Exit Function
+Fail:
+    EydRuleUrl = ""
+End Function
+
+' Opens a web link in the default browser (the user clicked it). Only http(s): the KBBI pattern is a
+' setting, and a damaged one must not start a program. Quiet mode: Notify the URL instead.
+Public Sub EydOpenUrl(ByVal url As String)
+    Dim lo As String
+    lo = LCase$(Trim$(url))
+    If Left$(lo, 8) <> "https://" And Left$(lo, 7) <> "http://" Then
+        WriteLog "WARN  EYD: link not opened (not a web address): " & url
+        Exit Sub
+    End If
+    If SK_IsQuiet() Then
+        Notify url
+        Exit Sub
+    End If
+    On Error GoTo Fail
+    CreateObject("Shell.Application").ShellExecute Trim$(url)
+    Exit Sub
+Fail:
+    WriteLog "WARN  EYD: link not opened (" & Err.Number & " " & Err.Description & ")"
+End Sub
+
+' RFC 3986 percent-encoding of the UTF-8 bytes; A-Z a-z 0-9 - . _ ~ stay.
+Private Function UrlEncode(ByVal s As String) As String
+    Dim i As Long, c As Long, lo As Long, out As String
+    i = 1
+    Do While i <= Len(s)
+        c = AscW(Mid$(s, i, 1)) And &HFFFF&
+        If (c >= 48 And c <= 57) Or (c >= 65 And c <= 90) Or (c >= 97 And c <= 122) Or c = 45 Or c = 46 _
+           Or c = 95 Or c = 126 Then
+            out = out & ChrW(c)
+        ElseIf c < &H80& Then
+            out = out & Pct(c)
+        ElseIf c < &H800& Then
+            out = out & Pct(&HC0& Or (c \ &H40&)) & Pct(&H80& Or (c And &H3F&))
+        ElseIf c >= &HD800& And c <= &HDBFF& And i < Len(s) Then
+            lo = AscW(Mid$(s, i + 1, 1)) And &HFFFF&
+            If lo >= &HDC00& And lo <= &HDFFF& Then
+                c = &H10000 + (c - &HD800&) * &H400& + (lo - &HDC00&)
+                out = out & Pct(&HF0& Or (c \ &H40000)) & Pct(&H80& Or ((c \ &H1000&) And &H3F&)) & _
+                      Pct(&H80& Or ((c \ &H40&) And &H3F&)) & Pct(&H80& Or (c And &H3F&))
+                i = i + 1
+            Else
+                out = out & "%EF%BF%BD"
+            End If
+        ElseIf c >= &HD800& And c <= &HDFFF& Then
+            out = out & "%EF%BF%BD"                         ' a lone surrogate
+        Else
+            out = out & Pct(&HE0& Or (c \ &H1000&)) & Pct(&H80& Or ((c \ &H40&) And &H3F&)) & _
+                  Pct(&H80& Or (c And &H3F&))
+        End If
+        i = i + 1
+    Loop
+    UrlEncode = out
+End Function
+
+Private Function Pct(ByVal b As Long) As String
+    Pct = "%" & Right$("0" & Hex$(b), 2)
+End Function
+
+' ---------- what the bubble shows ----------
+
+' The finding the bubble shows at sel (Nothing: none). F52: only a paragraph whose text did not change
+' since it was checked has findings here.
+Public Function BubbleFindingAt(ByVal doc As Document, ByVal sel As Range) As Object
+    Dim fs As Collection
+    If doc Is Nothing Or sel Is Nothing Then Exit Function
+    Set fs = EydFindingsAt(doc, sel)
+    If fs.Count > 0 Then Set BubbleFindingAt = fs(1)
+End Function
+
+' The suggestions of f as the user reads them: "" (delete the text, Task 13) shows as T("eyd.saran.delete").
+Public Function EydSaranTexts(ByVal f As Object) As Collection
+    Dim out As New Collection, c As Object, v As Variant
+    Set EydSaranTexts = out
+    If Not f.Exists("saran") Then Exit Function
+    If Not IsObject(f("saran")) Then Exit Function
+    Set c = f("saran")
+    If TypeName(c) <> "Collection" Then Exit Function
+    For Each v In c
+        If Not IsObject(v) Then out.Add EydSaranText(CStr(v))
+    Next v
+End Function
+
+Public Function EydSaranText(ByVal s As String) As String
+    If Len(s) = 0 Then EydSaranText = T("eyd.saran.delete") Else EydSaranText = s
+End Function
+
+' "teks -> saran" (the arrow U+2192); just teks without a suggestion.
+Public Function EydBubbleTitle(ByVal teks As String, ByVal saran As String, ByVal hasSaran As Boolean) As String
+    If hasSaran Then EydBubbleTitle = teks & " " & ChrW(ARROW) & " " & saran Else EydBubbleTitle = teks
+End Function
+
+' The group label of f (eyd.group.<kelompok>; translated in the English UI, spec 7).
+Public Function EydGroupLabel(ByVal f As Object) As String
+    Dim s As String
+    If Not f.Exists("kelompok") Then Exit Function
+    If TryT("eyd.group." & CStr(f("kelompok")), s) Then EydGroupLabel = s
+End Function
+
+' The KBBI link of a word finding ("" for any other finding).
+Public Function EydFindingKbbi(ByVal f As Object) As String
+    If f.Exists("urlKbbi") Then EydFindingKbbi = CStr(f("urlKbbi"))
+End Function
+
+' The EYD page of f's rule: its urlEyd, else eydBase & rule.eyd.
+Public Function EydFindingEydUrl(ByVal f As Object) As String
+    If f.Exists("urlEyd") Then EydFindingEydUrl = CStr(f("urlEyd"))
+    If Len(EydFindingEydUrl) = 0 And f.Exists("aturan") Then EydFindingEydUrl = EydRuleUrl(CStr(f("aturan")))
+End Function
+
+' ---------- show and hide ----------
+
+' Shows the bubble for finding f under its text (rng: the selection the event came with; its document).
+' The same finding at the same place again does nothing; the same finding moved only moves the bubble
+' (bubbleMoves). Never while gEydBusy is set (R3) or after EydShutdown.
 Public Sub EydShowBubble(ByVal f As Object, ByVal rng As Range)
-    ' TEMP stub: replaced by Task 28
+    Dim doc As Document, wr As Range
+    If f Is Nothing Or rng Is Nothing Then
+        EydHideBubble
+        Exit Sub
+    End If
+    If gEydBusy Or gEydStopped Then Exit Sub
+    On Error GoTo Fail
+    Set doc = rng.Document
+    Set wr = EydResolve(doc, f)                         ' F8: the finding's own text, or Nothing (stale)
+    If wr Is Nothing Then
+        EydHideBubble
+        Exit Sub
+    End If
+    If mShown And mShownId = CStr(f("id")) Then
+        If wr.Start = mStart And wr.End = mEnd And wr.StoryType = mStory Then Exit Sub
+        mStart = wr.Start: mEnd = wr.End: mStory = wr.StoryType
+        EydCount "bubbleMoves"
+        If Not SK_IsQuiet() Then PlaceForm wr
+        Exit Sub
+    End If
+    mShownId = CStr(f("id"))
+    mStart = wr.Start: mEnd = wr.End: mStory = wr.StoryType
+    mShown = True
+    mHideDue = False
+    EydCount "bubbleShows"
+    If Not SK_IsQuiet() Then ShowForm f, wr
+    HookOn
+    Exit Sub
+Fail:
+    LogFail "show"
+    On Error Resume Next
+    EydHideBubble
 End Sub
 
+' Hides the bubble (the form stays loaded for the next show) and removes the keyboard hook.
 Public Sub EydHideBubble()
-    ' TEMP stub: replaced by Task 28
+    On Error Resume Next
+    mHideDue = False
+    HookOff
+    If Not mShown Then Exit Sub
+    mShown = False
+    mShownId = ""
+    If mLoaded Then
+        If frmEydBubble.Visible Then frmEydBubble.Hide
+    End If
 End Sub
+
+' EydShutdown (AutoExit, add-in off): hide, no hook, the form unloaded.
+Public Sub EydReleaseBubble()
+    On Error Resume Next
+    EydHideBubble
+    HookOff
+    If mLoaded Then Unload frmEydBubble
+    mLoaded = False
+    mFormHwnd = 0
+End Sub
+
+' The tick hides the bubble when the hook asked for it (Esc, a typed key).
+Public Function EydBubbleHideDue() As Boolean
+    EydBubbleHideDue = mHideDue
+End Function
+
+Public Function EydBubbleShown() As Boolean
+    EydBubbleShown = mShown
+End Function
+
+Public Function EydBubbleHookOn() As Boolean
+    EydBubbleHookOn = (mHook <> 0)
+End Function
+
+' A button of the bubble (frmEydBubble): hide, act, focus back to the text.
+Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saranIndex As Long)
+    On Error GoTo Fail
+    EydHideBubble
+    Select Case what
+        Case "apply": SK_EYD_Apply id, saranIndex
+        Case "ignore": SK_EYD_Ignore id, False
+        Case "ignoreAll": SK_EYD_Ignore id, True
+    End Select
+    FocusDocument
+    Exit Sub
+Fail:
+    LogFail "button " & what
+    Resume Next
+End Sub
+
+' A link of the bubble: hide, then open it.
+Public Sub EydBubbleLink(ByVal url As String)
+    EydHideBubble
+    If Len(url) > 0 Then EydOpenUrl url
+End Sub
+
+Private Sub ShowForm(ByVal f As Object, ByVal wr As Range)
+    If Not mLoaded Then
+        Load frmEydBubble
+        mLoaded = True
+        StripCaption
+    End If
+    frmEydBubble.ShowFinding f
+    PlaceForm wr
+    If Not frmEydBubble.Visible Then frmEydBubble.Show vbModeless
+    If mFormHwnd = 0 Then StripCaption
+    FocusDocument
+End Sub
+
+' The form's top edge at the bottom of the finding's first line (Spike 1); above it when the bottom of
+' Word's window is too close. GetPoint fails on a range off screen: then the bottom right of the window.
+Private Sub PlaceForm(ByVal wr As Range)
+    Dim l As Long, t As Long, w As Long, h As Long, dpi As Long, how As String, ok As Boolean
+    Dim wrc As RECT, topPt As Single
+#If VBA7 Then
+    Dim main As LongPtr
+#Else
+    Dim main As Long
+#End If
+    On Error Resume Next
+    main = MainHwnd()
+    dpi = WindowDpi(main, how)
+    Err.Clear
+    ActiveWindow.GetPoint l, t, w, h, wr
+    ok = (Err.Number = 0 And (w > 0 Or h > 0))
+    Err.Clear
+    If main <> 0 Then GetWindowRect main, wrc
+    If Not ok Then
+        If main = 0 Then Exit Sub
+        frmEydBubble.Left = EydPxToPt(wrc.Right, dpi) - frmEydBubble.Width - 24
+        frmEydBubble.Top = EydPxToPt(wrc.Bottom, dpi) - frmEydBubble.Height - 48
+        Exit Sub
+    End If
+    topPt = EydPxToPt(t + h, dpi)
+    If main <> 0 Then
+        If topPt + frmEydBubble.Height > EydPxToPt(wrc.Bottom, dpi) Then
+            topPt = EydPxToPt(t, dpi) - frmEydBubble.Height
+        End If
+    End If
+    frmEydBubble.Left = EydPxToPt(l, dpi)
+    frmEydBubble.Top = topPt
+End Sub
+
+Public Function EydPxToPt(ByVal px As Double, ByVal dpi As Long) As Double
+    If dpi <= 0 Then dpi = 96
+    EydPxToPt = px * 72# / dpi
+End Function
+
+' DPI for px -> pt: GetDpiForWindow (Windows 10 1607+), else the screen DC's LOGPIXELSX; how names the path.
+#If VBA7 Then
+Private Function WindowDpi(ByVal hwnd As LongPtr, ByRef how As String) As Long
+    Dim hdc As LongPtr
+#Else
+Private Function WindowDpi(ByVal hwnd As Long, ByRef how As String) As Long
+    Dim hdc As Long
+#End If
+    Dim v As Long
+    On Error Resume Next
+    If Not mNoGetDpi And hwnd <> 0 Then
+        v = GetDpiForWindow(hwnd)                       ' error 453 where the entry point does not exist
+        If Err.Number <> 0 Then v = 0
+        Err.Clear
+        If v > 0 Then
+            how = "GetDpiForWindow"
+            WindowDpi = v
+            Exit Function
+        End If
+    End If
+    If mFakeLogPx > 0 Then
+        v = mFakeLogPx
+    Else
+        hdc = GetDC(0)
+        v = GetDeviceCaps(hdc, LOGPIXELSX)
+        ReleaseDC 0, hdc
+    End If
+    how = "LOGPIXELSX"
+    If v <= 0 Then
+        v = 96
+        how = "default"
+    End If
+    WindowDpi = v
+End Function
+
+' ---------- windows ----------
+
+' Word's main window (OpusApp) of this process: Window.Hwnd late-bound (Word 2013+), else the foreground
+' window when it is ours, else the first OpusApp of this process.
+#If VBA7 Then
+Private Function MainHwnd() As LongPtr
+    Dim h As LongPtr
+#Else
+Private Function MainHwnd() As Long
+    Dim h As Long
+#End If
+    Dim aw As Object, v As Variant
+    On Error Resume Next
+    Set aw = Application.ActiveWindow
+    If Not aw Is Nothing Then
+        v = CallByName(aw, "Hwnd", VbGet)
+        If Err.Number = 0 Then h = v
+        Err.Clear
+    End If
+    If h <> 0 Then
+        If ClassOf(h) = "OpusApp" Then MainHwnd = h: Exit Function
+    End If
+    h = GetForegroundWindow()
+    If ClassOf(h) = "OpusApp" And OwnWindow(h) Then MainHwnd = h: Exit Function
+    h = FindWindowExW(0, 0, StrPtr("OpusApp"), 0)
+    Do While h <> 0
+        If OwnWindow(h) Then MainHwnd = h: Exit Function
+        h = FindWindowExW(0, h, StrPtr("OpusApp"), 0)
+    Loop
+End Function
+
+#If VBA7 Then
+Private Function OwnWindow(ByVal h As LongPtr) As Boolean
+#Else
+Private Function OwnWindow(ByVal h As Long) As Boolean
+#End If
+    Dim pid As Long
+    If h = 0 Then Exit Function
+    GetWindowThreadProcessId h, pid
+    OwnWindow = (pid = GetCurrentProcessId())
+End Function
+
+#If VBA7 Then
+Private Function ClassOf(ByVal h As LongPtr) As String
+#Else
+Private Function ClassOf(ByVal h As Long) As String
+#End If
+    Dim buf As String, n As Long
+    If h = 0 Then Exit Function
+    buf = String$(64, vbNullChar)
+    n = GetClassNameW(h, StrPtr(buf), 64)
+    If n > 0 Then ClassOf = Left$(buf, n)
+End Function
+
+#If VBA7 Then
+Private Function ChildOf(ByVal parent As LongPtr, ByVal cls As String) As LongPtr
+#Else
+Private Function ChildOf(ByVal parent As Long, ByVal cls As String) As Long
+#End If
+    If parent <> 0 Then ChildOf = FindWindowExW(parent, 0, StrPtr(cls), 0)
+End Function
+
+' The focus back to the text: SetFocus on _WwG (OpusApp > _WwF > _WwB > _WwG).
+Private Sub FocusDocument()
+#If VBA7 Then
+    Dim h As LongPtr
+#Else
+    Dim h As Long
+#End If
+    On Error Resume Next
+    If SK_IsQuiet() Then Exit Sub
+    h = ChildOf(ChildOf(ChildOf(MainHwnd(), "_WwF"), "_WwB"), "_WwG")
+    If h <> 0 Then apiSetFocus h
+End Sub
+
+' The form window without its caption and system menu (after Load, before Show; Spike 1).
+Private Sub StripCaption()
+#If VBA7 Then
+    Dim h As LongPtr, st As LongPtr
+#Else
+    Dim h As Long, st As Long
+#End If
+    Dim cap As String
+    On Error Resume Next
+    cap = frmEydBubble.Caption
+    h = FindWindowExW(0, 0, StrPtr("ThunderDFrame"), StrPtr(cap))
+    Do While h <> 0
+        If OwnWindow(h) Then Exit Do
+        h = FindWindowExW(0, h, StrPtr("ThunderDFrame"), StrPtr(cap))
+    Loop
+    If h = 0 Then Exit Sub
+    mFormHwnd = h
+    st = GetWindowLongPtrW(h, GWL_STYLE)
+    SetWindowLongPtrW h, GWL_STYLE, st And Not (WS_CAPTION Or WS_SYSMENU Or WS_THICKFRAME)
+    SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_NOACTIVATE Or SWP_FRAMECHANGED
+End Sub
+
+' ---------- the keyboard hook (thread-local, only while the bubble shows) ----------
+
+Private Sub HookOn()
+    On Error Resume Next
+    If mHook <> 0 Then Exit Sub
+    mHook = SetWindowsHookEx(WH_KEYBOARD, AddressOf SK_EYD_KbProc, 0, GetCurrentThreadId())
+End Sub
+
+Private Sub HookOff()
+    On Error Resume Next
+    If mHook = 0 Then Exit Sub
+    UnhookWindowsHookEx mHook
+    mHook = 0
+End Sub
+
+' The hook callback: key downs go to HookKey; every key goes on to Word (never swallowed).
+#If VBA7 Then
+Public Function SK_EYD_KbProc(ByVal nCode As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
+#Else
+Public Function SK_EYD_KbProc(ByVal nCode As Long, ByVal wParam As Long, ByVal lParam As Long) As Long
+#End If
+    On Error Resume Next
+    If nCode = HC_ACTION And Not mHookBusy And mHook <> 0 Then
+        mHookBusy = True
+        If (lParam And &H80000000) = 0 Then                         ' bit 31 clear: a key down
+            HookKey CLng(wParam), KeyIsDown(VK_CONTROL), KeyIsDown(VK_MENU), InBubble()
+        End If
+        Err.Clear
+        mHookBusy = False
+    End If
+    SK_EYD_KbProc = CallNextHookEx(mHook, nCode, wParam, lParam)
+End Function
+
+' Esc, or a key that types into the text (not while the bubble itself has the focus): the flag, and the
+' EYD tick at once (EydArmTick 0, Word's one OnTime slot); the tick hides the bubble. Once per hide.
+Private Sub HookKey(ByVal vk As Long, ByVal ctrl As Boolean, ByVal alt As Boolean, ByVal inForm As Boolean)
+    If Not mShown Or mHideDue Then Exit Sub
+    If vk <> VK_ESCAPE Then
+        If inForm Then Exit Sub
+        If Not TypingKey(vk, ctrl, alt) Then Exit Sub
+    End If
+    mHideDue = True
+    EydArmTick 0
+End Sub
+
+' A key that changes the text: characters, space, Backspace, Delete, Enter, Tab. Not with Ctrl or Alt
+' alone (shortcuts); Ctrl+Alt is AltGr, which types.
+Private Function TypingKey(ByVal vk As Long, ByVal ctrl As Boolean, ByVal alt As Boolean) As Boolean
+    If ctrl Xor alt Then Exit Function
+    Select Case vk
+        Case 8, 9, 13, 32, &H2E: TypingKey = True               ' Back, Tab, Enter, Space, Delete
+        Case &H30 To &H39, &H41 To &H5A: TypingKey = True       ' 0-9, A-Z
+        Case &H60 To &H6F: TypingKey = True                     ' numeric keypad
+        Case &HBA To &HC0, &HDB To &HDF, &HE2: TypingKey = True ' punctuation (OEM keys)
+    End Select
+End Function
+
+Private Function KeyIsDown(ByVal vk As Long) As Boolean
+    KeyIsDown = (GetKeyState(vk) And &H8000) <> 0
+End Function
+
+Private Function InBubble() As Boolean
+    If mFormHwnd = 0 Then Exit Function
+    InBubble = (GetForegroundWindow() = mFormHwnd)
+End Function
+
+Private Sub LogFail(ByVal what As String)
+    If mFailLogged < 20 Then
+        mFailLogged = mFailLogged + 1
+        WriteLog "WARN  EYD: bubble " & what & " failed (" & Err.Number & " " & Err.Description & ")"
+    End If
+End Sub
+
+' ---------- test hooks ----------
+
+' Test mode (SK_SetTestMode): fakes off, no bubble, no hook.
+Public Sub EydBubbleTestReset()
+    mNoGetDpi = False
+    mFakeLogPx = 0
+    EydHideBubble
+End Sub
+
+' EydShowBubble for model finding id at the selection; True when the bubble then shows it.
+Public Function SK_EYD_ShowBubbleFor(ByVal id As String) As Boolean
+    Dim f As Object
+    Set f = EydFinding(id)
+    If f Is Nothing Then Exit Function
+    EydShowBubble f, Selection.Range
+    SK_EYD_ShowBubbleFor = (mShown And mShownId = id)
+End Function
+
+' JSON of the finding the bubble would show at the selection ("null": none). Shows nothing.
+Public Function SK_EYD_BubbleProbe() As String
+    Dim f As Object
+    If Documents.Count > 0 Then Set f = BubbleFindingAt(ActiveDocument, Selection.Range)
+    If f Is Nothing Then SK_EYD_BubbleProbe = "null" Else SK_EYD_BubbleProbe = JsonConverter.ConvertToJson(f)
+End Function
+
+' The hook callback's work for Esc / for a key (no real key needed).
+Public Sub SK_EYD_FakeEsc()
+    HookKey VK_ESCAPE, False, False, False
+End Sub
+
+Public Sub SK_EYD_FakeKey(ByVal vk As Long, Optional ByVal ctrl As Boolean = False, Optional ByVal alt As Boolean = False)
+    HookKey vk, ctrl, alt, False
+End Sub
+
+Public Function SK_EYD_PxToPt(ByVal px As Double, ByVal dpi As Long) As Double
+    SK_EYD_PxToPt = EydPxToPt(px, dpi)
+End Function
+
+' noGetDpi: act as if GetDpiForWindow did not exist; logPixels > 0: the LOGPIXELSX value.
+Public Sub SK_EYD_SetFakeDpi(ByVal noGetDpi As Boolean, ByVal logPixels As Long)
+    mNoGetDpi = noGetDpi
+    mFakeLogPx = logPixels
+End Sub
+
+' "<how>|<dpi>" for Word's main window.
+Public Function SK_EYD_DpiProbe() As String
+    Dim how As String, dpi As Long
+    dpi = WindowDpi(MainHwnd(), how)
+    SK_EYD_DpiProbe = how & "|" & dpi
+End Function
