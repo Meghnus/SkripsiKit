@@ -220,3 +220,190 @@ def test_first_action_starts_skripsikit(word, new_doc):
     finally:
         word.Run("SK_ResetStartedFlag")
         word.Run("SK_Startup")
+
+
+# ---- Task 29: the Periksa EYD shortcut (P11, Spike 1) -------------------------------------------
+
+SPIKE1 = ["Ctrl+F7", "Ctrl+Alt+F8", "Ctrl+Alt+J", "Ctrl+Alt+B"]
+EYD_STUB = "SK_K_eyd_check"
+
+
+def code(keys):
+    mods = {"Ctrl": CTRL, "Alt": ALT, "Shift": SHIFT}
+    parts = keys.split("+")
+    key = parts[-1]
+    k = 111 + int(key[1:]) if key.startswith("F") and key[1:].isdigit() else ord(key.upper())
+    return sum(mods[p] for p in parts[:-1]) + k
+
+
+def eyd_cmd(word, keys):
+    return cmd(word, code(keys))
+
+
+def _setting(word, name):
+    return json.loads(word.Run("SK_EYD_Setting", name))
+
+
+@pytest.fixture
+def eydkeys(word):
+    """settings.json and the temp-home eyd-shortcut.json are restored, fakes cleared and the ctrl profile
+    bound again afterwards, so the next test sees the shipped pick (Ctrl+F7)."""
+    from pathlib import Path
+    home = Path(word.Run("SK_HomeDir"))
+    settings = home / "settings.json"
+    old = settings.read_bytes() if settings.exists() else None
+    override = home / "profiles" / "keys" / "eyd-shortcut.json"
+
+    class K:
+        w = word
+
+        @staticmethod
+        def candidates(cands):
+            override.parent.mkdir(parents=True, exist_ok=True)
+            override.write_text(json.dumps({"name": "Uji", "nameEn": "Test", "candidates": cands,
+                                            "avoid": ["Alt+Shift+*", "Ctrl+Alt+Shift+*", "Ctrl+Alt+E"]}),
+                                encoding="utf-8")
+            word.Run("SK_InvalidateCaches")
+
+        @staticmethod
+        def fresh(profile="settings.keysCtrl"):
+            """No user choice and no earlier auto pick, then bind the profile."""
+            word.Run("SK_EYD_SetSetting", "shortcut", '""')
+            word.Run("SK_EYD_SetSetting", "shortcutChosen", '""')
+            run(word, profile)
+
+    yield K
+    override.unlink(missing_ok=True)
+    word.Run("SK_EYD_SetFakeAltGr", "")
+    word.Run("SK_EYD_SetFakeNative", "")
+    if old is None:
+        settings.unlink(missing_ok=True)
+    else:
+        settings.write_bytes(old)
+    word.Run("SK_ReloadSettings")
+    word.Run("SK_InvalidateCaches")
+    run(word, "settings.keysCtrl")
+
+
+def test_shipped_candidates_match_spike1():
+    data = profile("eyd-shortcut")
+    assert data["candidates"] == SPIKE1
+    assert data["name"] and data["nameEn"] and data["nameEn"] != data["name"]
+    for rejected in ("Ctrl+Alt+F7", "Ctrl+Shift+F8", "Ctrl+Alt+W", "Ctrl+Alt+Q", "Ctrl+Alt+X", "Ctrl+Alt+E"):
+        assert rejected not in data["candidates"]
+    assert {"Alt+Shift+*", "Ctrl+Alt+Shift+*", "Ctrl+Alt+E"} <= set(data["avoid"])
+
+
+def test_eyd_candidates_not_in_profiles():
+    """No EYD key in the shipped profiles (P11); no candidate equals a profile key."""
+    for name in ("ctrl", "alt"):
+        binds = profile(name)["bindings"]
+        assert not {b["keys"] for b in binds} & set(profile("eyd-shortcut")["candidates"]), name
+        assert not any(b["action"].startswith("eyd.") for b in binds), name
+
+
+@pytest.mark.parametrize("prof", ["settings.keysCtrl", "settings.keysAlt"])
+def test_eyd_shortcut_is_first_free_candidate(word, eydkeys, prof):
+    eydkeys.candidates(["Ctrl+B", SPIKE1[0]])
+    eydkeys.fresh(prof)
+    assert eyd_cmd(word, "Ctrl+B") == "Bold"                       # native, skipped
+    assert eyd_cmd(word, SPIKE1[0]).endswith(EYD_STUB)
+    assert _setting(word, "shortcutChosen") == SPIKE1[0]
+    assert word.Run("SK_EYD_BoundKey") == SPIKE1[0]
+
+
+def test_eyd_shortcut_avoids_alt_shift_and_ctrl_alt_e(word, eydkeys):
+    cands = ["Alt+Shift+E", "Ctrl+Alt+E", "Ctrl+Alt+Shift+K"]
+    eydkeys.candidates(cands)
+    eydkeys.fresh()
+    for k in cands:
+        assert not eyd_cmd(word, k).endswith(EYD_STUB), k
+        assert word.Run("SK_EYD_KeyUsable", k, "ctrl") is False, k
+    assert word.Run("SK_EYD_BoundKey") == ""
+    assert _setting(word, "shortcutChosen") == ""
+
+
+def test_eyd_shortcut_skips_altgr(word, eydkeys):
+    eydkeys.candidates(["Ctrl+Alt+Q", SPIKE1[0]])
+    word.Run("SK_EYD_SetFakeAltGr", "Q")
+    eydkeys.fresh()
+    assert not eyd_cmd(word, "Ctrl+Alt+Q").endswith(EYD_STUB)
+    assert word.Run("SK_EYD_BoundKey") == SPIKE1[0]
+    word.Run("SK_EYD_SetFakeAltGr", "")
+    assert word.Run("SK_EYD_IsAltGrChar", ord("J")) is False       # US / Indonesian layouts: no AltGr J
+
+
+@pytest.mark.parametrize("prof", ["settings.keysCtrl", "settings.keysAlt"])
+def test_shipped_first_candidate_binds_when_free(word, eydkeys, prof):
+    eydkeys.fresh(prof)
+    assert word.Run("SK_EYD_SeenCommand", SPIKE1[0]) == ""            # FindKey after ClearBindings
+    assert eyd_cmd(word, SPIKE1[0]).endswith(EYD_STUB)
+    assert _setting(word, "shortcutChosen") == SPIKE1[0]
+
+
+def _log(word):
+    from pathlib import Path
+    p = Path(word.Run("SK_HomeDir")) / "log.txt"
+    return p.read_text(encoding="utf-8", errors="replace") if p.exists() else ""
+
+
+def test_shipped_list_walks_to_next_when_taken_or_altgr(word, eydkeys, new_doc):
+    word.Run("SK_EYD_SetFakeNative", "Ctrl+F7")
+    eydkeys.fresh()
+    assert word.Run("SK_EYD_BoundKey") == "Ctrl+Alt+F8"
+    word.Run("SK_EYD_SetFakeNative", "Ctrl+F7|Ctrl+Alt+F8")
+    word.Run("SK_EYD_SetFakeAltGr", "J")
+    eydkeys.fresh()
+    assert word.Run("SK_EYD_BoundKey") == "Ctrl+Alt+B"
+    assert eyd_cmd(word, "Ctrl+Alt+B").endswith(EYD_STUB)
+    word.Run("SK_EYD_SetFakeAltGr", "JB")
+    before = _log(word).count("WARN EYD shortcut: no free candidate")
+    eydkeys.fresh()
+    assert word.Run("SK_EYD_BoundKey") == ""
+    assert _setting(word, "shortcutChosen") == ""
+    for k in SPIKE1:
+        assert not eyd_cmd(word, k).endswith(EYD_STUB), k
+    assert _log(word).count("WARN EYD shortcut: no free candidate") == before + 1
+    assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")          # the profile itself is bound
+    new_doc(["Data dimana diolah."])                                 # the ribbon way in still works
+    assert word.Run("SK_RibbonLabel", "bEyd") == json.loads(
+        (ROOT / "profiles" / "lang" / "id.json").read_text(encoding="utf-8"))["ribbon.bEyd.label"]
+    word.Run("SK_RibbonPress", "bEyd", "eyd.check", True)
+    assert "Periksa EYD selesai" in word.Run("SK_LastMessage")
+
+
+def test_user_shortcut_overrides_and_none(word, eydkeys):
+    eydkeys.fresh()
+    assert word.Run("SK_EYD_BoundKey") == SPIKE1[0]
+    assert word.Run("SK_EYD_SetShortcut", SPIKE1[1]) == SPIKE1[1]
+    assert _setting(word, "shortcut") == SPIKE1[1]
+    assert eyd_cmd(word, SPIKE1[1]).endswith(EYD_STUB)
+    assert "SK_K_" not in eyd_cmd(word, SPIKE1[0])                  # the old key is Word's own again
+    assert word.Run("SK_EYD_SetShortcut", "Ctrl+B") == SPIKE1[0]     # not usable: WARN, back to the auto pick
+    assert word.Run("SK_EYD_SetShortcut", "-") == ""
+    for k in SPIKE1[:2]:
+        assert "SK_K_" not in eyd_cmd(word, k), k
+    rows = word.Run("SK_ShortcutListText")
+    assert f"{SPIKE1[0]}\t" not in rows
+    assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")
+
+
+def test_eyd_key_row_in_shortcut_list(word, eydkeys):
+    """F17: the bound EYD key sits right after the addin.toggle row, before the keyless rows."""
+    eydkeys.fresh()
+    rows = [r for r in word.Run("SK_ShortcutListText").split("\n") if r]
+    keys = [r.split("\t")[0] for r in rows]
+    i = keys.index("Alt+Shift+0")
+    assert keys[i + 1] == SPIKE1[0]
+    assert rows[i + 1].split("\t")[1] == word.Run("ActionLabel", "eyd.check")
+
+
+def test_disabled_addin_binds_no_eyd_key(word, eydkeys):
+    eydkeys.fresh()
+    run(word, "addin.toggle")
+    try:
+        assert not eyd_cmd(word, SPIKE1[0]).endswith(EYD_STUB)
+        assert word.Run("SK_EYD_BoundKey") == ""
+    finally:
+        run(word, "addin.toggle")
+    assert eyd_cmd(word, SPIKE1[0]).endswith(EYD_STUB)

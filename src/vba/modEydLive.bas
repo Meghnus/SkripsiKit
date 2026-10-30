@@ -540,6 +540,7 @@ Public Sub EydOnDocumentChange()
     If gEydBusy Or gEydStopped Then Exit Sub
     On Error GoTo Fail
     EydHideBubble
+    SK_EydInvalidateCount                               ' Task 29: the ribbon count of the new active document
     If mPending Then
         If EydTickLost() Then EydArmTick 1
     ElseIf ChainWanted() Then

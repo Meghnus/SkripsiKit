@@ -120,6 +120,7 @@ Public Function SK_FormSmokeTest() As String
     Load frmOutline: Unload frmOutline
     Load frmGantt: Unload frmGantt
     Load frmEydBubble: Unload frmEydBubble
+    Load frmEydKey: Unload frmEydKey
     SK_FormSmokeTest = "ok"
 End Function
 
@@ -188,6 +189,23 @@ Public Function SK_FormProbe(ByVal which As String) As String
             Unload frmEydBubble
         End If
         SK_FormProbe = s
+        Exit Function
+    End If
+    If which = "eydkey" Then                        ' Task 29: selected row|every row (shown text)
+        Load frmEydKey
+        If frmEydKey.lstKeys.ListIndex >= 0 Then s = frmEydKey.lstKeys.List(frmEydKey.lstKeys.ListIndex, 0)
+        For i = 0 To frmEydKey.lstKeys.ListCount - 1
+            s = s & "|" & frmEydKey.lstKeys.List(i, 0)
+        Next i
+        Unload frmEydKey
+        SK_FormProbe = s
+        Exit Function
+    End If
+    If Left$(which, 11) = "eydkeysave:" Then        ' Task 29: pick row <i>, Simpan; the bound key after it
+        Load frmEydKey
+        frmEydKey.lstKeys.ListIndex = CLng(Mid$(which, 12))
+        frmEydKey.btnSave_Click                     ' stores, binds and unloads the form
+        SK_FormProbe = EydBoundKey()
         Exit Function
     End If
     If Left$(which, 10) = "setupkind:" Then         ' Setup: kind shown, then the profiles of a chosen kind

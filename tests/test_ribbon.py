@@ -85,7 +85,8 @@ def test_setup_group_comes_first_and_is_large():
         # grpSk (rightmost, settings and help) keeps one large toggle: with a second large button the
         # tab no longer fits a maximized Word on the owner's 1920 px screen and the group folds into a
         # single "SkripsiKit" drop-down (2026-10-23, measured in real Word)
-        need = 1 if g.get("id") == "grpSk" else 2
+        # grpPeriksa (Task 29) has one large button, the rest stacked small, for the same reason
+        need = 1 if g.get("id") in ("grpSk", "grpPeriksa") else 2
         assert len([c for c in g if c.get("size") == "large"]) >= need, g.get("id")
 
 
@@ -188,3 +189,138 @@ def test_every_icon_draws_a_picture(word, new_doc, tmp_path):
         if pic.read_bytes() == ref.read_bytes():
             empty.append((el.get("id"), el.get("imageMso")))
     assert not empty, empty
+
+
+# ---- Task 29: the Periksa group --------------------------------------------------------------
+
+EYD_IDS = ["grpPeriksa", "bEyd", "tEydLive", "mEydMore", "bEydPanel", "bEydData", "bEydSkip", "bEydClear",
+           "tEydAdv", "tEydItalic", "tEydLex", "bEydRules", "bEydKey"]
+EYD_TOGGLES = {"tEydLive": ("eyd.toggleLive", "live"), "tEydAdv": ("eyd.toggleAdvanced", "advanced"),
+               "tEydItalic": ("eyd.toggleSkipItalic", "skipItalic"), "tEydLex": ("eyd.lexToggle", None)}
+
+
+def by_id(i):
+    return [el for el in ribbon_root().iter() if el.get("id") == i][0]
+
+
+def test_eyd_group_layout_and_tags():
+    groups = [g.get("id") for g in ribbon_root().iter(NS + "group")]
+    assert groups.index("grpPeriksa") == groups.index("grpPage") + 1
+    assert groups.index("grpSk") == groups.index("grpPeriksa") + 1
+    g = by_id("grpPeriksa")
+    assert [c.get("id") for c in g] == ["bEyd", "tEydLive", "mEydMore"]
+    assert by_id("bEyd").get("size") == "large" and by_id("bEyd").get("tag") == "eyd.check"
+    menu = [(el.tag.replace(NS, ""), el.get("id")) for el in by_id("mEydMore")]
+    assert menu == [("button", "bEydPanel"), ("button", "bEydData"), ("button", "bEydSkip"),
+                    ("button", "bEydClear"), ("menuSeparator", "sepEyd"), ("toggleButton", "tEydAdv"),
+                    ("toggleButton", "tEydItalic"), ("toggleButton", "tEydLex"), ("button", "bEydRules"),
+                    ("button", "bEydKey")]
+    tags = {i: by_id(i).get("tag") for i in ("bEydPanel", "bEydData", "bEydSkip", "bEydClear", "bEydRules",
+                                             "bEydKey")}
+    assert tags == {"bEydPanel": "eyd.panel", "bEydData": "eyd.markData", "bEydSkip": "eyd.skipMark",
+                    "bEydClear": "eyd.clearMarks", "bEydRules": "eyd.enableRules", "bEydKey": "eyd.shortcut"}
+    used = {el.get("imageMso") for el in ribbon_root().iter() if el.get("imageMso")
+            and not (el.get("id") in EYD_IDS)}
+    for i in EYD_IDS[1:]:                                   # icons already proven to draw (F18)
+        assert by_id(i).get("imageMso") in used, i
+
+
+def test_eyd_group_labels():
+    for lang in ("id", "en"):
+        t = lang_table(lang)
+        for i in EYD_IDS:
+            assert t.get(f"ribbon.{i}.label"), (lang, i)
+        for i in ("bEyd", "tEydLex"):
+            assert t.get(f"ribbon.{i}.screentip"), (lang, i)
+    t = lang_table("id")
+    assert t["ribbon.grpPeriksa.label"] == "Periksa" and t["ribbon.bEyd.label"] == "Periksa EYD"
+    assert t["ribbon.tEydLive.label"] == "Periksa saat mengetik"
+    assert t["ribbon.bEydKey.label"].startswith("Ganti shortcut Periksa EYD")
+    assert t["eyd.countSuffix"] == " ({0})"
+
+
+def test_eyd_toggles_use_eyd_callback(word, eyd):
+    for i, (tag, _) in EYD_TOGGLES.items():
+        el = by_id(i)
+        assert el.get("onAction") == "SK_OnEydToggle" and el.get("getPressed") == "SK_GetEydPressed", i
+        assert el.get("tag") == tag, i
+    from eyd_util import eyd_setting
+    with eyd_setting(eyd, "advanced", "false"):
+        assert word.Run("SK_RibbonPressed", "tEydAdv", "eyd.toggleAdvanced") is False
+        word.Run("SK_RibbonPress", "tEydAdv", "eyd.toggleAdvanced", True)
+        assert json.loads(word.Run("SK_EYD_Setting", "advanced")) is True
+        assert word.Run("SK_RibbonPressed", "tEydAdv", "eyd.toggleAdvanced") is True
+        assert word.Run("SK_GetSetting", "enabled") is True
+        assert word.Run("SK_RibbonLastInvalidated") == "tEydAdv"
+        word.Run("SK_RibbonPress", "tEydAdv", "eyd.toggleAdvanced", False)
+        assert json.loads(word.Run("SK_EYD_Setting", "advanced")) is False
+    with eyd_setting(eyd, "skipItalic", "true"):
+        assert word.Run("SK_RibbonPressed", "tEydItalic", "eyd.toggleSkipItalic") is True
+    with eyd_setting(eyd, "live", "false"):
+        assert word.Run("SK_RibbonPressed", "tEydLive", "eyd.toggleLive") is False
+
+
+def test_lex_toggle_screentip_without_proofing(word, eyd):
+    from eyd_util import eyd_setting
+    noid = lang_table("id")["msg.eyd.noIdProofing"]
+    with eyd_setting(eyd, "lexConsent", '"ya"'):
+        word.Run("SK_EYD_SetFakeLexAvailable", True)
+        assert word.Run("SK_RibbonPressed", "tEydLex", "eyd.lexToggle") is True
+        assert word.Run("SK_RibbonScreentip", "tEydLex") == lang_table("id")["ribbon.tEydLex.screentip"]
+        word.Run("SK_EYD_SetFakeLexAvailable", False)
+        assert word.Run("SK_RibbonPressed", "tEydLex", "eyd.lexToggle") is False
+        assert word.Run("SK_RibbonScreentip", "tEydLex") == noid
+    word.Run("SK_EYD_SetFakeLexAvailable", None)
+
+
+def test_eyd_label_shows_count(word, eyd, new_doc):
+    base = lang_table("id")["ribbon.bEyd.label"]
+    d = new_doc(["Data dimana diolah dan dimana disimpan."])
+    assert word.Run("SK_RibbonLabel", "bEyd") == base                 # not checked yet: no count
+    n = word.Run("SK_RibbonCountInvalidations")
+    word.Run("SK_Run", "eyd.check")
+    found = len(json.loads(word.Run("SK_EYD_CheckDoc"))["findings"])
+    assert found > 0
+    assert word.Run("SK_RibbonLabel", "bEyd") == f"{base} ({found})"
+    assert word.Run("SK_RibbonCountInvalidations") > n                 # the check refreshed bEyd
+    e = new_doc(["Teks ini rapi."])
+    assert word.Run("SK_RibbonLabel", "bEyd") == base                 # the active document counts
+    d.Activate()
+    assert word.Run("SK_RibbonLabel", "bEyd") == f"{base} ({found})"
+    n = word.Run("SK_RibbonCountInvalidations")
+    word.Run("SK_EydInvalidateCount")
+    assert word.Run("SK_RibbonCountInvalidations") == n + 1
+    assert word.Run("SK_RibbonLastInvalidated") == "bEyd"
+    e.Activate()
+
+
+def test_eyd_screentip_shows_bound_key(word):
+    tip = lang_table("id")["ribbon.bEyd.screentip"]
+    key = word.Run("SK_EYD_BoundKey")
+    assert word.Run("SK_RibbonScreentip", "bEyd") == (f"{tip} ({key})" if key else tip)
+
+
+def test_toggle_live_on_schedules_tick(word, eyd, new_doc):
+    """F56: pressing tEydLive on arms the live tick (pending 1), off drops it (pending 0)."""
+    from eyd_util import eyd_setting
+    w = word
+    with eyd_setting(eyd, "live", "false"):
+        w.Run("SK_EYD_LiveReset")
+        w.Run("SK_EYD_SetFakeDeferredPending", False)
+        w.Run("EydInit")
+        w.Run("SK_EYD_LiveReset")
+        d = new_doc(["Data dimana diolah."])
+        d.Variables.Add("SkripsiKit.Profile", '{"base":"umum"}')
+        try:
+            assert json.loads(w.Run("SK_EYD_Counters"))["pending"] == 0
+            w.Run("SK_RibbonPress", "tEydLive", "eyd.toggleLive", True)
+            assert json.loads(w.Run("SK_EYD_Setting", "live")) is True
+            assert json.loads(w.Run("SK_EYD_Counters"))["pending"] == 1
+            assert w.Run("SK_RibbonPressed", "tEydLive", "eyd.toggleLive") is True
+            w.Run("SK_RibbonPress", "tEydLive", "eyd.toggleLive", False)
+            assert json.loads(w.Run("SK_EYD_Setting", "live")) is False
+            assert json.loads(w.Run("SK_EYD_Counters"))["pending"] == 0
+        finally:
+            w.Run("SK_EYD_LiveReset")
+    w.Run("EydInit")
+    w.Run("SK_EYD_LiveReset")

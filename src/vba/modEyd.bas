@@ -88,7 +88,9 @@ Public Sub EydRunAction(ByVal actionId As String)
         EydClearMarksAction
     Case "eyd.lexToggle"                         ' Task 26, modEydLex
         EydLexToggle
-    Case Else                                    ' markData (32), shortcut (29)
+    Case "eyd.shortcut"                          ' Task 29, modEydKeys (frmEydKey)
+        EydShortcutAction
+    Case Else                                    ' markData (32)
         Notify T("msg.dispatch.unknown", actionId), True
     End Select
 End Sub
@@ -124,6 +126,7 @@ Private Sub RunCheckAction(ByVal withZones As Boolean)
     End If
     If EydMostlyNoProof(doc) Then msg = msg & vbCr & vbCr & T("msg.eyd.mostlyNoProof")
     Notify msg
+    SK_EydInvalidateCount                               ' Task 29: "Periksa EYD (n)"
     If withZones Then
         EydLexRefresh
         EydLexEnsureConsent
@@ -656,7 +659,18 @@ Public Sub EydDropFinding(ByVal doc As Document, ByVal f As Object)
     If mById.Exists(CStr(f("id"))) Then
         If mById(CStr(f("id"))) Is f Then mById.Remove CStr(f("id"))
     End If
+    SK_EydInvalidateCount                               ' Task 29: the ribbon count follows
 End Sub
+
+' Task 29: the findings of doc's model now (the ribbon label "Periksa EYD (n)"); 0 without a model.
+Public Function EydFindingCount(ByVal doc As Document) As Long
+    Dim m As Object, it As Variant
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    For Each it In m("entries")
+        EydFindingCount = EydFindingCount + it("findings").Count
+    Next it
+End Function
 
 ' F8: the document range of f, mapped through its own occurrence's segs. The range text must equal
 ' teks (F8 final); otherwise (or when f is no longer in the model) Nothing, and f is dropped from the
@@ -777,6 +791,7 @@ Public Sub EydUpdateModel(ByVal doc As Document, ByVal edits As Collection, ByVa
         Next k
     End If
     RebuildIdx m
+    SK_EydInvalidateCount                               ' Task 29: the ribbon count follows
     Exit Sub
 Fail:
     WriteLog "WARN  EYD: model not updated after an edit (" & Err.Number & " " & Err.Description & ")"
@@ -1114,6 +1129,7 @@ Public Sub EydDropMatching(ByVal onlyDoc As String, ByVal rule As String, ByVal 
             Next it
         End If
     Next k
+    SK_EydInvalidateCount                               ' Task 29: the ribbon count follows
 End Sub
 
 ' ---------- test hooks ----------

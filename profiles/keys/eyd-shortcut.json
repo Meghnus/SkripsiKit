@@ -1,0 +1,8 @@
+{
+  "id": "eyd-shortcut",
+  "name": "Shortcut Periksa EYD",
+  "nameEn": "Check EYD shortcut",
+  "note": "Task 29 (P11): proposed order from Spike 1 (docs/research/eyd/spikes/spike-1-gelembung.md). The free-key check on the user's own PC decides; never the Alt+Shift family, never Ctrl+Alt+E, no AltGr character on any installed layout.",
+  "candidates": ["Ctrl+F7", "Ctrl+Alt+F8", "Ctrl+Alt+J", "Ctrl+Alt+B"],
+  "avoid": ["Alt+Shift+*", "Ctrl+Alt+Shift+*", "Ctrl+Alt+E"]
+}

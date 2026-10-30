@@ -1,0 +1,6 @@
+{ "name": "frmEydKey", "caption": "Shortcut Periksa EYD", "width": 300, "height": 236,
+  "controls": [
+    {"type": "Label", "name": "lblInfo", "left": 12, "top": 12, "width": 270, "height": 44, "props": {"WordWrap": true}},
+    {"type": "ListBox", "name": "lstKeys", "left": 12, "top": 60, "width": 270, "height": 90, "props": {}},
+    {"type": "CommandButton", "name": "btnSave", "left": 126, "top": 162, "width": 75, "height": 21, "props": {"Caption": "Simpan", "Default": true}},
+    {"type": "CommandButton", "name": "btnCancel", "left": 207, "top": 162, "width": 75, "height": 21, "props": {"Caption": "Batal", "Cancel": true}} ] }

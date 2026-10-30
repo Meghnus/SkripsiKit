@@ -5,6 +5,8 @@ Option Explicit
 ' Word 2007-2013 and stop the whole project from compiling (final review I8).
 Private mRibbon As Object
 Private mInvalidations As Long
+Private mCountInvalidations As Long     ' Task 29: SK_EydInvalidateCount calls (test hook)
+Private mLastInvalidated As String      ' Task 29: the last control id InvalidateId refreshed (test hook)
 
 Public Sub SK_RibbonOnLoad(ByVal ribbon As Object)
     Set mRibbon = ribbon
@@ -29,6 +31,58 @@ Public Sub SK_OnToggle(ByVal control As Object, ByVal pressed As Boolean)
 Fail:
     RibbonFail "SK_OnToggle", Err.Number, Err.Description
     SK_InvalidateRibbon
+End Sub
+
+' Task 29 (F18): the EYD toggles. SK_OnToggle hard-codes addin.toggle, so these run their own tag and
+' then refresh only their own control (Office flips the pressed state before the callback runs, m4).
+Public Sub SK_OnEydToggle(ByVal control As Object, ByVal pressed As Boolean)
+    On Error GoTo Fail
+    SK_Run control.Tag
+    InvalidateId control
+    Exit Sub
+Fail:
+    RibbonFail "SK_OnEydToggle", Err.Number, Err.Description
+    InvalidateId control
+End Sub
+
+Public Sub SK_GetEydPressed(ByVal control As Object, ByRef returnedVal)
+    On Error GoTo Fail
+    returnedVal = EydPressed(CStr(control.Tag))
+    Exit Sub
+Fail:
+    returnedVal = False
+End Sub
+
+' The setting behind an EYD toggle, by tag. tEydLex (R4) is pressed only while the user agreed to the
+' .lex underline AND Word has the Indonesian proofing tools to show it.
+Private Function EydPressed(ByVal tag As String) As Boolean
+    Select Case tag
+        Case "eyd.toggleLive": EydPressed = RibbonEydFlag("live")
+        Case "eyd.toggleAdvanced": EydPressed = RibbonEydFlag("advanced")
+        Case "eyd.toggleSkipItalic": EydPressed = RibbonEydFlag("skipItalic")
+        Case "eyd.lexToggle"
+            If CStr(EydSetting("lexConsent")) = "ya" Then EydPressed = LexAvailableSafe()
+    End Select
+End Function
+
+Private Function RibbonEydFlag(ByVal name As String) As Boolean
+    Dim v As Variant
+    v = EydSetting(name)
+    If VarType(v) = vbBoolean Then RibbonEydFlag = v
+End Function
+
+Private Function LexAvailableSafe() As Boolean
+    On Error Resume Next
+    LexAvailableSafe = EydLexAvailable()
+End Function
+
+Private Sub InvalidateId(ByVal control As Object)
+    Dim id As String
+    On Error Resume Next
+    id = CStr(control.Id)
+    If Len(id) = 0 Then Exit Sub
+    mLastInvalidated = id
+    If Not mRibbon Is Nothing Then mRibbon.InvalidateControl id
 End Sub
 
 Public Sub SK_GetEnabledPressed(ByVal control As Object, ByRef returnedVal)
@@ -82,12 +136,49 @@ End Sub
 ' Labels, screentips and separator titles come from the language tables (modI18n), keyed by the
 ' control id: ribbon.<id>.label / .screentip / .title. A missing key shows the key itself.
 Public Sub SK_GetLabel(ByVal control As Object, ByRef label)
-    label = T("ribbon." & control.Id & ".label")
+    label = RibbonLabelText(control.Id)
 End Sub
 
 Public Sub SK_GetScreentip(ByVal control As Object, ByRef screentip)
-    screentip = T("ribbon." & control.Id & ".screentip")
+    screentip = RibbonScreentipText(control.Id)
 End Sub
+
+' Task 29: "Periksa EYD (n)" while the active document has n findings (its EYD model, Task 23).
+Private Function RibbonLabelText(ByVal id As String) As String
+    Dim n As Long
+    RibbonLabelText = T("ribbon." & id & ".label")
+    If id = "bEyd" Then
+        n = ActiveFindingCount()
+        If n > 0 Then RibbonLabelText = RibbonLabelText & T("eyd.countSuffix", n)
+    End If
+End Function
+
+' Task 29: bEyd names the bound EYD key (P11, none: no key text); tEydLex without the Indonesian proofing
+' tools explains why it stays off (R4).
+Private Function RibbonScreentipText(ByVal id As String) As String
+    Dim k As String
+    Select Case id
+        Case "bEyd"
+            RibbonScreentipText = T("ribbon.bEyd.screentip")
+            k = EydBoundKey()
+            If Len(k) > 0 Then RibbonScreentipText = RibbonScreentipText & T("eyd.keySuffix", k)
+        Case "tEydLex"
+            If LexAvailableSafe() Then
+                RibbonScreentipText = T("ribbon.tEydLex.screentip")
+            Else
+                RibbonScreentipText = T("msg.eyd.noIdProofing")
+            End If
+        Case Else
+            RibbonScreentipText = T("ribbon." & id & ".screentip")
+    End Select
+End Function
+
+Private Function ActiveFindingCount() As Long
+    On Error GoTo Done
+    If Documents.Count = 0 Then Exit Function
+    ActiveFindingCount = EydFindingCount(ActiveDocument)
+Done:
+End Function
 
 Public Sub SK_GetTitle(ByVal control As Object, ByRef title)
     title = T("ribbon." & control.Id & ".title")
@@ -95,11 +186,36 @@ End Sub
 
 ' Test hooks: ByRef callbacks cannot be called over COM, these return the same text.
 Public Function SK_RibbonLabel(ByVal id As String) As String
-    SK_RibbonLabel = T("ribbon." & id & ".label")
+    SK_RibbonLabel = RibbonLabelText(id)
 End Function
 
 Public Function SK_RibbonScreentip(ByVal id As String) As String
-    SK_RibbonScreentip = T("ribbon." & id & ".screentip")
+    SK_RibbonScreentip = RibbonScreentipText(id)
+End Function
+
+' Task 29 test hooks: a ribbon click / pressed query on a stand-in control (clsRibbonCtl: Id and Tag), so
+' the real callbacks run in the hidden test Word. tEyd* ids go to the EYD toggle callback.
+Public Sub SK_RibbonPress(ByVal id As String, ByVal tag As String, ByVal pressed As Boolean)
+    Dim c As New clsRibbonCtl
+    c.Id = id
+    c.Tag = tag
+    If Left$(id, 4) = "tEyd" Then SK_OnEydToggle c, pressed Else SK_OnAction c
+End Sub
+
+Public Function SK_RibbonPressed(ByVal id As String, ByVal tag As String) As Boolean
+    Dim c As New clsRibbonCtl, v As Variant
+    c.Id = id
+    c.Tag = tag
+    SK_GetEydPressed c, v
+    SK_RibbonPressed = CBool(v)
+End Function
+
+Public Function SK_RibbonLastInvalidated() As String
+    SK_RibbonLastInvalidated = mLastInvalidated
+End Function
+
+Public Function SK_RibbonCountInvalidations() As Long
+    SK_RibbonCountInvalidations = mCountInvalidations
 End Function
 
 Public Function SK_RibbonTitle(ByVal id As String) As String
@@ -147,9 +263,13 @@ Public Function SK_RibbonInvalidations() As Long
     SK_RibbonInvalidations = mInvalidations
 End Function
 
-' The EYD finding count of the document changed (Task 27's live tick); Task 29 refreshes its ribbon label.
+' The EYD finding count of the document changed (live tick, Periksa EYD, Apply / Abaikan, another
+' document became active): bEyd asks for its label "Periksa EYD (n)" again (Task 29).
 Public Sub SK_EydInvalidateCount()
-    ' TEMP stub: replaced by Task 29
+    Dim c As New clsRibbonCtl
+    mCountInvalidations = mCountInvalidations + 1
+    c.Id = "bEyd"
+    InvalidateId c
 End Sub
 
 Private Sub RibbonFail(ByVal where As String, ByVal errNum As Long, ByVal errDesc As String)

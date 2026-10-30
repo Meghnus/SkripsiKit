@@ -10,7 +10,7 @@ def test_layouts_have_code_and_valid_types():
     layouts = sorted((ROOT / "src" / "forms").glob("*.json"))
     assert {p.stem for p in layouts} == {"frmShortcuts", "frmCaptionLabel", "frmRemap", "frmPageGen",
                                           "frmSetup", "frmWelcome", "frmPageNum", "frmOldDoc",
-                                          "frmOutline", "frmGantt", "frmEydBubble"}
+                                          "frmOutline", "frmGantt", "frmEydBubble", "frmEydKey"}
     for p in layouts:
         spec = json.loads(p.read_text(encoding="utf-8"))
         assert spec["name"] == p.stem
@@ -147,7 +147,7 @@ def test_pagenum_form_prefill_from_marks(word, new_doc):
 
 # ---- mouse wheel / touchpad scrolling (modWheel) ----------------------------------------------
 
-WHEEL_FORMS = {"frmShortcuts", "frmPageNum", "frmPageGen", "frmRemap", "frmSetup"}
+WHEEL_FORMS = {"frmShortcuts", "frmPageNum", "frmPageGen", "frmRemap", "frmSetup", "frmEydKey"}
 
 
 def _proc_body(code, header):
@@ -324,3 +324,42 @@ def test_shortcut_list_row_runs_its_action(word, new_doc):
     assert sec.Headers(1).PageNumbers.NumberStyle == 2                     # lower-case Roman
     assert any(f.Type == 33 for f in sec.Headers(1).Range.Fields)         # PAGE field at the top
     assert word.Run("SK_FormProbe", "shortcutrun:zzzz") == ""
+
+
+# ---- Task 29: Ganti shortcut Periksa EYD (frmEydKey) ----------------------------------------------
+
+def test_eyd_key_form_lists_usable_candidates_and_saves(word, new_doc):
+    """frmEydKey: the usable candidates plus "(tanpa shortcut)", the bound key selected; Simpan stores
+    eyd.shortcut and binds it, "(tanpa shortcut)" stores "-"."""
+    from pathlib import Path
+    new_doc(["x"])
+    run(word, "settings.langId")
+    settings = Path(word.Run("SK_HomeDir")) / "settings.json"
+    old = settings.read_bytes() if settings.exists() else None
+    try:
+        word.Run("SK_EYD_SetSetting", "shortcut", '""')
+        word.Run("SK_EYD_SetSetting", "shortcutChosen", '""')
+        run(word, "settings.keysCtrl")
+        word.Run("SK_EYD_SetFakeAltGr", "J")
+        rows = word.Run("SK_FormProbe", "eydkey").split("|")
+        assert rows[0] == "Ctrl+F7"                                  # the selected row
+        assert rows[1:] == ["Ctrl+F7", "Ctrl+Alt+F8", "Ctrl+Alt+B", "(tanpa shortcut)"]
+        assert word.Run("SK_FormProbe", "eydkeysave:1") == "Ctrl+Alt+F8"
+        assert json.loads(word.Run("SK_EYD_Setting", "shortcut")) == "Ctrl+Alt+F8"
+        assert word.Run("SK_EYD_BoundKey") == "Ctrl+Alt+F8"
+        assert word.Run("SK_FormProbe", "eydkey").split("|")[0] == "Ctrl+Alt+F8"
+        assert word.Run("SK_FormProbe", "eydkeysave:3") == ""        # (tanpa shortcut)
+        assert json.loads(word.Run("SK_EYD_Setting", "shortcut")) == "-"
+        assert word.Run("SK_EYD_BoundKey") == ""
+        assert word.Run("SK_FormProbe", "eydkey").split("|")[0] == "(tanpa shortcut)"
+        word.Run("SK_ClearLastMessage")
+        run(word, "eyd.shortcut")                                    # quiet mode: the choices as a message
+        assert "Ctrl+F7" in word.Run("SK_LastMessage")
+    finally:
+        word.Run("SK_EYD_SetFakeAltGr", "")
+        if old is None:
+            settings.unlink(missing_ok=True)
+        else:
+            settings.write_bytes(old)
+        word.Run("SK_ReloadSettings")
+        run(word, "settings.keysCtrl")

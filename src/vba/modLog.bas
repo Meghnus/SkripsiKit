@@ -15,6 +15,7 @@ Public Sub SK_SetTestMode(ByVal enabled As Boolean)
     SK_SetTestChoice ""
     EydLexTestReset                ' Task 26: .lex fakes and the consent flag back to real
     EydLiveTestReset               ' Task 27: tick fakes back to real, no real OnTime
+    EydKeysTestReset               ' Task 29: AltGr / native-key fakes back to the real checks
 End Sub
 
 Public Sub SK_SetTestAnswer(ByVal answer As Boolean)

@@ -246,6 +246,7 @@ def _setting(word, name):
 
 
 def test_default_settings_values(word, zz):
+    _put_settings(word, {})               # Task 29: every key bind stores its automatic pick (shortcutChosen)
     assert [_setting(word, n) for n in ("live", "advanced", "skipItalic", "disabledRules", "lexConsent",
                                         "lexOwned", "lexCreated", "lexDataVersion", "tickSeconds",
                                         "pendingUserName", "enabledRules", "shortcut", "shortcutChosen",

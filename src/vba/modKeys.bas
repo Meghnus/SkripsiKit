@@ -44,14 +44,14 @@ Public Function SK_ParseKeyCode(ByVal keys As String) As Long
     SK_ParseKeyCode = ParseKeyCode(keys)
 End Function
 
-Private Function KeysProfile(ByVal id As String) As Object
+Public Function KeysProfile(ByVal id As String) As Object
     Set KeysProfile = LoadJsonResource("keys/" & id)
     If KeysProfile Is Nothing Then Set KeysProfile = LoadJsonResource("keys/ctrl")
 End Function
 
 ' One key Word refuses (err 5346, seen in the owner's Word) must not cost every other key: it is
 ' logged with its action and key code, and the caller counts it.
-Private Function AddBinding(ByVal action As String, ByVal code As Long) As Boolean
+Public Function AddBinding(ByVal action As String, ByVal code As Long) As Boolean
     On Error Resume Next
     KeyBindings.Add KeyCategory:=wdKeyCategoryMacro, Command:=StubName(action), KeyCode:=code
     If Err.Number <> 0 Then
@@ -135,6 +135,7 @@ Public Sub BindProfile(ByVal id As String, Optional ByVal useHost As Boolean = T
         End If
     Next b
     If AddBinding("addin.toggle", ParseKeyCode(TOGGLE_KEYS)) Then okCount = okCount + 1 Else failCount = failCount + 1
+    EydBindShortcut id                            ' Task 29 (P11): the free Periksa EYD key, same context
     ctx.Saved = True
     CheckBound okCount, failCount
     CloseKeyHost host
@@ -153,6 +154,7 @@ Public Sub BindToggleOnly(Optional ByVal useHost As Boolean = True)
     Set ctx = ThisDocument
     CustomizationContext = ctx
     ClearBindings
+    EydForgetBound                                ' Task 29: switched off, no Periksa EYD key either
     If AddBinding("addin.toggle", ParseKeyCode(TOGGLE_KEYS)) Then
         ctx.Saved = True
     Else
@@ -333,7 +335,8 @@ Public Function ActionLabel(ByVal a As String) As String
 End Function
 
 ' Daftar Shortcut lists every action (owner feedback round 3): first the keys of the active profile
-' in profile order, then Alt+Shift+0, then every other action of actions.txt (SK_ActionIds, generated
+' in profile order, then Alt+Shift+0, then the bound Periksa EYD key (Task 29, F17; none bound: eyd.check is
+' keyless), then every other action of actions.txt (SK_ActionIds, generated
 ' by the build, ribbon-group order) marked "(tanpa shortcut)", so a command without a key can still
 ' be found and run from the list. One row per action: keys<Tab>function<Tab>action id.
 Private Function ShortcutRow(ByVal keys As String, ByVal action As String) As String
@@ -350,6 +353,10 @@ Public Function ShortcutRows() As String
     Next b
     out = out & ShortcutRow(TOGGLE_KEYS, "addin.toggle")
     seen("addin.toggle") = True
+    If Len(EydBoundKey()) > 0 Then
+        out = out & ShortcutRow(EydBoundKey(), "eyd.check")
+        seen("eyd.check") = True
+    End If
     noKey = T("msg.shortcuts.noKey")
     For Each a In Split(SK_ActionIds(), "|")
         If Len(a) > 0 Then
