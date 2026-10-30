@@ -1,7 +1,7 @@
 """Real-thesis negative corpus for the EYD checker (Task 36, P5a): intake with anonymisation, and the record.
 
     python tools/eyd_nyata.py intake --src <folder> --out <folder> --izin <file> [--ganti <tsv>] [--no-lock]
-    python tools/eyd_nyata.py record --out <folder> [--doc <md>]
+    python tools/eyd_nyata.py record --out <folder> [--doc <md>] [--ganti <tsv>]
 
 The real texts, their anonymised copies and any sentence taken from them never enter the repo. `--out`
 must lie outside the repo (suggestion: %LOCALAPPDATA%\\SkripsiKit-dev\\eyd-nyata-<date>). Only the record
@@ -27,6 +27,11 @@ folder and Word opens that copy):
      the date, and the permission text.
 Word is quit with wdDoNotSaveChanges; the add-in registration is removed again; AccessVBOM is restored.
 Any Word use needs .superpowers/word.lock (house rules): intake takes it unless --no-lock is given.
+Each copy is anonymised in a private temp folder and moved into <out>/anon/ only when it succeeded.
+`<out>/kandidat-nama.txt` holds real names: never copy it into the repo or the .superpowers folder.
+
+record writes the izin text scrubbed (e-mail, phone, NIM and the --ganti names; default TSV = the one
+intake used) and prints it first, so it can be checked before it is committed.
 """
 from __future__ import annotations
 
@@ -51,6 +56,7 @@ EYD_DATA = ROOT / "data" / "eyd"
 RECORD = ROOT / "docs" / "research" / "eyd" / "korpus-nyata.md"
 MIN_WORDS = 30000
 NO_TEXT_LINE = "Teks tidak disimpan di repo; salinan teranonim ada di folder kerja pemilik/pengembang."
+KANDIDAT_WARNING = "berisi nama asli: jangan disalin ke repo atau ke folder .superpowers"
 
 KINDS = ("ganti", "surel", "telepon", "nim")
 SUREL_GANTI = "surel@contoh.id"
@@ -211,8 +217,8 @@ class Session:
         pythoncom.CoInitialize()
         self.vbom = _vbom_value()
         self.app, self.pids, self.guard = start_word()
-        self.dog = DialogWatchdog(self.pids).start()
         try:
+            self.dog = DialogWatchdog(self.pids).start()
             w = self.app
             w.Visible = False
             w.DisplayAlerts = 0
@@ -365,8 +371,11 @@ def anonymise_doc(doc, ganti: dict[str, str]) -> Counter:
     for sec in doc.Sections:                         # R1: never checked; often names and campus
         for i in (1, 2, 3):
             for hf in (sec.Headers(i), sec.Footers(i)):
-                if hf.Exists and not hf.LinkToPrevious:
-                    hf.Range.Text = ""
+                try:                                 # also a first-page / even-page part that is
+                    if not hf.LinkToPrevious:        # switched off (Exists False) but still in the file
+                        hf.Range.Text = ""
+                except Exception:  # noqa: BLE001
+                    pass
     for story in _stories(doc):
         hits = sensitive_hits(story.Text)
         for kind, literal in dict.fromkeys(hits):    # distinct, in order
@@ -417,7 +426,8 @@ def intake(src: Path, out: Path, izin: Path, ganti_path: Path | None) -> dict:
         raise SystemExit("dist/SkripsiKit.dotm tidak ada: jalankan dulu python tools/build.py (di bawah word.lock)")
     (out / "anon").mkdir(parents=True, exist_ok=True)
     today = dt.date.today().isoformat()
-    record = {"izin": izin.read_text(encoding="utf-8-sig").strip(), "dibuat": today, "berkas": []}
+    record = {"izin": izin.read_text(encoding="utf-8-sig").strip(), "dibuat": today,
+              "ganti_tsv": str(ganti_path.resolve()) if ganti_path else "", "berkas": []}
     shutil.copy2(izin, out / "izin.txt")
     candidates: dict[str, list[str]] = {}
     tmp = Path(tempfile.mkdtemp(prefix="sk-nyata-"))
@@ -433,8 +443,10 @@ def intake(src: Path, out: Path, izin: Path, ganti_path: Path | None) -> dict:
                 seen.add(short)
                 staged = tmp / f"src-{short}.docx"
                 shutil.copyfile(path, staged)        # Word never opens the owner's folder
+                work = tmp / f"anon-{short}.docx"    # anonymised in temp; moved to anon/ only on success
                 copy = out / "anon" / f"{short}.docx"
-                doc = s.open_copy(staged, copy)
+                copy.unlink(missing_ok=True)         # a re-run never leaves an older copy behind
+                doc = s.open_copy(staged, work)
                 try:
                     cnt = anonymise_doc(doc, ganti)
                     doc.Save()
@@ -447,13 +459,16 @@ def intake(src: Path, out: Path, izin: Path, ganti_path: Path | None) -> dict:
                 staged.unlink(missing_ok=True)
                 if sha256(path) != h:
                     raise SystemExit(f"berkas sumber {i} berubah selama intake")
+                shutil.move(str(work), str(copy))
                 record["berkas"].append({"sha256_asli": h, "sha256_salinan": sha256(copy), "kata": words,
                                          "ganti": {k: cnt.get(k, 0) for k in KINDS}, "tanggal": today})
                 print(f"  {short}: {words} kata, penggantian {dict(cnt) or '-'}")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     (out / "catatan.json").write_text(json.dumps(record, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-    lines = ["# Kandidat nama: kata berhuruf kapital yang tidak dikenal leksikon, >= 3 kali di luar daftar pustaka.",
+    lines = [f"# {KANDIDAT_WARNING}",
+             "# Salinan masih memuat revisi terlacak; teks terhapus bisa memuat nama asli.",
+             "# Kandidat nama: kata berhuruf kapital yang tidak dikenal leksikon, >= 3 kali di luar daftar pustaka.",
              "# Tambahkan yang memang nama ke berkas --ganti (asli<TAB>pengganti), lalu jalankan intake lagi.",
              "# kata<TAB>berkas"]
     lines += [f"{w}\t{','.join(fs)}" for w, fs in sorted(candidates.items())]
@@ -466,11 +481,25 @@ def intake(src: Path, out: Path, izin: Path, ganti_path: Path | None) -> dict:
     return record
 
 
-def record_md(out: Path, doc: Path) -> str:
+def scrub_izin(text: str, ganti: dict[str, str]) -> str:
+    """The izin text as it goes into the committed record: e-mail, phone and NIM always replaced, and
+    the owner's --ganti names too (review I1: no real person of the corpus is named in the repo)."""
+    return anon_text(text, ganti)[0]
+
+
+def record_md(out: Path, doc: Path, ganti: dict[str, str] | None = None) -> str:
+    """Writes the record. ganti None = the --ganti TSV that intake used (path kept in catatan.json)."""
     data = json.loads((out / "catatan.json").read_text(encoding="utf-8"))
+    if ganti is None:
+        stored = str(data.get("ganti_tsv") or "")
+        if stored and not Path(stored).is_file():
+            raise SystemExit(f"TSV --ganti dari intake ({stored}) tidak ada lagi; berikan record --ganti <tsv>")
+        ganti = read_ganti(Path(stored)) if stored else {}
     rows = data.get("berkas", [])
     total = sum(int(b["kata"]) for b in rows)
-    izin = [("> " + l) if l.strip() else ">" for l in str(data.get("izin", "")).splitlines()]
+    izin = [("> " + l) if l.strip() else ">" for l in scrub_izin(str(data.get("izin", "")), ganti).splitlines()]
+    print("Teks izin yang akan masuk ke repo (periksa sebelum git add):")
+    print("\n".join(izin))
     lines = ["# Korpus skripsi nyata (uji negatif EYD, P5a)", "",
              f"Dicatat {data.get('dibuat', '')} dengan `python tools/eyd_nyata.py record`.", "",
              "## Sumber dan izin", "", "Disalin dari berkas izin pemilik:", ""] + izin + [
@@ -506,12 +535,16 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("record", help="tulis docs/research/eyd/korpus-nyata.md dari <out>/catatan.json")
     r.add_argument("--out", required=True, type=Path)
     r.add_argument("--doc", type=Path, default=RECORD, help="berkas catatan (bawaan: %(default)s)")
+    r.add_argument("--ganti", type=Path,
+                   help="TSV asli<TAB>pengganti untuk teks izin (bawaan: TSV yang dipakai intake)")
     args = ap.parse_args(argv)
 
     if args.cmd == "record":
         if not (args.out / "catatan.json").is_file():
             ap.error(f"{args.out / 'catatan.json'} tidak ada; jalankan intake dulu")
-        record_md(args.out, args.doc)
+        if args.ganti is not None and not args.ganti.is_file():
+            ap.error(f"--ganti {args.ganti} tidak ada")
+        record_md(args.out, args.doc, read_ganti(args.ganti) if args.ganti else None)
         print(f"ditulis: {args.doc}")
         return 0
 

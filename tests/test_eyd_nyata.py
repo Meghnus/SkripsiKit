@@ -20,7 +20,7 @@ import eyd_nyata  # noqa: E402
 from eyd_nyata import anon_text, name_candidates  # noqa: E402
 
 TOOL = ROOT / "tools" / "eyd_nyata.py"
-IZIN = ("Teks diberikan oleh Rina (contoh fiktif), izin oleh pembimbing fiktif, 31 Oktober 2026.\n"
+IZIN = ("Teks diberikan oleh Rina (contoh fiktif, rina@kampus.ac.id), izin oleh pembimbing fiktif, 31 Oktober 2026.\n"
         "Cakupan: pengujian internal SkripsiKit, tidak disebarkan.\n")
 
 
@@ -107,10 +107,11 @@ def _fixture_docx(path):
     d = docx.Document()
     p = d.add_paragraph("Rina menganalisa data.")
     d.add_comment(p.runs, text="Catatan dari Rina", author="Rina", initials="R")
-    d.add_paragraph("Kontak: rina@kampus.ac.id, NIM 1907015123.")
+    d.add_paragraph("Kontak: rina@kampus.ac.id, HP 0812 3456 7890, NIM 1907015123.")
     d.core_properties.author = "Rina"
     d.core_properties.title = "Skripsi Rina"
     d.sections[0].footer.paragraphs[0].text = "Rina 2026"
+    d.sections[0].header.paragraphs[0].text = "Skripsi Rina"
     d.save(str(path))
 
 
@@ -150,20 +151,22 @@ def test_intake_docx_strips_properties_and_comments(no_session_word, intake_out)
     assert len(list(d.comments)) == 0
     with zipfile.ZipFile(copy) as z:                                     # no part keeps a trace
         parts = {n: z.read(n).decode("utf-8", "replace") for n in z.namelist()}
-    leaks = [n for n, t in parts.items() if "Rina" in t or "rina@" in t or "1907015123" in t]
+    leaks = [n for n, t in parts.items() if "Rina" in t or "rina@" in t or "1907015123" in t or "3456 7890" in t]
     assert not leaks, leaks
     assert all(p.text == "" for s in d.sections for p in s.footer.paragraphs)
     texts = [p.text for p in d.paragraphs]
     assert texts[0] == "Mahasiswa A menganalisa data."
-    assert texts[1] == "Kontak: surel@contoh.id, NIM 00000000."
+    assert texts[1] == "Kontak: surel@contoh.id, HP 080000000000, NIM 00000000."
+    assert all(p.text == "" for s in d.sections for p in s.header.paragraphs)
     rec = json.loads((out / "catatan.json").read_text(encoding="utf-8"))
     assert "skripsi-rina" not in json.dumps(rec)
     (b,) = rec["berkas"]
     assert b["sha256_asli"] == intake_out["sha"]
     assert b["sha256_salinan"] == _sha(copy)
-    assert b["ganti"] == {"ganti": 1, "surel": 1, "telepon": 0, "nim": 1}
+    assert b["ganti"] == {"ganti": 1, "surel": 1, "telepon": 1, "nim": 1}
     assert 0 < b["kata"] < 20
-    assert (out / "kandidat-nama.txt").is_file()
+    kandidat = (out / "kandidat-nama.txt").read_text(encoding="utf-8")
+    assert kandidat.startswith("# " + eyd_nyata.KANDIDAT_WARNING + "\n")
     assert (out / "izin.txt").read_text(encoding="utf-8") == IZIN
 
 
@@ -173,8 +176,35 @@ def test_record_has_no_text(no_session_word, intake_out, tmp_path):
     r = _run("record", "--out", intake_out["out"], "--doc", md)
     assert r.returncode == 0, r.stdout + r.stderr
     text = md.read_text(encoding="utf-8")
-    assert "menganalisa data" not in text and "Mahasiswa A" not in text
+    assert "menganalisa data" not in text
+    # I1: the izin text is scrubbed with the patterns and the --ganti TSV that intake used
+    assert "Rina" not in text and "rina@" not in text
+    assert "> Teks diberikan oleh Mahasiswa A (contoh fiktif, surel@contoh.id)" in text
+    assert "Teks diberikan oleh Mahasiswa A" in r.stdout                 # printed before it is written
     assert "pengujian internal SkripsiKit, tidak disebarkan" in text
     assert intake_out["sha"][:8] in text
     assert eyd_nyata.NO_TEXT_LINE in text
     assert "kurang dari 30000" in text
+
+
+def test_record_scrubs_izin_without_word(tmp_path):
+    """I1: an izin with an e-mail address, a phone number and a --ganti name reaches the record without them."""
+    out = tmp_path / "kerja"
+    out.mkdir()
+    izin = "Diberikan oleh Rina Sari (rina.sari@kampus.ac.id, 0812-3456-7890).\nCakupan: pengujian internal."
+    (out / "catatan.json").write_text(json.dumps({"izin": izin, "dibuat": "2026-10-31", "ganti_tsv": "",
+                                                  "berkas": []}), encoding="utf-8")
+    ganti = tmp_path / "ganti.tsv"
+    ganti.write_text("Rina Sari\tMahasiswa A\n", encoding="utf-8")
+    md = tmp_path / "rec.md"
+    r = _run("record", "--out", out, "--doc", md, "--ganti", ganti)
+    assert r.returncode == 0, r.stdout + r.stderr
+    text = md.read_text(encoding="utf-8")
+    for leak in ("Rina", "rina.sari@", "3456"):
+        assert leak not in text and leak not in r.stdout, leak
+    assert "> Diberikan oleh Mahasiswa A (surel@contoh.id, 080000000000)." in text
+    # without --ganti (and none stored by intake) the contact data is still scrubbed
+    r = _run("record", "--out", out, "--doc", md)
+    assert r.returncode == 0, r.stdout + r.stderr
+    text = md.read_text(encoding="utf-8")
+    assert "rina.sari@" not in text and "3456" not in text
