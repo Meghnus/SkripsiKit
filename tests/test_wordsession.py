@@ -121,3 +121,47 @@ def test_start_word_unregisters_restart_and_guards(no_session_word):
         gc.collect()
         assert wait_exit(pids, 60000)
         guard.stop()
+
+
+@pytest.mark.foreign_word
+def test_stall_guard_turns_a_frozen_word_into_a_fast_failure(no_session_word):
+    """hang2-report.md: a COM call into a hidden Word whose main thread never answers (no dialog the
+    watchdog could see) hung the worker until its timeout. The stall guard describes and terminates
+    that Word, so the blocked call fails within seconds."""
+    import ctypes
+    import gc
+
+    import pythoncom
+    from killauto import kill_pids
+    from vbadialog import StallGuard
+    from vbom import wait_exit
+    pythoncom.CoInitialize()
+    app, pids, guard = wordsession.start_word()
+    ntdll = ctypes.WinDLL("ntdll")
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.OpenProcess.restype = ctypes.c_void_p
+    stall = StallGuard(5.0)
+    try:
+        app.Visible = False
+        assert app.Documents.Count == 0
+        for pid in pids:                                   # freeze Word: every call now waits forever
+            h = k32.OpenProcess(0x0800, False, pid)       # PROCESS_SUSPEND_RESUME
+            assert h, ctypes.get_last_error()
+            assert ntdll.NtSuspendProcess(ctypes.c_void_p(h)) == 0
+            k32.CloseHandle(ctypes.c_void_p(h))
+        stall.arm(pids, "frozen")
+        t0 = time.time()
+        with pytest.raises(pythoncom.com_error):
+            app.Documents.Add()
+        assert time.time() - t0 < 60
+        stall.disarm()
+        assert stall.report and stall.report.startswith(f"no answer from Word {sorted(pids)} after 5 s (frozen)")
+        assert "python threads:" in stall.report
+    finally:
+        stall.disarm()
+        app = None
+        gc.collect()
+        kill_pids(pids)                                    # only these pids, only /Automation
+        assert wait_exit(pids, 60000)
+        if guard is not None:
+            guard.stop()

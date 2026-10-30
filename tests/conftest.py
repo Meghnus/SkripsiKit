@@ -20,11 +20,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "tools"))
 from killauto import kill_all_automation_word  # noqa: E402
 from vbom import BACKUP, ensure_exited  # noqa: E402
-from vbadialog import DialogWatchdog  # noqa: E402
+from vbadialog import DialogWatchdog, StallGuard  # noqa: E402
 from wordsession import LeftoverGuard, _alive, note_crash, start_word  # noqa: E402
 
 _DOG = None
 SESSION_WORD_STARTED = False
+# A test whose COM calls into the session Word have not returned after this many seconds (slowest
+# test about 20 s) is failed with what Word shows, and that Word is terminated and restarted: a
+# blocked call no longer hangs the whole worker until its timeout (hang2-report.md).
+_STALL = StallGuard(float(os.environ.get("SK_STALL_SECONDS", "150")))
 
 
 _LEFTOVERS = None
@@ -236,6 +240,8 @@ class _Session:
     def crash_text(self):
         if self.guard is not None and self.guard.crash:
             return self.guard.crash
+        if _STALL.report:
+            return "stalled: " + _STALL.report.splitlines()[0]
         return f"Word {sorted(self.pids)} exited unexpectedly"
 
     def restart_after_crash(self):
@@ -305,14 +311,16 @@ def word(tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
-def _no_vba_dialog():
+def _no_vba_dialog(request):
     if _SESSION is not None and _SESSION.dead():   # crashed during an earlier test: fresh Word
         _SESSION.restart_after_crash()
     if _SESSION is not None and _SESSION.app is not None:
+        _STALL.arm(_SESSION.pids, request.node.nodeid)
         # a test's Ask / old-document answer (SK_SetTestAnswer False, SK_SetTestChoice) must not
         # leak into the next test: it cancelled the next styling action (test_keys after test_forms)
         _try_run(_SESSION.app, "SK_SetTestMode", True)
     yield
+    _STALL.disarm()
     if _DOG is not None and _DOG.messages:
         pytest.exit("VBA dialog: " + " || ".join(_DOG.messages), returncode=3)
 
@@ -321,6 +329,15 @@ def _no_vba_dialog():
 def pytest_runtest_makereport(item, call):
     outcome = yield
     rep = outcome.get_result()
+    if _STALL.report and _STALL.label == item.nodeid:
+        msg = "SESSION WORD STALLED (terminated; the next test gets a fresh Word):\n" + _STALL.report
+        _STALL.label = ""                           # report it once, on the phase that was blocked
+        if rep.passed:
+            rep.outcome = "failed"
+            rep.longrepr = msg
+        else:
+            rep.sections.append(("SkripsiKit harness", msg))
+        return
     if call.when == "call" and _SESSION is not None and _SESSION.dead():
         msg = ("SESSION WORD CRASHED during this test: " + _SESSION.crash_text() +
                " (the next test gets a fresh Word)")
