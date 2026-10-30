@@ -488,18 +488,129 @@ def test_spell_helper_asserts_language_1057(word, new_doc):
 
 # ---------- Abaikan marks only .lex words (Task 25, F22) ----------
 
-def test_ignore_marks_only_lex_words(eyd, new_doc):
+def _ignore_case(eyd, new_doc):
     d = id_doc(new_doc, ["Data dimana diolah.  Lalu selesai."])
     fs = eyd.doc_check()["findings"]
     sp = [f for f in fs if f["aturan"] == "SP-04"]
     kd = [f for f in fs if f["aturan"] == "KD-01" and f["teks"] == "dimana"]
     assert sp and kd
-    assert eyd.word.Run("SK_EYD_Ignore", sp[0]["id"], False) is True
+    return d, sp[0], kd[0]
+
+
+def test_ignore_marks_only_lex_words(lex, new_doc):
+    """Abaikan marks a .lex word (NoProofing) and nothing else, and only with the .lex consent (ruling,
+    fix round 1: without our .lex Word does not underline the word, so a mark would only clutter)."""
+    w = lex.word
+    d, sp, kd = _ignore_case(lex.eyd, new_doc)                  # test mode: consent reads "tidak"
+    assert w.Run("SK_EYD_Ignore", kd["id"], False) is True
     assert d.Content.NoProofing == 0
-    assert eyd.word.Run("SK_EYD_Ignore", kd[0]["id"], False) is True
-    r = d.Range(kd[0]["mulai"], kd[0]["mulai"] + kd[0]["panjang"])
+    lex.consent("ya")
+    d, sp, kd = _ignore_case(lex.eyd, new_doc)
+    assert w.Run("SK_EYD_Ignore", sp["id"], False) is True
+    assert d.Content.NoProofing == 0
+    assert w.Run("SK_EYD_Ignore", kd["id"], False) is True
+    r = d.Range(kd["mulai"], kd["mulai"] + kd["panjang"])
     assert r.Text == "dimana" and r.NoProofing == -1
     assert d.Range(0, r.Start).NoProofing == 0 and d.Range(r.End, d.Content.End).NoProofing == 0
+
+
+# ---------- fix round 1 ----------
+
+def test_owned_recorded_before_the_replace(lex):
+    """I1: a failed settings save between the merge and the replace leaves the file, the ownership and the
+    folder as they were (no temp file)."""
+    write_lex(lex.path, ["kataku"])
+    old = lex.path.read_bytes()
+    lex.consent("ya")
+    lex.word.Run("SK_SetFailPoint", "eyd.lex.owned")
+    assert lex.sync() == -1
+    assert lex.path.read_bytes() == old
+    assert lex.owned() == []
+    assert sorted(p.name for p in lex.path.parent.iterdir()) == [lex.path.name]
+    assert lex.sync() > 0                                        # the next sync works
+    assert lex.owned() == lex.lines()[1:]
+
+
+def test_sync_creates_missing_folder(lex):
+    """M10: the UProof folder may be missing."""
+    deep = lex.path.parent / "UProof" / "ExcludeDictionaryID0421.lex"
+    lex.word.Run("SK_EYD_SetLexPath", str(deep))
+    lex.consent("ya")
+    assert lex.sync() > 0
+    assert read_lex(deep)[2] == wanted(lex.word)
+
+
+@pytest.mark.parametrize("kind", ["ansi", "utf8", "utf8bom"])
+def test_lex_in_other_encoding_left_unchanged(lex, new_doc, kind):
+    """I2: an exclusion list that is not UTF-16 LE is never rewritten: the sync refuses (-1, WARN), the
+    user gets msg.err.command, and the cleaner leaves it byte for byte."""
+    text = "kataku\r\nanalisa\r\nAnalisa\r\n"
+    raw = {"ansi": text.encode("cp1252"), "utf8": text.encode("utf-8"),
+           "utf8bom": b"\xef\xbb\xbf" + text.encode("utf-8")}[kind]
+    lex.path.write_bytes(raw)
+    lex.consent("ya")
+    assert lex.sync() == -1
+    assert lex.path.read_bytes() == raw
+    assert any("is not UTF-16 LE" in ln and "WARN" in ln for ln in log_lines(lex.eyd))
+    id_doc(new_doc, ["Data dimana diolah."])
+    lex.consent("tidak")
+    msg = run(lex.word, "eyd.lexToggle")                          # off -> on: the write is refused
+    assert msg.startswith(lang("msg.err.command").split("{0}")[0]) and "eyd.lexToggle" in msg, msg
+    assert lex.path.read_bytes() == raw
+    assert sorted(p.name for p in lex.path.parent.iterdir()) == [lex.path.name]
+    s = settings_file(lex.path.parent.parent / f"s-{kind}.json", ["analisa", "Analisa"], True)
+    r = clean(lex.path, s)
+    assert r.returncode == 0, r.stderr
+    assert lex.path.read_bytes() == raw
+    s.unlink()
+
+
+def test_lex_without_bom_is_read_as_utf16(lex):
+    write_lex(lex.path, ["kataku"], bom=False)
+    lex.consent("ya")
+    assert lex.sync() > 0
+    bom, eol, lines = read_lex(lex.path)
+    assert bom and lines[0] == "kataku" and "analisa" in lines
+
+
+def test_lex_toggle_asks_then_switches_on_and_off(lex, new_doc):
+    """M1, M9: eyd.lexToggle asks when never asked, then switches on (writes, lexDone) and off (removes the
+    owned entries, also without proofing tools)."""
+    w = lex.word
+    id_doc(new_doc, ["Data dimana diolah."])
+    lex.consent("")
+    w.Run("SK_SetTestAnswer", False)
+    run(w, "eyd.lexToggle")
+    assert lang("msg.eyd.lexConsent") in last_ask(w)
+    assert setting(w, "lexConsent") == "tidak" and not lex.path.exists()
+    w.Run("SK_SetTestAnswer", True)
+    assert run(w, "eyd.lexToggle") == lang("msg.eyd.lexDone")
+    assert setting(w, "lexConsent") == "ya" and "analisa" in lex.lines()
+    w.Run("SK_EYD_SetFakeLexAvailable", False)                   # proofing lost: switching off still works
+    w.Run("SK_ClearLastMessage")
+    run(w, "eyd.lexToggle")
+    assert setting(w, "lexConsent") == "tidak"
+    assert not lex.path.exists()                                  # we created it and nothing else was left
+    assert lex.owned() == [] and setting(w, "lexCreated") is False
+    assert run(w, "eyd.lexToggle") == lang("msg.eyd.noIdProofing")   # switching on needs the tools
+    assert setting(w, "lexConsent") == "tidak"
+
+
+def test_lex_skips_rows_that_are_not_lowercase(lex):
+    """M2: a row with an uppercase letter is skipped and logged; every entry is lowercase or Capitalised
+    from the lowercase form."""
+    write_kd(lex.eyd)
+    write_baku(lex.eyd, [("IPTEK", "iptek", "A", "serapan"), ("analisa", "analisis", "A", "serapan")])
+    assert wanted(lex.word) == ["analisa", "Analisa"]
+    lex.consent("ya")
+    n0 = sum("lex skipped not lowercase" in ln for ln in log_lines(lex.eyd))
+    lex.sync()
+    new = [ln for ln in log_lines(lex.eyd) if "lex skipped not lowercase" in ln][n0:]
+    assert new and "WARN" in new[0] and new[0].endswith("lex skipped not lowercase 1"), new
+    write_kd(lex.eyd, tertutup=("mana",))
+    lex.eyd.reload()
+    for x in wanted(lex.word):
+        assert x == x.lower() or x == x[0].upper() + x[1:].lower(), x
 
 
 # ---------- test mode (F11) ----------

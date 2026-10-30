@@ -5,6 +5,7 @@
 #   the user had before SkripsiKit was never recorded as owned and stays;
 # - the UTF-16 LE BOM, the file's own line ending (CRLF or LF) and every other line in order stay;
 # - the file is deleted only when eyd.lexCreated is true and nothing but the BOM is left;
+# - a file that is not UTF-16 LE (an ANSI or UTF-8 list) is left byte for byte, with a warning;
 # - a file without owned entries is not written at all (byte for byte unchanged, F39);
 # - the file is read again right before writing; the result goes to a temporary file in the same
 #   folder, which then replaces the target in one rename.
@@ -18,9 +19,26 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+# A UTF-16 LE BOM, or (no BOM) an even length, no UTF-8 BOM and a zero high byte in at least half of the
+# character pairs. An ANSI or UTF-8 file is never rewritten (review I2; modEydLex LooksUtf16 is the same).
+function Test-Utf16([byte[]]$Bytes) {
+    $n = $Bytes.Length
+    if ($n -eq 0) { return $true }
+    if ($n -ge 2 -and $Bytes[0] -eq 0xFF -and $Bytes[1] -eq 0xFE) { return $true }
+    if ($n % 2 -ne 0) { return $false }
+    if ($n -ge 3 -and $Bytes[0] -eq 0xEF -and $Bytes[1] -eq 0xBB -and $Bytes[2] -eq 0xBF) { return $false }
+    $zero = 0
+    for ($i = 0; $i -lt $n; $i += 2) { if ($Bytes[$i + 1] -eq 0 -and $Bytes[$i] -ne 0) { $zero++ } }
+    return ($zero * 2 -ge $n / 2)
+}
+
 function Read-Lex([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
     $bytes = [IO.File]::ReadAllBytes($Path)
+    if (-not (Test-Utf16 $bytes)) {
+        Write-Warning "the .lex file is not UTF-16 LE; it was left unchanged: $Path"
+        exit 0
+    }
     $start = 0
     if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) { $start = 2 }
     $text = [Text.Encoding]::Unicode.GetString($bytes, $start, $bytes.Length - $start)

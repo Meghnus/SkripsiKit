@@ -69,9 +69,13 @@ Private Const MOVEFILE_WRITE_THROUGH As Long = 8
 #If VBA7 Then
 Private Declare PtrSafe Function MoveFileExW Lib "kernel32" (ByVal lpExistingFileName As LongPtr, _
     ByVal lpNewFileName As LongPtr, ByVal dwFlags As Long) As Long
+Private Declare PtrSafe Function GetTickCount Lib "kernel32" () As Long
+Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
 #Else
 Private Declare Function MoveFileExW Lib "kernel32" (ByVal lpExistingFileName As Long, _
     ByVal lpNewFileName As Long, ByVal dwFlags As Long) As Long
+Private Declare Function GetTickCount Lib "kernel32" () As Long
+Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 #End If
 
 Private mLexPath As String      ' SK_EYD_SetLexPath override
@@ -84,6 +88,8 @@ Private mConsentSet As Boolean  ' test mode: the test set lexConsent itself (SK_
 Private mRecheckDue As Boolean  ' lexRecheckAt is armed
 Private mRecheckAt As Date
 Private mLexError As String     ' the last .lex write error (msg.err.command)
+Private mTmp As String          ' the temp file of the write in progress (removed on failure)
+Private mRandomized As Boolean
 Private mWriteHook As String    ' test hook between the temp write and the replace
 Private mHookRan As Boolean
 Private mHookSeen As String
@@ -156,18 +162,21 @@ End Function
 ' ragam, then the KD-01 serangkai forms (di / ke + each tertutup tail of kata-depan.tsv), minus the
 ' kata-depan.tsv kecuali words, minus forms that are themselves EydLexicon entries (a whole-token hit
 ' only) and minus kamus saya. The .lex matches whole tokens, so nothing is generated from a stem. Each
-' word gives its lowercase form and its Capitalised form (first letter upper, the rest as is), next to
-' each other, never ALLCAPS. Forms with a space are never written (Word ignores them; the scanner finds
+' word gives its lowercase form and its Capitalised form (the lowercase form with its first letter upper),
+' next to each other, never ALLCAPS; a row that is not all lowercase is skipped (logged by EydLexSync). Forms with a space are never written (Word ignores them; the scanner finds
 ' them). Abaikan marks a finding only when its text is one of these entries (exact case).
 Public Function EydLexWanted() As Collection
-    Dim phrases As Long
-    Set EydLexWanted = BuildWanted(phrases)
+    Dim phrases As Long, upper As Long
+    Set EydLexWanted = BuildWanted(phrases, upper)
 End Function
 
-Private Function BuildWanted(ByRef phrases As Long) As Collection
+' phrases / upper: the A rows skipped for a space, or for a form that is not all lowercase (review M2:
+' its "Capitalised" form could be ALLCAPS or mixed; such a row is left to the scanner).
+Private Function BuildWanted(ByRef phrases As Long, ByRef upper As Long) As Collection
     Dim out As New Collection, seen As Object, skip As Object, lex As Object, kamus As Object
     Dim rows As Collection, row As Variant, form As String, tails As Object, h As Variant, t As Variant
     phrases = 0
+    upper = 0
     Set BuildWanted = out
     Set seen = NewDict()
     seen.CompareMode = vbBinaryCompare
@@ -181,6 +190,8 @@ Private Function BuildWanted(ByRef phrases As Long) As Collection
                 form = RowCell(row, "tidak_baku")
                 If InStr(form, " ") > 0 Or InStr(form, ChrW(160)) > 0 Or InStr(form, vbTab) > 0 Then
                     phrases = phrases + 1
+                ElseIf StrComp(form, LCase$(form), vbBinaryCompare) <> 0 Then
+                    upper = upper + 1
                 Else
                     AddWanted out, seen, form, skip, lex, kamus
                 End If
@@ -207,7 +218,7 @@ Private Sub AddWanted(ByVal out As Collection, ByVal seen As Object, ByVal form 
     If seen.Exists(low) Then Exit Sub
     If skip.Exists(low) Or lex.Exists(low) Or kamus.Exists(low) Then Exit Sub
     seen(low) = True
-    cap = UCase$(Left$(form, 1)) & Mid$(form, 2)
+    cap = UCase$(Left$(low, 1)) & Mid$(low, 2)          ' review M2: from the lowercase form
     out.Add low
     If cap <> low Then out.Add cap
 End Sub
@@ -253,17 +264,20 @@ End Function
 ' Creating the file sets eyd.lexCreated. Returns the number of entries added, -1 on a failed write
 ' (logged; EydLexError holds the reason). Nothing when the path is "" (test mode, F11).
 Public Function EydLexSync() As Long
-    Dim path As String, phrases As Long, wanted As Collection
+    Dim path As String, phrases As Long, upper As Long, wanted As Collection
     path = EydLexPath()
     If Len(path) = 0 Then Exit Function
     mLexError = ""
+    mTmp = ""
     On Error GoTo Fail
-    Set wanted = BuildWanted(phrases)
+    Set wanted = BuildWanted(phrases, upper)
     If phrases > 0 Then WriteLog "INFO  EYD: lex skipped phrase " & phrases
+    If upper > 0 Then WriteLog "WARN  EYD: lex skipped not lowercase " & upper
     EydLexSync = WriteLex(path, CapWanted(wanted), False)
     Exit Function
 Fail:
     mLexError = Err.Number & " " & Err.Description
+    If Len(mTmp) > 0 Then KillQuiet mTmp                ' review M8: no temp file is left behind
     WriteLog "ERROR EYD: .lex not written (" & mLexError & ")"
     EydLexSync = -1
 End Function
@@ -276,11 +290,13 @@ Public Function EydLexRemoveOwned() As Long
     path = EydLexPath()
     If Len(path) = 0 Then Exit Function
     mLexError = ""
+    mTmp = ""
     On Error GoTo Fail
     EydLexRemoveOwned = WriteLex(path, New Collection, True)
     Exit Function
 Fail:
     mLexError = Err.Number & " " & Err.Description
+    If Len(mTmp) > 0 Then KillQuiet mTmp
     WriteLog "ERROR EYD: .lex entries not removed (" & mLexError & ")"
     EydLexRemoveOwned = -1
 End Function
@@ -345,26 +361,64 @@ Private Function WriteLex(ByVal path As String, ByVal wanted As Collection, ByVa
                 Exit Function
             End If
         Else
-            tmp = path & ".skwrite" & CStr(CLng(Timer * 1000) Mod 1000000) & ".tmp"
+            If Not existed And Len(ParentDir(path)) > 0 Then EnsureFolder ParentDir(path)   ' review M10
+            tmp = TempName(path)
+            mTmp = tmp                                  ' the callers' Fail paths remove it (review M8)
             SaveLexBytes tmp, outLines, eol, trail
             If attempt = 1 And Len(mWriteHook) > 0 Then RunWriteHook path
             ReadLexBytes path, again
             If SameBytes(before, again) Then
+                ' review I1: ownership is recorded before the file changes. An owned entry that never
+                ' reached the file is harmless (the next sync re-adds or trims it); an appended entry
+                ' that is not recorded could never be removed again. A failed save leaves the file alone.
+                FailPoint "eyd.lex.owned"
+                If Not existed Then SetEydSetting "lexCreated", True      ' F40
+                SetEydSetting "lexOwned", UnionList(ownedList, newOwned)
                 If MoveFileExW(StrPtr(tmp), StrPtr(path), MOVEFILE_REPLACE_EXISTING Or MOVEFILE_WRITE_THROUGH) = 0 Then
                     dllErr = Err.LastDllError
                     KillQuiet tmp
                     Err.Raise vbObjectError + 626, "WriteLex", "the .lex file could not be replaced (" & dllErr & ")"
                 End If
-                If Not existed Then SetEydSetting "lexCreated", True      ' F40
-                SetEydSetting "lexOwned", newOwned
+                mTmp = ""
+                SetEydSetting "lexOwned", newOwned          ' trimmed to what the file holds now
                 ArmRecheck
                 If removing Then WriteLex = removed Else WriteLex = added
                 Exit Function
             End If
             KillQuiet tmp
+            mTmp = ""
         End If
     Next attempt
     Err.Raise vbObjectError + 627, "WriteLex", "the .lex file kept changing while it was written"
+End Function
+
+Private Function UnionList(ByVal a As Collection, ByVal b As Collection) As Collection
+    Dim out As New Collection, seen As Object, x As Variant
+    Set seen = NewDict()
+    seen.CompareMode = vbBinaryCompare
+    For Each x In a
+        If Not seen.Exists(CStr(x)) Then seen(CStr(x)) = True: out.Add CStr(x)
+    Next x
+    For Each x In b
+        If Not seen.Exists(CStr(x)) Then seen(CStr(x)) = True: out.Add CStr(x)
+    Next x
+    Set UnionList = out
+End Function
+
+Private Function ParentDir(ByVal path As String) As String
+    Dim p As Long
+    p = InStrRev(path, "\")
+    If p > 1 Then ParentDir = Left$(path, p - 1)
+End Function
+
+' review M8: unique per process, time and draw, so two Words never share a temp file.
+Private Function TempName(ByVal path As String) As String
+    If Not mRandomized Then
+        Randomize
+        mRandomized = True
+    End If
+    TempName = path & ".skwrite" & Hex$(GetCurrentProcessId()) & "-" & Hex$(GetTickCount()) & "-" & _
+               Hex$(Int(Rnd() * 16777216)) & ".tmp"
 End Function
 
 Private Function NothingLeft(ByVal lines As Collection) As Boolean
@@ -409,6 +463,30 @@ Private Function ReadLexBytes(ByVal path As String, ByRef b As Variant) As Boole
     st.LoadFromFile path
     If st.Size > 0 Then b = st.Read(-1)
     st.Close
+    If Not LooksUtf16(b) Then                           ' review I2: never rewrite another encoding
+        WriteLog "WARN  EYD: .lex is not UTF-16 LE, left unchanged: " & path
+        Err.Raise vbObjectError + 628, "ReadLexBytes", "the .lex file is not UTF-16 LE; it was left unchanged"
+    End If
+End Function
+
+' A UTF-16 LE BOM, or (no BOM) an even length, no UTF-8 BOM, and a zero high byte in at least half of the
+' character pairs (exclusion entries are mostly ASCII letters). An ANSI or UTF-8 file fails.
+Private Function LooksUtf16(ByVal b As Variant) As Boolean
+    Dim n As Long, i As Long, zero As Long, pairs As Long
+    If IsEmpty(b) Then LooksUtf16 = True: Exit Function
+    n = UBound(b) - LBound(b) + 1
+    If n >= 2 Then
+        If b(0) = &HFF And b(1) = &HFE Then LooksUtf16 = True: Exit Function
+    End If
+    If n Mod 2 <> 0 Then Exit Function
+    If n >= 3 Then
+        If b(0) = &HEF And b(1) = &HBB And b(2) = &HBF Then Exit Function
+    End If
+    For i = 0 To n - 2 Step 2
+        pairs = pairs + 1
+        If b(i + 1) = 0 And b(i) <> 0 Then zero = zero + 1
+    Next i
+    LooksUtf16 = (zero * 2 >= pairs)
 End Function
 
 ' UTF-16 LE, BOM optional on read. eol: the file's own line ending (CRLF when it has none); trail: the
@@ -439,14 +517,16 @@ Private Sub ParseLex(ByVal b As Variant, ByRef lines As Collection, ByRef eol As
 End Sub
 
 Private Sub SaveLexBytes(ByVal path As String, ByVal lines As Collection, ByVal eol As String, ByVal trail As Boolean)
-    Dim s As String, ln As Variant, first As Boolean, b() As Byte, st As Object
-    first = True
-    For Each ln In lines
-        If Not first Then s = s & eol
-        s = s & CStr(ln)
-        first = False
-    Next ln
-    If lines.Count > 0 And trail Then s = s & eol
+    Dim s As String, ln As Variant, a() As String, i As Long, b() As Byte, st As Object
+    If lines.Count > 0 Then                             ' review M7: one Join, not a growing string
+        ReDim a(0 To lines.Count - 1)
+        For Each ln In lines
+            a(i) = CStr(ln)
+            i = i + 1
+        Next ln
+        s = Join(a, eol)
+        If trail Then s = s & eol
+    End If
     b = ChrW(&HFEFF) & s
     Set st = CreateObject("ADODB.Stream")
     st.Type = 1
@@ -509,9 +589,10 @@ Public Function EydLexRecheckDue(Optional ByVal atTime As Date = 0) As Long
         If IsIdDocument(d) Then
             If EydSpellOk(LANG_ID) Then
                 was = d.Saved
+                Err.Clear
                 d.SpellingChecked = False
+                If Err.Number = 0 Then n = n + 1 Else Err.Clear     ' review M11: count only a success
                 If was And Not d.Saved Then d.Saved = True
-                n = n + 1
             End If
         End If
     Next d
@@ -556,7 +637,8 @@ End Function
 ' When Word's "Check spelling as you type" is off, the dialog says the underline needs it and offers an
 ' unticked box that turns it on; a box left unticked is remembered (eyd.spellOffAsked) and not offered
 ' again. Yes writes the .lex and says the underline appears within seconds (no restart, Spike 3).
-Public Sub EydLexEnsureConsent()
+' label: the caller's action, named in msg.err.command when the write fails (review M9).
+Public Sub EydLexEnsureConsent(Optional ByVal label As String = "eyd.check")
     Dim spellOff As Boolean, box As String, msg As String, yes As Boolean, ticked As Boolean
     If Not EydLexAvailable() Then
         NoIdNotice False
@@ -583,7 +665,7 @@ Public Sub EydLexEnsureConsent()
         End If
     End If
     SK_InvalidateRibbon
-    If yes Then LexWritten EydLexSync(), "eyd.check"
+    If yes Then LexWritten EydLexSync(), label
 End Sub
 
 Private Sub TurnSpellOn()
@@ -611,34 +693,43 @@ Private Sub NoIdNotice(ByVal always As Boolean)
     Notify T("msg.eyd.noIdProofing")
 End Sub
 
-' eyd.check and kamus saya: with consent, the .lex follows the data (baku.tsv, kamus saya) quietly; a
-' failure is only logged.
-Public Sub EydLexRefresh()
+' eyd.check and kamus saya: with consent, the .lex follows the data (baku.tsv, kamus saya) quietly; only
+' a failed write is reported (msg.err.command with label), e.g. a .lex that is not UTF-16 LE (review I2).
+Public Sub EydLexRefresh(Optional ByVal label As String = "eyd.check")
     If LexConsent() <> "ya" Then Exit Sub
     If Not EydLexAvailable() Then Exit Sub
-    EydLexSync
+    If EydLexSync() < 0 Then Notify T("msg.err.command", label, mLexError, SK_HomeDir()), True
 End Sub
 
-' eyd.lexToggle: never asked yet: the question; consent on: off and the owned entries removed; off: on
-' and the .lex written. The ribbon is refreshed (the tEydLex control is Task 29).
+' Abaikan (ruling, fix round 1): the NoProofing mark of a .lex word is set only with consent; without it
+' Word does not underline the word, and the mark would only clutter the document.
+Public Function EydLexConsentOn() As Boolean
+    EydLexConsentOn = (LexConsent() = "ya")
+End Function
+
+' eyd.lexToggle: consent on: off and the owned entries removed, also without proofing tools (review M1:
+' removing needs none); never asked yet: the question; off: on and the .lex written. Without proofing
+' tools only the switch-off works (msg.eyd.noIdProofing otherwise). The ribbon is refreshed (the tEydLex
+' control is Task 29).
 Public Sub EydLexToggle()
     Dim n As Long
+    If LexConsent() = "ya" Then
+        SetEydSetting "lexConsent", "tidak"
+        n = EydLexRemoveOwned()
+        If n < 0 Then Notify T("msg.err.command", "eyd.lexToggle", mLexError, SK_HomeDir()), True
+        SK_InvalidateRibbon
+        Exit Sub
+    End If
     If Not EydLexAvailable() Then
         NoIdNotice True
         Exit Sub
     End If
     If Len(LexConsent()) = 0 Then
-        EydLexEnsureConsent
+        EydLexEnsureConsent "eyd.lexToggle"
         Exit Sub
     End If
-    If LexConsent() = "ya" Then
-        SetEydSetting "lexConsent", "tidak"
-        n = EydLexRemoveOwned()
-        If n < 0 Then Notify T("msg.err.command", "eyd.lexToggle", mLexError, SK_HomeDir()), True
-    Else
-        SetEydSetting "lexConsent", "ya"
-        LexWritten EydLexSync(), "eyd.lexToggle"
-    End If
+    SetEydSetting "lexConsent", "ya"
+    LexWritten EydLexSync(), "eyd.lexToggle"
     SK_InvalidateRibbon
 End Sub
 

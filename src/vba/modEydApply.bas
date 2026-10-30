@@ -610,12 +610,14 @@ End Function
 
 ' Task 25 (P8): the ignored finding's range (Abaikan semua: every finding of the rule on that text in the
 ' document's model) gets NoProofing, but only when its text is a word Word underlines from the exclusion
-' dictionary (EydLexWanted; exact case, as the .lex holds it). A protected document shows
+' dictionary (EydLexWanted; exact case, as the .lex holds it) and only with the .lex consent (Task 26
+' ruling). A protected document shows
 ' msg.eyd.markProtected and gets no mark; the ignore entry itself is kept. One batch, one undo record.
 Private Sub MarkIgnored(ByVal doc As Document, ByVal f As Object, ByVal allInDoc As Boolean, ByVal rule As String, _
                         ByVal tx As String)
     Dim wanted As Object, v As Variant, ranges As New Collection, g As Variant, r As Range, m As Object
     Dim it As Variant, en As Long, ed As String, began As Boolean
+    If Not EydLexConsentOn() Then Exit Sub              ' ruling: no .lex, no underline, no mark
     Set wanted = NewDict()
     wanted.CompareMode = vbBinaryCompare
     For Each v In EydLexWanted()
@@ -762,7 +764,7 @@ Public Sub SK_EYD_AddToDict(ByVal id As String)
     FailPoint "eyd.save"
     AddKamusSaya w
     EydDropMatching "", "", True, w, True
-    EydLexRefresh                                       ' Task 26: a kamus saya word leaves the .lex
+    EydLexRefresh "kamus saya"                          ' Task 26: a kamus saya word leaves the .lex
     Exit Sub
 Fail:
     WriteLog "ERROR EYD: kamus saya not saved (" & Err.Number & " " & Err.Description & ")"
