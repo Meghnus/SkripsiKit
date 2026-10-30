@@ -240,6 +240,40 @@ class Input:
         self.log(f"click {x},{y}")
 
 
+# ------------------------------------------------------------------ user idle (GetLastInputInfo)
+class _LASTINPUTINFO(ctypes.Structure):
+    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
+
+
+k32.GetTickCount.restype = wintypes.DWORD
+
+
+def idle_ms() -> int:
+    """Milliseconds since the last keyboard or mouse input of the session (ours included), modulo 2^32."""
+    li = _LASTINPUTINFO(ctypes.sizeof(_LASTINPUTINFO), 0)
+    if not u32.GetLastInputInfo(ctypes.byref(li)):
+        raise OSError("GetLastInputInfo failed")
+    return (k32.GetTickCount() - li.dwTime) & 0xFFFFFFFF
+
+
+class UserActive(RuntimeError):
+    """The PC did not become idle in time: no real input may be sent."""
+
+
+def wait_user_idle(seconds: float, max_wait: float, poll: float = 5.0, idle=idle_ms, sleep=time.sleep,
+                   clock=time.monotonic) -> float:
+    """Wait until nobody has touched keyboard or mouse for `seconds`; returns the idle time in seconds.
+    Raises UserActive when that did not happen within `max_wait` seconds (0 = check once)."""
+    t0 = clock()
+    while True:
+        s = idle() / 1000.0
+        if s >= seconds:
+            return s
+        if clock() - t0 >= max_wait:
+            raise UserActive(f"PC not idle for {seconds:g} s within {max_wait:g} s (last input {s:.1f} s ago)")
+        sleep(max(0.2, min(poll, seconds - s + 0.2)))
+
+
 # ------------------------------------------------------------------ screenshots
 def shot(path: Path):
     from PIL import ImageGrab
