@@ -630,6 +630,7 @@ Public Function EydDefaultSettings() As Object
     d("shortcut") = ""                      ' user choice (P11); "-" = none
     d("shortcutChosen") = ""                ' the auto pick (Task 29)
     d("noIdNotice") = False
+    d("spellOffAsked") = False              ' Task 26: the "as you type" box of the .lex question was left unticked
     Set EydDefaultSettings = d
 End Function
 

@@ -13,6 +13,7 @@ Public Sub SK_SetTestMode(ByVal enabled As Boolean)
     mTestVerify = False
     mLastAsk = ""
     SK_SetTestChoice ""
+    EydLexTestReset                ' Task 26: .lex fakes and the consent flag back to real
 End Sub
 
 Public Sub SK_SetTestAnswer(ByVal answer As Boolean)
@@ -76,6 +77,28 @@ Private Function AskDialog(ByVal msg As String, ByVal verifyText As String, ByRe
     SplitMessage msg, mainText, content, True                   ' Yes/No: the question is the headline
     AskDialog = TaskMessage(mainText, content, TD_ID_YES & "=" & T("msg.td.yes") & "|" & TD_ID_NO & "=" & _
         T("msg.td.no"), TD_ID_YES, TD_ICON_NONE, verifyText, verifyChecked, "", vbQuestion + vbYesNo)
+End Function
+
+' Ask with an optional check box (boxText "" = none, then plain Ask); ticked is its state afterwards (the
+' MsgBox fallback has none: False). Test mode: the SK_SetTestAnswer answer, the box ticked when
+' SK_SetTestVerify ticked it. Task 26: the .lex consent with "Nyalakan pemeriksaan ejaan saat mengetik".
+Public Function AskWithBox(ByVal msg As String, ByVal boxText As String, ByRef ticked As Boolean) As Boolean
+    Dim id As Long
+    ticked = False
+    If Len(boxText) = 0 Then
+        AskWithBox = Ask(msg)
+        Exit Function
+    End If
+    mLastAsk = msg
+    WriteLog "ASK   " & Replace(Replace(msg, vbCr, " | "), vbLf, " | ")
+    If SK_IsQuiet() Then
+        AskWithBox = mTestAnswer
+        ticked = mTestVerify
+    Else
+        id = AskDialog(msg, boxText, ticked)
+        AskWithBox = (id = TD_ID_YES)
+        If id <> TD_ID_YES And id <> TD_ID_NO Then ticked = False
+    End If
 End Function
 
 ' Ask with a "do not ask again" check box: a ticked answer is kept in the settings

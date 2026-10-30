@@ -762,6 +762,7 @@ Public Sub SK_EYD_AddToDict(ByVal id As String)
     FailPoint "eyd.save"
     AddKamusSaya w
     EydDropMatching "", "", True, w, True
+    EydLexRefresh                                       ' Task 26: a kamus saya word leaves the .lex
     Exit Sub
 Fail:
     WriteLog "ERROR EYD: kamus saya not saved (" & Err.Number & " " & Err.Description & ")"

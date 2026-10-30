@@ -668,3 +668,80 @@ def test_saved_doc_clean_without_skripsikit(tmp_path, no_session_word):
     assert after["italic"] == before["italic"]
     assert after["pages"] == before["pages"]
     assert set(after["vars"]) <= CORE_VARS and NOPROOF_VAR in after["vars"]
+
+
+# ---------- Task 25 re-review N1-N3 (folded into Task 26) ----------
+
+def test_clear_marks_drops_registry_when_no_mark_left(eyd, new_doc):
+    """N1: the user removed every mark by hand; ClearMarks finds no marked run and drops the stale registry."""
+    d = new_doc(["Data dimana diolah oleh peneliti."])
+    r = word_at(d, "dimana")
+    assert mark(eyd.word, r.Start, r.End) == 1
+    assert kinds(d) == ["skip"]
+    word_at(d, "dimana").NoProofing = False
+    assert d.Content.NoProofing == 0
+    assert eyd.word.Run("SK_EYD_ClearMarks") == 0
+    assert registry(d) is None
+
+
+def test_mark_selection_keeps_mark_when_model_refresh_fails(eyd, new_doc):
+    """N2: the mark batch is committed before the model refresh; a failed refresh is only logged."""
+    d = new_doc(["Data dimana diolah oleh peneliti."])
+    check_findings(eyd)
+    word_at(d, "dimana diolah").Select()
+    eyd.word.Run("SK_ClearLastMessage")
+    eyd.word.Run("SK_SetFailPoint", "eyd.mark.recheck")
+    assert eyd.word.Run("SK_EYD_MarkSelection", "skip") is True
+    assert eyd.word.Run("SK_LastMessage") == ""
+    assert word_at(d, "dimana diolah").NoProofing == -1
+    assert kinds(d) == ["skip"]
+    assert eyd.word.Run("SK_EYD_Busy") is False
+    log = (eyd.dir.parent / "log.txt").read_text(encoding="latin-1")
+    assert "model not refreshed after a mark" in log
+
+
+def test_open_batch_refuses_then_stale_batch_self_heals(eyd, new_doc):
+    """N3: a batch that is really open refuses a second one (vbObjectError + 625); a leaked one (older
+    than 10 s, or its document closed) is closed with a WARN and the action goes on."""
+    d = new_doc(["Data dimana diolah oleh peneliti.", "Hasil dimana disimpan."])
+    r = word_at(d, "dimana")
+    mark(eyd.word, r.Start, r.End)
+    assert eyd.word.Run("SK_EYD_LeakBatch", 0) is True
+    head = lang("msg.err.command").split("{0}")[0]
+    try:
+        msg = run(eyd.word, "eyd.clearMarks")                        # handled: msg.err.command, no VBA box
+        assert msg.startswith(head) and "eyd.clearMarks" in msg and "already open" in msg, msg
+        assert word_at(d, "dimana").NoProofing == -1
+    finally:
+        assert eyd.word.Run("SK_EYD_LeakBatch", 0, True) is False
+    assert eyd.word.Run("SK_EYD_LeakBatch", 60) is True              # leaked a minute ago
+    word_at(d, "dimana disimpan").Select()
+    assert eyd.word.Run("SK_EYD_MarkSelection", "skip") is True
+    assert eyd.word.Run("SK_EYD_LeakBatch", 0, True) is False         # nothing left open
+    assert word_at(d, "dimana disimpan").NoProofing == -1
+    log = (eyd.dir.parent / "log.txt").read_text(encoding="latin-1")
+    assert "a stale batch of marks (eyd.test) was closed" in log
+    d2 = new_doc(["Teks lain dimana saja."])
+    d2.Activate()
+    assert eyd.word.Run("SK_EYD_LeakBatch", 0) is True
+    d2.Close(0)                                                      # its document is gone: stale
+    d.Activate()
+    word_at(d, "Data dimana").Select()
+    assert eyd.word.Run("SK_EYD_MarkSelection", "skip") is True
+    assert eyd.word.Run("SK_EYD_LeakBatch", 0, True) is False
+
+
+def test_find_error_resets_find_formatting(eyd, new_doc):
+    """N3: a Find error inside FindRuns still clears the formatting search (shared with the user's Find
+    dialog) before the error goes on."""
+    d = new_doc(["Data dimana diolah oleh peneliti."])
+    r = word_at(d, "dimana")
+    mark(eyd.word, r.Start, r.End)
+    eyd.word.Run("SK_SetFailPoint", "eyd.marks.find")
+    msg = run(eyd.word, "eyd.clearMarks")                            # handled: msg.err.command, no VBA box
+    assert msg.startswith(lang("msg.err.command").split("{0}")[0]) and "eyd.clearMarks" in msg, msg
+    f = eyd.word.Selection.Find
+    assert f.Format is False
+    assert d.Content.Find.Format is False
+    assert word_at(d, "dimana").NoProofing == -1                     # nothing was cleared
+    assert eyd.word.Run("SK_EYD_LeakBatch", 0, True) is False         # the batch was closed

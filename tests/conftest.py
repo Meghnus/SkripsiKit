@@ -217,6 +217,8 @@ class _Session:
             w.AddIns.Add(str(self.addin), True)
             _try_run(w, "SK_SetTestMode", True)
             _try_run(w, "SK_SetHome", str(home))
+            # F11: every .lex write of the session goes to the temp home, never to Word's real file
+            _try_run(w, "SK_EYD_SetLexPath", str(home / "lex.lex"))
             w.Run("SK_ResetStartedFlag")
             w.Run("SK_Startup")
         except BaseException:
@@ -411,12 +413,17 @@ def cm(value):
 
 
 def spelling_errors(rng):
-    """Task 25: the texts of rng.SpellingErrors. Speller guard (Spike 3, house rule): skips when Word has
-    no Indonesian proofing tools (Languages(1057).ActiveSpellingDictionary is Nothing) and asserts that rng
-    is tagged id-ID before the speller is called, so no 'proofing tools missing' dialog can appear."""
-    if rng.Application.Languages(1057).ActiveSpellingDictionary is None:
-        pytest.skip("Word has no Indonesian proofing tools")
+    """Task 25: the texts of rng.SpellingErrors. Speller guard (Spike 3, house rule): asserts that rng is
+    tagged id-ID, then skips when Word has no Indonesian proofing tools (Languages(1057).
+    ActiveSpellingDictionary is Nothing) or when the add-in's guard says no (Task 26: SK_EYD_SpellAllowed
+    follows SK_EYD_SetFakeProofing), all before the speller is called, so no 'proofing tools missing'
+    dialog can appear."""
     assert rng.LanguageID == 1057, f"speller guard: LanguageID {rng.LanguageID}, not id-ID"
+    app = rng.Application
+    if app.Languages(1057).ActiveSpellingDictionary is None:
+        pytest.skip("Word has no Indonesian proofing tools")
+    if _try_run(app, "SK_EYD_SpellAllowed", 1057) is False:
+        pytest.skip("the speller guard says no (SK_EYD_SetFakeProofing False)")
     errs = rng.SpellingErrors
     return [errs(i).Text for i in range(1, errs.Count + 1)]
 
@@ -493,7 +500,9 @@ def eyd(word, tmp_path_factory):
         if p.is_file():
             shutil.copy2(p, home / p.name)
     word.Run("SK_EYD_Reload")
+    _try_run(word, "SK_EYD_SetLexPath", str(home / "test.lex"))   # F11: a .lex of its own, removed below
     yield EydHelper(word, home)
+    _try_run(word, "SK_EYD_SetLexPath", str(home.parent / "lex.lex"))   # the session path again
     if _safe_test_eyd_dir(word, tmp_path_factory) == home:
         shutil.rmtree(home, ignore_errors=True)   # later tests see the embedded fallback again
     _try_run(word, "SK_EYD_Reload")

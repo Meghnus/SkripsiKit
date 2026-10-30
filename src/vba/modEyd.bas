@@ -83,7 +83,9 @@ Public Sub EydRunAction(ByVal actionId As String)
         SK_EYD_MarkSelection "skip"
     Case "eyd.clearMarks"
         EydClearMarksAction
-    Case Else                                    ' toggleLiveDoc (27), lexToggle (26), markData (32),
+    Case "eyd.lexToggle"                         ' Task 26, modEydLex
+        EydLexToggle
+    Case Else                                    ' toggleLiveDoc (27), markData (32),
         Notify T("msg.dispatch.unknown", actionId), True   ' shortcut (29)
     End Select
 End Sub
@@ -99,6 +101,8 @@ End Sub
 ' (MarkZones, skipped on a protected document; P8: eyd.check only). The one closing message says
 ' whether the check was complete (Task 23 ruling M7: a partial extraction is reported) and, when most
 ' checkable text carries the user's own NoProofing marks, that it was not checked (F51).
+' Task 26 (eyd.check only): afterwards the .lex follows the data when the user agreed (EydLexRefresh), and
+' the one-time .lex question (or the missing-proofing notice, R4) comes after the closing message.
 Private Sub RunCheckAction(ByVal withZones As Boolean)
     Dim res As Object, doc As Document, msg As String
     Set doc = ActiveDocument
@@ -117,6 +121,10 @@ Private Sub RunCheckAction(ByVal withZones As Boolean)
     End If
     If EydMostlyNoProof(doc) Then msg = msg & vbCr & vbCr & T("msg.eyd.mostlyNoProof")
     Notify msg
+    If withZones Then
+        EydLexRefresh
+        EydLexEnsureConsent
+    End If
 End Sub
 
 ' Spec 10.6: Yes sets the proofing language of the whole document exactly as the proofing.language
@@ -1027,7 +1035,8 @@ Public Sub SK_EYD_SetBusy(ByVal v As Boolean)
     gEydBusy = v
 End Sub
 
-' Counts an event for SK_EYD_Counters (bubbleShows, ticksRun, ticksScheduled; Tasks 27 and 28).
+' Counts an event for SK_EYD_Counters (bubbleShows, ticksRun, ticksScheduled: Tasks 27 and 28;
+' spellCalls, spellBlocked: Task 26).
 Public Sub EydCount(ByVal name As String)
     If mCounters Is Nothing Then SK_EYD_ResetCounters
     If mCounters.Exists(name) Then mCounters(name) = mCounters(name) + 1 Else mCounters(name) = 1
@@ -1038,9 +1047,11 @@ Public Sub SK_EYD_ResetCounters()
     mCounters("bubbleShows") = 0
     mCounters("ticksRun") = 0
     mCounters("ticksScheduled") = 0
+    mCounters("spellCalls") = 0                         ' Task 26: EydSpellOk let a speller call through
+    mCounters("spellBlocked") = 0                       ' ... or stopped it (no proofing tools)
 End Sub
 
-' JSON {bubbleShows, ticksRun, ticksScheduled}
+' JSON {bubbleShows, ticksRun, ticksScheduled, spellCalls, spellBlocked}
 Public Function SK_EYD_Counters() As String
     If mCounters Is Nothing Then SK_EYD_ResetCounters
     SK_EYD_Counters = JsonConverter.ConvertToJson(mCounters)

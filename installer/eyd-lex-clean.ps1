@@ -1,0 +1,102 @@
+# SkripsiKit uninstall: removes the entries SkripsiKit added to Word's exclusion dictionary
+# (ExcludeDictionaryID0421.lex, UTF-16 LE, one entry per line). Rules (panel batch 4; the VBA
+# EydLexRemoveOwned in modEydLex follows the same ones):
+# - only the eyd.lexOwned entries of settings.json go, matched as case-sensitive exact lines; an entry
+#   the user had before SkripsiKit was never recorded as owned and stays;
+# - the UTF-16 LE BOM, the file's own line ending (CRLF or LF) and every other line in order stay;
+# - the file is deleted only when eyd.lexCreated is true and nothing but the BOM is left;
+# - a file without owned entries is not written at all (byte for byte unchanged, F39);
+# - the file is read again right before writing; the result goes to a temporary file in the same
+#   folder, which then replaces the target in one rename.
+# Word does not lock the file and never rewrites it (Spike 3), so this may run while Word is open.
+# -BeforeWrite is a test hook: that script runs between the first read and the re-read.
+[CmdletBinding()]
+param(
+    [string]$LexPath = (Join-Path $env:APPDATA 'Microsoft\UProof\ExcludeDictionaryID0421.lex'),
+    [string]$SettingsPath = (Join-Path $env:APPDATA 'SkripsiKit\settings.json'),
+    [string]$BeforeWrite = ''
+)
+$ErrorActionPreference = 'Stop'
+
+function Read-Lex([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    $start = 0
+    if ($bytes.Length -ge 2 -and $bytes[0] -eq 0xFF -and $bytes[1] -eq 0xFE) { $start = 2 }
+    $text = [Text.Encoding]::Unicode.GetString($bytes, $start, $bytes.Length - $start)
+    $eol = "`r`n"
+    if (-not $text.Contains("`r`n") -and $text.Contains("`n")) { $eol = "`n" }
+    $trail = $text.EndsWith($eol)
+    if ($trail) { $text = $text.Substring(0, $text.Length - $eol.Length) }
+    $lines = @()
+    if ($text.Length -gt 0) { $lines = $text.Split([string[]]@($eol), [StringSplitOptions]::None) }
+    return @{ Bytes = $bytes; Eol = $eol; Trail = $trail; Lines = $lines }
+}
+
+function Remove-Owned($Lex, $Owned) {
+    $kept = New-Object System.Collections.Generic.List[string]
+    $removed = 0
+    foreach ($line in $Lex.Lines) {
+        if ($Owned.Contains($line)) { $removed++ } else { $kept.Add($line) }
+    }
+    return @{ Kept = $kept; Removed = $removed }
+}
+
+function Same-Bytes([byte[]]$A, [byte[]]$B) {
+    if ($A.Length -ne $B.Length) { return $false }
+    for ($i = 0; $i -lt $A.Length; $i++) { if ($A[$i] -ne $B[$i]) { return $false } }
+    return $true
+}
+
+if (-not (Test-Path -LiteralPath $LexPath -PathType Leaf)) { exit 0 }
+if (-not (Test-Path -LiteralPath $SettingsPath -PathType Leaf)) { exit 0 }
+$settings = [IO.File]::ReadAllText($SettingsPath, [Text.Encoding]::UTF8) | ConvertFrom-Json
+if ($null -eq $settings -or $null -eq $settings.eyd) { exit 0 }
+$owned = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+foreach ($e in @($settings.eyd.lexOwned)) { if ($null -ne $e) { [void]$owned.Add([string]$e) } }
+if ($owned.Count -eq 0) { exit 0 }
+$created = $false
+if ($null -ne $settings.eyd.lexCreated) { $created = [bool]$settings.eyd.lexCreated }
+
+$first = Read-Lex $LexPath
+if ((Remove-Owned $first $owned).Removed -eq 0) { exit 0 }      # nothing of ours: not written (F39)
+if ($BeforeWrite) { & $BeforeWrite }
+
+for ($attempt = 1; $attempt -le 3; $attempt++) {
+    $lex = Read-Lex $LexPath
+    if ($null -eq $lex) { exit 0 }
+    $res = Remove-Owned $lex $owned
+    if ($res.Removed -eq 0) { exit 0 }
+    $left = @($res.Kept | Where-Object { $_.Length -gt 0 }).Count
+    if ($created -and $left -eq 0) {
+        $now = [IO.File]::ReadAllBytes($LexPath)
+        if (Same-Bytes $lex.Bytes $now) { Remove-Item -LiteralPath $LexPath -Force; exit 0 }
+        continue
+    }
+    $text = [string]::Join($lex.Eol, $res.Kept.ToArray())
+    if ($res.Kept.Count -gt 0 -and $lex.Trail) { $text += $lex.Eol }
+    $body = [Text.Encoding]::Unicode.GetBytes($text)
+    $out = New-Object byte[] ($body.Length + 2)
+    $out[0] = 0xFF
+    $out[1] = 0xFE
+    [Array]::Copy($body, 0, $out, 2, $body.Length)
+    $dir = Split-Path -Parent $LexPath
+    $tmp = Join-Path $dir ([IO.Path]::GetFileName($LexPath) + '.skclean' + [Guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+        [IO.File]::WriteAllBytes($tmp, $out)
+        $now = $null
+        if (Test-Path -LiteralPath $LexPath -PathType Leaf) { $now = [IO.File]::ReadAllBytes($LexPath) }
+        if ($null -eq $now) {
+            Move-Item -LiteralPath $tmp -Destination $LexPath -Force
+            exit 0
+        }
+        if (Same-Bytes $lex.Bytes $now) {
+            [IO.File]::Replace($tmp, $LexPath, [NullString]::Value)
+            exit 0
+        }
+    } finally {
+        if (Test-Path -LiteralPath $tmp) { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue }
+    }
+}
+Write-Error 'the .lex file kept changing while it was cleaned'
+exit 1
