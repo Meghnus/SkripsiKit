@@ -3,6 +3,7 @@ Option Explicit
 
 Public Const DOCVAR_SPEC As String = "SkripsiKit.Profile"
 Private mSettings As Object
+Private mBroken As Boolean      ' settings.json could not be read: defaults in use, the file not yet rewritten
 ' Parse caches (Ruling R19). Cached objects are SHARED and must be treated as read-only.
 Private mResCache As Object
 Private mProfCache As Object
@@ -59,6 +60,7 @@ Public Sub LoadSettings()
         End If
     End If
     Set mSettings = d
+    mBroken = broken
     If broken Then Notify T("msg.settings.broken", SettingsPath()), True     ' after mSettings is set: T reads uiLanguage
 End Sub
 
@@ -66,7 +68,15 @@ Public Sub SaveSettings()
     If mSettings Is Nothing Then LoadSettings
     EnsureFolder SK_HomeDir()
     WriteTextUtf8 SettingsPath(), JsonConverter.ConvertToJson(mSettings, 2)
+    mBroken = False
 End Sub
+
+' Task 29 review M7: True while the settings in use are the defaults that replaced a damaged settings.json.
+' Bookkeeping writes (the automatic EYD key pick) wait, so the user can still repair the file by hand.
+Public Function SettingsLoadedBroken() As Boolean
+    If mSettings Is Nothing Then LoadSettings
+    SettingsLoadedBroken = mBroken
+End Function
 
 Public Sub SK_InvalidateCaches()
     Set mResCache = Nothing

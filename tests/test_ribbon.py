@@ -295,9 +295,26 @@ def test_eyd_label_shows_count(word, eyd, new_doc):
 
 
 def test_eyd_screentip_shows_bound_key(word):
-    tip = lang_table("id")["ribbon.bEyd.screentip"]
-    key = word.Run("SK_EYD_BoundKey")
-    assert word.Run("SK_RibbonScreentip", "bEyd") == (f"{tip} ({key})" if key else tip)
+    """M6: a known key is bound first; the screentip text is asserted literally, then without a key."""
+    from pathlib import Path
+    from conftest import run
+    settings = Path(word.Run("SK_HomeDir")) / "settings.json"
+    old = settings.read_bytes() if settings.exists() else None
+    try:
+        run(word, "settings.langId")
+        word.Run("SK_EYD_SetSetting", "shortcut", '""')
+        word.Run("SK_EYD_SetSetting", "shortcutChosen", '""')
+        run(word, "settings.keysCtrl")
+        assert word.Run("SK_RibbonScreentip", "bEyd") == "Periksa ejaan dan tata tulis EYD seluruh dokumen (Ctrl+F7)"
+        assert word.Run("SK_EYD_SetShortcut", "-") == ""
+        assert word.Run("SK_RibbonScreentip", "bEyd") == "Periksa ejaan dan tata tulis EYD seluruh dokumen"
+    finally:
+        if old is None:
+            settings.unlink(missing_ok=True)
+        else:
+            settings.write_bytes(old)
+        word.Run("SK_ReloadSettings")
+        run(word, "settings.keysCtrl")
 
 
 def test_toggle_live_on_schedules_tick(word, eyd, new_doc):

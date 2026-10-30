@@ -63,9 +63,13 @@ def test_reset_settings(word):
     settings = home / "settings.json"
     # Task 29: the rebind after the reset stores its automatic Periksa EYD key pick (eyd.shortcutChosen),
     # which writes the default settings again; nothing of the old ones is left
-    if settings.exists():
-        data = json.loads(settings.read_text(encoding="utf-8"))
-        assert data["keysProfile"] == "ctrl" and data["eyd"]["shortcut"] == ""
+    assert settings.exists()
+    data = json.loads(settings.read_text(encoding="utf-8"))
+    bound = word.Run("SK_EYD_BoundKey")
+    assert bound and data["eyd"]["shortcutChosen"] == bound and data["eyd"]["shortcut"] == ""
+    assert {k: v for k, v in data.items() if k != "eyd"} == {
+        "keysProfile": "ctrl", "formatProfile": "umum", "enabled": True, "welcomed": False, "tocDepth": 3,
+        "lastCustomLabel": "", "exportDir": "", "uiLanguage": "id"}
 
 
 def test_reset_declined_keeps_settings(word):

@@ -556,5 +556,6 @@
  "form.frmEydKey.btnCancel": "Batal",
  "msg.eyd.keySaved": "Shortcut Periksa EYD sekarang {0}.",
  "msg.eyd.keyNone": "Periksa EYD sekarang tanpa shortcut. Tombol Periksa EYD di ribbon tetap bisa dipakai.",
- "msg.eyd.keyQuiet": "Shortcut Periksa EYD sekarang: {0}. Pilihan yang bebas di Word ini: {1}."
+ "msg.eyd.keyQuiet": "Shortcut Periksa EYD sekarang: {0}. Pilihan yang bebas di Word ini: {1}.",
+ "msg.eyd.keyLater": "Shortcut Periksa EYD {0} dipakai setelah SkripsiKit diaktifkan lagi."
 }

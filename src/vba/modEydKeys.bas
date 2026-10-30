@@ -45,41 +45,48 @@ Private mBound As String           ' the EYD key bound now, canonical ("" = none
 Private mFakeAltGr As String       ' test: letters / digits treated as AltGr ("" = the real check)
 Private mFakeNative As String      ' test: "keys|keys" treated as taken by a native or Normal.dotm command
 Private mSeen As Object            ' test: canonical keys -> FindKey command seen by the last EydBindShortcut
+Private mFakeRefuse As String      ' test: "keys|keys" Word refuses to bind (as err 5346)
 
 ' ---------- binding ----------
 
 ' Runs inside BindProfile, after ClearBindings and the profile's own bindings, in the same context.
 ' Returns the bound keys or "". Never raises: a failure only costs the EYD key (logged).
+' Review fixes: a key Word refuses to bind (err 5346) moves on to the next usable key (M3); the automatic
+' pick is saved only after it is bound, and a failed save (read-only or locked settings.json) costs only
+' the save (I1); while settings.json was damaged it is not saved at all (M7).
 Public Function EydBindShortcut(ByVal profileId As String) As String
-    Dim user As String, chosen As String, k As String
+    Dim user As String, chosen As String, k As String, refused As Object
     On Error GoTo Fail
     mBound = ""
     Set mSeen = CreateObject("Scripting.Dictionary")
+    Set refused = CreateObject("Scripting.Dictionary")
     user = Trim$(CStr(EydSetting("shortcut")))
     If user = "-" Then Exit Function
     If Len(user) > 0 Then
         If EydKeyUsable(user, profileId) Then
-            k = CanonKeys(user)
+            If TryBind(CanonKeys(user), refused) Then GoTo Done
         Else
             WriteLog "WARN EYD shortcut: " & user & " not usable here (" & EydKeyProblem(user, profileId) & _
                      "), using the automatic pick"
         End If
     End If
-    If Len(k) = 0 Then
-        chosen = Trim$(CStr(EydSetting("shortcutChosen")))
-        If Len(chosen) > 0 Then
-            If EydKeyUsable(chosen, profileId) Then k = CanonKeys(chosen)
+    chosen = CanonKeys(Trim$(CStr(EydSetting("shortcutChosen"))))
+    If Len(chosen) > 0 Then
+        If Not refused.Exists(chosen) Then
+            If EydKeyUsable(chosen, profileId) Then
+                If TryBind(chosen, refused) Then GoTo Done
+            End If
         End If
     End If
-    If Len(k) = 0 Then
-        k = FirstUsable(profileId)
+    Do
+        k = FirstUsable(profileId, refused)
         If Len(k) = 0 Then
             WriteLog "WARN EYD shortcut: no free candidate, no key bound (the ribbon and the right-click menu still work)"
-            Exit Function
+            GoTo Done
         End If
-        If k <> chosen Then SetEydSetting "shortcutChosen", k
-    End If
-    If AddBinding(EYD_ACTION, ParseKeyCode(k)) Then mBound = k
+    Loop Until TryBind(k, refused)
+    If k <> chosen Then SavePick k
+Done:
     EydBindShortcut = mBound
     Exit Function
 Fail:
@@ -97,18 +104,48 @@ Public Function EydBoundKey() As String
     EydBoundKey = mBound
 End Function
 
-Private Function FirstUsable(ByVal profileId As String) As String
+' The first usable candidate Word has not refused in this bind.
+Private Function FirstUsable(ByVal profileId As String, ByVal refused As Object) As String
     Dim cfg As Object, c As Variant
     Set cfg = ShortcutConfig()
     If cfg Is Nothing Then Exit Function
     If Not cfg.Exists("candidates") Then Exit Function
     For Each c In cfg("candidates")
-        If EydKeyUsable(CStr(c), profileId) Then
-            FirstUsable = CanonKeys(CStr(c))
-            Exit Function
+        If Not refused.Exists(CanonKeys(CStr(c))) Then
+            If EydKeyUsable(CStr(c), profileId) Then
+                FirstUsable = CanonKeys(CStr(c))
+                Exit Function
+            End If
         End If
     Next c
 End Function
+
+' Binds k to eyd.check; a key Word refuses (AddBinding logs it) goes into refused (review M3).
+Private Function TryBind(ByVal k As String, ByVal refused As Object) As Boolean
+    Dim ok As Boolean
+    If InStr(1, "|" & mFakeRefuse & "|", "|" & k & "|", vbTextCompare) > 0 Then
+        WriteLog "WARN key bind failed action=" & EYD_ACTION & " keys=" & k & " (test refusal)"
+    Else
+        ok = AddBinding(EYD_ACTION, ParseKeyCode(k))
+    End If
+    If ok Then
+        mBound = k
+        TryBind = True
+    Else
+        refused(k) = True
+    End If
+End Function
+
+' Review I1 / M7: the automatic pick is kept for the next start; a failed save is only logged.
+Private Sub SavePick(ByVal k As String)
+    If SettingsLoadedBroken() Then
+        WriteLog "WARN EYD shortcut: pick " & k & " not saved (settings.json damaged, defaults in use)"
+        Exit Sub
+    End If
+    On Error Resume Next
+    SetEydSetting "shortcutChosen", k
+    If Err.Number <> 0 Then WriteLog "WARN EYD shortcut: pick " & k & " not saved err=" & Err.Number & " " & Err.Description
+End Sub
 
 Private Function ShortcutConfig() As Object
     On Error Resume Next
@@ -291,16 +328,23 @@ End Sub
 ' Simpan in frmEydKey: stores eyd.shortcut (keys, or "-" for none) and binds the active profile again
 ' (only while the add-in is on; off, the choice applies when it is switched on). Returns the bound keys.
 Public Function EydSaveShortcut(ByVal keys As String, Optional ByVal tell As Boolean = True) As String
-    Dim v As String
+    Dim v As String, isOn As Boolean
     v = Trim$(keys)
     If v <> "-" And Len(v) > 0 Then
         If Len(CanonKeys(v)) > 0 Then v = CanonKeys(v)
     End If
     SetEydSetting "shortcut", v
-    If CBool(SK_GetSetting("enabled")) Then BindProfile CStr(SK_GetSetting("keysProfile"))
+    isOn = CBool(SK_GetSetting("enabled"))
+    If isOn Then BindProfile CStr(SK_GetSetting("keysProfile"))
     SK_InvalidateRibbon
     If tell Then
-        If Len(mBound) > 0 Then Notify T("msg.eyd.keySaved", mBound) Else Notify T("msg.eyd.keyNone")
+        If Not isOn And v <> "-" Then                    ' review M2: off, the key waits for the switch-on
+            Notify T("msg.eyd.keyLater", v)
+        ElseIf Len(mBound) > 0 Then
+            Notify T("msg.eyd.keySaved", mBound)
+        Else
+            Notify T("msg.eyd.keyNone")
+        End If
     End If
     EydSaveShortcut = mBound
 End Function
@@ -311,6 +355,11 @@ End Function
 Public Sub EydKeysTestReset()
     mFakeAltGr = ""
     mFakeNative = ""
+    mFakeRefuse = ""
+End Sub
+
+Public Sub SK_EYD_SetFakeRefuse(ByVal keysList As String)
+    mFakeRefuse = keysList
 End Sub
 
 Public Sub SK_EYD_SetFakeAltGr(ByVal letters As String)

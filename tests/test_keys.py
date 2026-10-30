@@ -407,3 +407,71 @@ def test_disabled_addin_binds_no_eyd_key(word, eydkeys):
     finally:
         run(word, "addin.toggle")
     assert eyd_cmd(word, SPIKE1[0]).endswith(EYD_STUB)
+
+
+# ---- Task 29 review fix round 1 ------------------------------------------------------------------
+
+def _lang_id(key):
+    return json.loads((ROOT / "profiles" / "lang" / "id.json").read_text(encoding="utf-8"))[key]
+
+
+def test_readonly_settings_keep_the_bound_key(word, eydkeys):
+    """I1: the pick is bound first; a settings.json that cannot be written costs only the save (WARN)."""
+    import os
+    import stat
+    from pathlib import Path
+    settings = Path(word.Run("SK_HomeDir")) / "settings.json"
+    word.Run("SK_EYD_SetSetting", "shortcut", '""')
+    word.Run("SK_EYD_SetSetting", "shortcutChosen", '""')
+    before = settings.read_bytes()
+    log_before = _log(word).count(f"WARN EYD shortcut: pick {SPIKE1[0]} not saved err=")
+    os.chmod(settings, stat.S_IREAD)
+    try:
+        word.Run("BindProfile", "ctrl")
+        assert word.Run("SK_EYD_BoundKey") == SPIKE1[0]
+        assert eyd_cmd(word, SPIKE1[0]).endswith(EYD_STUB)
+        assert cmd(word, CTRL + 49).endswith("SK_K_heading_1")
+        assert settings.read_bytes() == before
+        assert _log(word).count(f"WARN EYD shortcut: pick {SPIKE1[0]} not saved err=") == log_before + 1
+    finally:
+        os.chmod(settings, stat.S_IWRITE | stat.S_IREAD)
+
+
+def test_damaged_settings_are_not_overwritten_by_the_pick(word, eydkeys):
+    """M7: while settings.json is damaged (defaults in use) the pick is bound but not saved."""
+    from pathlib import Path
+    settings = Path(word.Run("SK_HomeDir")) / "settings.json"
+    settings.write_bytes(b"{kaputt")
+    word.Run("SK_ReloadSettings")
+    word.Run("BindProfile", "ctrl")
+    assert word.Run("SK_EYD_BoundKey") == SPIKE1[0]
+    assert settings.read_bytes() == b"{kaputt"
+    assert "not saved (settings.json damaged" in _log(word)
+
+
+def test_refused_key_moves_to_the_next_candidate(word, eydkeys):
+    """M3: a usable key Word refuses to bind (err 5346) does not end the search."""
+    word.Run("SK_EYD_SetFakeRefuse", SPIKE1[0])
+    eydkeys.fresh()
+    assert word.Run("SK_EYD_BoundKey") == SPIKE1[1]
+    assert _setting(word, "shortcutChosen") == SPIKE1[1]
+    word.Run("SK_EYD_SetFakeRefuse", SPIKE1[1])                     # the user key and the stored pick refused
+    assert word.Run("SK_EYD_SetShortcut", SPIKE1[1]) == SPIKE1[0]
+    assert _setting(word, "shortcutChosen") == SPIKE1[0]
+    word.Run("SK_EYD_SetFakeRefuse", "")
+
+
+def test_saved_key_while_off_applies_on_switch_on(word, eydkeys):
+    """M2: with SkripsiKit off, Simpan says the key applies when it is switched on (not "no shortcut")."""
+    eydkeys.fresh()
+    run(word, "addin.toggle")
+    try:
+        word.Run("SK_ClearLastMessage")
+        assert word.Run("EydSaveShortcut", SPIKE1[1], True) == ""
+        msg = word.Run("SK_LastMessage")
+        assert _lang_id("msg.eyd.keyLater").replace("{0}", SPIKE1[1]) in msg
+        assert _lang_id("msg.eyd.keyNone") not in msg
+    finally:
+        run(word, "addin.toggle")
+    assert word.Run("SK_GetSetting", "enabled") is True
+    assert word.Run("SK_EYD_BoundKey") == SPIKE1[1]
