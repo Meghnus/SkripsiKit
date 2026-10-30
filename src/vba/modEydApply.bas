@@ -8,6 +8,8 @@ Option Explicit
 ' edit (EydUpdateModel) live in modEyd. Every edit re-verifies its finding first (EydResolve, one seg, no
 ' placeholder, no field / content control / OMath, no field-result edge) and replaces only the part of
 ' teks that differs from the suggestion. gEydBusy (modEyd) is set while any of them works (R3).
+' Task 25: Abaikan / Abaikan semua also set NoProofing on the ignored range when its text is an
+' EydLexWanted word (MarkIgnored, modEydLex marks).
 
 Private Const IGNORE_VAR As String = "SkripsiKit.EYD.Ignore"
 Private Const IGNORE_CTX As Long = 20         ' Abaikan: chars of context kept left and right of the finding
@@ -444,8 +446,7 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
         trackSet = True
         doc.TrackRevisions = True
     End If
-    undoOpen = BeginUndo(UNDO_NAME)
-    If mFakeNoUndo Then undoOpen = False
+    If mFakeNoUndo Then undoOpen = False Else undoOpen = BeginUndo(UNDO_NAME)   ' N1: no real record left open
     If Not undoOpen Then Err.Raise vbObjectError + 624, "SK_EYD_ApplySafe", "no undo record"   ' M3
     FailPoint "eyd.applysafe"
     For pass = 1 To SAFE_PASSES
@@ -591,6 +592,7 @@ Public Function SK_EYD_Ignore(ByVal id As String, ByVal allInDoc As Boolean) As 
         Notify T("msg.eyd.ignoreFailed"), True
         GoTo Done
     End If
+    MarkIgnored doc, f, allInDoc, rule, tx               ' Task 25: NoProofing on EydLexWanted words only
     If allInDoc Then
         EydDropMatching doc.FullName, rule, True, tx, False
     Else
@@ -605,6 +607,54 @@ Fail:
     Notify T("msg.eyd.ignoreFailed"), True
     Resume Done
 End Function
+
+' Task 25 (P8): the ignored finding's range (Abaikan semua: every finding of the rule on that text in the
+' document's model) gets NoProofing, but only when its text is a word Word underlines from the exclusion
+' dictionary (EydLexWanted; exact case, as the .lex holds it). A protected document shows
+' msg.eyd.markProtected and gets no mark; the ignore entry itself is kept. One batch, one undo record.
+Private Sub MarkIgnored(ByVal doc As Document, ByVal f As Object, ByVal allInDoc As Boolean, ByVal rule As String, _
+                        ByVal tx As String)
+    Dim wanted As Object, v As Variant, ranges As New Collection, g As Variant, r As Range, m As Object
+    Dim it As Variant, en As Long, ed As String
+    Set wanted = NewDict()
+    wanted.CompareMode = vbBinaryCompare
+    For Each v In EydLexWanted()
+        wanted(CStr(v)) = True
+    Next v
+    If wanted.Count = 0 Then Exit Sub
+    If allInDoc Then
+        Set m = EydModelOf(doc)
+        If Not m Is Nothing Then
+            For Each it In m("entries")
+                For Each g In it("findings")
+                    If UCase$(CStr(g("aturan"))) = rule And LCase$(Trim$(CStr(g("teks")))) = tx Then
+                        If wanted.Exists(CStr(g("teks"))) Then ranges.Add g
+                    End If
+                Next g
+            Next it
+        End If
+    ElseIf wanted.Exists(CStr(f("teks"))) Then
+        ranges.Add f
+    End If
+    If ranges.Count = 0 Then Exit Sub
+    If doc.ProtectionType <> wdNoProtection Then
+        Notify T("msg.eyd.markProtected")
+        Exit Sub
+    End If
+    On Error GoTo Fail
+    EydBeginMarks doc
+    For Each g In ranges
+        Set r = EydResolve(doc, g)                      ' a stale one is dropped, never marked
+        If Not r Is Nothing Then MarkNoProof doc, r, "ignore"
+    Next g
+    EydEndMarks
+    Exit Sub
+Fail:
+    en = Err.Number
+    ed = Err.Description
+    EydEndMarks
+    WriteLog "WARN  EYD: Abaikan mark not set (" & en & " " & ed & ")"
+End Sub
 
 ' Writes the ignore DocVar; True only when it reads back equal (protection, size limit).
 Private Function WriteIgnore(ByVal doc As Document, ByVal v As String) As Boolean

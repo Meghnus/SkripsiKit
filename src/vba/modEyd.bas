@@ -19,7 +19,8 @@ Option Explicit
 ' Identical paragraphs (same paraKey, zone, heading case and TD-03 state) share one engine call in a
 ' run, never one entry: each occurrence gets its own finding Dictionaries.
 ' The check only reads the document (F41): no text, no mark, no Document Variable is written. It
-' writes <EydDataDir()>\kandidat.tsv (LX-K candidates, F57) and the Word status bar.
+' writes <EydDataDir()>\kandidat.tsv (LX-K candidates, F57) and the Word status bar. The eyd.check action
+' marks the bibliography zone afterwards (MarkZones, modEydLex; Task 25, P8).
 '
 ' Task 24: Terapkan, apply-safe, Abaikan, kamus saya and the rule actions live in modEydApply. This
 ' module keeps the model valid after their edits (EydUpdateModel: later paragraphs of the same story are
@@ -66,8 +67,10 @@ End Function
 ' document, so PreCheck lets them run on protected and read-only documents (F41).
 Public Sub EydRunAction(ByVal actionId As String)
     Select Case actionId
-    Case "eyd.check", "eyd.panel"                ' Task 31: eyd.panel opens the panel instead
-        RunCheckAction
+    Case "eyd.check"
+        RunCheckAction True
+    Case "eyd.panel"                             ' Task 31: eyd.panel opens the panel instead
+        RunCheckAction False
     Case "eyd.toggleLive"                        ' Task 27 arms or cancels the live tick here
         FlipEydSetting "live"
     Case "eyd.toggleAdvanced"
@@ -76,8 +79,12 @@ Public Sub EydRunAction(ByVal actionId As String)
         FlipEydSetting "skipItalic"
     Case "eyd.enableRules"
         EydEnableRules
-    Case Else                                    ' toggleLiveDoc (27), skipMark / clearMarks (25), lexToggle (26),
-        Notify T("msg.dispatch.unknown", actionId), True   ' markData (32), shortcut (29)
+    Case "eyd.skipMark"                          ' Task 25, modEydLex
+        SK_EYD_MarkSelection "skip"
+    Case "eyd.clearMarks"
+        EydClearMarksAction
+    Case Else                                    ' toggleLiveDoc (27), lexToggle (26), markData (32),
+        Notify T("msg.dispatch.unknown", actionId), True   ' shortcut (29)
     End Select
 End Sub
 
@@ -88,13 +95,28 @@ Private Sub FlipEydSetting(ByVal name As String)
     SetEydSetting name, Not cur
 End Sub
 
-Private Sub RunCheckAction()
-    Dim res As Object, doc As Document
+' After the check (Task 25): eyd.check (withZones) gives the bibliography zone its NoProofing marks
+' (MarkZones, skipped on a protected document; P8: eyd.check only). The one closing message says
+' whether the check was complete (Task 23 ruling M7: a partial extraction is reported) and, when most
+' checkable text carries the user's own NoProofing marks, that it was not checked (F51).
+Private Sub RunCheckAction(ByVal withZones As Boolean)
+    Dim res As Object, doc As Document, msg As String
     Set doc = ActiveDocument
     Set res = EydCheckDocument(doc)
     If res Is Nothing Then Exit Sub
     If res("langOffer") Then OfferLanguage doc
-    Notify T("msg.eyd.checkDone", res("findings").Count)
+    If withZones Then
+        gEydBusy = True                                 ' R3: the marks are the checker's own change
+        MarkZones doc
+        gEydBusy = False
+    End If
+    If res("complete") Then
+        msg = T("msg.eyd.checkDone", res("findings").Count)
+    Else
+        msg = T("msg.eyd.incomplete", res("findings").Count)
+    End If
+    If EydMostlyNoProof(doc) Then msg = msg & vbCr & vbCr & T("msg.eyd.mostlyNoProof")
+    Notify msg
 End Sub
 
 ' Spec 10.6: Yes sets the proofing language of the whole document exactly as the proofing.language

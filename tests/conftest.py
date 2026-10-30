@@ -410,6 +410,17 @@ def cm(value):
     return value * 28.3464567
 
 
+def spelling_errors(rng):
+    """Task 25: the texts of rng.SpellingErrors. Speller guard (Spike 3, house rule): skips when Word has
+    no Indonesian proofing tools (Languages(1057).ActiveSpellingDictionary is Nothing) and asserts that rng
+    is tagged id-ID before the speller is called, so no 'proofing tools missing' dialog can appear."""
+    if rng.Application.Languages(1057).ActiveSpellingDictionary is None:
+        pytest.skip("Word has no Indonesian proofing tools")
+    assert rng.LanguageID == 1057, f"speller guard: LanguageID {rng.LanguageID}, not id-ID"
+    errs = rng.SpellingErrors
+    return [errs(i).Text for i in range(1, errs.Count + 1)]
+
+
 def write_png(tmp_path):
     p = tmp_path / "px.png"
     p.write_bytes(PNG_1PX)

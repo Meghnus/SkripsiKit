@@ -200,7 +200,7 @@ Private Function PreCheck(ByVal actionId As String) As Boolean
     Set doc = ActiveDocument
     If ReadsOnly(actionId) Then PreCheck = True: Exit Function      ' F41: protection and format do not matter
     If doc.ProtectionType <> wdNoProtection Then
-        Notify T("msg.doc.locked")
+        If IsMarkAction(actionId) Then Notify T("msg.eyd.markProtected") Else Notify T("msg.doc.locked")   ' F41
         Exit Function
     End If
     If doc.ReadOnly Then
@@ -221,6 +221,13 @@ End Function
 ' generic undo record (it opens its own).
 Private Function IsEydAction(ByVal actionId As String) As Boolean
     IsEydAction = (Left$(actionId, 4) = "eyd.")
+End Function
+
+' F41 (Task 25): the EYD mark actions explain a protected document in their own words.
+Private Function IsMarkAction(ByVal actionId As String) As Boolean
+    Select Case actionId
+        Case "eyd.skipMark", "eyd.clearMarks", "eyd.markData": IsMarkAction = True
+    End Select
 End Function
 
 ' F41: checking only reads text (spec 3.2), so a protected, read-only or old-format document is checked too.

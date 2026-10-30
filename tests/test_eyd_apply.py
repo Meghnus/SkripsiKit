@@ -407,6 +407,7 @@ def test_apply_safe_refused_without_undo_record(eyd, new_doc):
     try:
         assert apply_safe(eyd.word) == -1
         assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.batchFailed").replace("{0}", "0")
+        assert eyd.word.UndoRecord.IsRecordingCustomRecord is False      # N1: no real record left open
     finally:
         eyd.word.Run("SK_EYD_SetFakeNoUndo", False)
     assert d.Content.Text == before and eyd.word.Run("SK_EYD_Busy") is False
@@ -502,17 +503,21 @@ def test_range_with_field_content_control_or_equation_is_refused(eyd, new_doc):
 
 
 def test_edit_inside_field_result_is_refused(eyd, new_doc):
+    """Review N2 (Task 25): the middle paragraph of a multi-paragraph field result holds no field of its
+    own (Fields.Count 0, Task 22), so only the field-result guard can refuse a span there."""
     d, b, s = _guard_doc(new_doc)
     a = b.find(s, "bagian")
-    d.Hyperlinks.Add(Anchor=d.Range(a, a + len("bagian")), Address="http://contoh.ac.id/")
-    end = d.Paragraphs(1).Range.End
-    a = next(p for p in range(a, end) if d.Range(p, p + 6).Text == "bagian")   # the result text
-    assert d.Range(a, a).Information(45)                               # wdInFieldResult
+    f = d.Fields.Add(d.Range(a, a), -1, 'QUOTE "x"', False)
+    f.Result.Text = "baris satu\rbaris dua tengah\rbaris tiga"
     check(eyd)
-    fid = eyd.word.Run("SK_EYD_TestSpan", a + 1, a + 4, "AGI")
+    mid = d.Paragraphs(2).Range
+    x = mid.Start + mid.Text.index("dua")
+    assert d.Range(x, x + 3).Fields.Count == 0                         # the range guard cannot see it
+    assert d.Range(x, x).Information(45)                               # wdInFieldResult
+    fid = eyd.word.Run("SK_EYD_TestSpan", x, x + 3, "DUA")
     text = d.Content.Text
     assert apply(eyd.word, fid) is False
-    assert eyd.word.Run("SK_EYD_LastRefusal") in ("fieldResult", "range")
+    assert eyd.word.Run("SK_EYD_LastRefusal") == "fieldResult"
     assert d.Content.Text == text
     plain = b.find(s, "teks")                                          # control: plain text is applied
     fid = eyd.word.Run("SK_EYD_TestSpan", plain, plain + 4, "Teks")
@@ -520,7 +525,7 @@ def test_edit_inside_field_result_is_refused(eyd, new_doc):
     assert "Awal Teks biasa" in d.Content.Text
 
 
-# ---------- Abaikan, kamus saya, rules ----------# ---------- Abaikan, kamus saya, rules ----------
+# ---------- Abaikan, kamus saya, rules ----------
 
 def test_ignore_one_survives_save_reopen(eyd, new_doc, tmp_path):
     d, b, starts = build(new_doc, ["Data dimana diolah.", "Hasil dimana disimpan."])
