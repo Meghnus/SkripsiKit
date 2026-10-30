@@ -47,6 +47,10 @@ Tokoh Kwaku Boateng hadir dalam seminar itu.			neg:US-03 nama diri berkapital
 Kualitas pelayanan diukur dengan kuesioner.			neg:US-03 sudah benar
 Mereka melihat kwalitas dan kwitansi itu.		LX-A:"kwalitas"→"kualitas" | LX-A:"kwitansi"→"kuitansi"	neg:US-03 baris baku.tsv dikerjakan LX
 Pengukuran daya 5 kWh dilakukan setiap hari.			neg:US-03 satuan huruf campuran
+Komunitas itu menyiarkan konten dakwah setiap pekan.			neg:US-03 gerbang 2026-10-31 bersih-06-komunikasi.txt:7, dakwah baku (bukan dakuah)
+Para pendakwah muda aktif berdialog dengan pengikutnya.			neg:US-03 gerbang 2026-10-31 bersih-06-komunikasi.txt:31, turunan dakwah
+Program itu menumbuhkan ketakwaan siswa madrasah.			neg:US-03 gerbang 2026-10-31, takwa baku (bukan takua), turunan
+Guru mengajak siswa bertakwa sejak dini.			neg:US-03 gerbang 2026-10-31, takwa baku
 Mereka shubuh dan shaum serta tsawab dilakukan.		US-08:"shubuh"→"subuh" | US-08:"shaum"→"saum" | US-08:"tsawab"→"sawab"
 Hadis shahih tentang dhuha dibahas dalam kajian.		US-08:"shahih"→"sahih" | US-08:"dhuha"→"duha"
 Dhuha adalah waktu yang dipakai peserta untuk belajar.		US-08:"Dhuha"→"Duha"	kapital awal kalimat
