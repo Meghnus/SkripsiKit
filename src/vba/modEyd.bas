@@ -54,6 +54,7 @@ Private mKandRows As Long       ' data lines in that file
 Private mKandLen As Long        ' FileLen of that file when it was last read or written (-1 = none)
 Private mLangNo As Object       ' doc.FullName -> True: No to the language offer, kept for the Word session
 Private mCounters As Object     ' SK_EYD_Counters: bubbleShows, bubbleMoves, ticksRun, ticksScheduled (Tasks 27, 28)
+Private mHintLogged As Long     ' Task 32 review: DataHint errors logged so far (at most 20)
 
 Private Function NewDict() As Object
     Set NewDict = CreateObject("Scripting.Dictionary")
@@ -677,13 +678,16 @@ Public Sub EydDropFinding(ByVal doc As Document, ByVal f As Object)
     SK_EydInvalidateCount                               ' Task 29: the ribbon count follows
 End Sub
 
-' Task 29: the findings of doc's model now (the ribbon label "Periksa EYD (n)"); 0 without a model.
+' Task 29: the findings of doc's model now (the ribbon label "Periksa EYD (n)"); 0 without a model. Task 32
+' review: the findings of a paragraph that DataHint marks do not count (the panel shows its hint instead).
 Public Function EydFindingCount(ByVal doc As Document) As Long
     Dim m As Object, it As Variant
     Set m = EydModelOf(doc)
     If m Is Nothing Then Exit Function
     For Each it In m("entries")
-        EydFindingCount = EydFindingCount + it("findings").Count
+        If it("findings").Count > 0 Then
+            If Not DataHint(it) Then EydFindingCount = EydFindingCount + it("findings").Count
+        End If
     Next it
 End Function
 
@@ -766,8 +770,37 @@ Public Function DataHint(ByVal entry As Object) As Boolean
     DataHint = (CDbl(covered) >= ratio * words - 0.000001)
     Exit Function
 Fail:
+    HintLog "DataHint"
     DataHint = False
 End Function
+
+' Task 32 review I1: entry it still describes its paragraph in doc as the document reads now (the F52 test of
+' EydFindingsAt: same place, text hash, map and end). False when text above or inside it changed since the
+' check, so a hint never selects or marks stale positions.
+Public Function EydEntryFresh(ByVal doc As Document, ByVal it As Object) As Boolean
+    Dim r As Range, cur As Object, m As Object
+    On Error GoTo Fail
+    If doc Is Nothing Or it Is Nothing Then Exit Function
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    Set r = EydStoryRange(doc, CStr(it("story")), CLng(it("start")), CLng(it("start")))
+    If r Is Nothing Then Exit Function
+    Set cur = EydParagraphAt(doc, r, CStr(m("lang")))
+    If cur Is Nothing Then Exit Function
+    If CStr(cur("story")) <> CStr(it("story")) Or CLng(cur("start")) <> CLng(it("start")) Then Exit Function
+    If TextHash(CStr(cur("text"))) <> it("paraKey") Then Exit Function
+    If cur("segs") <> it("segs") Or cur("ph") <> it("ph") Or cur("end") <> it("end") Then Exit Function
+    EydEntryFresh = True
+    Exit Function
+Fail:
+    EydEntryFresh = False
+End Function
+
+Private Sub HintLog(ByVal where As String)
+    If mHintLogged >= 20 Then Exit Sub
+    mHintLogged = mHintLogged + 1
+    WriteLog "WARN  EYD: " & where & " failed (" & Err.Number & " " & Err.Description & "); no data-quote hint"
+End Sub
 
 ' The finding f sits in an entry that DataHint marks (the bubble and the panel show the hint instead).
 Public Function EydHintedFinding(ByVal f As Object) As Boolean
@@ -779,6 +812,7 @@ Public Function EydHintedFinding(ByVal f As Object) As Boolean
     EydHintedFinding = DataHint(EydEntryOf(doc, f))
     Exit Function
 Fail:
+    HintLog "EydHintedFinding"
     EydHintedFinding = False
 End Function
 

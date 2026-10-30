@@ -1225,3 +1225,48 @@ def test_no_temp_stub_remains():
     hits = [f"{p.name}:{i}" for p in files
             for i, line in enumerate(p.read_text(encoding="ascii").splitlines(), 1) if "TEMP stub" in line]
     assert hits == []
+
+
+# ---------- Task 32 review, fix round 1 ----------
+
+def test_data_hint_stale_paragraph_is_never_selected_or_marked(eyd, word, new_doc):
+    """Review I1: text typed above a hinted paragraph after the check (no re-check) makes the hint stale; its
+    row click and its Tandai (panel and bubble) select nothing, mark nothing and quote nothing."""
+    run(word, "settings.langId")
+    d = new_doc(["Kalimat pembuka.", SLANG])
+    found = eyd.doc_check()["findings"]
+    mine = [f for f in found if f["paraStart"] == d.Paragraphs(2).Range.Start]
+    hid = panel(word)["ids"][0]
+    assert hid.startswith("hint:")
+    d.Paragraphs(1).Range.InsertBefore("Tambahan teks di atas. ")    # no re-check
+    text = d.Content.Text
+    d.Range(0, 0).Select()
+    p = panel(word, "eydpanel:row=0;btn=btnData")
+    assert (word.Selection.Start, word.Selection.End) == (0, 0)
+    assert p["summary"].startswith(lang("msg.eyd.hintStale"))
+    assert word.Run("EydPanelHintMark", hid) is False                 # the row button on its own
+    word.Run("SK_ClearLastMessage")
+    word.Run("EydBubbleAction", "data", mine[0]["id"], 0)             # the bubble's button
+    assert word.Run("SK_LastMessage") == lang("msg.eyd.hintStale")
+    assert d.Content.Text == text and d.Content.NoProofing == 0 and data_kinds(d) == []
+    assert d.Revisions.Count == 0
+    eyd.doc_check()                                                    # checked again: the hint works
+    hid = panel(word)["ids"][0]
+    assert word.Run("EydPanelHintMark", hid) is True and data_kinds(d) == ["data"]
+
+
+def test_ribbon_count_skips_hinted_paragraphs(eyd, word, new_doc):
+    """Review minor 11: "Periksa EYD (n)" counts what the panel lists as findings, not the hidden ones."""
+    run(word, "settings.langId")
+    new_doc(["Data dimana diolah.", SLANG])
+    found = eyd.doc_check()["findings"]
+    assert len(found) >= 4
+    base = lang("ribbon.bEyd.label")
+    assert word.Run("SK_RibbonLabel", "bEyd") == f"{base} (1)"
+
+
+def test_hint_message_names_the_ticks():
+    """Review minor 12: the hint does not promise an unchanged text; the form's ticks may change it."""
+    for ui in ("id", "en"):
+        msg = lang("eyd.hint.msg", ui)
+        assert lang("form.frmEydQuote.chkItalic", ui) in msg and lang("form.frmEydQuote.chkQuotes", ui) in msg

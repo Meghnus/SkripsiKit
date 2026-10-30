@@ -1051,11 +1051,9 @@ End Function
 
 ' A row button: the bubble's own actions and links; the rule and kamus saya actions of Task 24.
 Public Sub EydPanelAct(ByVal what As String, ByVal id As String)
-    Dim f As Object, it As Object
+    Dim f As Object
     If EydIsHintId(id) Then                             ' Task 32: the hint row's one button
-        If what <> "data" Then Exit Sub
-        Set it = EydHintEntry(id)
-        If DataHint(it) Then EydMarkHint EydPanelDoc(), it
+        If what = "data" Then EydPanelHintMark id
         Exit Sub
     End If
     Set f = EydFinding(id)
@@ -1076,6 +1074,16 @@ Public Sub EydPanelAct(ByVal what As String, ByVal id As String)
 Fail:
     PanelLog "button " & what
 End Sub
+
+' Task 32: the hint row's button "Tandai sebagai kutipan data"; False when the hint is gone or stale (nothing
+' marked). Review: its own error handler (a form event calls it).
+Public Function EydPanelHintMark(ByVal id As String) As Boolean
+    On Error GoTo Fail
+    EydPanelHintMark = EydMarkHint(EydPanelDoc(), EydHintEntry(id))
+    Exit Function
+Fail:
+    PanelLog "hint button"
+End Function
 
 ' At the right edge of Word's window, below the ribbon (before the first Show; the user may move it).
 Private Sub PlacePanel()
@@ -1152,25 +1160,36 @@ Public Function EydQuoteResult() As Boolean
 End Function
 
 ' The hint's button: the text of entry it (without its paragraph mark) is selected, then eyd.markData runs.
-Public Sub EydMarkHint(ByVal doc As Document, ByVal it As Object)
-    Dim r As Range, b As Long
-    If doc Is Nothing Or it Is Nothing Then Exit Sub
+' Review I1: only while the entry still describes its paragraph (EydEntryFresh); a stale one (text changed
+' since the check) changes nothing and gives False.
+Public Function EydMarkHint(ByVal doc As Document, ByVal it As Object) As Boolean
+    Dim r As Range
+    If Not HintRange(doc, it, r) Then Exit Function
+    r.Select
+    SK_Run "eyd.markData"
+    EydMarkHint = True
+End Function
+
+' The range of the text of hinted entry it (without its paragraph mark), only while it is fresh.
+Private Function HintRange(ByVal doc As Document, ByVal it As Object, ByRef r As Range) As Boolean
+    Dim b As Long
+    If doc Is Nothing Or it Is Nothing Then Exit Function
+    If Not DataHint(it) Then Exit Function
+    If Not EydEntryFresh(doc, it) Then Exit Function
     b = CLng(it("end")) - 1
     If b <= CLng(it("start")) Then b = CLng(it("end"))
     Set r = EydStoryRange(doc, CStr(it("story")), CLng(it("start")), b)
-    If r Is Nothing Then Exit Sub
-    r.Select
-    SK_Run "eyd.markData"
-End Sub
+    HintRange = Not r Is Nothing
+End Function
 
-' The bubble's hint button for finding id: its paragraph.
+' The bubble's hint button for finding id: its paragraph (a stale one: msg.eyd.hintStale, nothing marked).
 Public Sub EydMarkHintOf(ByVal id As String)
     Dim f As Object, doc As Document
     Set f = EydFinding(id)
     If f Is Nothing Then Exit Sub
     Set doc = EydDocOf(f)
     If doc Is Nothing Then Exit Sub
-    EydMarkHint doc, EydEntryOf(doc, f)
+    If Not EydMarkHint(doc, EydEntryOf(doc, f)) Then Notify T("msg.eyd.hintStale")
 End Sub
 
 ' The panel's rows of doc in document order: per model entry either one hint item (DataHint) or its findings.
@@ -1219,16 +1238,12 @@ Public Function EydHintEntry(ByVal id As String) As Object
 End Function
 
 ' A hint row click: the paragraph's text is selected (Word scrolls to it); no bubble. False when the entry
-' is gone or no longer hinted.
+' is gone, no longer hinted, or stale (review I1: its text changed since the check; nothing is selected).
 Public Function EydPanelSelectHint(ByVal id As String) As Boolean
-    Dim it As Object, r As Range, b As Long
+    Dim it As Object, r As Range
     On Error GoTo Fail
     Set it = EydHintEntry(id)
-    If Not DataHint(it) Then Exit Function
-    b = CLng(it("end")) - 1
-    If b <= CLng(it("start")) Then b = CLng(it("end"))
-    Set r = EydStoryRange(EydPanelDoc(), CStr(it("story")), CLng(it("start")), b)
-    If r Is Nothing Then Exit Function
+    If Not HintRange(EydPanelDoc(), it, r) Then Exit Function
     EydHideBubble
     r.Select
     On Error Resume Next

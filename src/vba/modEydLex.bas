@@ -40,6 +40,8 @@ Private Const NOPROOF_VAR As String = "SkripsiKit.EYD.NoProof"
 Private Const MARK_UNDO As String = "tanda abaikan EYD"   ' Word shows "SkripsiKit: tanda abaikan EYD"
 Private Const DATA_UNDO As String = "kutipan data"        ' Task 32: "SkripsiKit: kutipan data"
 Private Const QUOTE_CHAR As Long = 34                     ' Task 32: the straight double quote
+Private Const WD_IN_FIELD_RESULT As Long = 45             ' Range.Information: inside a field result
+Private Const NOTE_REF_CHAR As Long = 2                   ' a footnote / endnote reference mark in its note's text
 Private Const T_LEN As Long = 40
 Private Const WD_UNDEF As Long = 9999999
 
@@ -982,7 +984,13 @@ Private Sub OpenWrite()
         mDoc.TrackRevisions = False
         mTrackSet = True
     End If
-    If UndoRecording() Then mUndoOpen = False Else mUndoOpen = BeginUndo(MARK_UNDO)
+    If UndoRecording() Then
+        mUndoOpen = False
+    ElseIf mLabel = "eyd.markData" Then
+        mUndoOpen = BeginUndo(DATA_UNDO)                ' Task 32 review: data marks alone keep their own name
+    Else
+        mUndoOpen = BeginUndo(MARK_UNDO)
+    End If
 End Sub
 
 ' True while a custom undo record is being recorded (late bound; False on Word 2007 or on an error).
@@ -1438,13 +1446,13 @@ End Sub
 
 ' ---------- actions ----------
 
-' eyd.skipMark (kind skip, "Lewati pemeriksaan") and eyd.markData (kind data, Task 32): marks the
-' selection, or the paragraph of a collapsed selection, in the main text, a footnote or an endnote.
+' eyd.skipMark (kind skip, "Lewati pemeriksaan"): marks the selection, or the paragraph of a collapsed
+' selection, in the main text, a footnote or an endnote. (eyd.markData is SK_EYD_MarkData, Task 32.)
 ' A protected document shows msg.eyd.markProtected and changes nothing (F41). The paragraphs it touches
 ' are re-checked in the model at once, so their findings go (no tick, R3).
 Public Function SK_EYD_MarkSelection(ByVal kind As String) As Boolean
     Dim doc As Document, r As Range, st As Long, ed As String, began As Boolean
-    If kind <> "skip" And kind <> "data" Then Exit Function
+    If kind <> "skip" Then Exit Function
     If gEydBusy Then
         Notify T("msg.eyd.busy")
         Exit Function
@@ -1581,8 +1589,18 @@ Public Function SK_EYD_MarkData(ByVal italic As Boolean, ByVal quotes As Boolean
         Exit Function
     End If
     If r.End <= r.Start Then Set r = r.Paragraphs(1).Range
+    On Error GoTo Fail                                  ' review: from the first Word call on
     Set pieces = DataPieces(r)
-    If pieces.Count = 0 Then Exit Function
+    If pieces.Count = 0 Then
+        Notify T("msg.eyd.dataEmpty")                   ' an empty paragraph: no silent no-op
+        Exit Function
+    End If
+    For Each pc In pieces                               ' a field result (bibliography, TOC) is rebuilt by Word
+        If InFieldResult(pc) Then
+            Notify T("msg.eyd.dataInField")
+            Exit Function
+        End If
+    Next pc
     lo = pieces(1).Start                                ' the model's positions are the ones before the edits
     hi = pieces(pieces.Count).End
     kind = StoryKind(st)
@@ -1593,8 +1611,9 @@ Public Function SK_EYD_MarkData(ByVal italic As Boolean, ByVal quotes As Boolean
         Next pc
     End If
     gEydBusy = True
-    On Error GoTo Fail
-    undoOpen = BeginUndo(DATA_UNDO)
+    ' Review: the record only when there are edits besides the marks; marks alone are the batch's own record
+    ' (named "SkripsiKit: kutipan data" as well, OpenWrite), which a failed batch takes back itself.
+    If italic Or quotes Then undoOpen = BeginUndo(DATA_UNDO)
     For i = pieces.Count To 1 Step -1                   ' end to start (the ranges follow the inserts anyway)
         Set x = pieces(i)
         If quotes Then
@@ -1686,7 +1705,24 @@ Private Function CellText(ByVal pr As Range) As Range
 Quit:
 End Function
 
-' pr clipped to r, without trailing paragraph or cell marks; Nothing when nothing is left.
+' True when either end of piece x lies inside a field result (or cannot be read: refuse).
+Private Function InFieldResult(ByVal x As Range) As Boolean
+    Dim e As Range
+    InFieldResult = True
+    On Error GoTo Quit
+    Set e = x.Duplicate
+    e.Collapse wdCollapseStart
+    If CBool(e.Information(WD_IN_FIELD_RESULT)) Then Exit Function
+    Set e = x.Duplicate
+    e.Collapse wdCollapseEnd
+    If CBool(e.Information(WD_IN_FIELD_RESULT)) Then Exit Function
+    InFieldResult = False
+Quit:
+End Function
+
+' pr clipped to r, without trailing paragraph or cell marks and, in a note, without the leading note reference
+' mark and the blanks after it (review: the quote and the italics belong to the note's text); Nothing when
+' nothing is left.
 Private Function Clipped(ByVal pr As Range, ByVal r As Range) As Range
     Dim x As Range, a As Long, b As Long, c As Long
     a = pr.Start
@@ -1701,6 +1737,16 @@ Private Function Clipped(ByVal pr As Range, ByVal r As Range) As Range
         If c <> 13 And c <> 7 Then Exit Do
         If x.MoveEnd(wdCharacter, -1) = 0 Then Exit Do
     Loop
+    If x.End > x.Start Then
+        If AscW(Left$(x.Text, 1)) = NOTE_REF_CHAR Then
+            x.MoveStart wdCharacter, 1
+            Do While x.End > x.Start
+                c = AscW(Left$(x.Text, 1))
+                If c <> 32 And c <> 9 And c <> 160 Then Exit Do
+                If x.MoveStart(wdCharacter, 1) = 0 Then Exit Do
+            Loop
+        End If
+    End If
     If x.End > x.Start Then Set Clipped = x
 End Function
 

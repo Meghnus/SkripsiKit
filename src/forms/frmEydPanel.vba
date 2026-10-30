@@ -236,7 +236,8 @@ Public Sub lstFindings_Click()
     id = SelectedId()
     If Len(id) = 0 Then Exit Sub
     If EydIsHintId(id) Then                             ' Task 32: the paragraph of a data-quote hint
-        If Not EydPanelSelectHint(id) Then
+        If Not EydPanelSelectHint(id) Then              ' gone, or stale (review I1): nothing selected
+            mNote = T("msg.eyd.hintStale")
             If Not mConfirm Then Refill
             Exit Sub
         End If
@@ -281,6 +282,14 @@ Private Sub RowAction(ByVal what As String)
     Dim id As String
     id = SelectedId()
     If Len(id) = 0 Then Exit Sub
+    If EydIsHintId(id) Then                             ' Task 32: Tandai on a hint row; stale: nothing marked
+        If what = "data" Then
+            If Not EydPanelHintMark(id) Then mNote = T("msg.eyd.hintStale")
+        End If
+        Refill
+        FocusList True
+        Exit Sub
+    End If
     EydPanelAct what, id
     If what <> "kbbi" And what <> "rule" Then
         Refill

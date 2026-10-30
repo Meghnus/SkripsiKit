@@ -586,12 +586,15 @@
  "eyd.panel.otherDoc": "Daftar tadi milik dokumen lain; kini tampil temuan dokumen yang aktif.",
  "eyd.panel.listChanged": "Daftar perbaikan berubah, jadi belum ada yang diterapkan. Periksa daftar ini, lalu klik Terapkan lagi.",
  "eyd.hint.title": "Sepertinya ini kutipan data",
- "eyd.hint.msg": "Paragraf ini memuat banyak kata ragam cakapan atau banyak temuan. Bila ini kutipan data (komentar, transkrip wawancara), tandai agar tidak diperiksa. Teksnya tidak diubah.",
+ "eyd.hint.msg": "Paragraf ini memuat banyak kata ragam cakapan atau banyak temuan. Bila ini kutipan data (komentar, transkrip wawancara), tandai agar tidak diperiksa. Teksnya tidak diubah, kecuali Anda mencentang Miringkan atau Beri tanda petik.",
  "eyd.panel.hints": "Sepertinya kutipan data: {0} paragraf.",
  "form.frmEydQuote.caption": "Tandai sebagai kutipan data",
  "form.frmEydQuote.lblInfo": "Teks yang dipilih (atau paragraf di kursor, atau sel tabel yang dipilih) tidak lagi diperiksa ejaannya. Tampilannya tetap sama, kecuali Anda mencentang pilihan di bawah.",
  "form.frmEydQuote.chkItalic": "Miringkan",
  "form.frmEydQuote.chkQuotes": "Beri tanda petik",
  "form.frmEydQuote.btnMark": "Tandai",
- "form.frmEydQuote.btnCancel": "Batal"
+ "form.frmEydQuote.btnCancel": "Batal",
+ "msg.eyd.hintStale": "Paragraf ini sudah berubah sejak diperiksa, jadi belum ada yang ditandai. Klik Periksa ulang, lalu coba lagi.",
+ "msg.eyd.dataEmpty": "Tidak ada teks untuk ditandai sebagai kutipan data. Pilih teksnya, atau letakkan kursor di paragraf yang berisi teks.",
+ "msg.eyd.dataInField": "Teks ini adalah hasil field (misalnya daftar pustaka atau daftar isi otomatis), jadi tidak bisa ditandai sebagai kutipan data."
 }

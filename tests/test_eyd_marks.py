@@ -921,3 +921,94 @@ def test_mark_data_on_protected_doc_shows_message(eyd, new_doc):
         assert d.Content.NoProofing == 0 and registry(d) is None
     finally:
         d.Unprotect()
+
+
+# ---------- Task 32 review, fix round 1 ----------
+
+def test_mark_data_in_footnote_skips_the_reference_mark(eyd, new_doc):
+    """Review minor 1: in a note the opening quote and the italics start after the note's reference mark."""
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Isi badan teks utama.")
+    fn = b.note(d.Footnotes, b.find(s, "badan", end=True), SLANG)
+    r = fn.Range
+    r.Collapse(1)
+    r.Select()
+    assert mark_data(eyd.word, True, True) is True
+    note = d.StoryRanges(2).Paragraphs(1).Range
+    text = note.Text.rstrip("\r")
+    assert text[0] == "\x02" and text.endswith(f'"{SLANG}"'), repr(text)
+    assert text.index('"') > 0
+    ref = d.StoryRanges(2).Characters(1)
+    assert ref.Text == "\x02" and ref.Font.Italic == 0 and ref.NoProofing == 0
+    assert kinds(d) == ["data"]
+
+
+def test_mark_data_refuses_field_result(eyd, new_doc):
+    """Review minor 2: a field result (Word rebuilds it) is never marked or quoted; a short message says why."""
+    d = new_doc(["Awal teks biasa.", ""])
+    a = d.Paragraphs(2).Range.Start
+    f = d.Fields.Add(d.Range(a, a), -1, 'QUOTE "x"', False)
+    f.Result.Text = "baris satu\rbaris dua tengah\rbaris tiga"
+    text = d.Content.Text
+    x = text.index("dua")
+    d.Range(x, x).Select()
+    eyd.word.Run("SK_ClearLastMessage")
+    assert mark_data(eyd.word, False, True) is False
+    assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.dataInField")
+    assert d.Content.Text == text and d.Content.NoProofing == 0 and registry(d) is None
+
+
+def test_mark_data_empty_paragraph_says_so(eyd, new_doc):
+    """Review minor 5: an empty paragraph is no silent no-op."""
+    d = new_doc(["Teks pertama.", "", "Teks ketiga."])
+    cursor_in_para(d, 2)
+    eyd.word.Run("SK_ClearLastMessage")
+    assert mark_data(eyd.word) is False
+    assert eyd.word.Run("SK_LastMessage") == lang("msg.eyd.dataEmpty")
+    assert run(eyd.word, "eyd.markData") == lang("msg.eyd.dataEmpty")
+    assert d.Content.NoProofing == 0 and registry(d) is None
+
+
+def test_mark_data_failure_without_ticks_leaves_no_undo_entry(eyd, new_doc):
+    """Review minor 6: marks alone are their own record "SkripsiKit: kutipan data"; a failed batch takes it
+    back, so no empty undo entry is left."""
+    d = new_doc(["Kalimat pembuka.", SLANG])
+    cursor_in_para(d, 2)
+    before = undo_names(eyd.word)
+    for point in ("eyd.mark", "eyd.marks.save"):
+        eyd.word.Run("SK_SetFailPoint", point)
+        assert mark_data(eyd.word) is False, point
+        assert undo_names(eyd.word) == before, point
+        assert d.Content.NoProofing == 0 and registry(d) is None, point
+    assert mark_data(eyd.word) is True
+    assert undo_names(eyd.word)[0] == DATA_UNDO
+
+
+def test_mark_data_table_cells_under_track_changes(eyd, new_doc):
+    """Review minor 13: quotes per cell are tracked insertions; the marks are no revision; one undo step."""
+    d = new_doc(["Kalimat pembuka.", ""])
+    t = d.Tables.Add(d.Paragraphs(2).Range, 1, 2)
+    t.Cell(1, 1).Range.Text = "gak tau"
+    t.Cell(1, 2).Range.Text = "udah bagus"
+    text = d.Content.Text
+    d.TrackRevisions = True
+    try:
+        t.Range.Select()
+        assert mark_data(eyd.word, False, True) is True
+        assert cell_body(t, 1, 1).Text == '"gak tau"' and cell_body(t, 1, 2).Text == '"udah bagus"'
+        assert d.Revisions.Count == 4 and all(d.Revisions(i).Type == 1 for i in range(1, 5))   # insertions
+        assert cell_body(t, 1, 1).NoProofing == -1 and cell_body(t, 1, 2).NoProofing == -1
+        d.Undo(1)
+        assert d.Content.Text == text and d.Revisions.Count == 0 and d.Content.NoProofing == 0
+        assert d.TrackRevisions is True
+    finally:
+        d.TrackRevisions = False
+
+
+def test_mark_selection_no_longer_takes_data():
+    """Review minor 9: eyd.markData is SK_EYD_MarkData only; SK_EYD_MarkSelection serves "skip"."""
+    src = (ROOT / "src" / "vba" / "modEydLex.bas").read_text(encoding="ascii")
+    body = src[src.index("Public Function SK_EYD_MarkSelection("):]
+    body = body[:body.index("End Function")]
+    assert 'If kind <> "skip" Then Exit Function' in body and '"data"' not in body
