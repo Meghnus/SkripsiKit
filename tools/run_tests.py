@@ -50,7 +50,7 @@ DURATIONS = ROOT / "tools" / "test_durations.json"
 SEC_KEY = r"Software\Microsoft\Office\16.0\Word\Security"
 # Serial phase: the foreign_word files (conftest collects them first for the same reason).
 SERIAL_FILES = ["tests/test_build.py", "tests/test_e2e.py", "tests/test_wordsession.py",
-                "tests/test_eyd_marks.py"]
+                "tests/test_eyd_marks.py", "tests/test_eyd_nyata.py"]
 DEFAULT_SECONDS_PER_KB = 1.5   # fallback weight for a file without a measured duration
 
 
