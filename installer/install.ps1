@@ -31,5 +31,17 @@ if (Get-Command Unblock-File -ErrorAction SilentlyContinue) { Unblock-File -Lite
 $docs = Join-Path $here 'docs'
 if (-not (Test-Path $docs)) { $docs = Join-Path $here '..\docs\panduan' }
 if (Test-Path $docs) { Copy-Item (Join-Path $docs '*.html') (Join-Path $HomeDir 'docs') -Force }
+# EYD data (rules, word lists, licences) goes to <HomeDir>\eyd. The user's own files there
+# (kamus-saya.tsv, kandidat.tsv) are never shipped and never overwritten.
+$eyd = Join-Path $here 'eyd'
+if (-not (Test-Path $eyd)) { $eyd = Join-Path $here '..\data\eyd' }
+if (Test-Path $eyd) {
+    $eydHome = Join-Path $HomeDir 'eyd'
+    New-Item -ItemType Directory -Force -Path $eydHome | Out-Null
+    $userFiles = @('kamus-saya.tsv', 'kandidat.tsv')
+    Get-ChildItem -LiteralPath $eyd -File | Where-Object { $userFiles -notcontains $_.Name } | ForEach-Object {
+        Copy-Item -LiteralPath $_.FullName (Join-Path $eydHome $_.Name) -Force
+    }
+}
 Write-Host 'SkripsiKit terpasang. Buka Word dan cari tab "SkripsiKit".'
 exit 0

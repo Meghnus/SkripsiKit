@@ -33,6 +33,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "..\dist\SkripsiKit.dotm"; DestDir: "{code:WordStartupDir}"; Flags: ignoreversion
 Source: "..\docs\panduan\*.html"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "SkripsiKit.ico"; DestDir: "{app}"; Flags: ignoreversion
+; EYD data: rules, word lists and their licences. The user's own lists in {app}\eyd are never shipped,
+; so they are never overwritten and the uninstaller leaves them.
+Source: "..\data\eyd\*"; DestDir: "{app}\eyd"; Excludes: "kamus-saya.tsv,kandidat.tsv"; Flags: ignoreversion
+Source: "eyd-lex-clean.ps1"; DestDir: "{app}"; Flags: ignoreversion
+
+[UninstallRun]
+; The first step of an uninstall, before any file is removed and before the settings folder is offered
+; for deletion (usPostUninstall): remove SkripsiKit's own entries from Word's exclusion dictionary.
+; settings.json (eyd.lexOwned) names them, so it must still exist here.
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\eyd-lex-clean.ps1"" -SettingsPath ""{app}\settings.json"""; Flags: runhidden; RunOnceId: "SkEydLex"
 
 [Icons]
 Name: "{userprograms}\SkripsiKit\Cara Pakai SkripsiKit"; Filename: "{app}\docs\cara-pakai.html"

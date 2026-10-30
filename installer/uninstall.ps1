@@ -4,7 +4,8 @@ param(
     [string]$HomeDir = (Join-Path $env:APPDATA 'SkripsiKit'),
     [switch]$KeepSettings,
     [switch]$RemoveSettings,
-    [switch]$Force
+    [switch]$Force,
+    [string]$LexPath = (Join-Path $env:APPDATA 'Microsoft\UProof\ExcludeDictionaryID0421.lex')
 )
 $ErrorActionPreference = 'Stop'
 # M17: Word's own Startup folder (File > Options > Advanced > File Locations) wins over the default.
@@ -34,8 +35,29 @@ if (-not $homeOk) {
     Write-Host 'Folder pengaturan tidak dikenali sebagai folder SkripsiKit, jadi tidak ada yang dihapus.'
     exit 1
 }
+# EYD: remove the entries SkripsiKit added to Word's exclusion dictionary before anything else goes,
+# because settings.json (eyd.lexOwned) names them. When this fails the settings stay, so running the
+# uninstaller again can still clean the .lex.
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$cleaner = Join-Path $here 'eyd-lex-clean.ps1'
+$lexClean = $false
+if (Test-Path -LiteralPath $cleaner -PathType Leaf) {
+    try {
+        $global:LASTEXITCODE = 0
+        & $cleaner -LexPath $LexPath -SettingsPath (Join-Path $homeFull 'settings.json')
+        $lexClean = ($LASTEXITCODE -eq 0)
+    } catch {
+        $lexClean = $false
+    }
+}
 $target = Join-Path $StartupDir 'SkripsiKit.dotm'
 if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Force }
+if (-not $lexClean) {
+    Write-Host 'Kata dari SkripsiKit di kamus pengecualian Word belum bisa dibersihkan.'
+    Write-Host 'Pengaturan SkripsiKit disimpan; jalankan penghapus ini lagi nanti untuk mencoba lagi.'
+    $RemoveSettings = $false
+    $KeepSettings = $true
+}
 if (-not $KeepSettings -and -not $RemoveSettings) {
     $answer = $null
     try { $answer = Read-Host 'Hapus juga pengaturan dan profil SkripsiKit Anda? (y/N)' } catch { $answer = $null }

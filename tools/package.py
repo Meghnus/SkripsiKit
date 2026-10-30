@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
+USER_EYD_FILES = {"kamus-saya.tsv", "kandidat.tsv"}
 ISCC_CANDIDATES = [
     Path(r"C:\Program Files (x86)\Inno Setup 6\ISCC.exe"),
     Path.home() / "AppData/Local/Programs/Inno Setup 6/ISCC.exe",
@@ -16,10 +17,15 @@ def portable_zip() -> Path:
     out = DIST / "SkripsiKit-portable.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(DIST / "SkripsiKit.dotm", "SkripsiKit/SkripsiKit.dotm")
-        for name in ("install.ps1", "uninstall.ps1", "install.bat", "uninstall.bat"):
+        for name in ("install.ps1", "uninstall.ps1", "install.bat", "uninstall.bat", "eyd-lex-clean.ps1"):
             z.write(ROOT / "installer" / name, f"SkripsiKit/{name}")
         for html in (ROOT / "docs" / "panduan").glob("*.html"):
             z.write(html, f"SkripsiKit/docs/{html.name}")
+        # EYD data next to install.ps1 (it copies eyd\ to %APPDATA%\SkripsiKit\eyd); the user's own
+        # kamus-saya.tsv / kandidat.tsv are never shipped
+        for f in sorted((ROOT / "data" / "eyd").iterdir()):
+            if f.is_file() and f.name not in USER_EYD_FILES:
+                z.write(f, f"SkripsiKit/eyd/{f.name}")
         z.write(ROOT / "LICENSE", "SkripsiKit/LICENSE.txt")
     return out
 
