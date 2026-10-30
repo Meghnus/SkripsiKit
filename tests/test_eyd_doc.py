@@ -1047,3 +1047,20 @@ def test_actions_refused_while_check_runs(eyd, new_doc):
     finally:
         eyd.word.Run("SK_EYD_SetChecking", False)
     assert run(eyd.word, "sk.ping") == "pong"
+
+
+def test_blank_or_hidden_spacer_keeps_legend_block(eyd, new_doc):
+    """N1 ruling: only a peta paragraph closes a TD-03 legend block; a blank or hidden-only spacer leaves
+    it open, so the legend line after it gets no TD-03."""
+    legend, line = "Keterangan : X1 = motivasi", "Hasil uji : signifikan"
+    d = new_doc()
+    b = DocBuilder(d)
+    b.para(legend)
+    b.para("")                                                      # blank spacer (not listed)
+    s = b.para("Spasi tersembunyi.")
+    b.rng(s, b.find(s, "tersembunyi.", end=True)).Font.Hidden = True  # hidden-only: tersembunyi
+    b.para(line)
+    out = eyd.doc_check()
+    assert out["skipped"] == {"tersembunyi": 1}
+    last = d.Paragraphs(d.Paragraphs.Count).Range.Start
+    assert not [f for f in of_rule(out["findings"], "TD-03") if f["paraStart"] == last]

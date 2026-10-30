@@ -89,7 +89,7 @@ End Sub
 ' action does (SK_Run: Track Changes paused, one undo record); the selection is collapsed for it and
 ' put back. No is kept for this document for the Word session (fix round 1, M6).
 Private Sub OfferLanguage(ByVal doc As Document)
-    Dim key As String, s As Long, e As Long, st As Long
+    Dim key As String, sel As Range
     key = doc.FullName
     If mLangNo Is Nothing Then Set mLangNo = NewDict()
     If mLangNo.Exists(key) Then Exit Sub
@@ -97,13 +97,11 @@ Private Sub OfferLanguage(ByVal doc As Document)
         mLangNo(key) = True
         Exit Sub
     End If
-    st = Selection.StoryType
-    s = Selection.Start
-    e = Selection.End
+    Set sel = Selection.Range.Duplicate                 ' any story: body, footnote or endnote (N3)
     Selection.Collapse wdCollapseStart
     SK_Run "proofing.language"
     On Error Resume Next
-    If st = wdMainTextStory Then doc.Range(s, e).Select
+    sel.Select
 End Sub
 
 ' ---------- the full-document check ----------
@@ -114,7 +112,7 @@ End Sub
 Public Function EydCheckDocument(ByVal doc As Document) As Object
     Dim t0 As Single, res As Object, items As Collection, model As Object, ctx As Object, cache As Object
     Dim it As Object, scan As Object, prevStory As String, n As Long, i As Long, kand As Object
-    Dim labels As Object, ms As Double
+    Dim labels As Object, ms As Double, lang As String
     If mChecking Then Exit Function
     If doc Is Nothing Then Exit Function
     mChecking = True
@@ -134,6 +132,7 @@ Public Function EydCheckDocument(ByVal doc As Document) As Object
     ChkTick 0, 1
     Set items = EydParagraphs(doc)
     res("complete") = EydLastRunComplete()
+    lang = EydLastMajority()                            ' read now: nothing else may run EydParagraphs meanwhile
     Set model = NewModel(doc)
     Set ctx = NewDict()                                 ' one ctx for the whole run (panel ruling)
     Set cache = NewDict()
@@ -151,15 +150,15 @@ Public Function EydCheckDocument(ByVal doc As Document) As Object
             CountSkip res("skipped"), CStr(it("skipWhy"))
             If Len(it("text")) > 0 Then
                 If it("headingLevel") > 0 Then EydScanFeed scan, CStr(it("text")), "judul" Else EydScanFeed scan, CStr(it("text")), "isi"
-            Else
-                scan("td03Block") = False               ' ruling: an unreadable (peta) or hidden paragraph closes a legend block
-            End If
+            ElseIf it("skipWhy") = "peta" Then
+                scan("td03Block") = False               ' ruling (N1): an unreadable paragraph closes a legend block;
+            End If                                      ' a blank or hidden one leaves it as it is (ScanAdvance)
         Else
             CheckEntry doc, it, ctx, scan, labels, cache, kand, res("findings")
         End If
         ChkTick i, n
     Next it
-    model("lang") = EydLastMajority()
+    model("lang") = lang
     model("complete") = res("complete")
     res("langOffer") = LangOfferDue(doc, items)
     WriteKandidat kand
