@@ -210,6 +210,11 @@ def lang_call(probe: dict, settings: dict) -> str:
     return "en" if probe["en"] >= ratio * probe["counted"] else "id"
 
 
+def load_verdicts(path: Path) -> dict:
+    """Task 38 verdicts.json (tools/eyd_review.py read): {finding id: "benar"|"salah"}, normalised."""
+    return {str(k): str(v).lower() for k, v in json.loads(Path(path).read_text(encoding="utf-8")).items()}
+
+
 PASS, FAIL, OPEN = "LULUS", "GAGAL", "BELUM DINILAI"
 
 
@@ -610,8 +615,7 @@ def run(app, args, home: Path | None, tmp: Path) -> dict:
     if args.nyata:
         verdicts = None
         if args.verdicts:
-            verdicts = {str(k): str(v).lower() for k, v in
-                        json.loads(Path(args.verdicts).read_text(encoding="utf-8")).items()}
+            verdicts = load_verdicts(args.verdicts)
         nyata, nwords, bahasa = check_nyata(app, args.nyata, tmp, args.lang_report, settings)
         write_json(args.nyata / "gate-findings.json", {"tanggal": report["tanggal"], "words": nwords,
                                                         "findings": nyata})

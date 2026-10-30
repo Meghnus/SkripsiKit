@@ -208,3 +208,181 @@ def test_record_scrubs_izin_without_word(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     text = md.read_text(encoding="utf-8")
     assert "rina.sari@" not in text and "3456" not in text
+
+
+# ---------------------------------------------------------------- Task 38: stratified owner review
+import eyd_gate  # noqa: E402
+import eyd_review  # noqa: E402
+
+MARK = "Zaskia"            # invented marker in the synthetic "real" context: must stay in <out>
+
+
+def _finding(sha, mulai, aturan, kategori, teks, saran, kiri, kanan):
+    return {"id": f"{sha}:m:{mulai}:{aturan}", "aturan": aturan, "kategori": kategori, "story": "m",
+            "mulai": mulai, "panjang": len(teks), "teks": teks, "saran": [saran] if saran is not None else [],
+            "pesan": "Pesan contoh.", "kelompok": "", "berkas": sha, "kiri": kiri, "kanan": kanan}
+
+
+# 7 findings of A rules (US-03 and LX-A with category B among them), 1 LX-R, and 2 of other B rules
+FINDINGS_A = [
+    _finding("aa11bb22", 10, "LX-A", "A", "analisa", "analisis", f"Menurut {MARK}, hasil ", " data itu jelas."),
+    _finding("aa11bb22", 90, "LX-A", "B", "resiko", "risiko", "Kebun itu punya ", " | banjir *tinggi*."),
+    _finding("aa11bb22", 200, "US-03", "B", "kwintal", "kuintal", "Panen padi mencapai tiga ", " per petak."),
+    _finding("aa11bb22", 300, "KT-08", "A", "kerjasama", "kerja sama", "Program ", " itu\rberjalan."),
+    _finding("cc33dd44", 15, "SP-01", "A", " ", "", "Data ini ", ", lalu diolah."),
+    _finding("cc33dd44", 70, "KD-01", "A", "dimana", "di mana", "Kota ", " ia tinggal."),
+    _finding("cc33dd44", 140, "TKR-01", "A", "", ".", "Kalimat ini tanpa titik", ""),
+]
+FINDINGS_OTHER = [
+    _finding("cc33dd44", 400, "LX-R", "B", "gimana", "bagaimana", "Peneliti bertanya ", " caranya."),
+    _finding("cc33dd44", 500, "TK-01", "B", "dan", "dan,", "Ada guru, siswa ", " orang tua."),
+    _finding("cc33dd44", 600, "LX-B", "B", "jaman", "zaman", "Pada ", " dulu."),
+]
+
+
+def _review(*args):
+    return eyd_review.main([str(a) for a in args])
+
+
+def _out(tmp_path, findings=None):
+    out = tmp_path / "kerja"
+    (out / "anon").mkdir(parents=True)
+    findings = FINDINGS_A + FINDINGS_OTHER if findings is None else findings
+    (out / "gate-findings.json").write_text(json.dumps({"tanggal": "2026-10-31", "words": 5000,
+                                                        "findings": findings}, ensure_ascii=False),
+                                            encoding="utf-8")
+    return out
+
+
+def _rows(path, part):
+    lines, _ = eyd_review.parse_doc(path.read_text(encoding="utf-8"))
+    return [l for l in lines if l.part == part]
+
+
+def _fill(path, answer_for, kw=None):
+    """Writes answer_for(no) -> (answer, catatan) into the last two cells of every table row."""
+    out = []
+    for raw in path.read_text(encoding="utf-8").split("\n"):
+        cells = eyd_review.split_row(raw) if raw.startswith("| ") else None
+        m = cells and (eyd_review.SRC_RE.match(cells[0]) or eyd_review.ID_RE.match(cells[0]))
+        if m:
+            ans, note = answer_for(int(m.group(1)))
+            raw = "| " + " | ".join(cells[:4] + [ans, note]) + " |"
+        if kw is not None and raw.startswith(eyd_review.ANSWER_LINE):
+            raw = f"{eyd_review.ANSWER_LINE} {kw}"
+        out.append(raw)
+    path.write_text("\n".join(out), encoding="utf-8")
+
+
+def test_review_parts_counts(tmp_path, capsys):
+    doc = tmp_path / "tinjauan-pemilik.md"
+    assert _review("make", "--seed", eyd_review.SEED, "--doc", doc) == 0
+    assert _review("check", "--doc", doc) == 0
+    data = eyd_review.load_rules()
+    rules = eyd_review.a_rules(data)
+    part1, part3 = _rows(doc, 1), _rows(doc, 3)
+    for rid in rules:
+        mine = [l for l in part1 if l.rule == rid]
+        assert len(mine) >= 5, rid
+        assert sum(eyd_review.POS in l.aturan for l in mine) >= 3, rid          # the corpus has them for all
+        assert sum(eyd_review.NEG_KIND in l.aturan for l in mine) >= 2, rid
+    assert len(part3) == 50
+    assert not {l.ref for l in part3} & {l.ref for l in part1}
+    assert len({l.ref.split(":")[0] for l in part3}) == len(list(eyd_review.KORPUS.glob("*.tsv")))  # all families
+    text = doc.read_text(encoding="utf-8")
+    assert "kwetiau" in text and eyd_review.ANSWER_LINE in text                   # the kw question block
+    # same seed, same selection
+    again = tmp_path / "lagi.md"
+    _review("make", "--seed", eyd_review.SEED, "--doc", again)
+    assert again.read_text(encoding="utf-8") == text
+    # one row of an A rule removed: check fails and names the rule
+    first = next(l for l in part1 if l.rule == rules[0])
+    lines = [ln for ln in text.split("\n") if not ln.startswith(f"| {first.no} · ")]
+    doc.write_text("\n".join(lines), encoding="utf-8")
+    capsys.readouterr()
+    assert _review("check", "--doc", doc) == 1
+    assert f"aturan {rules[0]} punya 4 baris" in capsys.readouterr().out
+    # part 2: one row per A-rule finding (any finding category) and per LX-R finding, nothing else
+    out = _out(tmp_path)
+    doc2 = tmp_path / "baru.md"
+    assert _review("make", "--doc", doc2, "--nyata", out) == 0
+    part2 = _rows(out / "tinjauan-nyata.md", 2)
+    a_ids = [f["id"] for f in FINDINGS_A]
+    assert len([l for l in part2 if l.ref in a_ids]) == 7
+    assert sorted(l.ref for l in part2) == sorted(a_ids + [FINDINGS_OTHER[0]["id"]])
+    assert _review("check", "--doc", doc2, "--nyata", out) == 0
+    # a missing part-2 row is named
+    nyata = out / "tinjauan-nyata.md"
+    gone = FINDINGS_A[2]["id"]
+    nyata.write_text("\n".join(ln for ln in nyata.read_text(encoding="utf-8").split("\n") if gone not in ln),
+                     encoding="utf-8")
+    capsys.readouterr()
+    assert _review("check", "--doc", doc2, "--nyata", out) == 1
+    assert f"temuan {gone} tidak punya baris" in capsys.readouterr().out
+
+
+def test_review_read_feeds_gate(tmp_path, capsys):
+    doc = tmp_path / "tinjauan-pemilik.md"
+    out = _out(tmp_path)
+    assert _review("make", "--doc", doc, "--nyata", out) == 0
+    nyata = out / "tinjauan-nyata.md"
+    salah = {FINDINGS_A[1]["id"], FINDINGS_OTHER[0]["id"]}
+    by_no = {l.no: l.ref for l in _rows(nyata, 2)}
+    # incomplete part 2: no verdicts.json, exit 1, the open row is named
+    _fill(nyata, lambda no: ("" if no == 1 else "benar", ""))
+    capsys.readouterr()
+    assert _review("read", "--doc", doc, "--nyata", out) == 1
+    assert not (out / "verdicts.json").exists()
+    assert f"bagian 2 baris 1 ({by_no[1]}): belum dijawab" in capsys.readouterr().out
+    # complete: every part-2 finding gets a verdict in the format eyd_gate --verdicts reads
+    _fill(nyata, lambda no: ("Salah" if by_no[no] in salah else "**benar**", ""))
+    _fill(doc, lambda no: ("tidak", "saran keliru") if no == 3 else ("ya", ""), kw="tidak, kecuali taekwondo")
+    capsys.readouterr()
+    assert _review("read", "--doc", doc, "--nyata", out) == 0
+    log = capsys.readouterr().out
+    verdicts = eyd_gate.load_verdicts(out / "verdicts.json")
+    findings = json.loads((out / "gate-findings.json").read_text(encoding="utf-8"))["findings"]
+    assert set(verdicts) == {f["id"] for f in FINDINGS_A} | {FINDINGS_OTHER[0]["id"]}
+    assert {k for k, v in verdicts.items() if v == "salah"} == salah
+    assert eyd_gate.orphan_verdicts(verdicts, findings) == []
+    rows = {r["aturan"]: r for r in eyd_gate.rule_rows(eyd_review.load_rules()["rules"], findings, 5000,
+                                                        verdicts, True)}
+    for rid in ("LX-A", "US-03", "KT-08", "SP-01", "KD-01", "TKR-01", "LX-R"):
+        assert rows[rid]["unjudged"] == 0, rid
+    assert rows["LX-A"]["fp"] == 1 and rows["LX-R"]["fp"] == 1 and rows["KT-08"]["fp"] == 0
+    assert rows["TK-01"]["unjudged"] == 1                                       # B rules are not reviewed
+    assert all(r.get("status") != eyd_gate.OPEN for r in rows.values())
+    hasil = json.loads((out / "tinjauan-hasil.json").read_text(encoding="utf-8"))
+    assert hasil["jawabanKw"] == "tidak, kecuali taekwondo"
+    assert "tidak, kecuali taekwondo" in log
+    (fix,) = hasil["tidakSetuju"]
+    assert fix["no"] == 3 and fix["catatan"] == "saran keliru" and fix["letakSekarang"] == fix["letak"]
+
+
+def test_review_keeps_real_text_out_of_repo(tmp_path, capsys):
+    doc = tmp_path / "tinjauan-pemilik.md"
+    out = _out(tmp_path)
+    assert _review("make", "--doc", doc, "--nyata", out) == 0
+    captured = capsys.readouterr()
+    nyata = (out / "tinjauan-nyata.md").read_text(encoding="utf-8")
+    assert MARK in nyata and "Jangan salin ke repo" in nyata
+    assert MARK not in doc.read_text(encoding="utf-8") and MARK not in captured.out + captured.err
+    assert "\r" not in nyata and "\\| banjir \\*tinggi\\*" in nyata and "**·**" in nyata  # table stays intact
+    assert "**⟨di sini⟩**" in nyata
+    with pytest.raises(SystemExit):
+        _review("make", "--doc", doc, "--nyata", ROOT / "docs")                 # --nyata inside the repo
+    # a file with answers is not overwritten without --timpa
+    _fill(doc, lambda no: ("ya", ""))
+    with pytest.raises(SystemExit, match="--timpa"):
+        _review("make", "--doc", doc)
+    assert _review("make", "--doc", doc, "--timpa") == 0
+
+
+def test_review_committed_doc(capsys):
+    """The committed parts 1 and 3 pass check; the tool's corpus reader agrees with the test parser."""
+    from eyd_util import all_rows
+    assert _review("check") == 0, capsys.readouterr().out
+    mine = eyd_review.read_korpus()
+    theirs = all_rows()
+    assert [(r.key, r.kalimat, r.zona, r.harapan, r.neg) for r in mine] == \
+        [(f"{r.path.name}:{r.line}", r.kalimat, r.zona, r.harapan, r.neg) for r in theirs]
