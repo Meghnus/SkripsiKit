@@ -94,6 +94,17 @@ def test_eyd_section_documents_limits():
     for stale in ("restart", "mulai ulang", "buka ulang", "tutup lalu buka", "buka lagi word", "nyalakan ulang"):
         assert stale not in low, stale
     assert "petik yang tidak ditutup tidak melewati apa pun" in low
+    # review I1: a protected document blocks every fix (msg.eyd.applyProtected), so the advice is to remove the
+    # protection; only a co-authored document falls back to applying one by one (msg.eyd.batchCoauthor)
+    prot = sec[sec.index("<strong>Dokumen yang dilindungi</strong>"):]
+    prot = prot[:prot.index("</li>")]
+    assert "Buka proteksinya dulu" in prot and "Terapkan satu per satu" in prot and "satu per satu." not in prot
+    coauth = sec[sec.index("<strong>Dokumen yang sedang disunting bersama orang lain</strong>"):]
+    coauth = coauth[:coauth.index("</li>")]
+    assert "Terapkan semua yang aman" in coauth and "Terapkan satu per satu." in coauth
+    assert "proteksi" not in coauth
+    # review M4: Hapus tanda abaikan may also offer to clear stray Word "Jangan periksa ejaan" marks
+    assert "Jangan periksa ejaan" in sec
 
 
 def test_drive_hotkey_and_native_shortcut_notes():
