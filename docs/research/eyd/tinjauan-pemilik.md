@@ -1,7 +1,8 @@
 # Tinjauan pemilik: korpus pemeriksa EYD
 
-Dibuat dengan `python tools/eyd_review.py make --seed 20261024` (Task 38, P5c) pada 2026-10-31. Semua kalimat
-di sini adalah kalimat buatan sendiri dari korpus uji (`tests/eyd/korpus/*.tsv`), bukan kalimat skripsi nyata.
+<!-- versi-data: b5cc30dd -->
+Dibuat dengan `python tools/eyd_review.py make --seed 20261024`. Semua kalimat di sini adalah kalimat buatan
+sendiri dari korpus uji (`tests/eyd/korpus/*.tsv`), bukan kalimat skripsi nyata.
 
 ## Petunjuk untuk pemilik
 
@@ -13,6 +14,9 @@ di sini adalah kalimat buatan sendiri dari korpus uji (`tests/eyd/korpus/*.tsv`)
 
 Cara membaca kolom **Aturan** dan **Temuan**:
 
+- Kolom **Temuan** memuat semua temuan yang diharapkan pada kalimat itu, termasuk temuan aturan lain. Label
+  *harus ditandai* atau *tidak boleh ditandai* di kolom **Aturan** berlaku untuk aturan yang tertulis tepat di
+  depannya.
 - *harus ditandai*: kalimat itu memuat kesalahan yang harus ditemukan oleh aturan tersebut.
 - *tidak boleh ditandai*: aturan tersebut tidak boleh menandai apa pun di kalimat itu.
 - *tidak ada temuan*: pemeriksa tidak boleh menandai apa pun di kalimat itu.
@@ -353,53 +357,53 @@ Baris di bagian ini diambil secara acak (benih 20261024) dari semua keluarga kor
 
 | No | Kalimat | Temuan | Aturan | Setuju? | Catatan |
 |---:|---|---|---|---|---|
-| 151 · angka.tsv:4 | Dalam penelitian ini terdapat 3 kelas yang diamati. | AB-01: "3" → "tiga" | [AB-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) |  |  |
+| 151 · angka.tsv:4 | Dalam penelitian ini terdapat 3 kelas yang diamati. | AB-01: "3" → "tiga" | [AB-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) harus ditandai |  |  |
 | 152 · angka.tsv:11 | Kegiatan itu berlangsung selama 11 hari. | tidak ada temuan | [AB-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) tidak boleh ditandai |  |  |
 | 153 · angka.tsv:34 | Besarnya nilai 2,5 kali lipat dari semula. | tidak ada temuan | [AB-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) tidak boleh ditandai |  |  |
 | 154 · angka.tsv:37 | Sampel diambil dari t 3 kelompok. | tidak ada temuan | [AB-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) tidak boleh ditandai |  |  |
 | 155 · angka.tsv:44 | Persamaan x + 2 = 5 kali lebih sederhana. | tidak ada temuan | [AB-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) tidak boleh ditandai |  |  |
 | 156 · angka.tsv:66 | 1. Persiapan | tidak ada temuan | [AB-04](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) tidak boleh ditandai |  |  |
-| 157 · angka.tsv:79 | Bab ke2 membahas kajian teori. | AB-07: "ke2" → "ke-2" | [AB-07](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) |  |  |
-| 158 · angka.tsv:82 | Hasil itu dicapai pada tahap ke 2. | AB-07: "ke 2" → "ke-2" | [AB-07](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) |  |  |
-| 159 · dike.tsv:18 | Rencana itu dibahas kedepannya. | KD-01: "kedepannya" → "ke depannya" | [KD-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/) |  |  |
+| 157 · angka.tsv:79 | Bab ke2 membahas kajian teori. | AB-07: "ke2" → "ke-2" | [AB-07](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) harus ditandai |  |  |
+| 158 · angka.tsv:82 | Hasil itu dicapai pada tahap ke 2. | AB-07: "ke 2" → "ke-2" | [AB-07](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/angka-dan-bilangan/) harus ditandai |  |  |
+| 159 · dike.tsv:18 | Rencana itu dibahas kedepannya. | KD-01: "kedepannya" → "ke depannya" | [KD-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/) harus ditandai |  |  |
 | 160 · dike.tsv:30 | Paket diantar kurir. | tidak ada temuan | [KD-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/) tidak boleh ditandai |  |  |
 | 161 · dike.tsv:31 | Barang diantarkan ke kantor. | tidak ada temuan | [KD-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/) tidak boleh ditandai |  |  |
 | 162 · dike.tsv:42 | Keluarga itu tinggal di desa. | tidak ada temuan | [KD-02](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-depan/) tidak boleh ditandai |  |  |
 | 163 · dike.tsv:64 | Hasil dibahas di geografi. | tidak ada temuan | [KT-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) tidak boleh ditandai |  |  |
-| 164 · gabungan.tsv:9 | Kerjasama itu berjalan baik. | KT-08: "Kerjasama" → "Kerja sama" | [KT-08](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) |  |  |
+| 164 · gabungan.tsv:9 | Kerjasama itu berjalan baik. | KT-08: "Kerjasama" → "Kerja sama" | [KT-08](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) harus ditandai |  |  |
 | 165 · gabungan.tsv:11 | Ibu kota negara dipindahkan. | tidak ada temuan | [KT-08](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) tidak boleh ditandai |  |  |
-| 166 · gabungan.tsv:22 | Mahasiswa bertanggungjawab penuh. | KT-10: "bertanggungjawab" → "bertanggung jawab" | [KT-10](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) |  |  |
-| 167 · judul.tsv:8 | ⟨keterangan⟩ Lampiran 1. Kuesioner Penelitian | TT-06: "Lampiran 1." → "Lampiran 1" | [TT-06](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/) |  |  |
-| 168 · judul.tsv:28 | ⟨judul, gaya kapital tiap kata⟩ Dampak Kebijakan Pemerintah Di Daerah Terpencil | HK-21: "Di" → "di" | [HK-21](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/) |  |  |
+| 166 · gabungan.tsv:22 | Mahasiswa bertanggungjawab penuh. | KT-10: "bertanggungjawab" → "bertanggung jawab" | [KT-10](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) harus ditandai |  |  |
+| 167 · judul.tsv:8 | ⟨keterangan⟩ Lampiran 1. Kuesioner Penelitian | TT-06: "Lampiran 1." → "Lampiran 1" | [TT-06](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik/) harus ditandai |  |  |
+| 168 · judul.tsv:28 | ⟨judul, gaya kapital tiap kata⟩ Dampak Kebijakan Pemerintah Di Daerah Terpencil | HK-21: "Di" → "di" | [HK-21](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/) harus ditandai |  |  |
 | 169 · kapital.tsv:10 | Studi keislaman itu membahas kekristenan di desa. | tidak ada temuan | [HK-07a](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/) tidak boleh ditandai |  |  |
-| 170 · kapital.tsv:35 | Libur jatuh pada bulan agustus dan mei. | HK-13: "agustus" → "Agustus"<br>HK-13: "mei" → "Mei" | [HK-13](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/) |  |  |
+| 170 · kapital.tsv:35 | Libur jatuh pada bulan agustus dan mei. | HK-13: "agustus" → "Agustus"<br>HK-13: "mei" → "Mei" | [HK-13](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/) harus ditandai |  |  |
 | 171 · kapital.tsv:50 | Peraturan itu terbit pada Tahun 20 Tentang masalah gizi. | tidak ada temuan | [HK-20](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-kapital/) tidak boleh ditandai |  |  |
-| 172 · koma.tsv:8 | Sekolah ini memiliki guru, siswa serta tenaga kependidikan yang aktif. | TK-01: "siswa" → "siswa," | [TK-01](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) |  |  |
-| 173 · koma.tsv:39 | Siswa perlu berlatih, agar mampu menulis dengan baik. | TK-04: ",·" → "·" | [TK-04](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) |  |  |
+| 172 · koma.tsv:8 | Sekolah ini memiliki guru, siswa serta tenaga kependidikan yang aktif. | TK-01: "siswa" → "siswa," | [TK-01](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) harus ditandai |  |  |
+| 173 · koma.tsv:39 | Siswa perlu berlatih, agar mampu menulis dengan baik. | TK-04: ",·" → "·" | [TK-04](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) harus ditandai |  |  |
 | 174 · koma.tsv:49 | Nilai meningkat sehingga dapat diterima. | tidak ada temuan | [TK-04b](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) tidak boleh ditandai |  |  |
 | 175 · koma.tsv:60 | Namun demikian hasilnya belum signifikan. | tidak ada temuan | [TK-05](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) tidak boleh ditandai |  |  |
-| 176 · koma.tsv:64 | Data valid, akan tetapi sampelnya kecil. | TK-05b: "akan tetapi" (tanpa saran) | [TK-05b](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/)<br>[TK-02](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) tidak boleh ditandai |  |  |
+| 176 · koma.tsv:64 | Data valid, akan tetapi sampelnya kecil. | TK-05b: "akan tetapi" (tanpa saran) | [TK-05b](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) harus ditandai<br>[TK-02](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) tidak boleh ditandai |  |  |
 | 177 · koma.tsv:75 | Peneliti menetapkan dua tujuan: menguji model dan mengukur dampaknya. | tidak ada temuan | [TD-01](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik-dua/) tidak boleh ditandai |  |  |
 | 178 · koma.tsv:82 | Ho : Tidak ada pengaruh | tidak ada temuan | [TD-03](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik-dua/) tidak boleh ditandai |  |  |
 | 179 · koma.tsv:90 | pukul 10 : 30 | tidak ada temuan | [TD-03](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik-dua/) tidak boleh ditandai |  |  |
 | 180 · koma.tsv:124 | Kegiatan ini dimeliputi: persiapan dan evaluasi. | tidak ada temuan | [TD-01](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-titik-dua/) tidak boleh ditandai |  |  |
 | 181 · koma.tsv:126 | Data dianalisis ulang, jika perlu, dengan uji lanjutan. | tidak ada temuan | [TK-04](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-koma/) tidak boleh ditandai |  |  |
 | 182 · konsonan.tsv:11 | Teks itu memuat fakta yang mudah dibaca. | tidak ada temuan | [LX-K](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
-| 183 · konsonan.tsv:21 | Kwalitas layanan itu diperiksa tiap bulan. | LX-A: "Kwalitas" → "Kualitas" | [LX-A](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/)<br>[LX-K](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
+| 183 · konsonan.tsv:21 | Kwalitas layanan itu diperiksa tiap bulan. | LX-A: "Kwalitas" → "Kualitas" | [LX-A](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) harus ditandai<br>[LX-K](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
 | 184 · leksikal.tsv:22 | Mereka membaca Al, Qur'an setiap pagi. | tidak ada temuan | [LX-B](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
 | 185 · leksikal.tsv:23 | Mereka membaca Al ⟨objek⟩ Qur'an setiap pagi. | tidak ada temuan | [LX-B](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
 | 186 · leksikal.tsv:24 | Mereka membaca Al⟨tab⟩Qur'an setiap pagi. | tidak ada temuan | [LX-B](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
-| 187 · leksikal.tsv:48 | Mereka melihat kwalitas dan kwitansi itu. | LX-A: "kwalitas" → "kualitas"<br>LX-A: "kwitansi" → "kuitansi" | [LX-A](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/)<br>[US-03](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
-| 188 · leksikal.tsv:58 | Hadis shahih tentang dhuha dibahas dalam kajian. | US-08: "shahih" → "sahih"<br>US-08: "dhuha" → "duha" | [US-08](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-tebal/) |  |  |
+| 187 · leksikal.tsv:48 | Mereka melihat kwalitas dan kwitansi itu. | LX-A: "kwalitas" → "kualitas"<br>LX-A: "kwitansi" → "kuitansi" | [LX-A](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) harus ditandai<br>[US-03](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
+| 188 · leksikal.tsv:58 | Hadis shahih tentang dhuha dibahas dalam kajian. | US-08: "shahih" → "sahih"<br>US-08: "dhuha" → "duha" | [US-08](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-huruf/huruf-tebal/) harus ditandai |  |  |
 | 189 · leksikal.tsv:79 | Rizky Ramadhan hadir dalam seminar itu. | tidak ada temuan | [LX-B](https://ejaan.kemendikdasmen.go.id/eyd/unsur-serapan/umum/) tidak boleh ditandai |  |  |
-| 190 · meN.tsv:17 | Guru mempublikasi hasil lomba di papan sekolah. | MF-01: "mempublikasi" → "memublikasi" | [MF-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) |  |  |
-| 191 · meN.tsv:20 | Penterapan metode itu berlangsung selama sebulan. | MF-01: "Penterapan" → "Penerapan" | [MF-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) |  |  |
+| 190 · meN.tsv:17 | Guru mempublikasi hasil lomba di papan sekolah. | MF-01: "mempublikasi" → "memublikasi" | [MF-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) harus ditandai |  |  |
+| 191 · meN.tsv:20 | Penterapan metode itu berlangsung selama sebulan. | MF-01: "Penterapan" → "Penerapan" | [MF-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) harus ditandai |  |  |
 | 192 · meN.tsv:34 | Kami berjalan di pantai sambil mencatat data. | tidak ada temuan | [MF-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) tidak boleh ditandai |  |  |
 | 193 · meN.tsv:38 | Mentari terbit saat peneliti tiba di lokasi. | tidak ada temuan | [MF-01](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/kata-turunan/) tidak boleh ditandai |  |  |
 | 194 · partikel.tsv:12 | Mereka datang karena ada rumpun ilmu baru. | tidak ada temuan | [PR-02](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/partikel/) tidak boleh ditandai |  |  |
-| 195 · partikel.tsv:34 | Kegiatan berlangsung Senin s/d Jumat pekan ini. | SA-04b: "s/d" → "s.d." | [SA-04b](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/singkatan-dan-akronim/) |  |  |
-| 196 · partikel.tsv:54 | (2011, hal. 20) | SA-07: "hal. 20" (tanpa saran) | [SA-07](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/singkatan-dan-akronim/) |  |  |
+| 195 · partikel.tsv:34 | Kegiatan berlangsung Senin s/d Jumat pekan ini. | SA-04b: "s/d" → "s.d." | [SA-04b](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/singkatan-dan-akronim/) harus ditandai |  |  |
+| 196 · partikel.tsv:54 | (2011, hal. 20) | SA-07: "hal. 20" (tanpa saran) | [SA-07](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/singkatan-dan-akronim/) harus ditandai |  |  |
 | 197 · partikel.tsv:69 | Pengarang et al. (2020) menulis hal itu. | tidak ada temuan | [SA-08](https://ejaan.kemendikdasmen.go.id/eyd/penulisan-kata/singkatan-dan-akronim/) tidak boleh ditandai |  |  |
-| 198 · sp.tsv:4 | variabel X ,Y | SP-01: "·," → "," | [SP-01](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/) |  |  |
+| 198 · sp.tsv:4 | variabel X ,Y | SP-01: "·," → "," | [SP-01](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/) harus ditandai |  |  |
 | 199 · sp.tsv:16 | Ho : Tidak terdapat pengaruh | tidak ada temuan | [SP-01](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/) tidak boleh ditandai |  |  |
 | 200 · sp.tsv:36 | sumber (⟨objek⟩ ) dalam teks | tidak ada temuan | [SP-03](https://ejaan.kemendikdasmen.go.id/eyd/penggunaan-tanda-baca/tanda-kurung/) tidak boleh ditandai |  |  |

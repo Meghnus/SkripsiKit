@@ -28,7 +28,9 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
+import os
 import random
 import re
 import sys
@@ -62,6 +64,8 @@ SRC_RE = re.compile(r"^\s*(\d+)\s*·\s*([\w.-]+\.tsv:\d+)\s*$")
 ID_RE = re.compile(r"^\s*(\d+)\s*·\s*`([^`]+)`\s*$")
 PART_RE = re.compile(r"^##\s+Bagian\s+([123])\b")
 ANSWER_LINE = "**Jawaban:**"
+VERSI_RE = re.compile(r"<!-- versi-data: ([0-9a-f]+) -->")
+PREFIXES = ("saran", "ragu")       # Catatan prefixes [saran] / [ragu] in part 2 (counted per rule)
 
 POS, NEG_KIND = "harus ditandai", "tidak boleh ditandai"
 YA = {"ya", "setuju", "y"}
@@ -292,8 +296,9 @@ SEP = "|---:|---|---|---|---|---|"
 INTRO = """\
 # Tinjauan pemilik: korpus pemeriksa EYD
 
-Dibuat dengan `python tools/eyd_review.py make --seed {seed}` (Task 38, P5c) pada {tanggal}. Semua kalimat
-di sini adalah kalimat buatan sendiri dari korpus uji (`tests/eyd/korpus/*.tsv`), bukan kalimat skripsi nyata.
+<!-- versi-data: {versi} -->
+Dibuat dengan `python tools/eyd_review.py make --seed {seed}`. Semua kalimat di sini adalah kalimat buatan
+sendiri dari korpus uji (`tests/eyd/korpus/*.tsv`), bukan kalimat skripsi nyata.
 
 ## Petunjuk untuk pemilik
 
@@ -305,6 +310,9 @@ di sini adalah kalimat buatan sendiri dari korpus uji (`tests/eyd/korpus/*.tsv`)
 
 Cara membaca kolom **Aturan** dan **Temuan**:
 
+- Kolom **Temuan** memuat semua temuan yang diharapkan pada kalimat itu, termasuk temuan aturan lain. Label
+  *harus ditandai* atau *tidak boleh ditandai* di kolom **Aturan** berlaku untuk aturan yang tertulis tepat di
+  depannya.
 - *harus ditandai*: kalimat itu memuat kesalahan yang harus ditemukan oleh aturan tersebut.
 - *tidak boleh ditandai*: aturan tersebut tidak boleh menandai apa pun di kalimat itu.
 - *tidak ada temuan*: pemeriksa tidak boleh menandai apa pun di kalimat itu.
@@ -344,7 +352,7 @@ INTRO_2 = """\
 **Berkas ini memuat potongan teks skripsi nyata. Jangan salin ke repo, ke folder `.superpowers`, atau ke tempat
 lain; simpan hanya di folder kerja ini.**
 
-Dibuat dengan `python tools/eyd_review.py make --nyata` (Task 38, P5c) pada {tanggal} dari `{findings}`.
+Dibuat dengan `python tools/eyd_review.py make --nyata` dari `{findings}` (hasil pemeriksaan {tanggal}).
 Jumlah temuan yang ditinjau: {n} dari {total}.
 
 ## Petunjuk untuk pemilik
@@ -352,14 +360,16 @@ Jumlah temuan yang ditinjau: {n} dari {total}.
 1. Setiap baris adalah satu temuan pemeriksa EYD pada skripsi nyata. Di kolom **Konteks**, bagian yang
    ditandai dicetak tebal. Di kiri dan kanannya ada paling banyak enam puluh karakter teks.
 2. Isi kolom **Benar/Salah?** dengan:
-   - `benar` bila bagian itu memang salah menurut EYD V dan saran di kolom **Temuan** tepat;
+   - `benar` bila bagian itu memang salah menurut EYD V dan saran di kolom **Temuan** tepat; untuk temuan
+     *(tanpa saran)*, `benar` cukup berarti bagian yang ditandai memang salah;
    - `salah` bila temuan itu keliru, misalnya karena kata itu sudah benar atau merupakan nama diri, istilah,
      atau kutipan.
 
-   Tulis juga `salah` bila kesalahannya memang ada, tetapi sarannya keliru. Jelaskan hal itu di kolom
-   **Catatan**.
-3. Bila ragu, tulis `salah` dan jelaskan keraguan itu di kolom **Catatan**.
-4. Jangan ubah kolom lain. Kolom **No** memuat kode temuan yang dipakai untuk mencatat putusan.
+   Tulis juga `salah` bila kesalahannya memang ada, tetapi sarannya keliru. Awali catatannya dengan `[saran]`,
+   lalu tulis saran yang benar.
+3. Bila ragu, tulis `salah`, awali catatannya dengan `[ragu]`, lalu jelaskan keraguan itu.
+4. Catatan lain di kolom **Catatan** boleh ditulis tanpa awalan.
+5. Jangan ubah kolom lain. Kolom **No** memuat kode temuan yang dipakai untuk mencatat putusan.
 
 Tanda khusus di kolom **Konteks**:
 
@@ -371,8 +381,17 @@ Tanda khusus di kolom **Konteks**:
 """
 
 
-def render_pemilik(data: dict, part1: list, part3: list[Row], seed: int, answer: str = "") -> str:
-    lines = [INTRO.format(seed=seed, tanggal=dt.date.today().isoformat())]
+def data_version(korpus: Path = KORPUS, rules: Path | None = None) -> str:
+    """sha8 of the corpus files and rules.json (line endings normalised): stable across makes and machines."""
+    h = hashlib.sha256()
+    for path in sorted(korpus.glob("*.tsv")) + [rules or RULES]:
+        h.update(path.name.encode("utf-8") + b"\0")
+        h.update(path.read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()[:8]
+
+
+def render_pemilik(data: dict, part1: list, part3: list[Row], seed: int, versi: str, answer: str = "") -> str:
+    lines = [INTRO.format(seed=seed, versi=versi)]
     lines.append("## Bagian 1: contoh per aturan A\n")
     lines.append(f"Bila korpus memilikinya, setiap aturan kategori A mendapat paling sedikit {WORDS[PART1_MIN]} "
                  f"kalimat: {WORDS[POS_WANT]} yang harus ditandai dan {WORDS[NEG_WANT]} yang tidak boleh ditandai. "
@@ -400,7 +419,7 @@ def render_pemilik(data: dict, part1: list, part3: list[Row], seed: int, answer:
     lines.append(SEP)
     for r in part3:
         no += 1
-        rules = [link(data, rid) for rid in dict.fromkeys(h[0] for h in r.harapan)]
+        rules = [f"{link(data, rid)} {POS}" for rid in dict.fromkeys(h[0] for h in r.harapan)]
         rules += [f"{link(data, rid)} {NEG_KIND}" for rid in r.neg if rid not in {h[0] for h in r.harapan}]
         rules = "<br>".join(rules) or "—"
         lines.append(table_row([f"{no} · {r.key}", kalimat_cell(r), temuan_cell(r), rules, "", ""]))
@@ -427,8 +446,8 @@ def konteks_cell(f: dict) -> str:
     return f"{left}**{mid}**{right}"
 
 
-def render_nyata(data: dict, rows: list, total: int, src: Path) -> str:
-    lines = [INTRO_2.format(tanggal=dt.date.today().isoformat(), findings=src.name, n=len(rows), total=total)]
+def render_nyata(data: dict, rows: list, total: int, src: Path, tanggal: str) -> str:
+    lines = [INTRO_2.format(tanggal=tanggal or "-", findings=src.name, n=len(rows), total=total)]
     lines.append("## Bagian 2: temuan pada skripsi nyata\n")
     lines.append(table_row(HEAD_2))
     lines.append(SEP)
@@ -573,7 +592,8 @@ def cmd_make(args) -> int:
     rules = a_rules(data)
     part1 = select_part1(rows, rules, rng)
     part3 = select_part3(rows, part1, rng)
-    _write(args.doc, render_pemilik(data, part1, part3, args.seed), args.timpa)
+    _write(args.doc, render_pemilik(data, part1, part3, args.seed, data_version(args.korpus, args.rules)),
+           args.timpa)
     print(f"{args.doc}: bagian 1 {len(part1)} baris untuk {len(rules)} aturan A, bagian 3 {len(part3)} baris")
     for rid in rules:
         mine = [k for r, k, _ in part1 if r == rid]
@@ -590,7 +610,8 @@ def cmd_make(args) -> int:
         found = _findings(args.nyata)
         want = review_findings(found.get("findings", []), data)
         path = args.nyata / NYATA_MD
-        _write(path, render_nyata(data, want, len(found.get("findings", [])), src), args.timpa)
+        _write(path, render_nyata(data, want, len(found.get("findings", [])), src, str(found.get("tanggal") or "")),
+               args.timpa)
         print(f"{path}: bagian 2 {len(want)} baris (teks nyata: jangan disalin ke repo)")
     return 0
 
@@ -599,8 +620,13 @@ def cmd_check(args) -> int:
     data = load_rules(args.rules)
     if not args.doc.is_file():
         raise SystemExit(f"{args.doc} tidak ada: jalankan dulu make")
-    lines, answer = parse_doc(args.doc.read_text(encoding="utf-8"))
+    text = args.doc.read_text(encoding="utf-8")
+    lines, answer = parse_doc(text)
     problems = check_pemilik(lines, data)
+    m = VERSI_RE.search(text)
+    if m and m.group(1) != data_version(args.korpus, args.rules):
+        print("PERINGATAN: korpus atau rules.json berubah sejak make (versi-data lain); baris bisa usang, "
+              "read mencari letaknya lagi")
     if answer is None:
         problems.append(f"bagian 1: baris {ANSWER_LINE} untuk pertanyaan kw tidak ada")
     n2 = None
@@ -633,13 +659,32 @@ def _locate(line: Line, rows: list[Row]) -> str:
     return ", ".join(hits) if hits else "tidak ditemukan lagi (korpus sudah berubah)"
 
 
+def note_kind(catatan: str) -> str:
+    """[saran] = real error, wrong suggestion; [ragu] = owner unsure; any other note = lain."""
+    m = re.match(r"\s*`?\\?\[(\w+)\\?\]", catatan)          # also \[saran\] from a Markdown editor
+    return m.group(1).lower() if m and m.group(1).lower() in PREFIXES else "lain"
+
+
+def note_counts(notes: list) -> dict:
+    out: dict = {}
+    for n in notes:
+        c = out.setdefault(n["aturan"] or "?", {k: 0 for k in PREFIXES + ("lain",)})
+        c[n["jenis"]] += 1
+    return out
+
+
+def default_hasil() -> Path:
+    base = os.environ.get("LOCALAPPDATA") or str(Path.home())
+    return Path(base) / "SkripsiKit-dev" / HASIL
+
+
 def cmd_read(args) -> int:
     data = load_rules(args.rules)
     if not args.doc.is_file():
         raise SystemExit(f"{args.doc} tidak ada")
     lines, answer = parse_doc(args.doc.read_text(encoding="utf-8"))
     rows = read_korpus(args.korpus)
-    problems, fixes = [], []
+    problems, fixes, notes = [], [], []
     for l in lines:
         if l.part not in (1, 3):
             continue
@@ -673,6 +718,9 @@ def cmd_read(args) -> int:
             if l.part != 2 or l.no < 0:
                 continue
             a = norm(l.jawab)
+            if l.catatan.strip():
+                notes.append({"id": l.ref, "aturan": l.rule, "putusan": a, "jenis": note_kind(l.catatan),
+                              "catatan": l.catatan.strip()})
             if a in (BENAR, SALAH):
                 verdicts[l.ref] = a
             elif not a:
@@ -688,10 +736,16 @@ def cmd_read(args) -> int:
             out.write_text(json.dumps(verdicts, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             n_salah = sum(1 for v in verdicts.values() if v == SALAH)
             print(f"{out}: {len(verdicts)} putusan ({len(verdicts) - n_salah} benar, {n_salah} salah)")
-        hasil = {"tanggal": dt.date.today().isoformat(), "tidakSetuju": fixes, "jawabanKw": answer or "",
-                 "belumLengkap": problems}
-        (args.nyata / HASIL).write_text(json.dumps(hasil, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-        print(f"{args.nyata / HASIL}: catatan tinjauan")
+    hasil = {"tanggal": dt.date.today().isoformat(), "tidakSetuju": fixes, "jawabanKw": answer or "",
+             "belumLengkap": problems}
+    if args.nyata:
+        hasil["catatanNyata"] = notes                      # real text possible: this file stays outside the repo
+        hasil["jenisCatatanPerAturan"] = note_counts(notes)
+        for rid, c in hasil["jenisCatatanPerAturan"].items():
+            print(f"  catatan bagian 2 {rid}: " + ", ".join(f"{k} {v}" for k, v in c.items()))
+    args.hasil.parent.mkdir(parents=True, exist_ok=True)
+    args.hasil.write_text(json.dumps(hasil, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(f"{args.hasil}: catatan tinjauan")
     for p in problems:
         print("KURANG: " + p)
     return 1 if problems else 0
@@ -709,6 +763,9 @@ def parse(argv):
         if name == "make":
             p.add_argument("--seed", type=int, default=SEED)
             p.add_argument("--timpa", action="store_true", help="timpa berkas yang sudah berisi jawaban")
+        if name == "read":
+            p.add_argument("--hasil", type=Path, help=f"tulis {HASIL} ke sini (bawaan: <nyata>/{HASIL}, "
+                           f"tanpa --nyata %%LOCALAPPDATA%%/SkripsiKit-dev/{HASIL}); di luar repo")
     args = ap.parse_args(argv)
     if args.nyata:
         from eyd_nyata import inside
@@ -717,6 +774,11 @@ def parse(argv):
             ap.error(f"--nyata {args.nyata} ada di dalam repo; teks nyata harus di luar repo")
         if not args.nyata.is_dir():
             ap.error(f"--nyata {args.nyata} bukan folder")
+    if args.cmd == "read":
+        from eyd_nyata import inside
+        args.hasil = (args.hasil or (args.nyata / HASIL if args.nyata else default_hasil())).resolve()
+        if inside(args.hasil, ROOT):
+            ap.error(f"--hasil {args.hasil} ada di dalam repo; catatan tinjauan disimpan di luar repo")
     return args
 
 

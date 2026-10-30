@@ -386,3 +386,61 @@ def test_review_committed_doc(capsys):
     theirs = all_rows()
     assert [(r.key, r.kalimat, r.zona, r.harapan, r.neg) for r in mine] == \
         [(f"{r.path.name}:{r.line}", r.kalimat, r.zona, r.harapan, r.neg) for r in theirs]
+    text = eyd_review.DOC.read_text(encoding="utf-8")
+    assert "Task 38" not in text and "P5c" not in text                          # no project jargon for the owner
+    assert f"<!-- versi-data: {eyd_review.data_version()} -->" in text          # stable: no date, data hash
+
+
+def test_review_invalid_answers_notes_and_stale_rows(tmp_path, capsys):
+    """Fix round 1: invalid answers, part-2 notes with [saran]/[ragu], stale rows, --timpa on part 2,
+    read without --nyata, a part-1 row that is no longer in the corpus."""
+    doc = tmp_path / "tinjauan-pemilik.md"
+    out = _out(tmp_path)
+    assert _review("make", "--doc", doc, "--nyata", out) == 0
+    nyata = out / "tinjauan-nyata.md"
+    by_no = {l.no: l.ref for l in _rows(nyata, 2)}
+    rule = {f["id"]: f["aturan"] for f in FINDINGS_A + FINDINGS_OTHER}
+    lxa = [no for no, i in by_no.items() if rule[i] == "LX-A"]
+    (kd01,) = [no for no, i in by_no.items() if rule[i] == "KD-01"]
+    notes = {lxa[0]: ("salah", "[saran] seharusnya analisis data"), lxa[1]: ("salah", "\\[ragu\\] istilah bidang?"),
+             kd01: ("benar", "cocok")}
+    _fill(nyata, lambda no: ("mungkin", "") if no == 1 else notes.get(no, ("benar", "")))
+    _fill(doc, lambda no: ("barangkali", "") if no == 2 else ("ya", ""), kw="ya")
+    capsys.readouterr()
+    assert _review("read", "--doc", doc, "--nyata", out) == 1
+    log = capsys.readouterr().out
+    assert f"bagian 2 baris 1 ({by_no[1]}): jawaban 'mungkin' bukan benar/salah" in log
+    assert "jawaban 'barangkali' bukan ya/tidak" in log
+    assert not (out / "verdicts.json").exists()
+    hasil = json.loads((out / "tinjauan-hasil.json").read_text(encoding="utf-8"))
+    assert hasil["jenisCatatanPerAturan"]["LX-A"] == {"saran": 1, "ragu": 1, "lain": 0}
+    assert {n["id"]: n["jenis"] for n in hasil["catatanNyata"]}[by_no[kd01]] == "lain"
+    assert hasil["belumLengkap"]
+    # a stale part-2 row (finding no longer in gate-findings.json) is named by check and read
+    stale = "ffff0000:m:1:LX-A"
+    nyata.write_text(nyata.read_text(encoding="utf-8").rstrip("\n") +
+                     f"\n| 99 · `{stale}` | …x **y** z… | \"y\" | LX-A | benar |  |\n", encoding="utf-8")
+    capsys.readouterr()
+    assert _review("check", "--doc", doc, "--nyata", out) == 1
+    assert f"baris {stale} tidak cocok" in capsys.readouterr().out
+    # the answered part-2 file is kept unless --timpa
+    fresh = tmp_path / "salinan.md"
+    with pytest.raises(SystemExit, match="--timpa"):
+        _review("make", "--doc", fresh, "--nyata", out)
+    assert "mungkin" in nyata.read_text(encoding="utf-8")
+    assert _review("make", "--doc", tmp_path / "salinan2.md", "--nyata", out, "--timpa") == 0
+    assert "mungkin" not in nyata.read_text(encoding="utf-8") and stale not in nyata.read_text(encoding="utf-8")
+    # read without --nyata writes the kw answer and the fixes to --hasil; a part-1 row edited away is reported
+    _fill(doc, lambda no: ("tidak", "baris diubah") if no == 2 else ("ya", ""), kw="tidak")
+    edited = "\n".join(ln.replace(" | ", " | DIUBAH ", 1) if ln.startswith("| 2 · ") else ln
+                       for ln in doc.read_text(encoding="utf-8").split("\n"))
+    doc.write_text(edited, encoding="utf-8")
+    hasil_path = tmp_path / "hasil" / "tinjauan-hasil.json"
+    capsys.readouterr()
+    assert _review("read", "--doc", doc, "--hasil", hasil_path) == 0
+    hasil = json.loads(hasil_path.read_text(encoding="utf-8"))
+    assert hasil["jawabanKw"] == "tidak" and "catatanNyata" not in hasil
+    (fix,) = hasil["tidakSetuju"]
+    assert fix["no"] == 2 and fix["letakSekarang"].startswith("tidak ditemukan lagi")
+    with pytest.raises(SystemExit):
+        _review("read", "--doc", doc, "--hasil", ROOT / "docs" / "hasil.json")  # never inside the repo
