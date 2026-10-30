@@ -41,6 +41,9 @@ Private Const VK_ESCAPE As Long = 27
 Private Const VK_CONTROL As Long = &H11
 Private Const VK_MENU As Long = &H12
 Private Const ARROW As Long = &H2192&
+Private Const CTX_FIXES As Long = 3                 ' fix1..fix3 in contextMenus14.xml
+Private Const CTX_DATA_ON As Boolean = False         ' ctxEydData: eyd.markData is Task 32's; hidden until then
+Private Const LINK_ARROW As Long = &H2197&           ' the bubble links end in " " & this arrow
 
 Private Type RECT
     Left As Long
@@ -651,7 +654,165 @@ Private Sub LogFail(ByVal what As String)
     End If
 End Sub
 
+' ---------- right-click items (Task 30, customUI14) ----------
+' src/ribbon/contextMenus14.xml gives each tested context menu (Spike 2) the same items, told apart by tag:
+' fix1..fix3, ignore, kbbi, why, data. Word calls getVisible and getLabel for every item each time a menu
+' opens, right after App_WindowBeforeRightClick cached the finding under the click (EydContextFinding), and
+' getLabel even for a hidden item. So the callbacks only read that cache, never invalidate, never raise (an
+' error in a ribbon callback opens a modal VBA dialog) and give "" / False on any failure.
+' The labels are the bubble's texts from the same keys and helpers: EydSaranTexts ("Hapus" for saran ""),
+' btnIgnore, lblKbbi without its link arrow; only a suggestion item adds " (SkripsiKit)" (ctx.eyd.fix).
+
+Public Sub SK_EydCtxGetLabel(ByVal control As Object, ByRef label)
+    On Error Resume Next
+    label = ""
+    label = EydCtxLabel(CStr(control.Tag))
+End Sub
+
+Public Sub SK_EydCtxGetVisible(ByVal control As Object, ByRef visible)
+    On Error Resume Next
+    visible = False
+    visible = EydCtxVisible(CStr(control.Tag))
+End Sub
+
+Public Sub SK_EydCtxOnAction(ByVal control As Object)
+    On Error Resume Next
+    CtxAct CStr(control.Tag)
+End Sub
+
+' The cached right-click finding while it is still in the active document's model (an Apply, Abaikan or a
+' new check drops it; another document is not its own), with the checker idle; else Nothing. Cheap: two
+' Dictionary lookups, no document read.
+Private Function CtxFinding() As Object
+    Dim f As Object
+    If gEydBusy Or gEydStopped Then Exit Function
+    If Documents.Count = 0 Then Exit Function
+    Set f = EydContextFinding()
+    If f Is Nothing Then Exit Function
+    If EydEntryOf(ActiveDocument, f) Is Nothing Then Exit Function
+    Set CtxFinding = f
+End Function
+
+' The suggestion number of a fixN tag (0: not a fix tag).
+Private Function CtxFixNo(ByVal tag As String) As Long
+    If Left$(tag, 3) = "fix" And Len(tag) = 4 Then
+        If Mid$(tag, 4, 1) Like "#" Then CtxFixNo = CLng(Mid$(tag, 4, 1))
+    End If
+End Function
+
+' The label of item tag for the cached finding ("" without one, or for a fix number past its suggestions).
+Public Function EydCtxLabel(ByVal tag As String) As String
+    Dim f As Object, sar As Collection, n As Long
+    Set f = CtxFinding()
+    If f Is Nothing Then Exit Function
+    n = CtxFixNo(tag)
+    If n > 0 Then
+        Set sar = EydSaranTexts(f)
+        If n <= sar.Count And n <= CTX_FIXES Then EydCtxLabel = T("ctx.eyd.fix", sar(n))
+        Exit Function
+    End If
+    Select Case tag
+        Case "ignore": EydCtxLabel = T("form.frmEydBubble.btnIgnore")
+        Case "kbbi": EydCtxLabel = EydLinkText(T("form.frmEydBubble.lblKbbi"))
+        Case "why": EydCtxLabel = T("ctx.eyd.why")
+        Case "data": EydCtxLabel = T("ribbon.bEydData.label")
+    End Select
+End Function
+
+' Whether item tag shows for the cached finding: a suggestion item per suggestion, Abaikan and Mengapa
+' always, the KBBI link as in the bubble (word findings only).
+Public Function EydCtxVisible(ByVal tag As String) As Boolean
+    Dim f As Object, n As Long
+    Set f = CtxFinding()
+    If f Is Nothing Then Exit Function
+    n = CtxFixNo(tag)
+    If n > 0 Then
+        EydCtxVisible = (n <= EydSaranTexts(f).Count And n <= CTX_FIXES)
+        Exit Function
+    End If
+    Select Case tag
+        Case "ignore", "why": EydCtxVisible = True
+        Case "kbbi": EydCtxVisible = (Len(EydFindingKbbi(f)) > 0)
+        Case "data": EydCtxVisible = CTX_DATA_ON
+    End Select
+End Function
+
+' A bubble link caption without its trailing link arrow ("Lihat di KBBI " & arrow -> "Lihat di KBBI").
+Public Function EydLinkText(ByVal s As String) As String
+    s = Trim$(s)
+    If Right$(s, 1) = ChrW(LINK_ARROW) Then s = Trim$(Left$(s, Len(s) - 1))
+    EydLinkText = s
+End Function
+
+' An item was clicked: the same actions as the bubble's buttons and links; Mengapa? opens the bubble.
+Private Sub CtxAct(ByVal tag As String)
+    Dim f As Object, n As Long
+    On Error GoTo Fail
+    Set f = CtxFinding()
+    If f Is Nothing Then Exit Sub
+    n = CtxFixNo(tag)
+    If n > 0 Then
+        EydBubbleAction "apply", CStr(f("id")), n - 1
+        Exit Sub
+    End If
+    Select Case tag
+        Case "ignore": EydBubbleAction "ignore", CStr(f("id")), 0
+        Case "kbbi": EydBubbleLink EydFindingKbbi(f)
+        Case "why"
+            EydBubbleSelectionLeft                      ' asked for: a dismissed bubble shows again
+            EydShowBubble f, Selection.Range
+        Case "data": SK_Run "eyd.markData"
+    End Select
+    Exit Sub
+Fail:
+    LogFail "right-click " & tag
+End Sub
+
 ' ---------- test hooks ----------
+
+' The tags of one context menu in contextMenus14.xml order.
+Private Function CtxTags() As Variant
+    CtxTags = Array("fix1", "fix2", "fix3", "ignore", "kbbi", "why", "data")
+End Function
+
+' App_WindowBeforeRightClick's work at the selection (no real right-click needed).
+Public Sub SK_EYD_FireRightClick()
+    EydOnRightClick Selection
+End Sub
+
+' The labels of the visible items for the cached finding, in menu order, through the real callbacks
+' ("" when none shows).
+Public Function SK_EYD_CtxProbe() As String
+    Dim tg As Variant, s As String, v As String
+    For Each tg In CtxTags()
+        v = SK_EYD_CtxItem(CStr(tg))
+        If Left$(v, 2) = "1|" Then
+            If Len(s) > 0 Then s = s & "|"
+            s = s & Mid$(v, 3)
+        End If
+    Next tg
+    SK_EYD_CtxProbe = s
+End Function
+
+' "<visible 1/0>|<label>" of one item through the real callbacks (a stand-in control).
+Public Function SK_EYD_CtxItem(ByVal tag As String) As String
+    Dim c As New clsRibbonCtl, vis As Variant, lb As Variant
+    c.Id = "ctxEyd_" & tag
+    c.Tag = tag
+    vis = True
+    lb = "?"
+    SK_EydCtxGetVisible c, vis
+    SK_EydCtxGetLabel c, lb
+    If CBool(vis) Then SK_EYD_CtxItem = "1|" & CStr(lb) Else SK_EYD_CtxItem = "0|" & CStr(lb)
+End Function
+
+' A click on one item through the real callback.
+Public Sub SK_EYD_CtxClick(ByVal tag As String)
+    Dim c As New clsRibbonCtl
+    c.Id = "ctxEyd_" & tag
+    c.Tag = tag
+    SK_EydCtxOnAction c
+End Sub
 
 ' Test mode (SK_SetTestMode): fakes off, no bubble, no hook.
 Public Sub EydBubbleTestReset()

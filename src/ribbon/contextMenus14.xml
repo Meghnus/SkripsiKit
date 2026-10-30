@@ -1,0 +1,62 @@
+<!-- Task 30: the EYD right-click items (customUI14 only; Word 2007 reads customUI.xml and gets none).
+     tools/build.py inserts this block after </ribbon> of src/ribbon/customUI.xml to make customUI14.xml.
+     Spike 2: menu ids as Word 2021 shows them; insertBeforeMso="Cut" puts the items first in the text,
+     table, heading, list and footnote menus and directly under Word's spelling block in ContextMenuSpell.
+     Control ids are unique across the part (one suffix per menu); the callbacks are shared and read the
+     tag. Labels and visibility come from the finding App_WindowBeforeRightClick cached (modEydUI). -->
+<contextMenus>
+  <contextMenu idMso="ContextMenuText">
+    <button id="ctxEydFix1_Text" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix2_Text" tag="fix2" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix3_Text" tag="fix3" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydIgnore_Text" tag="ignore" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydKbbi_Text" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydWhy_Text" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydData_Text" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+  </contextMenu>
+  <contextMenu idMso="ContextMenuSpell">
+    <button id="ctxEydFix1_Spell" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix2_Spell" tag="fix2" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix3_Spell" tag="fix3" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydIgnore_Spell" tag="ignore" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydKbbi_Spell" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydWhy_Spell" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydData_Spell" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+  </contextMenu>
+  <contextMenu idMso="ContextMenuTextTable">
+    <button id="ctxEydFix1_Table" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix2_Table" tag="fix2" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix3_Table" tag="fix3" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydIgnore_Table" tag="ignore" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydKbbi_Table" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydWhy_Table" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydData_Table" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+  </contextMenu>
+  <contextMenu idMso="ContextMenuHeading">
+    <button id="ctxEydFix1_Heading" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix2_Heading" tag="fix2" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix3_Heading" tag="fix3" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydIgnore_Heading" tag="ignore" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydKbbi_Heading" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydWhy_Heading" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydData_Heading" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+  </contextMenu>
+  <contextMenu idMso="ContextMenuList">
+    <button id="ctxEydFix1_List" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix2_List" tag="fix2" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix3_List" tag="fix3" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydIgnore_List" tag="ignore" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydKbbi_List" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydWhy_List" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydData_List" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+  </contextMenu>
+  <contextMenu idMso="ContextMenuFootnote">
+    <button id="ctxEydFix1_Footnote" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix2_Footnote" tag="fix2" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydFix3_Footnote" tag="fix3" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydIgnore_Footnote" tag="ignore" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydKbbi_Footnote" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydWhy_Footnote" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxEydData_Footnote" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+  </contextMenu>
+</contextMenus>

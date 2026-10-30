@@ -557,5 +557,7 @@
  "msg.eyd.keySaved": "The Check EYD shortcut is now {0}.",
  "msg.eyd.keyNone": "Check EYD now has no shortcut. The Check EYD button on the ribbon still works.",
  "msg.eyd.keyQuiet": "Check EYD shortcut now: {0}. Free choices in this Word: {1}.",
- "msg.eyd.keyLater": "The Check EYD shortcut {0} applies when SkripsiKit is switched on again."
+ "msg.eyd.keyLater": "The Check EYD shortcut {0} applies when SkripsiKit is switched on again.",
+ "ctx.eyd.fix": "{0} (SkripsiKit)",
+ "ctx.eyd.why": "Why? (EYD)"
 }

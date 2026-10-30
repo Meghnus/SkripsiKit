@@ -30,6 +30,13 @@ WD_DO_NOT_SAVE = 0
 # MISSING on Word 2007-2013, which stops the whole project from compiling.
 ALLOWED_REFS = {"VBA", "Word", "stdole", "Normal", "MSForms"}
 REFS_FILE = GEN / "references.txt"
+# Task 30 (Spike 2): Word 2010+ reads only the 2009/07 part when both exist; Word 2007 reads only the 2006/01
+# part. The 14 part is the 2006 ribbon byte for byte plus the right-click block, so both come from one source.
+UI14_REL = ('<Relationship Id="skCustomUI14" '
+            'Type="http://schemas.microsoft.com/office/2007/relationships/ui/extensibility" '
+            'Target="customUI/customUI14.xml"/>')
+NS_2006 = "http://schemas.microsoft.com/office/2006/01/customui"
+NS_2009 = "http://schemas.microsoft.com/office/2009/07/customui"
 UI_REL = ('<Relationship Id="skCustomUI" '
           'Type="http://schemas.microsoft.com/office/2006/relationships/ui/extensibility" '
           'Target="customUI/customUI.xml"/>')
@@ -298,18 +305,40 @@ def inject_macro_table(dotm: Path, modules) -> None:
     tmp.replace(dotm)
 
 
-def inject_ribbon(dotm: Path, xml_path: Path) -> None:
+def customui14(ribbon: bytes, menus: bytes) -> bytes:
+    """customUI14.xml: customUI.xml with the 2009/07 namespace and the <contextMenus> block of menus (its
+    leading comment dropped) right after </ribbon>; everything else, onLoad included, stays as it is."""
+    text = ribbon.decode("ascii")
+    frag = menus.decode("ascii")
+    if text.count(NS_2006) != 1 or text.count("</ribbon>") != 1 or frag.count("<contextMenus>") != 1:
+        raise SystemExit("build: customUI.xml / contextMenus14.xml not in the expected shape")
+    frag = frag[frag.index("<contextMenus>"):].rstrip()
+    text = text.replace(NS_2006, NS_2009, 1)
+    text = text.replace("</ribbon>", "</ribbon>\n" + "\n".join("  " + ln for ln in frag.split("\n")), 1)
+    return text.encode("ascii")
+
+
+def inject_ribbon(dotm: Path, xml_path: Path, menus_path: Path | None = None) -> None:
+    """The 2006/01 part customUI/customUI.xml and, with menus_path (the product build), the 2009/07 part
+    customUI/customUI14.xml (customui14) with its own relationship. The spike probes pass no menus_path."""
     tmp = dotm.with_suffix(".tmp")
+    ribbon = xml_path.read_bytes()
     with zipfile.ZipFile(dotm) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as zout:
         for item in zin.infolist():
+            if item.filename in ("customUI/customUI.xml", "customUI/customUI14.xml"):
+                continue
             data = zin.read(item.filename)
             if item.filename == "_rels/.rels":
                 text = data.decode("utf-8")
-                if "skCustomUI" not in text:
+                if 'Id="skCustomUI"' not in text:
                     text = text.replace("</Relationships>", UI_REL + "</Relationships>")
+                if menus_path is not None and 'Id="skCustomUI14"' not in text:
+                    text = text.replace("</Relationships>", UI14_REL + "</Relationships>")
                 data = text.encode("utf-8")
             zout.writestr(item, data)
-        zout.writestr("customUI/customUI.xml", xml_path.read_bytes())
+        zout.writestr("customUI/customUI.xml", ribbon)
+        if menus_path is not None:
+            zout.writestr("customUI/customUI14.xml", customui14(ribbon, menus_path.read_bytes()))
     tmp.replace(dotm)
 
 
@@ -399,7 +428,7 @@ def build() -> Path:
             if out.exists():
                 out.unlink()
     inject_macro_table(out, modules)
-    inject_ribbon(out, SRC / "ribbon" / "customUI.xml")
+    inject_ribbon(out, SRC / "ribbon" / "customUI.xml", SRC / "ribbon" / "contextMenus14.xml")
     return out
 
 

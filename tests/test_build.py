@@ -5,6 +5,7 @@ import re
 import subprocess
 import sys
 import zipfile
+import xml.etree.ElementTree as ET
 
 import pytest
 
@@ -41,6 +42,67 @@ def test_dotm_has_ribbon_part():
     with zipfile.ZipFile(DOTM) as z:
         assert "customUI/customUI.xml" in z.namelist()
         assert "skCustomUI" in z.read("_rels/.rels").decode()
+
+
+CTX_MENUS = ["ContextMenuText", "ContextMenuSpell", "ContextMenuTextTable", "ContextMenuHeading", "ContextMenuList",
+             "ContextMenuFootnote"]
+CTX_TAGS = ["fix1", "fix2", "fix3", "ignore", "kbbi", "why", "data"]
+NS14 = "{http://schemas.microsoft.com/office/2009/07/customui}"
+
+
+def _ui_parts():
+    with zipfile.ZipFile(DOTM) as z:
+        return (z.read("customUI/customUI.xml").decode("ascii"), z.read("customUI/customUI14.xml").decode("ascii"),
+                z.read("_rels/.rels").decode("utf-8"))
+
+
+def _ribbon_child(text):
+    return text[text.index("<ribbon>"):text.index("</ribbon>") + len("</ribbon>")]
+
+
+def test_customui14_part_matches_ribbon():
+    """Task 30 (Spike 2 question 4): the 14 part holds the 2006 ribbon byte for byte plus contextMenus, and
+    has its own relationship; Word 2007 reads only customUI.xml, which has no context items."""
+    ui06, ui14, rels = _ui_parts()
+    assert _ribbon_child(ui14) == _ribbon_child(ui06)
+    assert ui06 == (ROOT / "src" / "ribbon" / "customUI.xml").read_text(encoding="ascii")
+    assert "contextMenu" not in ui06
+    root = ET.fromstring(ui14)
+    assert root.tag == NS14 + "customUI"
+    assert [c.tag for c in root] == [NS14 + "ribbon", NS14 + "contextMenus"]
+    rel = re.search(r'<Relationship [^>]*Id="skCustomUI14"[^>]*/>', rels)
+    assert rel, rels
+    assert 'Type="http://schemas.microsoft.com/office/2007/relationships/ui/extensibility"' in rel.group(0)
+    assert 'Target="customUI/customUI14.xml"' in rel.group(0)
+    assert rels.count('Id="skCustomUI"') == 1
+
+
+def test_customui14_onload_same_as_2006_part():
+    """Both parts name onLoad="SK_RibbonOnLoad" (Word 2021 loads only the 14 part, so it still runs once);
+    the contextMenus block names only the six menus Spike 2 saw, never ContextMenuFootnotes, and every item
+    sits before Cut in the same order."""
+    ui06, ui14, _ = _ui_parts()
+    assert ET.fromstring(ui06).get("onLoad") == "SK_RibbonOnLoad"
+    assert ET.fromstring(ui14).get("onLoad") == "SK_RibbonOnLoad"
+    menus = ET.fromstring(ui14).find(NS14 + "contextMenus")
+    assert [m.get("idMso") for m in menus] == CTX_MENUS
+    assert "ContextMenuFootnotes" not in ui14
+    for m in menus:
+        assert [b.get("tag") for b in m] == CTX_TAGS, m.get("idMso")
+        assert {b.get("insertBeforeMso") for b in m} == {"Cut"}
+        assert {b.tag for b in m} == {NS14 + "button"}
+
+
+def test_customui14_builder_keeps_the_ribbon_bytes():
+    """build.customui14 alone: namespace swapped once, the block right after </ribbon>, the rest unchanged."""
+    ui06 = (ROOT / "src" / "ribbon" / "customUI.xml").read_bytes()
+    menus = (ROOT / "src" / "ribbon" / "contextMenus14.xml").read_bytes()
+    ui14 = build.customui14(ui06, menus).decode("ascii")
+    head, tail = ui06.decode("ascii").split("</ribbon>")
+    head14, tail14 = ui14.split("</ribbon>")
+    assert head14 == head.replace(build.NS_2006, build.NS_2009, 1)
+    assert tail14.lstrip().startswith("<contextMenus>") and tail14.endswith(tail)
+    assert "<!--" not in tail14                                      # the fragment's own comment stays out
 
 
 def test_version_macro(word):

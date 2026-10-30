@@ -416,3 +416,225 @@ def test_busy_selection_shows_no_bubble(live, eyd, new_doc):
     finally:
         live.Run("SK_EYD_SetBusy", False)
     assert counters(live)["bubbleShows"] == 0
+
+
+# ---------- right-click items (Task 30, customUI14) ----------
+
+CTX_TAGS = ["fix1", "fix2", "fix3", "ignore", "kbbi", "why", "data"]
+CTX_CALLBACKS = ("SK_EydCtxGetLabel", "SK_EydCtxGetVisible", "SK_EydCtxOnAction")
+CTX_RESIKO = "risiko (SkripsiKit)|Abaikan|Lihat di KBBI|Mengapa? (EYD)"
+
+
+def ctx_items(w):
+    """tag -> (visible, label) of every right-click item for the cached finding, via the real callbacks."""
+    out = {}
+    for tag in CTX_TAGS:
+        vis, label = w.Run("SK_EYD_CtxItem", tag).split("|", 1)
+        out[tag] = (vis == "1", label)
+    return out
+
+
+def right_click(w, d, pos):
+    """The cursor at pos, then App_WindowBeforeRightClick's work (Word moves the caret there first, Spike 2)."""
+    d.Range(pos, pos).Select()
+    w.Run("SK_EYD_FireRightClick")
+
+
+def ui_lang(ui):
+    return "en" if ui.endswith("En") else "id"
+
+
+def test_ctx_probe_for_resiko(eyd, word, new_doc):
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi."])
+    finding(eyd, "resiko")
+    right_click(word, d, 8)
+    assert word.Run("SK_EYD_CtxProbe") == CTX_RESIKO
+    items = ctx_items(word)
+    assert all(items[t][0] for t in ("fix1", "ignore", "kbbi", "why"))
+    assert not any(items[t][0] for t in ("fix2", "fix3", "data"))   # one suggestion; data quotes are Task 32
+    assert items["fix2"][1] == "" and items["fix3"][1] == ""
+
+
+def test_ctx_hidden_without_finding(eyd, word, new_doc):
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi."])
+    finding(eyd, "resiko")
+    right_click(word, d, 2)                                     # inside "Hasil": no finding
+    assert word.Run("SK_EYD_CtxProbe") == ""
+    assert ctx_items(word) == {t: (False, "") for t in CTX_TAGS}
+
+
+def test_ctx_message_only_finding_has_no_fix_item(eyd, word, new_doc):
+    """saran [] (AB-04): Abaikan and Mengapa? only, as the bubble has no Terapkan and no KBBI link there."""
+    run(word, "settings.langId")
+    d = new_doc(["2020 merupakan tahun pertama penelitian."])
+    f = finding(eyd, "2020", "AB-04")
+    assert f["saran"] == []
+    right_click(word, d, 1)
+    assert word.Run("SK_EYD_CtxProbe") == "Abaikan|Mengapa? (EYD)"
+
+
+def test_ctx_labels_identical_to_bubble(eyd, word, new_doc):
+    """The same finding gives the same texts in the bubble and in the menu, from the same lang keys: the
+    suggestion (also "Hapus" for saran [""]), Abaikan and the KBBI link (the menu drops the link arrow). The
+    " (SkripsiKit)" suffix on a suggestion item is the only other difference. Both UI languages."""
+    for ui in ("settings.langId", "settings.langEn"):
+        run(word, ui)
+        try:
+            d = new_doc(["Hasil resiko tinggi."])
+            f = finding(eyd, "resiko")
+            shown = probe(word, f["id"])
+            saran = shown[0].split(f" {ARROW} ")[1]
+            right_click(word, d, 8)
+            assert json.loads(word.Run("SK_EYD_BubbleProbe"))["id"] == f["id"]   # the bubble's finding
+            items = ctx_items(word)
+            suffix = lang("ctx.eyd.fix", ui_lang(ui)).replace("{0}", "")
+            assert suffix == " (SkripsiKit)"
+            assert items["fix1"][1] == saran + suffix
+            assert items["ignore"][1] == shown[4] == lang("form.frmEydBubble.btnIgnore", ui_lang(ui))
+            assert items["kbbi"][1] + f" {NE}" == shown[6]
+            assert items["why"][1] == lang("ctx.eyd.why", ui_lang(ui))
+            d = new_doc(["Kegiatan ini meliputi: persiapan, pelaksanaan, dan evaluasi."])
+            f = finding(eyd, ":", "TD-01")
+            shown = probe(word, f["id"])
+            right_click(word, d, d.Content.Text.index(":"))
+            items = ctx_items(word)
+            assert items["fix1"][1] == shown[0].split(f" {ARROW} ")[1] + suffix
+            assert items["fix1"][1] == lang("eyd.saran.delete", ui_lang(ui)) + suffix
+        finally:
+            run(word, "settings.langId")
+    assert lang("ctx.eyd.why") == "Mengapa? (EYD)"
+
+
+def test_ctx_more_suggestions_give_more_items(eyd, word, new_doc):
+    """Two suggestions: two items in the bubble's order (its cboSaran list)."""
+    run(word, "settings.langId")
+    with eyd_advanced(eyd):
+        d = new_doc(["Iuran bulanan sebesar 15.000,- per anggota."])
+        f = finding(eyd, "15.000,-", "AB-06")
+        right_click(word, d, d.Content.Text.index("15.000") + 2)
+        items = ctx_items(word)
+        bubble = word.Run("SK_FormProbe", "eydbubblesaran:" + f["id"]).split("|")[2].split(";")
+    assert [items["fix1"], items["fix2"], items["fix3"]] == [
+        (True, bubble[0] + " (SkripsiKit)"), (True, bubble[1] + " (SkripsiKit)"), (False, "")]
+
+
+def test_ctx_callbacks_do_not_raise(eyd, word, new_doc):
+    """No cached finding, a stale one (a new check made new ids), another document and no document at all:
+    every getLabel / getVisible gives "" / False and nothing raises; a click does nothing."""
+    run(word, "settings.langId")
+    hidden = {t: (False, "") for t in CTX_TAGS}
+    d = new_doc(["Hasil resiko tinggi."])
+    d.Range(8, 8).Select()
+    word.Run("SK_EYD_FireRightClick")                           # before any check of this document
+    assert ctx_items(word) == hidden
+    finding(eyd, "resiko")
+    right_click(word, d, 8)
+    assert ctx_items(word)["fix1"][0] is True
+    eyd.doc_check()                                             # the cached finding is no longer the model's
+    assert ctx_items(word) == hidden
+    word.Run("SK_EYD_CtxClick", "fix1")
+    assert d.Content.Text.startswith("Hasil resiko")
+    finding(eyd, "resiko")
+    right_click(word, d, 8)
+    other = new_doc(["Teks lain."])                             # another document is active
+    assert ctx_items(word) == hidden
+    other.Close(0)
+    d.Activate()
+    assert ctx_items(word)["fix1"][0] is True
+    d.Close(0)
+    assert ctx_items(word) == hidden                            # no document (or not its document)
+    for t in CTX_TAGS:
+        word.Run("SK_EYD_CtxClick", t)
+    assert word.Run("SK_EYD_CtxProbe") == ""
+
+
+def test_ctx_hidden_while_busy(eyd, word, new_doc):
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi."])
+    finding(eyd, "resiko")
+    right_click(word, d, 8)
+    word.Run("SK_EYD_SetBusy", True)
+    try:
+        assert word.Run("SK_EYD_CtxProbe") == ""
+    finally:
+        word.Run("SK_EYD_SetBusy", False)
+    assert word.Run("SK_EYD_CtxProbe") == CTX_RESIKO
+
+
+def test_ctx_fix_item_applies(eyd, word, new_doc):
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi."])
+    finding(eyd, "resiko")
+    right_click(word, d, 8)
+    word.Run("SK_EYD_CtxClick", "fix1")
+    assert d.Content.Text.startswith("Hasil risiko tinggi.")
+    assert word.Run("SK_EYD_CtxProbe") == ""                    # the finding left the model
+
+
+def test_ctx_ignore_kbbi_and_why(eyd, word, new_doc):
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi."])
+    f = finding(eyd, "resiko")
+    right_click(word, d, 8)
+    word.Run("SK_ClearLastMessage")
+    word.Run("SK_EYD_CtxClick", "kbbi")                         # quiet mode: EydOpenUrl notifies the link
+    assert word.Run("SK_LastMessage") == f["urlKbbi"]
+    word.Run("EydHideBubble")
+    word.Run("SK_EYD_ResetCounters")
+    word.Run("SK_EYD_CtxClick", "why")                          # Mengapa? opens the bubble at the word
+    c = counters(word)
+    assert (c["bubbleShows"], c["bubbleShown"]) == (1, 1)
+    word.Run("SK_EYD_CtxClick", "ignore")
+    assert counters(word)["bubbleShown"] == 0
+    assert word.Run("SK_EYD_BubbleProbe") == "null"
+    assert word.Run("SK_EYD_CtxProbe") == ""
+    assert d.Content.Text.startswith("Hasil resiko tinggi.")    # Abaikan never changes the text
+
+
+def test_ctx_ids_unique_and_callbacks_prefixed():
+    """Every control id of contextMenus14.xml is unique; every getLabel / getVisible / onAction value starts
+    with SK_ and is defined exactly once in src/vba (Word finds a callback by macro name across all loaded
+    templates, Spike 2 finding 1)."""
+    import xml.etree.ElementTree as ET
+    root = ET.fromstring((ROOT / "src" / "ribbon" / "contextMenus14.xml").read_text(encoding="ascii"))
+    ids = [el.get("id") for el in root.iter() if el.get("id")]
+    assert len(ids) == 6 * len(CTX_TAGS) and len(set(ids)) == len(ids)
+    assert all(i.startswith("ctxEyd") for i in ids)
+    names = {el.get(a) for el in root.iter() for a in ("getLabel", "getVisible", "onAction") if el.get(a)}
+    assert names == set(CTX_CALLBACKS)
+    src = [p.read_text(encoding="ascii") for p in sorted(VBA.glob("*.bas")) + sorted(VBA.glob("*.cls"))]
+    for n in names:
+        assert n.startswith("SK_")
+        hits = sum(len(re.findall(rf"^Public Sub {n}\(", s, re.M)) for s in src)
+        assert hits == 1, n
+
+
+def test_ctx_callbacks_start_with_resume_next():
+    """A run-time error in a ribbon callback opens a modal VBA dialog: each callback's first line is
+    On Error Resume Next."""
+    text = module("modEydUI.bas")
+    for n in CTX_CALLBACKS:
+        body = proc_body(text, n).splitlines()
+        assert body[1].strip() == "On Error Resume Next", n
+
+
+def test_wbrc_handler_never_invalidates(eyd, word, new_doc):
+    """Spike 2 question 3: Word asks getVisible / getLabel at every menu open, so the right-click handler only
+    caches the finding; no InvalidateControl there or in the callbacks. After a fake right-click event the
+    callbacks read the cached finding."""
+    ev = module("clsEydEvents.cls")
+    m = re.search(r"Sub App_WindowBeforeRightClick\(.*?End Sub", ev, re.S)
+    assert m and "Invalidate" not in m.group(0)
+    assert "Invalidate" not in proc_body(module("modEydLive.bas"), "EydOnRightClick")
+    ui = module("modEydUI.bas")
+    for n in CTX_CALLBACKS + ("CtxFinding", "EydCtxLabel", "EydCtxVisible"):
+        assert "Invalidate" not in proc_body(ui, n), n
+    run(word, "settings.langId")
+    d = new_doc(["Hasil resiko tinggi."])
+    finding(eyd, "resiko")
+    before = word.Run("SK_RibbonCountInvalidations")
+    right_click(word, d, 8)
+    assert word.Run("SK_EYD_CtxProbe") == CTX_RESIKO
+    assert word.Run("SK_RibbonCountInvalidations") == before
