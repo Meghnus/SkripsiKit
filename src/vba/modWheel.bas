@@ -41,6 +41,7 @@ Private Declare PtrSafe Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByR
 Private Declare PtrSafe Function FindWindowW Lib "user32" (ByVal lpClassName As LongPtr, _
     ByVal lpWindowName As LongPtr) As LongPtr
 Private Declare PtrSafe Function GetAncestor Lib "user32" (ByVal hwnd As LongPtr, ByVal gaFlags As Long) As LongPtr
+Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
 Private Declare PtrSafe Function IsWindowVisible Lib "user32" (ByVal hwnd As LongPtr) As Long
 Private Declare PtrSafe Function GetClassNameW Lib "user32" (ByVal hwnd As LongPtr, ByVal lpClassName As LongPtr, _
     ByVal nMaxCount As Long) As Long
@@ -62,6 +63,7 @@ Private Declare Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByRef Desti
 Private Declare Function FindWindowW Lib "user32" (ByVal lpClassName As Long, _
     ByVal lpWindowName As Long) As Long
 Private Declare Function GetAncestor Lib "user32" (ByVal hwnd As Long, ByVal gaFlags As Long) As Long
+Private Declare Function GetForegroundWindow Lib "user32" () As Long
 Private Declare Function IsWindowVisible Lib "user32" (ByVal hwnd As Long) As Long
 Private Declare Function GetClassNameW Lib "user32" (ByVal hwnd As Long, ByVal lpClassName As Long, _
     ByVal nMaxCount As Long) As Long
@@ -167,6 +169,16 @@ Public Function SK_WheelProc(ByVal nCode As Long, ByVal wParam As Long, ByVal lP
     If handled Then SK_WheelProc = 1                                ' scrolled here: the form gets no copy
 End Function
 
+' The drop-down branch of OnWheel acts only when the foreground window is the hooked form itself
+' (Task 31 review I1). Pure, so the test can call it with fake handles.
+#If VBA7 Then
+Public Function WheelDropDownAllowed(ByVal fg As LongPtr, ByVal formHwnd As LongPtr) As Boolean
+#Else
+Public Function WheelDropDownAllowed(ByVal fg As Long, ByVal formHwnd As Long) As Boolean
+#End If
+    WheelDropDownAllowed = (fg <> 0 And fg = formHwnd)
+End Function
+
 ' Signed wheel delta from the high word of MOUSEHOOKSTRUCTEX.mouseData (120 per notch, up > 0).
 Public Function WheelDelta(ByVal mouseData As Long) As Long
     WheelDelta = (mouseData And &HFFFF0000) \ &H10000
@@ -207,6 +219,10 @@ Private Function OnWheel(ByVal hwnd As Long, ByRef pt As POINTAPI, ByVal delta A
         ' An open drop-down list is a window of its own (owner round 4: the Setup lists); while the
         ' form is modal nothing else of Word's takes the wheel, except Word's own main window.
         If RootClass(hwnd) = "OpusApp" Then Exit Function
+        ' Task 31 review I1: only while our form is the foreground window (its drop-down list open). A
+        ' modeless form (the EYD panel) stays hooked while Word's own dialogs, the bubble or other windows
+        ' of this thread are in front: their wheel is theirs.
+        If Not WheelDropDownAllowed(GetForegroundWindow(), mFormHwnd) Then Exit Function
         If TypeName(mForm.ActiveControl) <> "ComboBox" Then Exit Function
         Set target = mForm.ActiveControl
     Else

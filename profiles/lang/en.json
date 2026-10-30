@@ -581,5 +581,8 @@
  "eyd.cat.A": "A safe",
  "eyd.cat.B": "B suggestion",
  "eyd.cat.C": "C advanced",
- "eyd.cat.off": "off"
+ "eyd.cat.off": "off",
+ "eyd.panel.noDoc": "No document is open.",
+ "eyd.panel.otherDoc": "That list belonged to another document; these are the active document's findings.",
+ "eyd.panel.listChanged": "The list of fixes changed, so nothing was applied. Check this list, then click Apply again."
 }

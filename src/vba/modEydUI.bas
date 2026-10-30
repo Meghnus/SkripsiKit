@@ -913,21 +913,25 @@ Public Function EydLiveGlobalOn() As Boolean
     If VarType(v) = vbBoolean Then EydLiveGlobalOn = v
 End Function
 
-' eyd.panel, after its check (modEyd RunCheckAction): opens the panel, or brings the open one up to date
-' (and out of its confirm mode).
+' eyd.panel, after its check (modEyd RunCheckAction, whose SK_EydInvalidateCount already refilled an open
+' panel in its list mode): opens the panel, or brings the open one up to date (and out of its confirm mode).
+' The list gets the focus (review I1: never cboGroup, whose drop-down branch in modWheel takes the wheel).
 Public Sub EydOpenPanel()
     mPanelOpen = True
-    mPanelDirty = False
-    If SK_IsQuiet() Then Exit Sub
+    If SK_IsQuiet() Then
+        mPanelDirty = False
+        Exit Sub
+    End If
     On Error GoTo Fail
     If mPanelLoaded Then
-        frmEydPanel.Refill
+        If frmEydPanel.InConfirm() Or mPanelDirty Then frmEydPanel.Refill
     Else
         Load frmEydPanel                                ' UserForm_Initialize fills it
         mPanelLoaded = True
         PlacePanel
     End If
     If Not frmEydPanel.Visible Then frmEydPanel.Show vbModeless
+    frmEydPanel.FocusList
     Exit Sub
 Fail:
     PanelLog "open"
@@ -960,6 +964,16 @@ Public Function EydPanelOpen() As Boolean
     EydPanelOpen = mPanelOpen
 End Function
 
+' True when frmEydPanel is loaded as the open panel (not in quiet mode).
+Public Function EydPanelIsLoaded() As Boolean
+    EydPanelIsLoaded = mPanelLoaded
+End Function
+
+' frmEydPanel.Refill: whatever was pending is now shown (review minor).
+Public Sub EydPanelFilled()
+    mPanelDirty = False
+End Sub
+
 ' The model changed (SK_EydInvalidateCount: a check, a live tick, Apply, Abaikan, a drop, another document):
 ' the open panel refills at once, or at the next EydPanelSync while the checker is busy (R3).
 Public Sub EydPanelChanged()
@@ -968,14 +982,14 @@ Public Sub EydPanelChanged()
     EydPanelSync
 End Sub
 
-' A pending refill of the open panel, once the checker is idle; never in the confirm mode, whose list stays
-' the one shown until Terapkan or Batal.
+' A pending refill of the open panel, once the checker is idle (frmEydPanel.SyncFromModel). The confirm mode
+' keeps the list shown until Terapkan or Batal (Terapkan checks it is still the current one, review C1),
+' unless another document became active: then the list mode of that document, with a note.
 Public Sub EydPanelSync()
     If Not mPanelDirty Or Not mPanelLoaded Or gEydBusy Then Exit Sub
     On Error GoTo Fail
-    If frmEydPanel.InConfirm() Then Exit Sub
     mPanelDirty = False
-    frmEydPanel.Refill
+    frmEydPanel.SyncFromModel
     Exit Sub
 Fail:
     PanelLog "refresh"

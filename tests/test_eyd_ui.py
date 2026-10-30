@@ -956,3 +956,102 @@ def test_panel_source_rules():
     assert "MsgBox" not in code and "Notify " not in code
     body = proc_body(code, "btnApplySafe_Click")
     assert re.search(r"ApplySafeAllowed\(\s*\w+\s*,\s*\w+\s*\)", body)
+
+
+# ---------- panel, review fix round 1 ----------
+
+PANEL_HANDLERS = ["lstFindings_Click", "cboGroup_Change", "chkLiveDoc_Click"] + [
+    f"{b}_Click" for b in ROW_BUTTONS + ["btnApplySafe", "btnConfirm", "btnCancel", "btnRecheck", "btnClose"]]
+
+
+def safe_ids(w):
+    return [s["id"] for s in reversed(json.loads(w.Run("SK_EYD_SafeList")))]
+
+
+def test_panel_confirm_applies_only_the_shown_list(eyd, word, new_doc):
+    """Review C1: Terapkan applies only while SK_EYD_SafeList is exactly the shown list (set and order). A
+    model change while the confirm list is up (the bubble applied one of them; new text added and checked)
+    applies nothing, shows the current list again with a note and stays in the confirm mode."""
+    run(word, "settings.langId")
+    d = new_doc(["Data dimana diolah dan rencana kedepan disusun."])
+    found = eyd.doc_check()["findings"]
+    kd = {f["teks"]: f["id"] for f in found}
+    assert safe_ids(word) == [kd["dimana"], kd["kedepan"]]
+    note = lang("eyd.panel.listChanged")
+    p = panel(word, f"eydpanel:safe;bubble=apply:{kd['kedepan']};confirm")
+    assert "ke depan" in d.Content.Text                               # the bubble's own Terapkan
+    assert "dimana" in d.Content.Text                                 # nothing applied by the panel
+    assert p["confirm"] is True and p["ids"] == safe_ids(word) and len(p["ids"]) == 1   # re-checked: new id
+    assert p["summary"] == note + " " + fill(lang("eyd.panel.confirmInfo"), 1)
+    assert p["confirmBtn"] == [True, "Terapkan (1)"]
+    p = panel(word, "eydpanel:safe;add=Lalu dimana lagi.;confirm")    # a new safe finding meanwhile
+    assert d.Content.Text.count("dimana") == 2 and d.Revisions.Count == 0
+    assert p["confirm"] is True and p["ids"] == safe_ids(word) and len(p["ids"]) == 2
+    assert p["summary"].startswith(note)
+    p = panel(word, "eydpanel:safe;confirm")                          # unchanged list: applied
+    assert p["confirm"] is False and "dimana" not in d.Content.Text
+    assert p["summary"].startswith(fill(lang("eyd.panel.applied"), 2))
+
+
+def test_panel_handlers_do_nothing_while_busy(eyd, word, new_doc):
+    """Review I2: while the checker works (gEydBusy; a full check calls DoEvents) the panel's handlers return
+    at once: no confirm mode, no selection, no action."""
+    d = new_doc(["Data dimana diolah.", "Hasil resiko tinggi."])
+    eyd.doc_check()
+    d.Range(0, 0).Select()
+    word.Run("EydHideBubble")
+    word.Run("SK_EYD_ResetCounters")
+    text = d.Content.Text
+    word.Run("SK_EYD_SetBusy", True)
+    try:
+        assert panel(word, "eydpanel:safe")["confirm"] is False
+        panel(word, "eydpanel:row=0;btn=btnApply;btn=btnIgnore")
+    finally:
+        word.Run("SK_EYD_SetBusy", False)
+    assert word.Selection.Start == 0 and word.Selection.End == 0
+    assert counters(word)["bubbleShown"] == 0 and d.Content.Text == text
+    assert panel(word, "eydpanel:safe")["confirm"] is True              # idle again: it works
+    code = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    for h in PANEL_HANDLERS:
+        body = proc_body(code, h)
+        first = [ln.strip() for ln in body.splitlines()[1:] if ln.strip() and not ln.strip().startswith(("Dim ", "'"))]
+        assert first[0] == "If gEydBusy Then Exit Sub", h
+
+
+def test_panel_confirm_mode_follows_a_document_switch(eyd, word, new_doc):
+    """Review minor: the confirm list belongs to one document; when another becomes active the panel leaves
+    the confirm mode with a note and lists the active document."""
+    run(word, "settings.langId")
+    a = new_doc(["Hasil resiko tinggi."])
+    fa = eyd.doc_check()["findings"]
+    new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    p = panel(word, "eydpanel:safe;other=" + a.Name)
+    assert word.ActiveDocument.FullName == a.FullName
+    assert p["confirm"] is False and p["ids"] == [f["id"] for f in fa]
+    assert p["summary"].startswith(lang("eyd.panel.otherDoc"))
+
+
+def test_panel_without_document(word):
+    """Review minor: no document open shows a neutral text, not "belum diperiksa"."""
+    run(word, "settings.langId")
+    for d in list(word.Documents):
+        d.Close(0)
+    assert word.Documents.Count == 0
+    p = panel(word)
+    assert p["summary"] == lang("eyd.panel.noDoc") and p["rows"] == []
+
+
+def test_panel_focus_and_single_refill_rules():
+    """Review I1 (panel side): the list takes the focus after Show and after every fill; review minors: a
+    failed fill still leaves the confirm mode, Periksa ulang refills once, a direct fill clears the pending
+    refill, and the confirm list uses the list's own row builder."""
+    code = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    refill = proc_body(code, "Refill")
+    done = refill.split("Done:", 1)[1]
+    assert "ShowMode False" in done and "FocusList" in done and "EydPanelFilled" in refill
+    assert "Refill" not in proc_body(code, "btnRecheck_Click").replace("If Not EydPanelIsLoaded() Then Refill", "")
+    assert "PutRow" in proc_body(code, "FillRows") and "PutRow" in proc_body(code, "ShowSafeList")
+    ui = module("modEydUI.bas")
+    assert "frmEydPanel.FocusList" in proc_body(ui, "EydOpenPanel")
+    assert "SyncFromModel" in proc_body(ui, "EydPanelSync")

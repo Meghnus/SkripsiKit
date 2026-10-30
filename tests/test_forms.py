@@ -207,6 +207,18 @@ def test_wheel_scrolls_the_list_within_its_rows(word):
     assert int(word.Run("SK_WheelProbe", "shortcuts", -5).split("|")[3]) == 0
 
 
+def test_wheel_drop_down_branch_needs_our_form_in_front(word):
+    """Task 31 review I1: the drop-down branch of OnWheel acts only when the hooked form is the foreground
+    window, so a modeless form (the EYD panel) never takes the wheel of Word's dialogs or the bubble."""
+    assert word.Run("WheelDropDownAllowed", 5, 5) is True
+    assert word.Run("WheelDropDownAllowed", 5, 6) is False      # another window of the thread in front
+    assert word.Run("WheelDropDownAllowed", 0, 0) is False      # no form window known
+    code = (ROOT / "src" / "vba" / "modWheel.bas").read_text(encoding="ascii")
+    body = re.search(r"Private Function OnWheel\(.*?End Function", code, re.S).group(0)
+    branch = body.split("If GetAncestor(hwnd, GA_ROOT) <> mFormHwnd Then", 1)[1].split("Else", 1)[0]
+    assert branch.index("WheelDropDownAllowed(GetForegroundWindow(), mFormHwnd)") < branch.index("ActiveControl")
+
+
 def test_wheel_arithmetic_in_vba(word):
     top = lambda t, r, n, v: word.Run("NewTopIndex", t, r, n, v)  # noqa: E731
     assert top(0, 3, 50, 10) == 3

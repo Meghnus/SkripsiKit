@@ -581,5 +581,8 @@
  "eyd.cat.A": "A aman",
  "eyd.cat.B": "B saran",
  "eyd.cat.C": "C lanjutan",
- "eyd.cat.off": "mati"
+ "eyd.cat.off": "mati",
+ "eyd.panel.noDoc": "Tidak ada dokumen yang terbuka.",
+ "eyd.panel.otherDoc": "Daftar tadi milik dokumen lain; kini tampil temuan dokumen yang aktif.",
+ "eyd.panel.listChanged": "Daftar perbaikan berubah, jadi belum ada yang diterapkan. Periksa daftar ini, lalu klik Terapkan lagi."
 }

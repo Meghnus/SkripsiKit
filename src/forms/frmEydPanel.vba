@@ -4,7 +4,7 @@ Option Explicit
 ' modEydUI opens, places, refreshes and closes it (EydOpenPanel, EydPanelChanged, EydClosePanel). It lists
 ' the findings of the active document's model; it never reads the document text itself.
 '   lblSummary   the count per group; or a block of "Terapkan semua yang aman" (R2), the confirm text, or
-'                the result of the last run in front of the counts
+'                a note (the result of the last run, a changed list) in front of the counts
 '   cboGroup     filter: "Semua (n)", then "<group> (n)"; hidden second column: the group key ("" = all)
 '   lstFindings  quote (at most 40 chars) | suggestion (the bubble's text: "Hapus" for "") | category |
 '                hidden finding id. A click selects the finding's text and shows the bubble on it.
@@ -12,15 +12,18 @@ Option Explicit
 '                kamus saya: through the bubble's own actions (EydPanelAct); shown only when they apply
 '   btnApplySafe "Terapkan semua yang aman (n)", hidden below Word 2010 (P13): ApplySafeAllowed (2
 '                arguments; the Track Changes question is SK_EYD_ApplySafe's own), then the confirm mode:
-'                the same list shows SK_EYD_SafeList, with chkTrack, btnConfirm "Terapkan (n)", btnCancel
+'                the same list shows SK_EYD_SafeList, with chkTrack, btnConfirm "Terapkan (n)", btnCancel.
+'                Terapkan applies only when the safe list is still exactly the one shown (review C1).
 '   chkLiveDoc   EydLiveFor (P1); a click runs eyd.toggleLiveDoc; disabled while eyd.live is off
 '   lblProfile   the rules the campus profile lowered (P3); hidden when none
 ' MSForms raises Change / Click for changes made by code too: mFilling makes those handlers do nothing.
+' Every handler returns at once while the checker works (gEydBusy, R3; review I2): a full check calls
+' DoEvents, and the modeless panel stays clickable meanwhile.
 
 Private mFilling As Boolean     ' the code fills or selects: the change handlers do nothing
 Private mConfirm As Boolean     ' confirm mode: the list holds SK_EYD_SafeList
 Private mDocKey As String       ' the document (FullName) the confirm list belongs to
-Private mNote As String         ' shown once in front of the counts (the result of the last run)
+Private mNote As String         ' shown once in front of the counts (the result of the last run, ...)
 Private mGroup As String        ' the group filter ("" = all)
 
 Private Sub UserForm_Initialize()
@@ -42,8 +45,9 @@ End Sub
 ' The list mode, filled from the model of the active document.
 Public Sub Refill()
     Dim doc As Document, fs As Collection, f As Variant, counts As Object, groups As Collection, g As Variant
-    Dim i As Long, sel As Long, n As Long, s As String, parts As String, k As String
+    Dim sel As Long, n As Long, s As String, parts As String, k As String
     mFilling = True
+    EydPanelFilled                                      ' modEydUI: no refill pending any more
     On Error GoTo Fail
     Set doc = EydPanelDoc()
     Set fs = EydPanelFindings(doc)
@@ -66,7 +70,9 @@ Public Sub Refill()
     If sel = 0 Then mGroup = ""
     cboGroup.ListIndex = sel
     FillRows fs
-    If Not EydPanelChecked(doc) Then
+    If doc Is Nothing Then
+        s = T("eyd.panel.noDoc")
+    ElseIf Not EydPanelChecked(doc) Then
         s = T("eyd.panel.notChecked")
     ElseIf fs.Count = 0 Then
         s = T("eyd.panel.none")
@@ -83,14 +89,31 @@ Public Sub Refill()
     chkLiveDoc.Enabled = EydLiveGlobalOn()
     If chkLiveDoc.Enabled Then chkLiveDoc.ControlTipText = "" Else chkLiveDoc.ControlTipText = T("ribbon.tEydLive.screentip")
     lblProfile.Caption = EydPanelProfileText(doc)
-    ShowMode False
     GoTo Done
 Fail:
     WriteLog "WARN  EYD: panel fill failed (" & Err.Number & " " & Err.Description & ")"
     Resume Done
 Done:
+    On Error Resume Next
+    ShowMode False                                      ' also after a failed fill: never stuck in confirm mode
     mFilling = False
     ThemeRefit Me                                       ' the flat button faces follow (modTheme)
+    FocusList
+End Sub
+
+' Review I1: the list holds the focus, never cboGroup (modWheel's drop-down branch); only while shown.
+Public Sub FocusList()
+    On Error Resume Next
+    If Me.Visible Then lstFindings.SetFocus
+End Sub
+
+' One list row: quote, suggestion text, category label, hidden id (the list mode and the confirm mode).
+Private Sub PutRow(ByRef a() As Variant, ByVal r As Long, ByVal teks As String, ByVal saran As String, _
+                   ByVal kategori As String, ByVal id As String)
+    a(r, 0) = EydShortQuote(teks)
+    a(r, 1) = saran
+    a(r, 2) = EydCategoryLabel(kategori)
+    a(r, 3) = id
 End Sub
 
 ' The rows of fs in the group filter (one array: fast for long lists); no row chosen.
@@ -104,10 +127,7 @@ Private Sub FillRows(ByVal fs As Collection)
         ReDim a(0 To n - 1, 0 To 3)
         For Each f In fs
             If Len(mGroup) = 0 Or EydKelompokOf(f) = mGroup Then
-                a(r, 0) = EydShortQuote(CStr(f("teks")))
-                a(r, 1) = EydPanelSaran(f)
-                a(r, 2) = EydCategoryLabel(CStr(f("kategori")))
-                a(r, 3) = CStr(f("id"))
+                PutRow a, r, CStr(f("teks")), EydPanelSaran(f), CStr(f("kategori")), CStr(f("id"))
                 r = r + 1
             End If
         Next f
@@ -154,6 +174,22 @@ Public Function InConfirm() As Boolean
     InConfirm = mConfirm
 End Function
 
+' EydPanelSync (the model changed): the list mode refills; the confirm mode keeps its list, unless the
+' active document is no longer the one it belongs to (then the list mode of that document, with a note).
+Public Sub SyncFromModel()
+    Dim doc As Document
+    If Not mConfirm Then
+        Refill
+        Exit Sub
+    End If
+    Set doc = EydPanelDoc()
+    If Not doc Is Nothing Then
+        If doc.FullName = mDocKey Then Exit Sub
+    End If
+    mNote = T("eyd.panel.otherDoc")
+    Refill
+End Sub
+
 Private Function SelectedId() As String
     If lstFindings.ListIndex < 0 Then Exit Function
     SelectedId = CStr(lstFindings.List(lstFindings.ListIndex, 3))
@@ -161,6 +197,7 @@ End Function
 
 Public Sub lstFindings_Click()
     Dim id As String
+    If gEydBusy Then Exit Sub
     If mFilling Then Exit Sub
     id = SelectedId()
     If Len(id) = 0 Then Exit Sub
@@ -179,16 +216,16 @@ Private Sub lstFindings_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
 End Sub
 
 Public Sub cboGroup_Change()
+    If gEydBusy Then Exit Sub
     If mFilling Then Exit Sub
     If cboGroup.ListIndex < 0 Then Exit Sub
     mGroup = CStr(cboGroup.List(cboGroup.ListIndex, 1))
-    Refill
-    On Error Resume Next
-    lstFindings.SetFocus                                ' the wheel then scrolls the list (modWheel)
+    Refill                                              ' the list then has the focus (FocusList)
 End Sub
 
 ' P1: the document's own "Periksa saat mengetik" (eyd.toggleLiveDoc); the box then shows EydLiveFor again.
 Public Sub chkLiveDoc_Click()
+    If gEydBusy Then Exit Sub
     If mFilling Then Exit Sub
     SK_Run "eyd.toggleLiveDoc"
     mFilling = True
@@ -205,102 +242,157 @@ Private Sub RowAction(ByVal what As String)
 End Sub
 
 Public Sub btnApply_Click()
+    If gEydBusy Then Exit Sub
     RowAction "apply"
 End Sub
 
 Public Sub btnIgnore_Click()
+    If gEydBusy Then Exit Sub
     RowAction "ignore"
 End Sub
 
 Public Sub btnIgnoreAll_Click()
+    If gEydBusy Then Exit Sub
     RowAction "ignoreAll"
 End Sub
 
 Public Sub btnKbbi_Click()
+    If gEydBusy Then Exit Sub
     RowAction "kbbi"
 End Sub
 
 Public Sub btnRule_Click()
+    If gEydBusy Then Exit Sub
     RowAction "rule"
 End Sub
 
 Public Sub btnDisable_Click()
+    If gEydBusy Then Exit Sub
     RowAction "disable"
 End Sub
 
 Public Sub btnAddDict_Click()
+    If gEydBusy Then Exit Sub
     RowAction "dict"
 End Sub
 
 ' R2: ApplySafeAllowed before the confirm mode (2 arguments: no Track Changes question here); a block shows
 ' its message in lblSummary and stays in the list mode.
 Public Sub btnApplySafe_Click()
-    Dim doc As Document, why As String, safe As Object, s As Object, i As Long, r As Long, a() As Variant
+    Dim doc As Document, why As String
+    If gEydBusy Then Exit Sub
     Set doc = EydPanelDoc()
     If doc Is Nothing Then Exit Sub
     If Not ApplySafeAllowed(doc, why) Then
         lblSummary.Caption = why
         Exit Sub
     End If
+    If Not ShowSafeList(doc, "") Then lblSummary.Caption = T("eyd.panel.noSafe")
+End Sub
+
+' The confirm mode with the current SK_EYD_SafeList of doc, in document order (the JSON is in apply order,
+' end to start); note goes in front of the confirm text. False (nothing changed) when the list is empty.
+Private Function ShowSafeList(ByVal doc As Document, ByVal note As String) As Boolean
+    Dim ids As Collection, safe As Object, s As Object, i As Long, r As Long, a() As Variant, track As Boolean
     Set safe = JsonConverter.ParseJson(SK_EYD_SafeList())
-    If safe.Count = 0 Then
-        lblSummary.Caption = T("eyd.panel.noSafe")
-        Exit Sub
-    End If
+    If safe.Count = 0 Then Exit Function
+    track = mConfirm And CBool(chkTrack.Value)          ' a re-shown list keeps the user's choice
     mFilling = True
     ReDim a(0 To safe.Count - 1, 0 To 3)
-    For i = safe.Count To 1 Step -1                     ' SafeList is in apply order (end to start)
+    For i = safe.Count To 1 Step -1
         Set s = safe(i)
-        a(r, 0) = EydShortQuote(CStr(s("teks")))
-        a(r, 1) = EydSaranText(CStr(s("saran")))
-        a(r, 2) = EydCategoryLabel("A")
-        a(r, 3) = CStr(s("id"))
+        PutRow a, r, CStr(s("teks")), EydSaranText(CStr(s("saran"))), "A", CStr(s("id"))
         r = r + 1
     Next i
     lstFindings.Clear
     lstFindings.List = a
     lstFindings.ListIndex = -1
-    chkTrack.Value = False
+    chkTrack.Value = track
     btnConfirm.Caption = T("eyd.panel.confirm", safe.Count)
-    lblSummary.Caption = T("eyd.panel.confirmInfo", safe.Count)
+    lblSummary.Caption = Trim$(note & " " & T("eyd.panel.confirmInfo", safe.Count))
     mDocKey = doc.FullName
     ShowMode True
     mFilling = False
     ThemeRefit Me
-End Sub
+    FocusList
+    ShowSafeList = True
+End Function
 
-' Terapkan (n): SK_EYD_ApplySafe on the document the list belongs to, as tracked changes when chkTrack is
-' ticked; then the list mode with the result in front of the counts.
+' The ids of SK_EYD_SafeList now, in document order, joined with "|" (the shown list's order).
+Private Function SafeIdsNow() As String
+    Dim safe As Object, i As Long, s As String
+    Set safe = JsonConverter.ParseJson(SK_EYD_SafeList())
+    For i = safe.Count To 1 Step -1
+        If Len(s) > 0 Then s = s & "|"
+        s = s & CStr(safe(i)("id"))
+    Next i
+    SafeIdsNow = s
+End Function
+
+Private Function ShownIds() As String
+    Dim i As Long, s As String
+    For i = 0 To lstFindings.ListCount - 1
+        If i > 0 Then s = s & "|"
+        s = s & CStr(lstFindings.List(i, 3))
+    Next i
+    ShownIds = s
+End Function
+
+' Terapkan (n), review C1: only the list the user saw. On the document it belongs to, and only while
+' SK_EYD_SafeList is still exactly the shown ids (set and order); otherwise nothing is applied and the
+' current list is shown again with a note (or the list mode when nothing safe is left). Then
+' SK_EYD_ApplySafe, as tracked changes when chkTrack is ticked, and the list mode with the result.
 Public Sub btnConfirm_Click()
     Dim doc As Document, n As Long
+    If gEydBusy Then Exit Sub
     Set doc = EydPanelDoc()
-    If Not doc Is Nothing Then
-        If doc.FullName = mDocKey Then
-            EydHideBubble
-            n = SK_EYD_ApplySafe(CBool(chkTrack.Value))
-            If n >= 0 Then mNote = T("eyd.panel.applied", n)
-        End If
+    If doc Is Nothing Then
+        Refill
+        Exit Sub
     End If
+    If doc.FullName <> mDocKey Then
+        mNote = T("eyd.panel.otherDoc")
+        Refill
+        Exit Sub
+    End If
+    If SafeIdsNow() <> ShownIds() Then
+        If Not ShowSafeList(doc, T("eyd.panel.listChanged")) Then
+            mNote = T("eyd.panel.listChanged")
+            Refill
+        End If
+        Exit Sub
+    End If
+    EydHideBubble
+    n = SK_EYD_ApplySafe(CBool(chkTrack.Value))
+    If n >= 0 Then mNote = T("eyd.panel.applied", n)
     Refill
 End Sub
 
 Public Sub btnCancel_Click()
+    If gEydBusy Then Exit Sub
     Refill
 End Sub
 
+' Periksa ulang: eyd.panel refills the open panel; a form that is not the open panel (a probe) refills
+' itself (review minor: one refill, not three).
 Public Sub btnRecheck_Click()
+    If gEydBusy Then Exit Sub
     SK_Run "eyd.panel"
-    Refill
+    If Not EydPanelIsLoaded() Then Refill
 End Sub
 
 Public Sub btnClose_Click()
+    If gEydBusy Then Exit Sub
     EydClosePanel
 End Sub
 
 ' Test hook (SK_FormProbe "eydpanel:<ops>"): runs ";"-separated operations as the user would (row=<i>,
 ' btn=<name>, safe, track=<0|1>, confirm, cancel, live, group=<i>), then returns what the form shows (JSON).
+' Model changes from outside while the form is open: bubble=<apply|ignore|ignoreAll>:<id> (the bubble's own
+' action), add=<text> (a new paragraph, then a full check), other=<document name> (that document becomes
+' active, then the sync of EydPanelChanged).
 Public Function ProbeOps(ByVal ops As String) As String
-    Dim op As Variant, k As String, v As String, p As Long
+    Dim op As Variant, k As String, v As String, p As Long, r As Range
     If Len(ops) > 0 Then
         For Each op In Split(ops, ";")
             p = InStr(op, "=")
@@ -328,6 +420,16 @@ Public Function ProbeOps(ByVal ops As String) As String
                 Case "confirm": btnConfirm_Click
                 Case "cancel": btnCancel_Click
                 Case "live": chkLiveDoc_Click
+                Case "bubble"
+                    EydBubbleAction Left$(v, InStr(v, ":") - 1), Mid$(v, InStr(v, ":") + 1), 0
+                Case "add"
+                    Set r = ActiveDocument.Content
+                    r.InsertParagraphAfter
+                    r.InsertAfter v
+                    EydCheckDocument ActiveDocument
+                Case "other"
+                    Documents(v).Activate
+                    SyncFromModel
             End Select
         Next op
     End If
