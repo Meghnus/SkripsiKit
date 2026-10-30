@@ -626,6 +626,7 @@ Public Function EydDefaultSettings() As Object
     d("kbbiUrl") = "https://kbbi.kemendikdasmen.go.id/entri/{0}"
     d("tickSeconds") = 1
     d("pendingUserName") = ""
+    d("pendingUseLocal") = ""               ' "off": a tracked apply-safe switched UseLocalUserInfo on (Task 24)
     Set d("enabledRules") = New Collection
     d("shortcut") = ""                      ' user choice (P11); "-" = none
     d("shortcutChosen") = ""                ' the auto pick (Task 29)
@@ -658,6 +659,16 @@ Private Function EydRuleMeta() As Object
     Set mMeta = m
     mMetaDir = EydDataDir()
     Set EydRuleMeta = m
+End Function
+
+' Task 24 (eyd.enableRules): the ids (as written in rules.json) of the rules with defaultOff true.
+Public Function EydDefaultOffRules() As Collection
+    Dim c As New Collection, m As Object, k As Variant
+    Set m = EydRuleMeta()
+    For Each k In m.Keys
+        If m(k)("defaultOff") Then c.Add CStr(m(k)("id"))
+    Next k
+    Set EydDefaultOffRules = c
 End Function
 
 Private Function IdSet(ByVal name As String) As Object
@@ -861,12 +872,12 @@ End Sub
 ' ---------- the filter pass at the end of EydCheckText ----------
 
 ' Rules whose finding is a word: LX-*, US-*, HM-03, MF-01 (kamus saya makes the word correct).
-Private Function IsWordRule(ByVal id As String) As Boolean
+Public Function EydIsWordRule(ByVal id As String) As Boolean
     Select Case Left$(id, 3)
     Case "LX-", "US-"
-        IsWordRule = True
+        EydIsWordRule = True
     Case Else
-        IsWordRule = (id = "HM-03" Or id = "MF-01")
+        EydIsWordRule = (id = "HM-03" Or id = "MF-01")
     End Select
 End Function
 
@@ -921,7 +932,7 @@ Public Function EydFindingCategory(ByVal st As Object, ByVal aturan As String, B
     If cat = "off" Then Exit Function
     If cat = "C" And Not st("adv") Then Exit Function
     If st("km").Count > 0 Then
-        If IsWordRule(id) Then
+        If EydIsWordRule(id) Then
             If st("km").Exists(tx) Then Exit Function
         End If
     End If

@@ -13,7 +13,7 @@ Public Sub SK_Run(ByVal actionId As String)
     EnsureStarted
     SK_ClearLastMessage
     gStep = "precheck"
-    If NeedsDocument(actionId) And EydChecking() Then       ' M11: Periksa EYD is running (DoEvents)
+    If NeedsDocument(actionId) And gEydBusy Then            ' M11, R3: the EYD checker is working (DoEvents)
         Notify T("msg.eyd.busy")
         Exit Sub
     End If

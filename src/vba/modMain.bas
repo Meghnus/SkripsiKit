@@ -53,6 +53,7 @@ Public Sub SK_Startup()
     mStarted = True
     On Error GoTo Fail
     LoadSettings
+    EydInit                                             ' Task 24: user name left by an unfinished apply-safe
     If CBool(SK_GetSetting("enabled")) Then
         BindProfile CStr(SK_GetSetting("keysProfile")), False
     Else
