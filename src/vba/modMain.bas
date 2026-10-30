@@ -108,6 +108,7 @@ Public Sub SK_ShowWelcome()
 End Sub
 
 Public Function SK_FormSmokeTest() As String
+    EydReleaseBubble                                ' review M2: modEydUI must not keep a stale bubble state
     Load frmShortcuts: Unload frmShortcuts
     Load frmCaptionLabel: Unload frmCaptionLabel
     Load frmRemap: Unload frmRemap
@@ -179,6 +180,7 @@ Public Function SK_FormProbe(ByVal which As String) As String
         ' EYD bubble filled with model finding <id> (Task 28): its texts, or its suggestion list
         Dim fnd As Object
         Set fnd = EydFinding(Mid$(which, InStr(which, ":") + 1))
+        EydReleaseBubble                            ' review M2: the shared form instance is loaded here
         If Not fnd Is Nothing Then
             Load frmEydBubble
             frmEydBubble.ShowFinding fnd

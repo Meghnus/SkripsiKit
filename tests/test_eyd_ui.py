@@ -265,6 +265,8 @@ def test_esc_hook_arms_only_the_eyd_tick(shown):
     w.Run("SK_EYD_FakeEsc")
     c = counters(w)
     assert c["armCalls"] == before + 1 and c["armNow"] >= 1
+    # pendingTarget is a constant while a tick is pending; the real proof that only SK_EYD_LiveTick is ever
+    # scheduled is the static single-OnTime scan (test_eyd_live.test_ontime_armed_only_by_eydarmtick)
     assert c["pending"] == 1 and c["pendingTarget"] == "SK_EYD_LiveTick"
     assert c["bubbleShown"] == 1                                 # only the tick hides it
     w.Run("SK_EYD_FakeEsc")
@@ -279,6 +281,44 @@ def test_esc_hook_arms_only_the_eyd_tick(shown):
         assert "OnTime" not in body and "Application.Run" not in body, name
     assert re.search(r"\bEydArmTick\(?\s*0\)?", proc_body(text, "HookKey"))
     assert "CallNextHookEx(mHook" in proc_body(text, "SK_EYD_KbProc")
+
+
+def test_esc_dismissal_sticks_until_the_selection_leaves(shown):
+    """Review M1: after Esc the caret moving inside the same finding does not bring the bubble back; it
+    comes back once the selection left the finding and returned, and another finding shows at once."""
+    w, a, b, d = shown
+    w.Run("SK_EYD_FakeEsc")
+    tick(w)
+    assert counters(w)["bubbleShown"] == 0
+    for pos in (7, 9, 10):                                       # Left / Right inside "resiko"
+        d.Range(pos, pos).Select()
+        w.Run("SK_EYD_FireSelection")
+    c = counters(w)
+    assert (c["bubbleShows"], c["bubbleShown"], c["hookInstalled"]) == (1, 0, 0)
+    assert w.Run("SK_EYD_ShowBubbleFor", a["id"]) is False
+    assert w.Run("SK_EYD_ShowBubbleFor", b["id"]) is True         # another finding: shown
+    assert counters(w)["bubbleShows"] == 2
+    w.Run("SK_EYD_FakeEsc")
+    tick(w)
+    d.Range(0, 0).Select()                                       # off every finding
+    w.Run("SK_EYD_FireSelection")
+    d.Range(8, 8).Select()
+    w.Run("SK_EYD_FireSelection")
+    c = counters(w)
+    assert (c["bubbleShows"], c["bubbleShown"]) == (3, 1)
+
+
+def test_form_hooks_release_the_bubble_state(shown):
+    """Review M2: SK_FormSmokeTest and the eydbubble probe load the shared form, so modEydUI lets go of its
+    bubble first (no stale loaded / window state)."""
+    w, a, _, _ = shown
+    assert counters(w)["bubbleShown"] == 1
+    assert w.Run("SK_FormProbe", "eydbubble:" + a["id"]).split("|")[0].startswith("resiko")
+    c = counters(w)
+    assert (c["bubbleShown"], c["hookInstalled"]) == (0, 0)
+    assert w.Run("SK_EYD_ShowBubbleFor", a["id"]) is True         # released, not dismissed: shows again
+    assert w.Run("SK_FormSmokeTest") == "ok"
+    assert counters(w)["bubbleShown"] == 0
 
 
 def test_first_character_key_hides_bubble(shown):
@@ -341,7 +381,8 @@ def test_apply_does_not_trigger_bubble_or_tick(live, eyd, new_doc):
 
 def test_no_bubble_after_apply_until_selection_change(live, eyd, new_doc):
     """R3 (the bubbleShows half of Task 27's test_no_tick_loop_after_apply): 5 ticks after Apply show no
-    bubble; a real selection change into another finding shows it once."""
+    bubble; a selection change into another finding (Range.Select plus the synthetic SK_EYD_FireSelection:
+    hidden Word need not raise WindowSelectionChange itself) shows it once."""
     warm(live)
     clock = Clock(live)
     d = live_doc(new_doc, ["Data dimana diolah dan rencana kedepan disusun."])

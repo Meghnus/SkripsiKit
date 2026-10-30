@@ -180,7 +180,8 @@ Public Function EydTickPending() As Boolean
     EydTickPending = mPending
 End Function
 
-' The macro the pending tick runs ("" when none is pending); EydArmTick schedules only this one.
+' The macro the pending tick runs ("" when none is pending). A constant: what makes it true is that
+' EydArmTick is the only OnTime call of the EYD code (test_ontime_armed_only_by_eydarmtick, static scan).
 Public Function EydPendingTarget() As String
     If mPending Then EydPendingTarget = "SK_EYD_LiveTick"
 End Function
@@ -351,7 +352,7 @@ Private Function RunTick() As Object
     EydCount "ticksRun"
     r("ran") = True
     On Error GoTo Fail
-    If EydBubbleHideDue() Then EydHideBubble            ' Task 28: the bubble's hook saw Esc or typing
+    If EydBubbleHideDue() Then EydDismissBubble         ' Task 28: the bubble's hook saw Esc or typing
     If Not LiveOn() Or Not AddinOn() Then GoTo Done     ' F56: no idle OnTime loop
     EydLexRecheckDue ClockNow()                         ' Task 26: through EydSpellOk, once; never asks
     more = EydLexRecheckPending()
@@ -503,7 +504,12 @@ Public Sub EydOnSelection(ByVal sel As Selection)
     If gEydBusy Or gEydStopped Then Exit Sub
     On Error GoTo Fail
     Set f = BubbleFindingAt(sel.Document, sel.Range)
-    If f Is Nothing Then EydHideBubble Else EydShowBubble f, sel.Range
+    If f Is Nothing Then
+        EydBubbleSelectionLeft                          ' a finding dismissed by Esc may show again
+        EydHideBubble
+    Else
+        EydShowBubble f, sel.Range
+    End If
     If EydTickLost() Then EydArmTick 1
     Exit Sub
 Fail:

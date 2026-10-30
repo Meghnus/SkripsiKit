@@ -12,6 +12,6 @@
     { "type": "CommandButton", "name": "btnIgnoreAll", "left": 184, "top": 84, "width": 104, "height": 21,
       "props": { "Caption": "Abaikan semua" } },
     { "type": "Label", "name": "lblKbbi", "left": 12, "top": 112, "width": 134, "height": 15,
-      "props": { "Caption": "Lihat di KBBI ↗" } },
+      "props": {} },
     { "type": "Label", "name": "lblEyd", "left": 152, "top": 112, "width": 136, "height": 15,
-      "props": { "Caption": "Kaidah EYD ↗" } } ] }
+      "props": {} } ] }

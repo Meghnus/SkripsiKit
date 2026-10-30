@@ -20,6 +20,8 @@ Option Explicit
 '     the bubble. Typing raises no selection event (Spike 1 finding 5), hence the hook.
 '   - The same finding again (every Left inside "resiko") shows nothing new: no move, no refocus, no
 '     bubbleShows.
+'   - Dismissed stays dismissed (review M1): after Esc or typing hid it, the bubble does not come back for
+'     that finding at that place until the selection has left it (another finding, or none).
 ' Quiet mode (tests, an invisible Word): the bookkeeping and the hook run, the form is never shown.
 ' Crash safety as modWheel: no End statement anywhere while the hook is in place.
 
@@ -122,6 +124,10 @@ Private mStory As Long
 Private mLoaded As Boolean          ' frmEydBubble is loaded (never in quiet mode)
 Private mHideDue As Boolean         ' the hook saw Esc or a typed key: the next tick hides the bubble
 Private mHookBusy As Boolean        ' the hook callback is running (no re-entry)
+Private mGoneId As String           ' the finding Esc / typing dismissed ("" = none) ...
+Private mGoneStart As Long          ' ... at this document range: not shown again until the selection left it
+Private mGoneEnd As Long
+Private mGoneStory As Long
 Private mFailLogged As Long
 ' test hooks
 Private mNoGetDpi As Boolean        ' act as if GetDpiForWindow did not exist (Windows 7)
@@ -287,6 +293,11 @@ Public Sub EydShowBubble(ByVal f As Object, ByVal rng As Range)
         EydHideBubble
         Exit Sub
     End If
+    If Len(mGoneId) > 0 Then                            ' review M1: a dismissed finding stays dismissed
+        If mGoneId = CStr(f("id")) And wr.Start = mGoneStart And wr.End = mGoneEnd And _
+           wr.StoryType = mGoneStory Then Exit Sub
+        mGoneId = ""                                    ' the selection is on another finding now
+    End If
     If mShown And mShownId = CStr(f("id")) Then
         If wr.Start = mStart And wr.End = mEnd And wr.StoryType = mStory Then Exit Sub
         mStart = wr.Start: mEnd = wr.End: mStory = wr.StoryType
@@ -324,6 +335,7 @@ End Sub
 ' EydShutdown (AutoExit, add-in off): hide, no hook, the form unloaded.
 Public Sub EydReleaseBubble()
     On Error Resume Next
+    mGoneId = ""
     EydHideBubble
     HookOff
     If mLoaded Then Unload frmEydBubble
@@ -335,6 +347,21 @@ End Sub
 Public Function EydBubbleHideDue() As Boolean
     EydBubbleHideDue = mHideDue
 End Function
+
+' The tick's hide after Esc / typing: the finding is remembered as dismissed (review M1), so moving the
+' caret inside it does not bring the bubble back.
+Public Sub EydDismissBubble()
+    If mShown Then
+        mGoneId = mShownId
+        mGoneStart = mStart: mGoneEnd = mEnd: mGoneStory = mStory
+    End If
+    EydHideBubble
+End Sub
+
+' The selection holds no finding: a dismissed one may show again when the caret comes back.
+Public Sub EydBubbleSelectionLeft()
+    mGoneId = ""
+End Sub
 
 Public Function EydBubbleShown() As Boolean
     EydBubbleShown = mShown
@@ -556,6 +583,7 @@ Private Sub HookOn()
     On Error Resume Next
     If mHook <> 0 Then Exit Sub
     mHook = SetWindowsHookEx(WH_KEYBOARD, AddressOf SK_EYD_KbProc, 0, GetCurrentThreadId())
+    If mHook = 0 Then LogFail "hook"                    ' Esc and typing then wait for the next selection / tick
 End Sub
 
 Private Sub HookOff()
@@ -629,6 +657,7 @@ End Sub
 Public Sub EydBubbleTestReset()
     mNoGetDpi = False
     mFakeLogPx = 0
+    mGoneId = ""
     EydHideBubble
 End Sub
 
