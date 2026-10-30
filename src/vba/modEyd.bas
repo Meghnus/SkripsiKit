@@ -337,7 +337,8 @@ Private Sub CheckEntry(ByVal doc As Document, ByVal it As Object, ByVal ctx As O
     End If
     it("words") = hit(1)
     it("ragam") = hit(2)
-    TakeFindings doc, it, hit(0), first, all, ctx("ignore")
+    If Not ctx.Exists("~docKey") Then ctx("~docKey") = DocKeyOf(doc)  ' Task 35: once per run, not per paragraph
+    TakeFindings doc, it, hit(0), first, all, ctx("ignore"), CStr(ctx("~docKey"))
     For Each v In hit(3)
         KeepKandidat it, CStr(v), kand
     Next v
@@ -347,11 +348,10 @@ End Sub
 ' findings ignored once at this place (Abaikan, ign key rule|text|context) and unmappable spans; ids,
 ' positions and the mixed-format check (A -> B) are per occurrence.
 Private Sub TakeFindings(ByVal doc As Document, ByVal it As Object, ByVal found As Collection, _
-                         ByVal own As Boolean, ByVal all As Collection, ByVal ign As Object)
+                         ByVal own As Boolean, ByVal all As Collection, ByVal ign As Object, _
+                         Optional ByVal docKey As String = vbNullChar)
     Dim src As Variant, f As Object, a As Long, b As Long, r As Range, key As String
-    On Error Resume Next
-    key = doc.FullName
-    On Error GoTo 0
+    If docKey = vbNullChar Then key = DocKeyOf(doc) Else key = docKey
     For Each src In found
         If own Then Set f = src Else Set f = CloneFinding(src)
         If ItalicHm03(it, f) Then
@@ -382,6 +382,12 @@ Private Sub TakeFindings(ByVal doc As Document, ByVal it As Object, ByVal found 
         End If
     Next src
 End Sub
+
+' doc.FullName ("" when it cannot be read), as TakeFindings has always read it.
+Private Function DocKeyOf(ByVal doc As Document) As String
+    On Error Resume Next
+    DocKeyOf = doc.FullName
+End Function
 
 Private Function CloneFinding(ByVal src As Object) As Object
     Dim d As Object, k As Variant
@@ -989,13 +995,16 @@ Private Function ShiftBefore(ByVal k As String, ByVal pos As Long, ByRef pk() As
 End Function
 
 Private Sub ShiftEntry(ByVal it As Object, ByVal s As Long)
-    Dim f As Variant
-    it("start") = CLng(it("start")) + s
+    Dim f As Variant, a As Long, v As String
+    a = CLng(it("start")) + s                           ' Task 35: fewer late-bound reads (the live tick
+    it("start") = a                                     ' shifts every later entry after each edit)
     it("end") = CLng(it("end")) + s
-    it("segs") = ShiftList(CStr(it("segs")), s, 1, -1)
-    it("ph") = ShiftList(CStr(it("ph")), s, 1, 2)
+    v = CStr(it("segs"))
+    If Len(v) > 0 Then it("segs") = ShiftList(v, s, 1, -1)
+    v = CStr(it("ph"))
+    If Len(v) > 0 Then it("ph") = ShiftList(v, s, 1, 2)
     For Each f In it("findings")
-        f("paraStart") = it("start")
+        f("paraStart") = a
     Next f
 End Sub
 
@@ -1164,15 +1173,21 @@ End Function
 
 ' The entries of it's story kind that start after it move by s (it grew or shrank by s while typing).
 Private Sub LiveShift(ByVal m As Object, ByVal it As Object, ByVal s As Long)
-    Dim e As Variant, kind As String, st As Long
+    Dim e As Variant, kind As String, st As Long, sk As String, es As Long, d As Object, key As String
     kind = Left$(CStr(it("story")), 1)
     st = CLng(it("start"))
-    For Each e In m("entries")
-        If Left$(CStr(e("story")), 1) = kind Then
-            If CLng(e("start")) > st Then ShiftEntry e, s
+    Set d = NewDict()                                   ' Task 35: one pass shifts and rebuilds the index
+    For Each e In m("entries")                          ' (as ShiftEntry, then RebuildIdx, would)
+        sk = CStr(e("story"))
+        es = CLng(e("start"))
+        If Left$(sk, 1) = kind And es > st Then
+            ShiftEntry e, s
+            es = es + s
         End If
+        key = EntryKey(sk, es)
+        If Not d.Exists(key) Then Set d(key) = e
     Next e
-    RebuildIdx m
+    Set m("idx") = d
 End Sub
 
 ' Removes the entries of cur's story kind that overlap cur's range (stale after an edit the tick did not

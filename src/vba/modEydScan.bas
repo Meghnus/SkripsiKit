@@ -64,6 +64,10 @@ Private Const TD03_WALK As Long = 30      ' Task 27: paragraphs walked back for 
 Private Const HEADING_HOPS As Long = 60   ' Task 27: headings HeadingWalk passes at most
 Private Const WD_GOTO_HEADING As Long = 11
 Private Const WD_GOTO_PREVIOUS As Long = 3
+Private Const CC_LET As Byte = 1
+Private Const CC_BLANK As Byte = 2
+Private Const CC_DIG As Byte = 4
+Private Const CC_UP As Byte = 8
 
 ' story spans (sorted, merged). Kinds: placeholders F field, Q SEQ field, C content control, M OMath,
 ' S inline shape, R STYLEREF field, N NoProofing run, I italic run (skipItalic), P balanced quote; gap D (deleted text).
@@ -94,6 +98,9 @@ Private mRunFault As Boolean                            ' SK_EYD_SetRunFault (te
 Private mAtFault As Boolean                             ' SK_EYD_SetAtFault (test hook)
 Private mWalkNoTime As Boolean                          ' SK_EYD_SetWalkTimeCap False (test hook)
 Private mLastMajority As String                         ' P2 majority of the last EydParagraphs run (EydLastMajority)
+Private mTickDoc As Object                              ' Task 35: the document of the live tick in progress
+Private mCC(0 To 65535) As Byte                         ' Task 35: char classes (CharClassInit)
+Private mCCOk As Boolean
 
 ' ---------- normaliser ----------
 
@@ -164,6 +171,20 @@ Private Function IsLet(ByVal c As Long) As Boolean
     IsLet = (c >= 97 And c <= 122) Or (c >= 65 And c <= 90) Or (c >= 192 And c <= 591 And c <> 215 And c <> 247)
 End Function
 
+' Task 35 (P14): the char tests of the hot loops (tokenizer, language count) as one table lookup per UTF-16
+' code unit instead of a function call: CC_LET = IsLet, CC_BLANK = IsBlankCode, CC_DIG = IsDig, CC_UP = IsUp.
+Private Sub CharClassInit()
+    Dim c As Long
+    If mCCOk Then Exit Sub
+    For c = 0 To 65535
+        If IsLet(c) Then mCC(c) = mCC(c) Or CC_LET
+        If IsBlankCode(c) Then mCC(c) = mCC(c) Or CC_BLANK
+        If IsDig(c) Then mCC(c) = mCC(c) Or CC_DIG
+        If IsUp(c) Then mCC(c) = mCC(c) Or CC_UP
+    Next c
+    mCCOk = True
+End Sub
+
 Private Function IsDig(ByVal c As Long) As Boolean
     IsDig = (c >= 48 And c <= 57)
 End Function
@@ -175,10 +196,10 @@ End Function
 Private Function CaseFlags(ByRef cd() As Long, ByVal s As Long, ByVal e As Long) As Long
     Dim j As Long, ups As Long, lets As Long, first As Boolean
     For j = s To e - 1
-        If IsLet(cd(j)) Then
-            If lets = 0 Then first = IsUp(cd(j))
+        If ((mCC(cd(j)) And CC_LET) <> 0) Then
+            If lets = 0 Then first = ((mCC(cd(j)) And CC_UP) <> 0)
             lets = lets + 1
-            If IsUp(cd(j)) Then ups = ups + 1
+            If ((mCC(cd(j)) And CC_UP) <> 0) Then ups = ups + 1
         End If
     Next j
     If lets = 0 Then Exit Function
@@ -207,7 +228,7 @@ Private Function AbbrEnd(ByRef cd() As Long, ByVal i As Long) As Long
     j = i
     Do
         L = 0
-        Do While IsLet(cd(j + L))
+        Do While ((mCC(cd(j + L)) And CC_LET) <> 0)
             L = L + 1
         Loop
         If L >= 1 And L <= 4 And cd(j + L) = 46 Then
@@ -219,7 +240,7 @@ Private Function AbbrEnd(ByRef cd() As Long, ByVal i As Long) As Long
         End If
     Loop
     F = 0
-    Do While IsLet(cd(j + F))
+    Do While ((mCC(cd(j + F)) And CC_LET) <> 0)
         F = F + 1
     Loop
     AbbrEnd = -1
@@ -269,6 +290,7 @@ Private Function TokenizeCore(ByVal norm As String, ByRef toks() As EydTok, ByRe
                               ByVal useNb As Boolean) As Long
     Dim n As Long, i As Long, j As Long, r As Long, e As Long, cnt As Long, c As Long
     Dim b() As Byte, cd() As Long, nb As Boolean, fl As Long, atRunStart As Boolean
+    If Not mCCOk Then CharClassInit
     n = Len(norm)
     If n = 0 Then
         ReDim toks(0 To 0)
@@ -318,7 +340,7 @@ Private Function TokenizeCore(ByVal norm As String, ByRef toks() As EydTok, ByRe
                     GoTo NextTok
                 End If
             End If
-            If IsLet(c) Then
+            If ((mCC(c) And CC_LET) <> 0) Then
                 e = AbbrEnd(cd, i)
                 If e > 0 Then
                     Emit toks, cnt, norm, EK_W, i, e, EF_ABBR Or CaseFlags(cd, i, e)
@@ -326,28 +348,28 @@ Private Function TokenizeCore(ByVal norm As String, ByRef toks() As EydTok, ByRe
                 Else
                     j = i
                     Do
-                        Do While IsLet(cd(j))
+                        Do While ((mCC(cd(j)) And CC_LET) <> 0)
                             j = j + 1
                         Loop
-                        If (cd(j) = 45 Or cd(j) = 39) And IsLet(cd(j + 1)) Then j = j + 1 Else Exit Do
+                        If (cd(j) = 45 Or cd(j) = 39) And ((mCC(cd(j + 1)) And CC_LET) <> 0) Then j = j + 1 Else Exit Do
                     Loop
                     fl = CaseFlags(cd, i, j)
-                    If IsDig(cd(j)) Then
+                    If ((mCC(cd(j)) And CC_DIG) <> 0) Then
                         fl = fl Or EF_DIGIT
-                        Do While IsDig(cd(j))
+                        Do While ((mCC(cd(j)) And CC_DIG) <> 0)
                             j = j + 1
                         Loop
                     End If
                     Emit toks, cnt, norm, EK_W, i, j, fl
                     i = j
                 End If
-            ElseIf IsDig(c) Then
+            ElseIf ((mCC(c) And CC_DIG) <> 0) Then
                 j = i
                 Do
-                    Do While IsDig(cd(j))
+                    Do While ((mCC(cd(j)) And CC_DIG) <> 0)
                         j = j + 1
                     Loop
-                    If (cd(j) = 46 Or cd(j) = 44 Or cd(j) = 58) And IsDig(cd(j + 1)) Then j = j + 1 Else Exit Do
+                    If (cd(j) = 46 Or cd(j) = 44 Or cd(j) = 58) And ((mCC(cd(j + 1)) And CC_DIG) <> 0) Then j = j + 1 Else Exit Do
                 Loop
                 Emit toks, cnt, norm, EK_N, i, j, 0
                 i = j
@@ -473,6 +495,10 @@ End Function
 ' ital ("textStart:len;..."), npWords, lang (id / en / ?), langWords (counted words, P2), zone,
 ' skipWhy, headingLevel (0 = body), headingCase (profile headings.<lvl>.case, "" if none).
 ' A fix may only touch a span that lies inside one seg and holds no U+FFFC (Spike 4).
+' Task 35 (ruling R2, measured): the item stays a Dictionary. A VBA class item (clsEydPara) saved about 0.4 s
+' of the 30k-word extraction (no first-call cost per new object) but every late-bound read or write of a
+' class item cost about three times a Dictionary's, so the full check came out even and the live tick's
+' model shift went from about 15 to about 50 ms (docs/research/eyd/kinerja.md).
 
 Private Function NowMs() As Double
     Static f As Currency
@@ -508,6 +534,24 @@ Private Sub InitRun(ByVal doc As Document)
     ReDim ruS(1 To 8): ReDim ruE(1 To 8)
     ReDim itS(1 To 8): ReDim itE(1 To 8)
 End Sub
+
+' Task 35 (live tick, P14): one tick walks back and reads two paragraphs (EydScanBefore, EydParagraphAt twice).
+' Between EydScanTickBegin and EydScanTickEnd the run settings and the style-level cache of InitRun are made
+' once for the tick's document instead of once per call; nothing they hold can change inside one tick.
+' modEydLive ends the tick on every path (also after an error).
+Public Sub EydScanTickBegin(ByVal doc As Document)
+    InitRun doc
+    Set mTickDoc = doc
+End Sub
+
+Public Sub EydScanTickEnd()
+    Set mTickDoc = Nothing
+End Sub
+
+Private Function InTick(ByVal doc As Document) As Boolean
+    If mTickDoc Is Nothing Then Exit Function
+    InTick = (mTickDoc Is doc)
+End Function
 
 Private Function StyleLevel(ByVal doc As Document, ByVal sn As String) As Long
     Dim v As Long
@@ -1127,6 +1171,7 @@ Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted A
     Dim lo As String, w As String, en As Object, runLo As String, odd As Boolean
     n = Len(txt)
     If n = 0 Then Exit Sub
+    If Not mCCOk Then CharClassInit
     If Len(ital) > 0 Then
         g = Split(ital, ";")
         ReDim iA(0 To UBound(g)): ReDim iL(0 To UBound(g))
@@ -1142,7 +1187,7 @@ Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted A
     For i = 0 To n - 1
         c = CLng(b(2 * i + 1)) * 256& + b(2 * i)
         cd(i) = c
-        If Not IsBlankCode(c) And c <> OBJ_CHAR Then
+        If Not ((mCC(c) And CC_BLANK) <> 0) And c <> OBJ_CHAR Then
             chars = chars + 1
             If IsArabicCode(c) Then arab = arab + 1
         End If
@@ -1152,12 +1197,12 @@ Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted A
     Set en = EydEnglish()
     i = 0
     Do While i < n
-        If IsBlankCode(cd(i)) Then
+        If ((mCC(cd(i)) And CC_BLANK) <> 0) Then
             i = i + 1
         Else
             r = i
             Do While r < n
-                If IsBlankCode(cd(r)) Then Exit Do
+                If ((mCC(cd(r)) And CC_BLANK) <> 0) Then Exit Do
                 r = r + 1
             Loop
             runLo = Mid$(lo, i + 1, r - i)
@@ -1165,15 +1210,15 @@ Private Sub LangCount(ByVal txt As String, ByVal ital As String, ByRef counted A
                And Left$(runLo, 4) <> "doi:" Then
                 j = i
                 Do While j < r
-                    If IsLet(cd(j)) Then
+                    If ((mCC(cd(j)) And CC_LET) <> 0) Then
                         k = j
                         odd = False
                         Do
-                            Do While IsLet(cd(k))
+                            Do While ((mCC(cd(k)) And CC_LET) <> 0)
                                 k = k + 1
                             Loop
                             c = cd(k)
-                            If (c = 45 Or c = 39 Or c = 8217 Or c = 173 Or c = 31) And IsLet(cd(k + 1)) Then
+                            If (c = 45 Or c = 39 Or c = 8217 Or c = 173 Or c = 31) And ((mCC(cd(k + 1)) And CC_LET) <> 0) Then
                                 If c <> 45 And c <> 39 Then odd = True
                                 k = k + 1
                             Else
@@ -1334,6 +1379,7 @@ Public Function EydParagraphs(ByVal doc As Document) As Collection
     Dim out As New Collection, t0 As Double
     On Error GoTo Fail
     t0 = NowMs()
+    EydStageReset                                       ' Task 35: the stage times of this check
     mLastOk = False
     mLastMajority = "id"
     InitRun doc
@@ -1344,6 +1390,7 @@ Public Function EydParagraphs(ByVal doc As Document) As Collection
     ApplyMajority out
     mLastOk = True
     mLastMs = NowMs() - t0
+    EydStageAdd EYD_ST_EXTRACT, mLastMs
     Set EydParagraphs = out
     Exit Function
 Fail:
@@ -1353,6 +1400,7 @@ Fail:
     ApplyMajority out                                   ' the paragraphs read so far still follow P2
     On Error GoTo 0
     mLastMs = NowMs() - t0
+    EydStageAdd EYD_ST_EXTRACT, mLastMs
     Set EydParagraphs = out
 End Function
 
@@ -1396,9 +1444,14 @@ End Function
 ' out (NewReader) and deleted / moved-from revisions left out. Field results stay as text (the full walk
 ' has a placeholder there, which IsBiblioHeading reads as a space); a heading made only of a field result
 ' is the one case where the two paths can differ.
-Private Function HeadingText(ByVal r As Range) As String
+Private Function HeadingText(ByVal r As Range, Optional ByVal reader As Range = Nothing) As String
     Dim q As Range, rv As Revision, cur As Long, t As String, e As Long
-    Set q = NewReader(r)
+    If reader Is Nothing Then                           ' Task 35: a walk passes one reader for all its
+        Set q = NewReader(r)                            ' paragraphs (NewReader is three COM calls)
+    Else
+        Set q = reader
+        q.SetRange r.Start, r.End
+    End If
     e = r.End
     If r.Revisions.Count = 0 Then
         HeadingText = q.Text
@@ -1503,29 +1556,36 @@ End Function
 ' closes any legend block), at most TD03_WALK paragraphs, and never before story position lo (the start of
 ' p's note); the paragraphs after that point are fed forward (EydScanFeed) from a closed block. Their text
 ' is HeadingText (hidden and deleted text left out), so a field result counts as words here where the full
-' check has a placeholder (rare in a short legend line). A closed block when anything fails.
+' check has a placeholder (rare in a short legend line). A closed block when anything fails. Task 35: the walk
+' also stops before a paragraph of more than 12 words (EydScanResets): feeding it would close any block, so
+' the paragraphs after it, fed from a closed block, give the same state.
 Public Function EydScanBefore(ByVal doc As Document, ByVal p As Paragraph, ByVal lo As Long) As Object
     Dim scan As Object, pp As Paragraph, texts As New Collection, n As Long, sn As String, lvl As Long
-    Dim i As Long, t As String
+    Dim i As Long, t As String, pr As Range, q As Range
     On Error GoTo Fail
     Set scan = EydNewScanState()
     If p Is Nothing Then GoTo Done
-    Set mLvl = CreateObject("Scripting.Dictionary")
+    If Not InTick(doc) Then Set mLvl = CreateObject("Scripting.Dictionary")
     Set pp = p.Previous
     Do While Not pp Is Nothing
-        If pp.Range.Start < lo Then Exit Do
+        Set pr = pp.Range
+        If lo > 0 Then                                  ' lo = 0 (main text): no paragraph starts before it
+            If pr.Start < lo Then Exit Do
+        End If
         n = n + 1
         If n > TD03_WALK Then Exit Do
         sn = ParaStyle(pp)
         lvl = StyleLevel(doc, sn)
         If sn = ST_NONCHAPTER Then lvl = 1
         If lvl >= 1 And lvl <= 9 Then Exit Do
-        t = HeadingText(pp.Range)
+        If q Is Nothing Then Set q = NewReader(pr)
+        t = HeadingText(pr, q)
         Do While Len(t) > 0
             If AscW(Right$(t, 1)) <> 13 And AscW(Right$(t, 1)) <> 7 Then Exit Do
             t = Left$(t, Len(t) - 1)
         Loop
-        texts.Add t
+        If EydScanResets(t) Then Exit Do                ' Task 35: a long paragraph closes any block: the
+        texts.Add t                                     ' state after it is the fresh one, so stop there
         Set pp = pp.Previous
     Loop
     For i = texts.Count To 1 Step -1
@@ -1584,7 +1644,7 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
     Case wdEndnotesStory: key = "e" & NoteIndex(doc.Endnotes, ps)
     Case Else: Exit Function
     End Select
-    InitRun doc
+    If Not InTick(doc) Then InitRun doc
     lN = 0
     For Each f In r.Fields
         LAddClip f.Code.Start - 1, FieldEnd(f), FieldKind(f), ps, be
@@ -1695,12 +1755,18 @@ End Function
 ' Story position of the engine-text offset of para; offset = Len(text) gives the end of the last
 ' char. A placeholder offset gives the start of its construct. -1 = not mappable.
 Public Function EydDocPos(ByVal para As Object, ByVal offset As Long) As Long
+    Dim t0 As Double
+    t0 = NowMs()
     EydDocPos = MapOff(para, offset, False)
+    EydStageAdd EYD_ST_MAP, NowMs() - t0
 End Function
 
 ' The end (exclusive) of the char at offset: a span [o, o + n) maps to EydDocPos(o) .. EydDocPosEnd(o + n - 1).
 Public Function EydDocPosEnd(ByVal para As Object, ByVal offset As Long) As Long
+    Dim t0 As Double
+    t0 = NowMs()
     EydDocPosEnd = MapOff(para, offset, True)
+    EydStageAdd EYD_ST_MAP, NowMs() - t0
 End Function
 
 ' ---------- test hooks ----------

@@ -391,6 +391,7 @@ Rearm:
 Last:
     If more Then EydArmTick 1                           ' an underline refresh is still due
 Done:
+    EydScanTickEnd                                      ' Task 35: also after an error inside the tick
     r("ms") = EydNowMs() - t0
     Exit Function
 Fail:
@@ -428,6 +429,7 @@ Private Function ScanAtCursor(ByVal doc As Document) As Long
             If pv.Range.Start < lo Then Set pv = Nothing
         End If
     End If
+    EydScanTickBegin doc                                ' Task 35: run settings once for this tick
     lang = EydDocLanguage(doc)
     If pv Is Nothing Then Set scan = EydScanBefore(doc, p, lo) Else Set scan = EydScanBefore(doc, pv, lo)
     bib = -1
@@ -444,6 +446,7 @@ Private Function ScanAtCursor(ByVal doc As Document) As Long
         If EydLiveUpdate(doc, cur, scan, dCount) Then n = n + 1
         here = FindingsOf(doc, cur)
     End If
+    EydScanTickEnd
     mLastKey = key
     mLastPrev = pkey
     ShowStatus here

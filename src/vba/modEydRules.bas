@@ -140,9 +140,12 @@ Private Type EPat
     splitP As Long               ' match predicate (mP index) holding a split, 0 = none
     phrP As Long                 ' match predicate holding a phrase, 0 = none
     anc As Long                  ' index anchor: match predicates before the indexed one (0 = first)
+    quick As Boolean             ' Task 35: in a kind bucket; QuickOk may reject a token before TryPattern
 End Type
 
 Private Const DEL_FIX As String = "{del}"      ' fix template: delete the span (suggestion "")
+Private Const FILTER_KEY As String = "~filter"  ' ctx key: the run's finding filter (RunFilter, Task 35)
+Private Const KAMUS_KEY As String = "~kamus"    ' ctx key: the run's kamus saya (RunKamus, Task 35)
 Private Const TK03_MIN_WORDS As Long = 6       ' TK-03: shorter sentences need no comma advice
 Private Const TD03_SHORT_WORDS As Long = 12    ' TD-03: a legend line has at most this many words
 
@@ -170,6 +173,11 @@ Private mPN As Long
 Private mIdx As Object
 Private mKB(0 To 7) As Collection
 Private mHeadMax As Long         ' longest indexed split head (0 = no split index)
+Private mHeadsOf(1 To 8) As String   ' Task 35: the indexed split heads by length, "|" & head & "|" & ...: a word
+                                     ' prefix not in it has no "h:" key (pure VBA InStr instead of a lookup)
+Private mHeadPre(1 To 8) As String   ' Task 35: every length-L prefix of those heads: none = no longer head either
+Private mIdxSpace As Boolean     ' Task 35: some "w:" key starts with a space or tab (a space token can hit)
+Private mOnZone As String        ' Task 35: the zone mOn was made for (vbNullChar = none)
 Private mStamp() As Long         ' per pattern: the token pass it was last tried in
 Private mDead() As Boolean       ' per pattern: raised an error while checking; not tried again
 Private mDeadNat As Object       ' native names that raised an error; not run again
@@ -206,14 +214,22 @@ Private mLxFor As Object         ' the EydData() the rule indexes below were fou
 Private mLxA As Long             ' rule index of LX-A, LX-B, LX-R (0 = not in rules.json)
 Private mLxB As Long
 Private mLxR As Long
+Private mNatEx As Object         ' Task 35: NatEx
+Private mEngNow As Object        ' Task 35: EydEnglish() for the HM-03 pass in progress
+Private mKonFrom As Object       ' Task 35: the konsonan.tsv rows mKonF / mKonT were read from (LX-K)
+Private mKonF() As String
+Private mKonT() As String
+Private mKonN As Long
 
 ' ---------- entry points ----------
 
 ' Findings for one paragraph. ctx keys: zone (default "isi"), headingCase, captionLabels, doc and
 ' ignore (optional; read by later tasks).
 Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collection
-    Dim zone As String, i As Long, r As Long, L As Long, lo As String, top As Long
+    Dim zone As String, i As Long, r As Long, L As Long, lo As String, top As Long, t0 As Double, t1 As Double
+    Dim pre As String
     On Error GoTo Fail
+    t0 = EydNowMs()                                     ' Task 35: stage times (tokenize, match)
     Set mCand = New Collection
     mSeq = 0
     EnsureCompiled
@@ -233,7 +249,10 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
         If Len(CStr(ctx("zone"))) > 0 Then zone = LCase$(CStr(ctx("zone")))
     End If
     mRaw = raw
+    t1 = EydNowMs()
     mTN = EydTokenizeRaw(raw, mMap, mT)
+    t1 = EydNowMs() - t1                                ' the tokenize time
+    EydStageAdd EYD_ST_TOKENIZE, t1
     mTd03Block = False
     If ctx.Exists("scan") Then
         If IsObject(ctx("scan")) Then
@@ -243,11 +262,12 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
             End If
         End If
     End If
-    If mRN > 0 Then
-        ReDim mOn(1 To mRN)
+    If mRN > 0 And zone <> mOnZone Then                 ' Task 35: once per zone, not per paragraph (the
+        ReDim mOn(1 To mRN)                             ' rules' zones change only with a new compile)
         For r = 1 To mRN
             mOn(r) = mR(r).zones.Exists(zone)
         Next r
+        mOnZone = zone
     End If
     For i = 0 To mTN - 1
         If i + 1 = mFaultAt Then
@@ -255,15 +275,17 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
             Err.Raise vbObjectError + 600, "EydCheckText", "test fault"
         End If
         mStampV = mStampV + 1
-        TryKey "w:" & mT(i).lo, i
+        If mT(i).k <> EK_S Or mIdxSpace Then TryKey "w:" & mT(i).lo, i   ' Task 35: no space key, no lookup
         If Not mKB(mT(i).k) Is Nothing Then TryList mKB(mT(i).k), i
         If Not mKB(0) Is Nothing Then TryList mKB(0), i
         If mHeadMax > 0 And mT(i).k = EK_W Then
             lo = mT(i).lo
             top = Len(lo)
             If top > mHeadMax Then top = mHeadMax
-            For L = 1 To top
-                TryKey "h:" & Left$(lo, L), i
+            For L = 1 To top                            ' Task 35: string tests before the lookup; no head
+                pre = "|" & Left$(lo, L) & "|"           ' starts with this prefix: no longer head matches
+                If InStr(1, mHeadPre(L), pre, vbBinaryCompare) = 0 Then Exit For
+                If InStr(1, mHeadsOf(L), pre, vbBinaryCompare) > 0 Then TryKey "h:" & Left$(lo, L), i
             Next L
         End If
     Next i
@@ -273,6 +295,7 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
     FilterCandidates ctx                ' Task 11 filters BEFORE the dedupe (fix round 2, M2)
     Set EydCheckText = Resolve()
     Set mCand = Nothing
+    EydStageAdd EYD_ST_MATCH, EydNowMs() - t0 - t1
     Exit Function
 Fail:
     If mErrLogged < 20 Then
@@ -293,7 +316,7 @@ End Function
 Private Sub FilterCandidates(ByVal ctx As Object)
     Dim st As Object, keep As Collection, v As Variant, cat As String
     If mCand.Count = 0 Then Exit Sub
-    Set st = EydFindingFilter(ctx)
+    Set st = RunFilter(ctx)
     Set keep = New Collection
     For Each v In mCand
         cat = EydFindingCategory(st, mR(v(0)).id, CStr(v(8)), CStr(v(6)))
@@ -304,6 +327,61 @@ Private Sub FilterCandidates(ByVal ctx As Object)
     Next v
     Set mCand = keep
 End Sub
+
+' Task 35 (P14): EydFindingFilter of ctx, built once per ctx. A full check passes one ctx for every
+' paragraph of the run (panel ruling), and the filter (settings, campus profile, kamus saya, the run's ignore
+' keys) cannot change while it runs (gEydBusy); building it per paragraph cost several new Dictionaries, a
+' document-variable read and a file stat each time. Kept in ctx under FILTER_KEY with the doc and ignore
+' objects it was made for, and made again when either is another object. Every other caller (the live
+' tick, a re-check, the test hooks) passes a new ctx per paragraph and gets a new filter, as before.
+Private Function RunFilter(ByVal ctx As Object) As Object
+    Dim c As Variant, doc As Object, ign As Object, st As Object
+    If ctx Is Nothing Then Set RunFilter = EydFindingFilter(ctx): Exit Function
+    Set doc = CtxObj(ctx, "doc")
+    Set ign = CtxObj(ctx, "ignore")
+    If ctx.Exists(FILTER_KEY) Then
+        c = ctx(FILTER_KEY)
+        If SameObj(c(0), doc) And SameObj(c(1), ign) Then
+            Set RunFilter = c(2)
+            Exit Function
+        End If
+    End If
+    Set st = EydFindingFilter(ctx)
+    ctx(FILTER_KEY) = Array(doc, ign, st)
+    Set RunFilter = st
+End Function
+
+' Task 35: KamusSaya() once per ctx (one paragraph, or a whole full check: see RunFilter). KamusSaya checks the
+' file's date and size on every call (a file stat each), and LX-K and HM-03 asked for it on every paragraph.
+Private Function RunKamus(ByVal ctx As Object) As Object
+    Dim km As Object
+    If Not ctx Is Nothing Then
+        If ctx.Exists(KAMUS_KEY) Then
+            If IsObject(ctx(KAMUS_KEY)) Then Set RunKamus = ctx(KAMUS_KEY): Exit Function
+        End If
+    End If
+    Set km = KamusSaya()
+    If Not ctx Is Nothing Then Set ctx(KAMUS_KEY) = km
+    Set RunKamus = km
+End Function
+
+' Task 35: the captures Dictionary of a native's finding. AddFinding renders every template at once and keeps
+' no reference to it, so one Dictionary, emptied for each finding, serves them all (a new late-bound
+' Dictionary cost about 0.4 ms on its first call: 0.2 s for the title-case headings of a thesis).
+Private Function NatEx() As Object
+    If mNatEx Is Nothing Then Set mNatEx = NewDict() Else mNatEx.RemoveAll
+    Set NatEx = mNatEx
+End Function
+
+' ctx(key) when it holds an object, else Nothing.
+Private Function CtxObj(ByVal ctx As Object, ByVal key As String) As Object
+    If Not ctx.Exists(key) Then Exit Function
+    If IsObject(ctx(key)) Then Set CtxObj = ctx(key)
+End Function
+
+Private Function SameObj(ByVal a As Object, ByVal b As Object) As Boolean
+    If a Is Nothing Then SameObj = (b Is Nothing) Else SameObj = (a Is b)
+End Function
 
 Private Function SafeResolve() As Collection
     On Error GoTo Fail
@@ -388,6 +466,18 @@ Public Sub EydScanFeed(ByVal scan As Object, ByVal raw As String, ByVal zone As 
     n = EydTokenizeRaw(raw, map, toks)
     ScanAdvance scan, toks, n, zone
 End Sub
+
+' Task 35 (live tick): True when feeding raw as a body paragraph (zone isi) leaves the state closed whatever
+' it was before: more than TD03_SHORT_WORDS words (ScanAdvance). A walk back for the TD-03 state may stop
+' there: the paragraphs before it no longer matter.
+Public Function EydScanResets(ByVal raw As String) As Boolean
+    Dim map() As Long, toks() As EydTok, n As Long, i As Long, words As Long
+    n = EydTokenizeRaw(raw, map, toks)
+    For i = 0 To n - 1
+        If toks(i).k = EK_W Or toks(i).k = EK_N Then words = words + 1
+    Next i
+    EydScanResets = (words > TD03_SHORT_WORDS)
+End Function
 
 ' A copy of a scan state. EydCheckText advances the ctx("scan") it gets, so a one-paragraph re-check
 ' passes a copy of the document's state (or a state rebuilt with EydScanFeed), never the original.
@@ -576,7 +666,7 @@ Private Sub Native_TT10(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
     Case Else
         Exit Sub
     End Select
-    Set ex = NewDict()
+    Set ex = NatEx()
     ex("1") = RawTokens(j, j + 1)
     NativeFinding j, L + 1, "{1}", , , ex
 End Sub
@@ -617,11 +707,11 @@ Private Sub Native_HK21(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
                 If InStr(t, "-") = 0 And InStr(t, "'") = 0 And Not HasInnerCap(t) Then
                     isFn = fn.Exists(toks(i).lo)
                     If isFn And (toks(i).f And EF_UPPER1) <> 0 Then
-                        Set ex = NewDict()
+                        Set ex = NatEx()
                         ex("1") = RawTokens(i, i + 1)
                         NativeFinding i, i + 1, "{1:lower}", , "kecil", ex
                     ElseIf Not isFn And t = toks(i).lo Then
-                        Set ex = NewDict()
+                        Set ex = NatEx()
                         ex("1") = RawTokens(i, i + 1)
                         NativeFinding i, i + 1, "{1:upper1}", , "kapital", ex
                     End If
@@ -659,7 +749,7 @@ Private Sub Native_TKR01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As O
                 Next j
                 If cl > i + 2 Then
                     If Not BracketIsCode(toks, n, i + 2, cl) Then
-                        Set ex = NewDict()
+                        Set ex = NatEx()
                         ex("1") = RawTokens(i, i + 1)
                         NativeFinding i, i + 2, "{1} (", , , ex
                     End If
@@ -748,7 +838,7 @@ Private Sub Native_TK01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
         If toks(c).k = EK_W Then
             If conj.Exists(toks(c).lo) Then
                 If Tk01List(toks, n, c, stopW) Then
-                    Set ex = NewDict()
+                    Set ex = NatEx()
                     ex("1") = RawTokens(c - 2, c - 1)
                     NativeFinding c - 2, c - 1, "{1},", , , ex
                 End If
@@ -864,7 +954,7 @@ Private Sub Native_TK02(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
             If setara.Exists(toks(c).lo) Or koreksi.Exists(toks(c).lo) Then
                 cat = Tk02Category(toks, n, c, koreksi.Exists(toks(c).lo))
                 If Len(cat) > 0 Then
-                    Set ex = NewDict()
+                    Set ex = NatEx()
                     ex("1") = RawTokens(c - 2, c - 1)
                     ex("3") = RawTokens(c, c + 1)
                     NativeFinding c - 2, c + 1, "{1}, {3}", cat, , ex
@@ -1068,7 +1158,7 @@ Private Sub Native_KT01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
             If toks(i).t = "di" And toks(i + 1).k = EK_S And toks(i + 2).k = EK_W Then
                 If toks(i + 1).n = 1 And (toks(i + 1).f And (EF_TAB Or EF_NBSP)) = 0 Then
                     If Kt01Verb(toks(i + 2)) Then
-                        Set ex = NewDict()
+                        Set ex = NatEx()
                         ex("1") = RawTokens(i + 2, i + 3)
                         NativeFinding i, i + 3, "di{1}", , , ex
                     End If
@@ -1135,7 +1225,7 @@ Private Sub Native_KT06(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
                     Next j
                     If ok Then
                         If KnownWord(stem) Then
-                            Set ex = NewDict()
+                            Set ex = NatEx()
                             ex("stem") = stem
                             NativeFinding i, i + 1, "{stem}-{stem}", , , ex
                         End If
@@ -1357,7 +1447,7 @@ Private Sub Native_AB04(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
                         If t Like "19##" Or t Like "20##" Then
                             NativeFinding i, i + 1, "", , "tahun"
                         Else
-                            Set ex = NewDict()
+                            Set ex = NatEx()
                             ex("1") = RawTokens(i, i + 1)
                             NativeFinding i, i + 1, "Sebanyak {1}", , , ex
                         End If
@@ -1768,12 +1858,7 @@ End Sub
 
 ' True when s holds only the letters a-z.
 Private Function Us08Letters(ByVal s As String) As Boolean
-    Dim i As Long, c As Long
-    For i = 1 To Len(s)
-        c = AscW(Mid$(s, i, 1))
-        If c < 97 Or c > 122 Then Exit Function
-    Next i
-    Us08Letters = True
+    Us08Letters = Not (s Like "*[!a-z]*")               ' Task 35: one Like (binary compare: a-z = 97-122)
 End Function
 
 ' MF-01 (B, F60): meN-/peN- with a stem that melts its first letter (k p t s) but is written unmelted.
@@ -1804,6 +1889,9 @@ Private Sub Native_MF01(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
                 Else
                     lo = ""
                 End If
+            End If
+            If Len(lo) > 0 Then                         ' Task 35: every prefix starts with m or p (cheap test first)
+                If Left$(lo, 1) <> "m" And Left$(lo, 1) <> "p" Then lo = ""
             End If
             If Len(lo) > 0 Then
                 If Us08Letters(lo) Then
@@ -1857,18 +1945,25 @@ Private Sub Native_LXK(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Obj
     Set rows = EydTsv("konsonan")
     If rows Is Nothing Then Exit Sub
     If rows.Count = 0 Then Exit Sub
-    ReDim pf(1 To rows.Count)
-    ReDim pt(1 To rows.Count)
-    For Each r In rows
-        If Len(CStr(r("dari"))) > 0 Then
-            np = np + 1
-            pf(np) = CStr(r("dari"))
-            pt(np) = CStr(r("ke"))
-        End If
-    Next r
+    If Not rows Is mKonFrom Then                        ' Task 35: the pairs once per data load, not per paragraph
+        ReDim mKonF(1 To rows.Count)
+        ReDim mKonT(1 To rows.Count)
+        mKonN = 0
+        For Each r In rows
+            If Len(CStr(r("dari"))) > 0 Then
+                mKonN = mKonN + 1
+                mKonF(mKonN) = CStr(r("dari"))
+                mKonT(mKonN) = CStr(r("ke"))
+            End If
+        Next r
+        Set mKonFrom = rows
+    End If
+    np = mKonN
     If np = 0 Then Exit Sub
+    pf = mKonF
+    pt = mKonT
     Set baku = EydData()("baku")
-    Set km = KamusSaya()
+    Set km = RunKamus(ctx)
     For i = 0 To n - 1
         If toks(i).k = EK_W And Len(toks(i).t) >= 4 Then
             lo = toks(i).lo
@@ -1878,8 +1973,8 @@ Private Sub Native_LXK(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Obj
                     For k = 1 To np
                         If InStr(lo, pf(k)) > 0 Then hit = True: Exit For
                     Next k
-                    If hit Then hit = Not (baku.Exists(lo) Or km.Exists(lo))
-                    If hit Then hit = Not KnownWord(lo)
+                    If hit Then hit = Not KnownWord(lo)         ' Task 35: most words are known: that test
+                    If hit Then hit = Not (baku.Exists(lo) Or km.Exists(lo))    ' first (the same conjunction)
                     If hit Then hit = Not EydEnglish().Exists(lo)
                     If hit Then
                         Set sar = New Collection
@@ -1942,7 +2037,8 @@ Private Sub Native_HM03(ByRef toks() As EydTok, ByVal n As Long, ByVal ctx As Ob
     Next i
     If Not found Then Exit Sub
     Set baku = EydData()("baku")
-    Set km = KamusSaya()
+    Set km = RunKamus(ctx)
+    Set mEngNow = EydEnglish()
     i = 0
     Do While i < n
         If Hm03Hit(toks, i, baku, km) Then
@@ -1965,6 +2061,7 @@ Private Function Hm03Hit(ByRef toks() As EydTok, ByVal i As Long, ByVal baku As 
     If Len(toks(i).t) < 4 Then Exit Function
     If toks(i).t <> toks(i).lo Then Exit Function
     If Not Us08Letters(toks(i).lo) Then Exit Function
+    If Not mEngNow.Exists(toks(i).lo) Then Exit Function    ' Task 35: the rarest condition first (same result)
     If baku.Exists(toks(i).lo) Then Exit Function
     If km.Exists(toks(i).lo) Then Exit Function
     Hm03Hit = IsEnglishToken(toks(i).lo)
@@ -2017,7 +2114,13 @@ Private Sub TryList(ByVal c As Collection, ByVal i As Long)
         pi = v
         If mStamp(pi) <> mStampV Then
             mStamp(pi) = mStampV
-            If mOn(mPt(pi).rule) And Not mDead(pi) Then TryPattern pi, i
+            If mOn(mPt(pi).rule) And Not mDead(pi) Then
+                If mPt(pi).quick Then
+                    If QuickOk(mPt(pi).m0, i) Then TryPattern pi, i
+                Else
+                    TryPattern pi, i
+                End If
+            End If
         End If
     Next v
 End Sub
@@ -2720,6 +2823,10 @@ Private Sub CompileBegin(ByVal d As Object)
     mPtN = 0
     mPN = 0
     mHeadMax = 0
+    Erase mHeadsOf
+    Erase mHeadPre
+    mIdxSpace = False
+    mOnZone = vbNullChar                                ' Task 35: mOn is made again for the new rules
     mStampV = 0
     ReDim mR(1 To 8)
     ReDim mPt(1 To 16)
@@ -2737,6 +2844,7 @@ End Sub
 ' Sizes the per-check arrays after the last rule (Compile and EydCompileStep).
 Private Sub CompileEnd()
     Dim n As Long
+    mOnZone = vbNullChar
     n = mPtN
     If n < 1 Then n = 1
     ReDim mStamp(1 To n)
@@ -3011,6 +3119,7 @@ End Function
 Private Sub IndexPattern(ByVal pi As Long)
     Dim f As Long, key As Variant, w As String, c As Long, longHead As Boolean
     f = mPt(pi).m0
+    mPt(pi).quick = False
     mPt(pi).anc = AnchorOf(pi)
     f = f + mPt(pi).anc
     If mP(f).opt Then
@@ -3040,12 +3149,63 @@ Private Sub IndexPattern(ByVal pi As Long)
             For Each key In mP(f).heads.Keys
                 AddIdx "h:" & CStr(key), pi
                 If Len(key) > mHeadMax Then mHeadMax = Len(key)
+                AddHead CStr(key)
             Next key
         End If
     Else
         AddKind mP(f).k, pi
+        mPt(pi).quick = (f = mPt(pi).m0)                ' a plain first predicate (no eq / in / phrase / split)
     End If
 End Sub
+
+' Task 35: the split head index as strings (mHeadsOf, mHeadPre), for a pure-VBA test before a lookup.
+Private Sub AddHead(ByVal h As String)
+    Dim L As Long
+    If Len(h) < 1 Or Len(h) > 8 Then Exit Sub
+    mHeadsOf(Len(h)) = mHeadsOf(Len(h)) & "|" & h & "|"
+    For L = 1 To Len(h)
+        mHeadPre(L) = mHeadPre(L) & "|" & Left$(h, L) & "|"
+    Next L
+End Sub
+
+' Task 35: False when token t certainly fails predicate p (a kind-bucket pattern's first predicate, which has
+' no eq, in, phrase or split): the kind, length, tab / nbsp, case and like tests of PredAt / TokenOk, in
+' their order and with their results. True = not rejected (TryPattern then runs the full match).
+Private Function QuickOk(ByVal p As Long, ByVal t As Long) As Boolean
+    Dim tk As Integer, L As Long, v As Variant, hit As Boolean
+    On Error GoTo Fail                                  ' anything odd: let TryPattern (and its handler) decide
+    tk = mT(t).k
+    If tk = EK_X Or tk = EK_U Then
+        If mP(p).k <> tk Then Exit Function
+    ElseIf mP(p).k <> 0 And mP(p).k <> tk Then
+        Exit Function
+    End If
+    If Not IsEmpty(mP(p).likes) Then
+        For Each v In mP(p).likes
+            If mT(t).lo Like v Then
+                hit = True
+                Exit For
+            End If
+        Next v
+        If Not hit Then Exit Function
+    End If
+    If mP(p).cas > 0 Then
+        If Not CaseOk(mP(p).cas, t) Then Exit Function
+    End If
+    L = mT(t).n
+    If mP(p).minLen >= 0 And L < mP(p).minLen Then Exit Function
+    If mP(p).maxLen >= 0 And L > mP(p).maxLen Then Exit Function
+    If mP(p).tabF >= 0 Then
+        If ((mT(t).f And EF_TAB) <> 0) <> (mP(p).tabF = 1) Then Exit Function
+    End If
+    If mP(p).nbspF >= 0 Then
+        If ((mT(t).f And EF_NBSP) <> 0) <> (mP(p).nbspF = 1) Then Exit Function
+    End If
+    QuickOk = True
+    Exit Function
+Fail:
+    QuickOk = True
+End Function
 
 ' Index anchor of pattern pi: 0 = its first predicate; q = the first later match predicate with eq or
 ' in (not @captionLabels) when the first one has neither, and every predicate before it takes
@@ -3076,6 +3236,9 @@ End Function
 
 Private Sub AddIdx(ByVal key As String, ByVal pi As Long)
     Dim c As Collection
+    If Left$(key, 2) = "w:" Then
+        If Mid$(key, 3, 1) = " " Or Mid$(key, 3, 1) = vbTab Then mIdxSpace = True
+    End If
     If Not mIdx.Exists(key) Then mIdx.Add key, New Collection
     Set c = mIdx(key)
     If c.Count > 0 Then

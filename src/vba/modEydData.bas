@@ -76,6 +76,13 @@ Private Const LS_COMPILE As Long = 15
 Private Const LS_DONE As Long = 16
 Private Const RULE_HEAVY As Long = 1000   ' a longer rule text is parsed pattern by pattern (SP-04: 37 objects,
                                           ' about 60 ms in one parse)
+' Task 35 (P14): the stage times of the last full check (SK_EYD_DataInfo "stages"; reset when EydParagraphs
+' starts): extraction (EydParagraphs), tokenize and match (EydCheckText), map (engine offset -> story position).
+Public Const EYD_ST_EXTRACT As Long = 1
+Public Const EYD_ST_TOKENIZE As Long = 2
+Public Const EYD_ST_MATCH As Long = 3
+Public Const EYD_ST_MAP As Long = 4
+Private Const EYD_ST_N As Long = 4
 Private Const LS_CHARS As Long = 60000    ' characters of a lexicon file converted per unit
 Private Const LS_LINES As Long = 400  ' lexicon lines per unit (read with InStr: a Split of 60,000 lines,
                                       ' and freeing them, cost 50-100 ms in one go)
@@ -89,6 +96,7 @@ Private mSuf1() As String
 Private mSuf2() As String
 Private mPre() As String
 Private mAffixOk As Boolean
+Private mStMs(1 To EYD_ST_N) As Double   ' EydStageAdd: milliseconds per stage since EydStageReset
 
 ' True when rules, lists and both lexicons are loaded for the current data dir (a check is warm).
 Public Function EydDataWarm() As Boolean
@@ -255,7 +263,49 @@ Public Function SK_EYD_DataInfo() As String
     If Not mLex Is Nothing Then o("lexicon") = mLex.Count
     o("lexMs") = mLexMs
     o("off") = LexOffIds(d)
+    Set o("stages") = StageDict()
     SK_EYD_DataInfo = JsonConverter.ConvertToJson(o)
+End Function
+
+' ---------- stage times (Task 35, P14) ----------
+
+' Only while the checker works (gEydBusy: a full check, or Apply re-checking a paragraph): the stages
+' describe the last full check (and what Apply re-checked after it), never the test hooks or the live tick.
+Public Sub EydStageReset()
+    Dim i As Long
+    If Not gEydBusy Then Exit Sub
+    For i = 1 To EYD_ST_N
+        mStMs(i) = 0#
+    Next i
+End Sub
+
+Public Sub EydStageAdd(ByVal stage As Long, ByVal ms As Double)
+    If Not gEydBusy Then Exit Sub
+    If stage >= 1 And stage <= EYD_ST_N Then mStMs(stage) = mStMs(stage) + ms
+End Sub
+
+Private Function StageDict() As Object
+    Dim s As Object
+    Set s = NewDict()
+    s("extractMs") = Round(mStMs(EYD_ST_EXTRACT), 1)
+    s("tokenizeMs") = Round(mStMs(EYD_ST_TOKENIZE), 1)
+    s("matchMs") = Round(mStMs(EYD_ST_MATCH), 1)
+    s("mapMs") = Round(mStMs(EYD_ST_MAP), 1)
+    Set StageDict = s
+End Function
+
+' test hook (Task 35): one full check of the active document (EydCheckDocument, as SK_EYD_CheckDoc) without
+' the findings JSON: {ms, complete, findings, stages}; "null" while a check is running.
+Public Function SK_EYD_CheckInfo() As String
+    Dim res As Object, o As Object
+    Set res = EydCheckDocument(ActiveDocument)
+    If res Is Nothing Then SK_EYD_CheckInfo = "null": Exit Function
+    Set o = NewDict()
+    o("ms") = res("ms")
+    o("complete") = res("complete")
+    o("findings") = res("findings").Count
+    Set o("stages") = StageDict()
+    SK_EYD_CheckInfo = JsonConverter.ConvertToJson(o)
 End Function
 
 ' test hook: a resolved list (or its categories) as JSON
