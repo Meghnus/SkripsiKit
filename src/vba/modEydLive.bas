@@ -264,6 +264,7 @@ Public Sub EydShutdown()
     On Error Resume Next
     CancelTick
     EydReleaseBubble                                    ' Task 28: hidden, no keyboard hook, form unloaded
+    EydClosePanel                                       ' Task 31: the panel too
     If Not mEvents Is Nothing Then Set mEvents.App = Nothing
     Set mEvents = Nothing
     Set mCtxFinding = Nothing

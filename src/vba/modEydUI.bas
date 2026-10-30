@@ -45,6 +45,12 @@ Private Const CTX_FIXES As Long = 3                 ' fix1..fix3 in contextMenus
 Private Const CTX_DATA_ON As Boolean = False         ' ctxEydData: eyd.markData is Task 32's; hidden until then
 Private Const LINK_ARROW As Long = &H2197&           ' the bubble links end in " " & this arrow
 Private mCtxCutLogged As Boolean                     ' review M5: the WARN about more suggestions than items, once
+Private Const QUOTE_MAX As Long = 40                 ' panel (Task 31): a quote is at most this many chars
+Private Const ELLIPSIS As Long = &H2026&
+Private Const GROUP_ORDER As String = "tidakBaku kataDepan penulisanKata tandaBaca hurufKapital angka hurufMiring"
+Private mPanelOpen As Boolean        ' the panel is open (in quiet mode: would be; never shown there)
+Private mPanelLoaded As Boolean      ' frmEydPanel is loaded as the open panel (never in quiet mode)
+Private mPanelDirty As Boolean       ' the model changed while the open panel could not refill
 
 Private Type RECT
     Left As Long
@@ -262,9 +268,13 @@ End Function
 
 ' The group label of f (eyd.group.<kelompok>; translated in the English UI, spec 7).
 Public Function EydGroupLabel(ByVal f As Object) As String
-    Dim s As String
     If Not f.Exists("kelompok") Then Exit Function
-    If TryT("eyd.group." & CStr(f("kelompok")), s) Then EydGroupLabel = s
+    EydGroupLabel = EydGroupName(CStr(f("kelompok")))
+End Function
+
+Public Function EydGroupName(ByVal kelompok As String) As String
+    Dim s As String
+    If TryT("eyd.group." & kelompok, s) Then EydGroupName = s
 End Function
 
 ' The KBBI link of a word finding ("" for any other finding).
@@ -385,6 +395,7 @@ Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saran
         Case "ignoreAll": SK_EYD_Ignore id, True
     End Select
     FocusDocument
+    EydPanelSync                                        ' Task 31: the open panel follows the model
     Exit Sub
 Fail:
     LogFail "button " & what
@@ -780,6 +791,288 @@ Fail:
     LogFail "right-click " & tag
 End Sub
 
+' ---------- findings panel (Task 31, frmEydPanel) ----------
+' Spec 3.2: modeless, at the right edge of Word's window, movable. eyd.panel (a click) asks the .lex question
+' first (F10), checks the active document and opens the panel (EydOpenPanel); the panel lists that document's
+' model and refills whenever it changes (SK_EydInvalidateCount -> EydPanelChanged; while the checker is busy
+' it waits for EydPanelSync). Its texts and actions are the bubble's: EydSaranTexts ("Hapus" for saran ""),
+' EydLinkText of the bubble's link captions, EydBubbleAction and EydBubbleLink.
+' Quiet mode (tests): the panel is open only logically (mPanelOpen); SK_FormProbe "eydpanel" reads what the
+' form would show without showing it.
+
+' The document the panel shows: the active one (Nothing without a document).
+Public Function EydPanelDoc() As Document
+    On Error Resume Next
+    If Documents.Count > 0 Then Set EydPanelDoc = ActiveDocument
+End Function
+
+' The findings of doc's model in document order (the check's own order); empty without a model.
+Public Function EydPanelFindings(ByVal doc As Document) As Collection
+    Dim out As New Collection, m As Object, it As Variant, f As Variant
+    Set EydPanelFindings = out
+    If doc Is Nothing Then Exit Function
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    For Each it In m("entries")
+        For Each f In it("findings")
+            out.Add f
+        Next f
+    Next it
+End Function
+
+' True when doc has a model (it was checked in this Word session).
+Public Function EydPanelChecked(ByVal doc As Document) As Boolean
+    If doc Is Nothing Then Exit Function
+    EydPanelChecked = Not EydModelOf(doc) Is Nothing
+End Function
+
+' A finding's text for one list row: tabs and breaks as spaces, at most QUOTE_MAX chars (the last one an
+' ellipsis).
+Public Function EydShortQuote(ByVal s As String) As String
+    s = Replace(Replace(Replace(s, vbTab, " "), vbCr, " "), vbLf, " ")
+    If Len(s) > QUOTE_MAX Then s = Left$(s, QUOTE_MAX - 1) & ChrW(ELLIPSIS)
+    EydShortQuote = s
+End Function
+
+' The first suggestion as the bubble shows it ("Hapus" for a deletion); "" without one.
+Public Function EydPanelSaran(ByVal f As Object) As String
+    Dim c As Collection
+    Set c = EydSaranTexts(f)
+    If c.Count > 0 Then EydPanelSaran = c(1)
+End Function
+
+' "A aman", "B saran", "C lanjutan" (eyd.cat.<k>).
+Public Function EydCategoryLabel(ByVal kategori As String) As String
+    Dim s As String
+    If TryT("eyd.cat." & UCase$(kategori), s) Then EydCategoryLabel = s Else EydCategoryLabel = kategori
+End Function
+
+Public Function EydKelompokOf(ByVal f As Object) As String
+    If f.Exists("kelompok") Then EydKelompokOf = CStr(f("kelompok"))
+End Function
+
+' The groups of counts (kelompok -> n) in the order of spec 3.2, then any other in first-seen order.
+Public Function EydPanelGroups(ByVal counts As Object) As Collection
+    Dim out As New Collection, g As Variant, seen As Object
+    Set seen = CreateObject("Scripting.Dictionary")
+    For Each g In Split(GROUP_ORDER, " ")
+        If counts.Exists(CStr(g)) Then
+            out.Add CStr(g)
+            seen(CStr(g)) = True
+        End If
+    Next g
+    For Each g In counts.Keys
+        If Not seen.Exists(CStr(g)) Then out.Add CStr(g)
+    Next g
+    Set EydPanelGroups = out
+End Function
+
+' P3: "Diturunkan profil kampus: AB-06 (B -> mati), ..." from ProfileLowered (its arrow, F58); "" when the
+' profile lowered nothing.
+Public Function EydPanelProfileText(ByVal doc As Document) As String
+    Dim lw As Object, k As Variant, ids() As String, n As Long, i As Long, j As Long, tmp As String
+    Dim v As String, p As Long
+    If doc Is Nothing Then Exit Function
+    On Error GoTo Fail
+    Set lw = ProfileLowered(doc)
+    If lw.Count = 0 Then Exit Function
+    ReDim ids(0 To lw.Count - 1)
+    For Each k In lw.Keys
+        ids(n) = CStr(k)
+        n = n + 1
+    Next k
+    For i = 1 To n - 1                                  ' a few ids: insertion sort
+        tmp = ids(i)
+        j = i - 1
+        Do While j >= 0
+            If ids(j) <= tmp Then Exit Do
+            ids(j + 1) = ids(j)
+            j = j - 1
+        Loop
+        ids(j + 1) = tmp
+    Next i
+    For i = 0 To n - 1
+        v = CStr(lw(ids(i)))
+        p = InStr(v, ChrW(ARROW))
+        If p > 0 Then
+            If Mid$(v, p + 1) = "off" Then v = Left$(v, p) & T("eyd.cat.off")
+        End If
+        ids(i) = ids(i) & " (" & v & ")"
+    Next i
+    EydPanelProfileText = T("eyd.panel.profile", Join(ids, ", "))
+    Exit Function
+Fail:
+    PanelLog "profile"
+    EydPanelProfileText = ""
+End Function
+
+' The global "Periksa saat mengetik" toggle (eyd.live): chkLiveDoc is disabled while it is off.
+Public Function EydLiveGlobalOn() As Boolean
+    Dim v As Variant
+    v = EydSetting("live")
+    If VarType(v) = vbBoolean Then EydLiveGlobalOn = v
+End Function
+
+' eyd.panel, after its check (modEyd RunCheckAction): opens the panel, or brings the open one up to date
+' (and out of its confirm mode).
+Public Sub EydOpenPanel()
+    mPanelOpen = True
+    mPanelDirty = False
+    If SK_IsQuiet() Then Exit Sub
+    On Error GoTo Fail
+    If mPanelLoaded Then
+        frmEydPanel.Refill
+    Else
+        Load frmEydPanel                                ' UserForm_Initialize fills it
+        mPanelLoaded = True
+        PlacePanel
+    End If
+    If Not frmEydPanel.Visible Then frmEydPanel.Show vbModeless
+    Exit Sub
+Fail:
+    PanelLog "open"
+End Sub
+
+' Tutup, EydShutdown: the panel closes (unloaded; the next open places it again).
+Public Sub EydClosePanel()
+    mPanelOpen = False
+    mPanelDirty = False
+    On Error Resume Next
+    If mPanelLoaded Then Unload frmEydPanel             ' QueryClose -> EydPanelClosed
+    mPanelLoaded = False
+End Sub
+
+' From frmEydPanel's QueryClose (Tutup, X, Unload): the open panel is gone. A probe's instance (in quiet
+' mode none is loaded as the open panel) changes nothing.
+Public Sub EydPanelClosed()
+    If Not mPanelLoaded Then Exit Sub
+    mPanelLoaded = False
+    mPanelOpen = False
+    mPanelDirty = False
+End Sub
+
+' The form hooks (SK_FormSmokeTest, SK_FormProbe) load the shared form instance: an open panel goes first.
+Public Sub EydUnloadPanel()
+    If mPanelLoaded Then EydClosePanel
+End Sub
+
+Public Function EydPanelOpen() As Boolean
+    EydPanelOpen = mPanelOpen
+End Function
+
+' The model changed (SK_EydInvalidateCount: a check, a live tick, Apply, Abaikan, a drop, another document):
+' the open panel refills at once, or at the next EydPanelSync while the checker is busy (R3).
+Public Sub EydPanelChanged()
+    If Not mPanelOpen Then Exit Sub
+    mPanelDirty = True
+    EydPanelSync
+End Sub
+
+' A pending refill of the open panel, once the checker is idle; never in the confirm mode, whose list stays
+' the one shown until Terapkan or Batal.
+Public Sub EydPanelSync()
+    If Not mPanelDirty Or Not mPanelLoaded Or gEydBusy Then Exit Sub
+    On Error GoTo Fail
+    If frmEydPanel.InConfirm() Then Exit Sub
+    mPanelDirty = False
+    frmEydPanel.Refill
+    Exit Sub
+Fail:
+    PanelLog "refresh"
+End Sub
+
+' Task 25 M8: after "Hapus tanda abaikan" the open panel must not list a stale model, so the document is
+' checked again (findings in the unmarked text come back) and the panel refills.
+Public Sub EydPanelRecheck(ByVal doc As Document)
+    If Not mPanelOpen Or doc Is Nothing Then Exit Sub
+    If EydCheckDocument(doc) Is Nothing Then Exit Sub
+    SK_EydInvalidateCount                               ' the ribbon count, and the panel (EydPanelChanged)
+End Sub
+
+' A row click: the finding's text is selected (Word scrolls to it) and the bubble shows it. False when the
+' finding is gone or its text changed (EydResolve drops it; the list then follows the model).
+Public Function EydPanelSelect(ByVal id As String) As Boolean
+    Dim f As Object, doc As Document, r As Range
+    On Error GoTo Fail
+    Set f = EydFinding(id)
+    If f Is Nothing Then Exit Function
+    Set doc = EydDocOf(f)
+    If doc Is Nothing Then Exit Function
+    Set r = EydResolve(doc, f)
+    If r Is Nothing Then Exit Function
+    r.Select
+    On Error Resume Next
+    ActiveWindow.ScrollIntoView Selection.Range, True
+    On Error GoTo Fail
+    EydBubbleSelectionLeft                              ' asked for: a dismissed bubble shows again
+    EydShowBubble f, Selection.Range
+    EydPanelSelect = True
+    Exit Function
+Fail:
+    PanelLog "row"
+End Function
+
+' A row button: the bubble's own actions and links; the rule and kamus saya actions of Task 24.
+Public Sub EydPanelAct(ByVal what As String, ByVal id As String)
+    Dim f As Object
+    Set f = EydFinding(id)
+    If f Is Nothing Then Exit Sub
+    On Error GoTo Fail
+    Select Case what
+        Case "apply", "ignore", "ignoreAll": EydBubbleAction what, id, 0
+        Case "kbbi": EydBubbleLink EydFindingKbbi(f)
+        Case "rule": EydBubbleLink EydFindingEydUrl(f)
+        Case "disable"
+            EydHideBubble
+            SK_EYD_DisableRule CStr(f("aturan"))
+        Case "dict"
+            EydHideBubble
+            SK_EYD_AddToDict id
+    End Select
+    Exit Sub
+Fail:
+    PanelLog "button " & what
+End Sub
+
+' At the right edge of Word's window, below the ribbon (before the first Show; the user may move it).
+Private Sub PlacePanel()
+    Dim wrc As RECT, dpi As Long, how As String, l As Double, t As Double, lo As Double, hi As Double
+#If VBA7 Then
+    Dim main As LongPtr
+#Else
+    Dim main As Long
+#End If
+    On Error Resume Next
+    main = MainHwnd()
+    If main = 0 Then Exit Sub
+    If GetWindowRect(main, wrc) = 0 Then Exit Sub
+    dpi = WindowDpi(main, how)
+    lo = EydPxToPt(wrc.Top, dpi)
+    hi = EydPxToPt(wrc.Bottom, dpi)
+    l = EydPxToPt(wrc.Right, dpi) - frmEydPanel.Width - 24
+    If l < EydPxToPt(wrc.Left, dpi) Then l = EydPxToPt(wrc.Left, dpi)
+    t = lo + 160
+    If t + frmEydPanel.Height > hi - 24 Then t = hi - frmEydPanel.Height - 24
+    If t < lo Then t = lo
+    frmEydPanel.Left = l
+    frmEydPanel.Top = t
+End Sub
+
+Private Sub PanelLog(ByVal what As String)
+    If mFailLogged < 20 Then
+        mFailLogged = mFailLogged + 1
+        WriteLog "WARN  EYD: panel " & what & " failed (" & Err.Number & " " & Err.Description & ")"
+    End If
+End Sub
+
+Public Function SK_EYD_PanelOpen() As Boolean
+    SK_EYD_PanelOpen = mPanelOpen
+End Function
+
+Public Function SK_EYD_PanelLoaded() As Boolean
+    SK_EYD_PanelLoaded = mPanelLoaded
+End Function
+
 ' ---------- test hooks ----------
 
 ' The tags of one context menu in contextMenus14.xml order.
@@ -832,6 +1125,8 @@ Public Sub EydBubbleTestReset()
     mFakeLogPx = 0
     mGoneId = ""
     EydHideBubble
+    mPanelOpen = mPanelLoaded                           ' Task 31: no panel left open by another test
+    mPanelDirty = False
 End Sub
 
 ' EydShowBubble for model finding id at the selection; True when the bubble then shows it.

@@ -660,3 +660,299 @@ def test_wbrc_handler_never_invalidates(eyd, word, new_doc):
     right_click(word, d, 8)
     assert word.Run("SK_EYD_CtxProbe") == CTX_RESIKO
     assert word.Run("SK_RibbonCountInvalidations") == before
+
+
+# ---------- findings panel (Task 31, frmEydPanel) ----------
+# The panel is modeless; in the hidden test Word it is never shown (quiet mode). SK_FormProbe "eydpanel"
+# loads the form, which fills itself from the active document's model, runs the probe operations after
+# "eydpanel:" (";" separated: row=<i> = a click on row i, btn=<name> = a click on that button, safe =
+# "Terapkan semua yang aman", track=<0|1>, confirm, cancel, live = a click on chkLiveDoc, group=<i>) and
+# returns what the form shows as JSON; "eydpanelconfirm" = "eydpanel:safe".
+
+GROUP_ORDER = ["tidakBaku", "kataDepan", "penulisanKata", "tandaBaca", "hurufKapital", "angka", "hurufMiring"]
+CAT_LABEL = {"A": "A aman", "B": "B saran", "C": "C lanjutan"}
+ROW_BUTTONS = ["btnApply", "btnIgnore", "btnIgnoreAll", "btnKbbi", "btnRule", "btnDisable", "btnAddDict"]
+
+
+def panel(w, which="eydpanel"):
+    text = w.Run("SK_FormProbe", which)
+    assert text, which
+    return json.loads(text)
+
+
+@pytest.fixture
+def kept(word):
+    """settings.json restored byte for byte (eyd.panel may store lexConsent, noIdNotice, spellOffAsked; the
+    tests set eyd.live, disabledRules and the campus profile)."""
+    from pathlib import Path
+    home = Path(word.Run("SK_HomeDir"))
+    path = home / "settings.json"
+    old = path.read_bytes() if path.exists() else None
+    prof = home / "profiles" / "format" / "uji-eyd-panel.json"
+    yield home
+    prof.unlink(missing_ok=True)
+    if old is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.write_bytes(old)
+    word.Run("SK_ReloadSettings")
+    word.Run("SK_EYD_Reload")
+    word.Run("SK_EYD_SetFakeVersion", 0)
+
+
+def fill(t, *args):
+    for i, a in enumerate(args):
+        t = t.replace("{%d}" % i, str(a))
+    return t
+
+
+def test_panel_probe_lists_and_counts(eyd, word, new_doc):
+    """Every finding of the model in document order: quote, suggestion (the bubble's text: "Hapus" for a
+    deletion), category; the summary and the group filter count per group; the apply-safe button counts
+    SK_EYD_SafeList."""
+    run(word, "settings.langId")
+    new_doc(["Data dimana diolah dengan analisa yang baik.", "2020 merupakan tahun pertama penelitian.",
+             "Kegiatan ini meliputi: persiapan, pelaksanaan, dan evaluasi."])
+    found = eyd.doc_check()["findings"]
+    p = panel(word)
+    assert p["confirm"] is False
+    assert p["ids"] == [f["id"] for f in found]
+    for row, f in zip(p["rows"], found):
+        assert row[0] == f["teks"]
+        assert row[1] == ((f["saran"][0] or lang("eyd.saran.delete")) if f["saran"] else "")
+        assert row[2] == CAT_LABEL[f["kategori"]]
+    assert [r[1] for r in p["rows"] if r[0] == ":"] == ["Hapus"]
+    counts = {}
+    for f in found:
+        counts[f["kelompok"]] = counts.get(f["kelompok"], 0) + 1
+    order = [g for g in GROUP_ORDER if g in counts]
+    assert p["groups"] == [f"Semua ({len(found)})"] + [f"{lang('eyd.group.' + g)} ({counts[g]})" for g in order]
+    assert p["group"] == 0
+    assert p["summary"] == fill(lang("eyd.panel.summary"), len(found),
+                                ", ".join(f"{lang('eyd.group.' + g)} {counts[g]}" for g in order))
+    safe = json.loads(word.Run("SK_EYD_SafeList"))
+    assert safe
+    assert p["applySafe"] == [True, True, f"Terapkan semua yang aman ({len(safe)})"]
+    assert not any(p["buttons"][b] for b in ROW_BUTTONS)            # no row chosen yet
+    g = panel(word, "eydpanel:group=1")                              # the filter: one group only
+    assert g["group"] == 1
+    assert g["ids"] == [f["id"] for f in found if f["kelompok"] == order[0]]
+
+
+def test_panel_quote_is_at_most_40_chars(word):
+    assert word.Run("EydShortQuote", "a" * 40) == "a" * 40
+    assert word.Run("EydShortQuote", "a" * 50) == "a" * 39 + "…"
+    assert word.Run("EydShortQuote", "a\tb") == "a b"
+
+
+def test_panel_empty_and_unchecked(eyd, word, new_doc):
+    run(word, "settings.langId")
+    new_doc(["Kalimat ini sudah baik."])
+    assert panel(word)["summary"] == lang("eyd.panel.notChecked")
+    eyd.doc_check()
+    p = panel(word)
+    assert p["summary"] == lang("eyd.panel.none") and p["rows"] == []
+    assert p["applySafe"][:2] == [True, False]                       # nothing safe: shown, not clickable
+
+
+def test_panel_live_doc_checkbox(eyd, word, new_doc, kept):
+    """P1: chkLiveDoc shows EydLiveFor; its click runs eyd.toggleLiveDoc; disabled with the tEydLive
+    screentip while the global toggle is off."""
+    run(word, "settings.langId")
+    word.Run("SK_EYD_SetSetting", "live", "true")
+    d = new_doc(["Hasil resiko tinggi."])                           # no SkripsiKit.Profile
+    assert panel(word)["live"] == [False, True, ""]
+    p = panel(word, "eydpanel:live")
+    assert d.Variables("SkripsiKit.EYD.Live").Value == "aktif"
+    assert p["live"] == [True, True, ""]
+    assert panel(word)["live"][0] is True
+    word.Run("SK_EYD_SetSetting", "live", "false")
+    assert panel(word)["live"] == [False, False, lang("ribbon.tEydLive.screentip")]
+
+
+def test_panel_lists_profile_overrides(eyd, word, new_doc, kept):
+    """P3: lblProfile lists the rules the campus profile lowered; hidden when there are none."""
+    run(word, "settings.langId")
+    new_doc(["x"])
+    assert panel(word)["profile"] == [False, ""]
+    prof = kept / "profiles" / "format"
+    prof.mkdir(parents=True, exist_ok=True)
+    (prof / "uji-eyd-panel.json").write_text(json.dumps(
+        {"id": "uji-eyd-panel", "extends": "umum", "name": "Uji panel", "eyd": {"overrides": {"AB-06": "off"}}}),
+        encoding="utf-8")
+    (kept / "settings.json").write_text(json.dumps({"formatProfile": "uji-eyd-panel"}), encoding="utf-8")
+    word.Run("SK_ReloadSettings")
+    word.Run("SK_EYD_Reload")
+    new_doc(["x"])
+    vis, text = panel(word)["profile"]
+    assert vis is True and "AB-06" in text
+    assert text == fill(lang("eyd.panel.profile"), f"AB-06 (B{ARROW}{lang('eyd.cat.off')})")
+    assert text.startswith("Diturunkan profil kampus: ")
+
+
+def test_panel_hides_apply_safe_on_word2007(eyd, word, new_doc, kept):
+    new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    assert panel(word)["applySafe"][0] is True
+    word.Run("SK_EYD_SetFakeVersion", 12)
+    assert panel(word)["applySafe"][0] is False
+    assert panel(word)["buttons"]["btnApplySafe"] is False
+
+
+def test_panel_apply_safe_blocked_message(eyd, word, new_doc):
+    """R2: ApplySafeAllowed runs before the confirm mode; a block shows its message in lblSummary."""
+    run(word, "settings.langId")
+    d = new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    d.Protect(3)                                                    # wdAllowOnlyReading
+    try:
+        p = panel(word, "eydpanelconfirm")
+    finally:
+        d.Unprotect()
+    assert p["summary"] == lang("msg.eyd.batchProtected")
+    assert p["confirm"] is False and p["confirmBtn"][0] is False and p["track"][0] is False
+
+
+def test_panel_apply_safe_confirm_lists_exactly_safe_findings(eyd, word, new_doc):
+    run(word, "settings.langId")
+    d = new_doc(["Data dimana diolah dan rencana kedepan disusun.", "2020 merupakan tahun pertama penelitian.",
+                 "Hasil resiko tinggi."])
+    found = eyd.doc_check()["findings"]
+    safe = list(reversed(json.loads(word.Run("SK_EYD_SafeList"))))   # apply order is end to start
+    assert safe and len(safe) < len(found)
+    p = panel(word, "eydpanelconfirm")
+    assert p["confirm"] is True
+    assert p["ids"] == [s["id"] for s in safe]
+    assert p["rows"] == [[s["teks"], s["saran"] or lang("eyd.saran.delete"), CAT_LABEL["A"]] for s in safe]
+    assert p["track"] == [True, False]
+    assert p["confirmBtn"] == [True, f"Terapkan ({len(safe)})"]
+    assert p["summary"] == fill(lang("eyd.panel.confirmInfo"), len(safe))
+    assert not any(p["buttons"][b] for b in ROW_BUTTONS + ["btnApplySafe", "btnRecheck"])
+    assert p["buttons"]["btnCancel"] is True
+    text = d.Content.Text
+    p = panel(word, "eydpanel:safe;cancel")                         # Batal: back, nothing changed
+    assert p["confirm"] is False and d.Content.Text == text and len(p["ids"]) == len(found)
+    p = panel(word, "eydpanel:safe;confirm")                        # Terapkan: exactly that list
+    assert p["confirm"] is False
+    assert "di mana" in d.Content.Text and "ke depan" in d.Content.Text
+    assert json.loads(word.Run("SK_EYD_SafeList")) == []
+    assert d.Revisions.Count == 0
+    assert p["summary"].startswith(fill(lang("eyd.panel.applied"), len(safe)))
+    assert set(p["ids"]) == {f["id"] for f in found} - {s["id"] for s in safe}
+
+
+def test_panel_apply_safe_as_tracked(eyd, word, new_doc):
+    d = new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    user = word.UserName
+    panel(word, "eydpanel:safe;track=1;confirm")
+    assert d.Revisions.Count >= 1 and d.TrackRevisions is False and word.UserName == user
+
+
+def test_panel_row_click_selects_range(eyd, word, new_doc):
+    d = new_doc(["Data dimana diolah.", "Hasil resiko tinggi."])
+    found = eyd.doc_check()["findings"]
+    i = [f["teks"] for f in found].index("resiko")
+    d.Range(0, 0).Select()
+    word.Run("EydHideBubble")
+    word.Run("SK_EYD_ResetCounters")
+    p = panel(word, f"eydpanel:row={i}")
+    start = d.Paragraphs(2).Range.Start + len("Hasil ")
+    sel = word.Selection
+    assert (sel.Start, sel.End, sel.Text) == (start, start + 6, "resiko")
+    c = counters(word)
+    assert c["bubbleShown"] == 1 and c["bubbleShows"] >= 1
+    assert p["selected"] == i
+    word.Run("EydHideBubble")
+
+
+def test_panel_row_buttons(eyd, word, new_doc, kept):
+    """Terapkan only with a suggestion, KBBI only for word findings, "Tambah ke kamus saya" only for word
+    findings; Abaikan drops exactly that row; Terapkan applies; Matikan aturan ini drops the rule."""
+    run(word, "settings.langId")
+    d = new_doc(["Data dimana diolah.", "2020 merupakan tahun pertama penelitian.", "Hasil resiko tinggi."])
+    found = eyd.doc_check()["findings"]
+    at = {f["teks"]: i for i, f in enumerate(found)}
+    b = panel(word, f"eydpanel:row={at['resiko']}")["buttons"]
+    assert all(b[n] for n in ROW_BUTTONS)
+    b = panel(word, f"eydpanel:row={at['2020']}")["buttons"]
+    assert (b["btnApply"], b["btnKbbi"], b["btnAddDict"], b["btnRule"], b["btnIgnore"]) == (False, False, False, True, True)
+    b = panel(word, f"eydpanel:row={at['dimana']}")["buttons"]
+    assert (b["btnApply"], b["btnKbbi"], b["btnAddDict"]) == (True, False, False)
+    word.Run("SK_ClearLastMessage")
+    panel(word, f"eydpanel:row={at['resiko']};btn=btnKbbi")
+    assert word.Run("SK_LastMessage") == found[at["resiko"]]["urlKbbi"]
+    p = panel(word, f"eydpanel:row={at['dimana']};btn=btnIgnore")
+    assert p["ids"] == [f["id"] for f in found if f["teks"] != "dimana"]
+    assert p["selected"] == -1 and not any(p["buttons"][n] for n in ROW_BUTTONS)
+    p = panel(word, f"eydpanel:row={p['ids'].index(found[at['resiko']]['id'])};btn=btnApply")
+    assert "risiko" in d.Paragraphs(3).Range.Text
+    p = panel(word, f"eydpanel:row={p['ids'].index(found[at['2020']]['id'])};btn=btnDisable")
+    assert found[at["2020"]]["aturan"] in json.loads(word.Run("SK_EYD_Setting", "disabledRules"))
+    assert p["ids"] == []
+
+
+def test_panel_open_asks_consent_once(eyd, word, new_doc, kept):
+    """F10: opening the panel is a click, so it asks the .lex question once (before the check)."""
+    run(word, "settings.langId")
+    new_doc(["Data dimana diolah."])
+    word.Run("SK_EYD_SetLexConsent", "")
+    word.Run("SK_EYD_SetFakeLexAvailable", True)
+    word.Run("SK_SetTestAnswer", False)
+    word.Run("SK_ClearLastAsk")
+    run(word, "eyd.panel")
+    flat = lambda s: s.replace("\r\n", "\n").replace("\r", "\n")  # noqa: E731  VBA vbCr / vbLf
+    assert flat(lang("msg.eyd.lexConsent")) in flat(word.Run("SK_LastAsk"))
+    assert json.loads(word.Run("SK_EYD_Setting", "lexConsent")) == "tidak"
+    assert word.Run("SK_EYD_PanelOpen") is True
+    word.Run("SK_ClearLastAsk")
+    run(word, "eyd.panel")
+    assert word.Run("SK_LastAsk") == ""
+    word.Run("EydClosePanel")
+    assert word.Run("SK_EYD_PanelOpen") is False
+
+
+def test_panel_open_checks_without_closing_message(eyd, word, new_doc, kept):
+    """The panel shows the counts itself: a complete check gives no extra message box."""
+    run(word, "settings.langId")
+    new_doc(["Data dimana diolah."])
+    word.Run("SK_ClearLastMessage")
+    run(word, "eyd.panel")
+    assert lang("msg.eyd.checkDone").split("{0}")[0] not in word.Run("SK_LastMessage")
+    assert [r[0] for r in panel(word)["rows"]] == ["dimana"]
+    word.Run("EydClosePanel")
+
+
+def test_panel_refreshes_after_clear_marks(eyd, word, new_doc, kept):
+    """Task 25 M8: "Hapus tanda abaikan" while the panel is open re-checks the document, so the panel never
+    lists a stale model."""
+    run(word, "settings.langId")
+    d = new_doc(["Data dimana diolah.", "Hasil resiko tinggi."])
+    d.Paragraphs(1).Range.Select()
+    run(word, "eyd.skipMark")
+    run(word, "eyd.panel")
+    assert "dimana" not in [r[0] for r in panel(word)["rows"]]
+    run(word, "eyd.clearMarks")
+    assert "dimana" in [r[0] for r in panel(word)["rows"]]
+    word.Run("EydClosePanel")
+
+
+def test_panel_form_hooks_release_the_panel_state(eyd, word, new_doc):
+    """Like the bubble (review M2): the smoke test and the probes leave no loaded panel behind."""
+    new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    assert word.Run("SK_FormSmokeTest") == "ok"
+    panel(word)
+    assert word.Run("SK_EYD_PanelLoaded") is False
+
+
+def test_panel_source_rules():
+    """The fill guards every change event; the panel never shows a dialog of its own (messages go to
+    lblSummary or through the shared actions); btnApplySafe asks ApplySafeAllowed with 2 arguments, so the
+    Track Changes question stays inside SK_EYD_ApplySafe (Task 24 carry)."""
+    code = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    for h in ("lstFindings_Click", "cboGroup_Change", "chkLiveDoc_Click"):
+        assert "If mFilling Then Exit Sub" in proc_body(code, h), h
+    assert "MsgBox" not in code and "Notify " not in code
+    body = proc_body(code, "btnApplySafe_Click")
+    assert re.search(r"ApplySafeAllowed\(\s*\w+\s*,\s*\w+\s*\)", body)

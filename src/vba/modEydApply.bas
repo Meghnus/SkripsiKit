@@ -48,7 +48,7 @@ Public Function SK_EYD_Apply(ByVal id As String, Optional ByVal saranIndex As Lo
     End If
     Set f = EydFinding(id)
     If f Is Nothing Then Exit Function
-    Set doc = DocOf(f)
+    Set doc = EydDocOf(f)
     If doc Is Nothing Then Exit Function
     If doc.ProtectionType <> wdNoProtection Then
         Notify T("msg.eyd.applyProtected")
@@ -242,14 +242,14 @@ Private Sub SelectAt(ByVal doc As Document, ByVal story As String, ByVal pos As 
     If Not r Is Nothing Then r.Select
 End Sub
 
-' The open document f was found in (its model key); Nothing when it is closed.
-Private Function DocOf(ByVal f As Object) As Document
+' The open document f was found in (its model key); Nothing when it is closed. Also the panel's (Task 31).
+Public Function EydDocOf(ByVal f As Object) As Document
     Dim d As Document
     If Not f.Exists("docKey") Then Exit Function
     On Error Resume Next
     For Each d In Documents
         If d.FullName = CStr(f("docKey")) Then
-            Set DocOf = d
+            Set EydDocOf = d
             Exit Function
         End If
     Next d
@@ -380,6 +380,17 @@ Public Function ApplySafeAllowed(ByVal doc As Document, ByRef why As String, _
         If Not Ask(T("msg.eyd.batchTracked", n)) Then Exit Function
     End If
     ApplySafeAllowed = True
+End Function
+
+' The panel hides "Terapkan semua yang aman" below 14 (Word 2007, P13; Task 31), with the same fake.
+Public Function EydWordVersion() As Long
+    EydWordVersion = WordVersion()
+End Function
+
+' The number of findings SK_EYD_ApplySafe would change in doc now (the panel's button, Task 31).
+Public Function EydSafeCount(ByVal doc As Document) As Long
+    If doc Is Nothing Then Exit Function
+    EydSafeCount = SafeFindings(doc, Nothing).Count
 End Function
 
 Private Function WordVersion() As Long
@@ -563,7 +574,7 @@ Public Function SK_EYD_Ignore(ByVal id As String, ByVal allInDoc As Boolean) As 
     End If
     Set f = EydFinding(id)
     If f Is Nothing Then Exit Function
-    Set doc = DocOf(f)
+    Set doc = EydDocOf(f)
     If doc Is Nothing Then Exit Function
     gEydBusy = True
     On Error GoTo Fail

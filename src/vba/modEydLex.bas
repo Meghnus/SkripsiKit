@@ -1492,6 +1492,7 @@ Public Sub EydClearMarksAction()
     ' stale and the live tick re-checks it when the cursor reaches it; the tick also forgets what it last saw,
     ' so the paragraph at the cursor is re-checked on the next tick. "Periksa EYD" re-checks them all.
     If n > 0 Then EydLiveDirty
+    If n > 0 Then EydPanelRecheck doc                   ' Task 31 (M8): an open panel never lists a stale model
     If n >= 0 Then Notify T("msg.eyd.marksCleared", n)
     Exit Sub
 Fail:

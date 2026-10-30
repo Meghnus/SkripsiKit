@@ -10,7 +10,7 @@ def test_layouts_have_code_and_valid_types():
     layouts = sorted((ROOT / "src" / "forms").glob("*.json"))
     assert {p.stem for p in layouts} == {"frmShortcuts", "frmCaptionLabel", "frmRemap", "frmPageGen",
                                           "frmSetup", "frmWelcome", "frmPageNum", "frmOldDoc",
-                                          "frmOutline", "frmGantt", "frmEydBubble", "frmEydKey"}
+                                          "frmOutline", "frmGantt", "frmEydBubble", "frmEydKey", "frmEydPanel"}
     for p in layouts:
         spec = json.loads(p.read_text(encoding="utf-8"))
         assert spec["name"] == p.stem
@@ -147,7 +147,7 @@ def test_pagenum_form_prefill_from_marks(word, new_doc):
 
 # ---- mouse wheel / touchpad scrolling (modWheel) ----------------------------------------------
 
-WHEEL_FORMS = {"frmShortcuts", "frmPageNum", "frmPageGen", "frmRemap", "frmSetup", "frmEydKey"}
+WHEEL_FORMS = {"frmShortcuts", "frmPageNum", "frmPageGen", "frmRemap", "frmSetup", "frmEydKey", "frmEydPanel"}
 
 
 def _proc_body(code, header):

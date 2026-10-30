@@ -70,7 +70,8 @@ Public Sub EydRunAction(ByVal actionId As String)
     Select Case actionId
     Case "eyd.check"
         RunCheckAction True
-    Case "eyd.panel"                             ' Task 31: eyd.panel opens the panel instead
+    Case "eyd.panel"                             ' Task 31: a click, so the .lex question first (F10); then
+        EydLexEnsureConsent "eyd.panel"          ' the check and the panel (modEydUI, frmEydPanel)
         RunCheckAction False
     Case "eyd.toggleLive"                        ' Task 27 (F56): on arms the live tick, off cancels it
         EydToggleLive
@@ -108,8 +109,10 @@ End Sub
 ' checkable text carries the user's own NoProofing marks, that it was not checked (F51).
 ' Task 26 (eyd.check only): afterwards the .lex follows the data when the user agreed (EydLexRefresh), and
 ' the one-time .lex question (or the missing-proofing notice, R4) comes after the closing message.
+' Task 31 (eyd.panel, withZones False): the panel shows the counts itself, so the closing message comes only
+' when it says more (an incomplete check, mostly NoProofing text); then the panel opens or refills.
 Private Sub RunCheckAction(ByVal withZones As Boolean)
-    Dim res As Object, doc As Document, msg As String
+    Dim res As Object, doc As Document, msg As String, more As Boolean
     Set doc = ActiveDocument
     Set res = EydCheckDocument(doc)
     If res Is Nothing Then Exit Sub
@@ -123,13 +126,19 @@ Private Sub RunCheckAction(ByVal withZones As Boolean)
         msg = T("msg.eyd.checkDone", res("findings").Count)
     Else
         msg = T("msg.eyd.incomplete", res("findings").Count)
+        more = True
     End If
-    If EydMostlyNoProof(doc) Then msg = msg & vbCr & vbCr & T("msg.eyd.mostlyNoProof")
-    Notify msg
-    SK_EydInvalidateCount                               ' Task 29: "Periksa EYD (n)"
+    If EydMostlyNoProof(doc) Then
+        msg = msg & vbCr & vbCr & T("msg.eyd.mostlyNoProof")
+        more = True
+    End If
+    If withZones Or more Then Notify msg
+    SK_EydInvalidateCount                               ' Task 29: "Periksa EYD (n)"; an open panel refills
     If withZones Then
         EydLexRefresh
         EydLexEnsureConsent
+    Else
+        EydOpenPanel                                    ' Task 31
     End If
 End Sub
 

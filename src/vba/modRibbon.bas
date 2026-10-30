@@ -270,6 +270,7 @@ Public Sub SK_EydInvalidateCount()
     mCountInvalidations = mCountInvalidations + 1
     c.Id = "bEyd"
     InvalidateId c
+    EydPanelChanged                                     ' Task 31: the open panel follows the model
 End Sub
 
 Private Sub RibbonFail(ByVal where As String, ByVal errNum As Long, ByVal errDesc As String)

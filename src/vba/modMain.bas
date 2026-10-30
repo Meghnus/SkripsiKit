@@ -121,6 +121,8 @@ Public Function SK_FormSmokeTest() As String
     Load frmGantt: Unload frmGantt
     Load frmEydBubble: Unload frmEydBubble
     Load frmEydKey: Unload frmEydKey
+    EydUnloadPanel                                  ' Task 31: an open panel first (the shared form instance)
+    Load frmEydPanel: Unload frmEydPanel
     SK_FormSmokeTest = "ok"
 End Function
 
@@ -188,6 +190,24 @@ Public Function SK_FormProbe(ByVal which As String) As String
             If Left$(which, 15) = "eydbubblesaran:" Then s = frmEydBubble.SaranProbe() Else s = frmEydBubble.ProbeText()
             Unload frmEydBubble
         End If
+        SK_FormProbe = s
+        Exit Function
+    End If
+    If Left$(which, 8) = "eydpanel" Then            ' Task 31: the findings panel of the active document (JSON),
+        Dim uf As Object                            ' after the operations of "eydpanel:<ops>" (frmEydPanel.ProbeOps);
+        EydUnloadPanel                              ' "eydpanelconfirm" = after "Terapkan semua yang aman"
+        For Each uf In VBA.UserForms                ' a probe that failed half-way leaves no stale instance
+            If uf.Name = "frmEydPanel" Then Unload uf
+        Next uf
+        Load frmEydPanel
+        If which = "eydpanelconfirm" Then
+            s = frmEydPanel.ProbeOps("safe")
+        ElseIf Left$(which, 9) = "eydpanel:" Then
+            s = frmEydPanel.ProbeOps(Mid$(which, 10))
+        Else
+            s = frmEydPanel.ProbeOps("")
+        End If
+        Unload frmEydPanel
         SK_FormProbe = s
         Exit Function
     End If
