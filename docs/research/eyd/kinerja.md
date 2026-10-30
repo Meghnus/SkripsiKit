@@ -14,11 +14,20 @@ dingin memakai Word privat yang baru dan karena anggaran tidak boleh diukur samb
   30.259 kata, 1.535 paragraf, 1.029 temuan.
 - Waktu diukur di dalam VBA: `SK_EYD_CheckInfo` adalah `EydCheckDocument` (isi `SK_EYD_CheckDoc`, Timer) tanpa
   JSON temuan; `SK_EYD_Tick` memakai QueryPerformanceCounter (F35). Tahap per pemeriksaan penuh ada di
-  `SK_EYD_DataInfo` → `stages` (ekstraksi, tokenisasi, pencocokan, peta), diisi hanya selama pemeriksa bekerja
+  `SK_EYD_CheckInfo` → `stages` (ekstraksi, tokenisasi, pencocokan, peta), diisi hanya selama pemeriksa bekerja
   (`gEydBusy`).
 - Mesin: laptop pemilik (Intel Core Ultra 7 155H, 16 GB), Word 16.0 build 16.0.20527 64-bit, Word uji
   tersembunyi. Mesin dipakai agen lain pada saat yang sama, sehingga angka bergoyang sekitar ±10 %. Uji anggaran
-  mengambil yang terbaik dari tiga pengukuran dan mencetak semuanya.
+  hangat dan tick yang diedit mengambil yang terbaik dari tiga pengukuran dan mencetak semuanya; uji dingin satu
+  pengukuran (pengukuran kedua di Word yang sama tidak dingin lagi).
+- Blok otomatis di akhir berkas ditulis oleh `test_large_documents_measured` hanya bila `SK_EYD_PERF_RECORD=1`
+  (tanpa itu angka hanya dicetak, jadi run biasa tidak mengubah berkas). Menyegarkan:
+  `set SK_EYD_PERF_RECORD=1` lalu `python tools/run_tests.py --groups tests/test_eyd_perf.py -n 1`.
+- Penjaga regresi (bukan anggaran): selama anggaran hangat 3 s masih `xfail`, uji hangat gagal keras bila
+  pengukuran terbaik di atas 5.000 ms.
+- Bukti perilaku tidak berubah: `test_findings_digest_unchanged` membandingkan temuan fixture 30k (aturan,
+  cerita, posisi, panjang, kategori, saran) dengan digest yang direkam sebelum optimasi
+  (`tests/eyd/perf-digest.json`).
 
 ## Sebelum dan sesudah
 
@@ -98,36 +107,62 @@ Kelas menghemat biaya panggilan pertama per objek baru, tetapi setiap baca/tulis
 tiga kali lebih mahal daripada ke Dictionary. Pemeriksaan penuh jadi seri, tick langsung jauh melewati 50 ms.
 **Putusan: item tetap Dictionary (R3).**
 
+Catatan (review M6): kelas diukur late-bound, yaitu lewat variabel `As Object`, seperti semua kode model
+memegang item. Akses early-bound (`Dim it As clsEydPara`, panggilan vtable) tidak diukur dan bisa jauh lebih
+murah. Jadi "kira-kira tiga kali lebih mahal" berlaku hanya untuk akses late-bound. Usulan kelas untuk temuan
+(batas di bawah) hanya masuk akal bila pemakainya diketik early-bound, dan itu refaktor yang lebih besar.
+
 Bench (1.500 Dictionary baru): `CreateObject` 11-25 ms; panggilan late-bound pertama ke tiap objek 393-427 ms
 (0,26-0,28 ms per objek); panggilan kedua 1 ms. `GetObject("new:{CLSID}")` gagal (galat 91).
 
+## Setelah rebase ke main 14e67a3 (Tugas 32 dan 37) dan perbaikan review
+
+Gerbang Tugas 37 (rules.json, leksikal.tsv) menurunkan temuan fixture 30k dari 1.029 menjadi 482, sehingga
+Dictionary temuan berkurang. Pada run perekaman 05:37: hangat 30k 2.742-2.814 ms (anggaran 3 s tercapai: uji
+`xfail` menjadi XPASS), dingin 3.770-3.910 ms, tick diedit 38,5 ms, tick pertama 27,2 ms, tick tanpa perubahan
+1,8 ms; 80k hangat 7,6 s, 100k hangat 9,7 s.
+
+Hint kutipan data (Tugas 32) berjalan di setiap hitungan pita (`EydFindingCount`, tiap `SK_EydInvalidateCount`)
+dan tiap isi ulang panel (`EydPanelRows`). Diukur di fixture 30k setelah pemeriksaan penuh: sebelum cache 42-46
+ms per hitungan dan 56-59 ms per isi ulang (baris panel). Sesudah cache per entri (`CoveredCached`: jumlah kata
+yang tertutup temuan, disimpan di entri bersama paraKey, Collection temuan dan jumlahnya; Collection baru, jumlah
+lain atau paraKey lain = hitung ulang) dan pengaturan hint sekali per muat data: hitungan pertama setelah
+pemeriksaan 80 ms (mengisi cache), berikutnya 6,3 ms; baris panel 10-21 ms.
+
+Digest temuan fixture 30k pada 14e67a3 (sebelum optimasi Tugas 35) dan pada HEAD identik: 482 temuan, sha256
+d04e863a…b2b7c (`tests/eyd/perf-digest.json`). Basis 352a0ac tidak dipakai karena belum memuat perubahan aturan
+dan data Tugas 32/37.
+
 ## Batas yang diketahui
 
-- **Hangat 30k: 3,16-4,2 s (terbaik 3,16 s saat mesin tenang), anggaran 3 s belum tercapai.** Sisa terbesar adalah
-  panggilan pertama tiap Dictionary baru: item paragraf (1.535 x ~0,27 ms) dan temuan (1.029 x ~0,27 ms), sekitar
-  0,7 s, plus pembacaan COM per paragraf (~0,3 s). Menutup selisih dengan aman perlu perubahan desain (mis. kelas
-  untuk temuan, atau kumpulan Dictionary yang sudah "dipanaskan" saat menganggur), yang tidak dilakukan di tugas
-  ini. `test_full_check_30k_words_within_3s` ditandai `xfail` (non-strict, hanya untuk AssertionError anggaran;
-  pemeriksaan yang tidak lengkap tetap gagal) dengan batas 3 s tetap; diserahkan ke pengontrol/pemilik.
-- **100k hangat 9,9-10,8 s, di sekitar 10 s** (P14 tidak memberi anggaran untuk 100k; dicatat untuk pemilik).
-  80k: 8,0-8,8 s.
+- **Hangat 30k: sebelum rebase 3,16-4,2 s (1.029 temuan), sesudah rebase 2,74-2,81 s (482 temuan).** Anggaran
+  3 s kini tercapai di fixture ini, tetapi tanpa banyak ruang: sisa terbesar tetap panggilan pertama tiap
+  Dictionary baru (item paragraf ~1.500 x ~0,27 ms, temuan ~0,27 ms per temuan) plus pembacaan COM per paragraf
+  (~0,3 s); dokumen dengan lebih banyak temuan atau mesin yang sibuk bisa melewati 3 s. Menutupnya dengan aman
+  perlu perubahan desain (mis. kelas untuk temuan yang dipakai early-bound, atau kumpulan Dictionary yang sudah
+  "dipanaskan" saat menganggur). `test_full_check_30k_words_within_3s` tetap `xfail` non-strict (hanya
+  AssertionError anggaran; batas 3 s tetap) dengan penjaga regresi 5.000 ms di luar xfail; keputusan mencabut
+  xfail diserahkan ke pengontrol/pemilik.
+- **100k hangat 9,7-10,8 s, di sekitar 10 s** (P14 tidak memberi anggaran untuk 100k; dicatat untuk pemilik).
+  80k: 7,6-8,8 s.
 - Tick yang diedit 37-45 ms: di bawah 50 ms tetapi tanpa banyak ruang saat mesin sibuk. Biaya tetapnya:
   `Range.Information` (field result) 4-6 ms, jalan mundur TD-03 6-7 ms, geser model ~13 ms (1.500 entri), mesin
   untuk 120 kata 6-8 ms. Dokumen yang jauh lebih panjang membuat geser model naik linier.
 
 <!-- test_eyd_perf:auto:start -->
 
-Pengukuran terakhir (ditulis oleh test_large_documents_measured): 2026-10-31 05:11, Word 16.0 build 16.0.20527, 64-bit (Word uji tersembunyi; fase serial tools/run_tests.py).
+Pengukuran terakhir (test_large_documents_measured dengan SK_EYD_PERF_RECORD=1): 2026-10-31 05:37, Word 16.0 build 16.0.20527, 64-bit (Word uji tersembunyi; fase serial tools/run_tests.py).
 
 | Kata | Paragraf | Dingin ms | Hangat ms | Ekstraksi ms | Tokenisasi ms | Pencocokan ms | Peta ms | Temuan |
 |---|---|---|---|---|---|---|---|---|
-| 30,259 | 1,535 | 4,193 | 3,164 | 1189.6 | 244.8 | 1497.6 | 10.3 | 1,029 |
-| 80,408 | 4,026 | 8,857 | 8,037 | 2918.5 | 608.7 | 3928 | 28.7 | 2,824 |
-| 100,559 | 5,045 | 10,717 | 9,934 | 3587.9 | 753.1 | 4859 | 36 | 3,636 |
+| 30.257 | 1.508 | 3.770 | 2.742 | 1.131,6 | 204,1 | 1.192,4 | 5,9 | 482 |
+| 80.474 | 3.973 | 8.391 | 7.623 | 3.098,1 | 596,0 | 3.387,1 | 19,1 | 1.644 |
+| 100.565 | 4.983 | 10.576 | 9.707 | 3.916,8 | 743,8 | 4.357,2 | 25,4 | 2.291 |
 
-Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama 24.2 ms; paragraf 120 kata yang diedit 36.9 ms.
-Tick tanpa perubahan: 1.9 ms.
-Uji anggaran hangat 30k: 3287, 3156, 3234 ms.
-Uji anggaran dingin 30k (Word baru): 5131 ms.
+Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama 27,2 ms; paragraf 120 kata yang diedit 38,5 ms.
+Tick tanpa perubahan: 1,8 ms.
+Uji anggaran hangat 30k: 2.814 ms.
+Uji anggaran dingin 30k (Word baru): 3.910 ms.
+Hitungan pita (EydFindingCount): 79,7; 6,3; 6,3 ms; baris panel (EydPanelRows): 20,9; 13,8; 9,7 ms.
 
 <!-- test_eyd_perf:auto:end -->

@@ -76,7 +76,7 @@ Private Const LS_COMPILE As Long = 15
 Private Const LS_DONE As Long = 16
 Private Const RULE_HEAVY As Long = 1000   ' a longer rule text is parsed pattern by pattern (SP-04: 37 objects,
                                           ' about 60 ms in one parse)
-' Task 35 (P14): the stage times of the last full check (SK_EYD_DataInfo "stages"; reset when EydParagraphs
+' Task 35 (P14): the stage times of the last full check (SK_EYD_CheckInfo "stages"; reset when EydParagraphs
 ' starts): extraction (EydParagraphs), tokenize and match (EydCheckText), map (engine offset -> story position).
 Public Const EYD_ST_EXTRACT As Long = 1
 Public Const EYD_ST_TOKENIZE As Long = 2
@@ -263,7 +263,6 @@ Public Function SK_EYD_DataInfo() As String
     If Not mLex Is Nothing Then o("lexicon") = mLex.Count
     o("lexMs") = mLexMs
     o("off") = LexOffIds(d)
-    Set o("stages") = StageDict()
     SK_EYD_DataInfo = JsonConverter.ConvertToJson(o)
 End Function
 
@@ -306,6 +305,22 @@ Public Function SK_EYD_CheckInfo() As String
     o("findings") = res("findings").Count
     Set o("stages") = StageDict()
     SK_EYD_CheckInfo = JsonConverter.ConvertToJson(o)
+End Function
+
+' test hook (Task 35 review): {countMs, count, rowsMs, rows} of one ribbon count (EydFindingCount) and of the
+' panel's rows (EydPanelRows, the model part of a refill) for the active document.
+Public Function SK_EYD_HintCost() As String
+    Dim o As Object, t As Double, n As Long, rows As Collection
+    Set o = NewDict()
+    t = EydNowMs()
+    n = EydFindingCount(ActiveDocument)
+    o("countMs") = Round(EydNowMs() - t, 1)
+    o("count") = n
+    t = EydNowMs()
+    Set rows = EydPanelRows(ActiveDocument)
+    o("rowsMs") = Round(EydNowMs() - t, 1)
+    o("rows") = rows.Count
+    SK_EYD_HintCost = JsonConverter.ConvertToJson(o)
 End Function
 
 ' test hook: a resolved list (or its categories) as JSON

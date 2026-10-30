@@ -14,6 +14,8 @@ a budget test still takes the best of a few runs and prints every run.
 """
 import datetime as dt
 import gc
+import hashlib
+import os
 import json
 import random
 import re
@@ -31,6 +33,7 @@ from vbom import wait_exit
 from wordsession import start_word
 
 KINERJA = ROOT / "docs" / "research" / "eyd" / "kinerja.md"
+DIGEST = ROOT / "tests" / "eyd" / "perf-digest.json"
 AUTO_START = "<!-- test_eyd_perf:auto:start -->"
 AUTO_END = "<!-- test_eyd_perf:auto:end -->"
 WD_FIELD_EMPTY = -1
@@ -38,10 +41,12 @@ WD_FORMAT_DOCX = 16
 PROFILE = '{"base":"umum"}'
 LIVE_MARK = "Paragraf pengujian kinerja ini"
 BUDGET_WARM_MS = 3000
+WARM_CEILING_MS = 5000      # review I1: regression guard while the 3 s budget is xfail (busiest run measured: 4.2 s)
 BUDGET_COLD_MS = 10000
 BUDGET_TICK_MS = 50.0
 BUDGET_IDLE_TICK_MS = 5.0
 LARGE_LIMIT_S = 60
+HINT_COUNT_MS = 50.0
 BASE_TICK = 1_000_000
 
 CLEAN = [
@@ -329,14 +334,11 @@ def test_cold_check_30k_words_within_10s(perf_dir, tmp_path, no_session_word):
         path, info = fixture_path(w, 30000, perf_dir)
         RESULTS["sys"] = _sysinfo(w)
         d = open_doc(w, path)
-        for _ in range(2):                                  # the second run guards against a noisy first one
-            w.Run("SK_EYD_Unload")
-            r = check_info(w)
-            r["progress"] = len(json.loads(w.Run("SK_EYD_ProgressLog")))
-            r["lexMs"] = data_info(w)["lexMs"]
-            runs.append(r)
-            if r["ms"] <= BUDGET_COLD_MS:
-                break
+        w.Run("SK_EYD_Unload")                              # one measurement: a second one in this Word would
+        r = check_info(w)                                   # not be cold (VBA compiled, files cached)
+        r["progress"] = len(json.loads(w.Run("SK_EYD_ProgressLog")))
+        r["lexMs"] = data_info(w)["lexMs"]
+        runs.append(r)
         d.Close(0)
         d = None
         assert not dog.messages, dog.messages
@@ -352,10 +354,10 @@ def test_cold_check_30k_words_within_10s(perf_dir, tmp_path, no_session_word):
     print(f"cold 30k ({info['words']} words): " + "; ".join(json.dumps(r) for r in runs))
     RESULTS["cold30"] = (info, runs)
     assert all(exited)
-    best = min(runs, key=lambda r: r["ms"])
-    assert best["complete"] is True
-    assert best["progress"] >= 3, best
-    assert best["ms"] <= BUDGET_COLD_MS, runs
+    r = runs[0]
+    assert r["complete"] is True
+    assert r["progress"] >= 3, r
+    assert r["ms"] <= BUDGET_COLD_MS, r
 
 
 # ---------- warm check ----------
@@ -384,6 +386,8 @@ def test_full_check_30k_words_within_3s(eyd, perf_dir):
     best = min(runs, key=lambda r: r["ms"])
     if not (best["complete"] is True and best["findings"] > 0):        # not hidden by the xfail (AssertionError
         pytest.fail(f"warm check incomplete: {runs}")                  # only): the check itself must work
+    if best["ms"] > WARM_CEILING_MS:                                   # review I1: a regression guard the xfail
+        pytest.fail(f"warm check over the {WARM_CEILING_MS} ms ceiling: {runs}")   # cannot hide (not a budget)
     assert best["ms"] <= BUDGET_WARM_MS, runs
 
 
@@ -472,6 +476,7 @@ def test_paragraph_recheck_within_50ms(live_doc):
     RESULTS["tick"] = (first, runs)
     assert all(r["scanned"] >= 1 for r in runs), runs
     assert min(r["ms"] for r in runs) <= BUDGET_TICK_MS, runs
+    assert first["ms"] <= BUDGET_TICK_MS, first          # review M4: the deep-chapter first tick (Task 27 carry)
 
 
 def test_unchanged_tick_under_5ms(live_doc):
@@ -492,35 +497,130 @@ def test_unchanged_tick_under_5ms(live_doc):
     assert min(r["ms"] for r in runs) <= BUDGET_IDLE_TICK_MS, runs
 
 
+# ---------- ribbon count and panel rows (Task 32 data-quote hint) ----------
+
+def test_count_and_panel_rows_measured(eyd, perf_dir):
+    """Task 35 review: the ribbon count (EydFindingCount, every SK_EydInvalidateCount) and the panel's rows
+    (EydPanelRows, every refill) run DataHint on the model entries; on the 30k fixture after a full check the
+    count stays within HINT_COUNT_MS."""
+    w = eyd.word
+    path, info = fixture_path(w, 30000, perf_dir)
+    d = open_doc(w, path)
+    try:
+        check_info(w)
+        runs = [json.loads(w.Run("SK_EYD_HintCost")) for _ in range(3)]
+    finally:
+        d.Close(0)
+    print("count / panel rows: " + "; ".join(json.dumps(r) for r in runs))
+    RESULTS["hint"] = runs
+    assert len({(r["count"], r["rows"]) for r in runs}) == 1, runs
+    assert min(r["countMs"] for r in runs) <= HINT_COUNT_MS, runs
+
+
+# ---------- findings unchanged (review M5) ----------
+
+def _digest(findings):
+    rows = sorted((f["aturan"], f["story"], f["mulai"], f["panjang"], f["kategori"], json.dumps(f["saran"]))
+                  for f in findings)
+    per = {}
+    for r in rows:
+        per[r[0]] = per.get(r[0], 0) + 1
+    return {"count": len(rows), "sha256": hashlib.sha256(json.dumps(rows).encode("utf-8")).hexdigest(),
+            "perRule": dict(sorted(per.items()))}
+
+
+def _data_hash():
+    h = hashlib.sha256()
+    for f in sorted((ROOT / "data" / "eyd").iterdir()):
+        if f.is_file():
+            h.update(f.name.encode() + f.read_bytes())
+    return h.hexdigest()
+
+
+def test_findings_digest_unchanged(eyd, perf_dir):
+    """Review M5: the findings of the 30k fixture (rule, story, start, length, category, suggestions) equal the
+    digest recorded before the Task 35 optimisations (tests/eyd/perf-digest.json, made at the commit it names,
+    with the same fixture). SK_EYD_PERF_DIGEST_OUT=<file> writes the digest instead (for a new base)."""
+    w = eyd.word
+    path, info = fixture_path(w, 30000, perf_dir)
+    d = open_doc(w, path)
+    try:
+        res = json.loads(w.Run("SK_EYD_CheckDoc"))
+    finally:
+        d.Close(0)
+    got = dict(_digest(res["findings"]), data=_data_hash(), words=info["words"])
+    out = os.environ.get("SK_EYD_PERF_DIGEST_OUT")
+    if out:
+        Path(out).write_text(json.dumps(got, indent=1) + "\n", encoding="utf-8")
+        pytest.skip(f"digest written to {out}")
+    want = json.loads(DIGEST.read_text(encoding="utf-8"))
+    if want["data"] != got["data"]:
+        pytest.skip(f"data/eyd changed since the digest ({want['base']}): record it again")
+    print(f"findings digest: {got['count']} findings, {got['sha256'][:16]}")
+    assert got["words"] == want["words"]
+    assert got["perRule"] == want["perRule"]
+    assert (got["count"], got["sha256"]) == (want["count"], want["sha256"])
+
+
+def test_latin1_letters_on_letter_only_paths(eyd):
+    """Review M5: Us08Letters is a Like over [a-z]; a word with a Latin-1 letter is not a plain-letter word, so
+    HM-03, LX-K, US-08 and MF-01 leave it alone exactly as the old char loop did, while the plain spelling still
+    gets its finding."""
+    def rules(text):
+        return sorted({f["aturan"] for f in eyd.check(text)})
+    assert "HM-03" in rules("Penelitian ini memakai pendekatan research yang baru.")
+    assert "HM-03" not in rules("Penelitian ini memakai pendekatan résearch yang baru.")
+    plain = rules("Peneliti mengkaji dan mengkelola data penelitian.")
+    assert "MF-01" in plain, plain
+    assert "MF-01" not in rules("Peneliti mengkaji dan mengkélola data penelitian.")
+    assert not {"HM-03", "LX-K", "US-08", "MF-01"} & set(rules("Data naïve résumé "
+                                                                 "àdhan mengkélola diolah."))
+
+
 # ---------- large documents (report only) ----------
 
-def _write_kinerja(rows):
+def _id(x, dec=0):
+    """Indonesian number format: 30.259 and 1.189,6 (review M9)."""
+    s = f"{x:,.{dec}f}" if isinstance(x, (int, float)) else str(x)
+    return s.replace(",", "\x00").replace(".", ",").replace("\x00", ".")
+
+
+def _ms(runs):
+    return "; ".join(_id(r["ms"], 1 if isinstance(r["ms"], float) else 0) for r in runs)
+
+
+def _kinerja_block(rows):
     sysi = RESULTS.get("sys", {})
     now = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
-    out = [AUTO_START, "", f"Pengukuran terakhir (ditulis oleh test_large_documents_measured): {now}, Word "
-           f"{sysi.get('word', '?')}, {sysi.get('bits', '?')} (Word uji tersembunyi; fase serial tools/run_tests.py).",
-           "",
+    out = [AUTO_START, "", f"Pengukuran terakhir (test_large_documents_measured dengan SK_EYD_PERF_RECORD=1): {now}, "
+           f"Word {sysi.get('word', '?')}, {sysi.get('bits', '?')} (Word uji tersembunyi; fase serial "
+           "tools/run_tests.py).", "",
            "| Kata | Paragraf | Dingin ms | Hangat ms | Ekstraksi ms | Tokenisasi ms | Pencocokan ms | Peta ms | Temuan |",
            "|---|---|---|---|---|---|---|---|---|"]
     for r in rows:
         st = r["warm"].get("stages", {})
-        out.append(f"| {r['words']:,} | {r['paragraphs']:,} | {r['cold']['ms']:,} | {r['warm']['ms']:,} | "
-                   f"{st.get('extractMs', '?')} | {st.get('tokenizeMs', '?')} | {st.get('matchMs', '?')} | "
-                   f"{st.get('mapMs', '?')} | {r['warm']['findings']:,} |")
+        out.append(f"| {_id(r['words'])} | {_id(r['paragraphs'])} | {_id(r['cold']['ms'])} | {_id(r['warm']['ms'])} | "
+                   f"{_id(st.get('extractMs', '?'), 1)} | {_id(st.get('tokenizeMs', '?'), 1)} | "
+                   f"{_id(st.get('matchMs', '?'), 1)} | {_id(st.get('mapMs', '?'), 1)} | {_id(r['warm']['findings'])} |")
     if "tick" in RESULTS:
         first, runs = RESULTS["tick"]
-        out += ["", f"Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama {first['ms']} ms; paragraf "
-                    f"120 kata yang diedit {', '.join(str(r['ms']) for r in runs)} ms."]
+        out += ["", f"Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama {_ms([first])} ms; paragraf "
+                    f"120 kata yang diedit {_ms(runs)} ms."]
     if "idle" in RESULTS:
-        out.append(f"Tick tanpa perubahan: {', '.join(str(r['ms']) for r in RESULTS['idle'])} ms.")
+        out.append(f"Tick tanpa perubahan: {_ms(RESULTS['idle'])} ms.")
     if "warm30" in RESULTS:
-        info, first, runs = RESULTS["warm30"]
-        out.append(f"Uji anggaran hangat 30k: {', '.join(str(r['ms']) for r in runs)} ms.")
+        out.append(f"Uji anggaran hangat 30k: {_ms(RESULTS['warm30'][2])} ms.")
     if "cold30" in RESULTS:
-        info, runs = RESULTS["cold30"]
-        out.append(f"Uji anggaran dingin 30k (Word baru): {', '.join(str(r['ms']) for r in runs)} ms.")
+        out.append(f"Uji anggaran dingin 30k (Word baru): {_ms(RESULTS['cold30'][1])} ms.")
+    if "hint" in RESULTS:
+        h = RESULTS["hint"]
+        out.append(f"Hitungan pita (EydFindingCount): {'; '.join(_id(r['countMs'], 1) for r in h)} ms; baris panel "
+                   f"(EydPanelRows): {'; '.join(_id(r['rowsMs'], 1) for r in h)} ms.")
     out += ["", AUTO_END]
-    block = "\n".join(out)
+    return "\n".join(out)
+
+
+def _write_kinerja(block):
     text = KINERJA.read_text(encoding="utf-8") if KINERJA.exists() else ""
     if AUTO_START in text and AUTO_END in text:
         a = text.index(AUTO_START)
@@ -532,8 +632,9 @@ def _write_kinerja(rows):
 
 
 def test_large_documents_measured(eyd, perf_dir):
-    """Report only (P14): cold and warm ms of 30,000, 80,000 and 100,000 words, with the stage times, to the
-    test output and docs/research/eyd/kinerja.md. Fails only on an error or a check over 60 s."""
+    """Report only (P14): cold and warm ms of 30,000, 80,000 and 100,000 words, with the stage times, printed
+    always; written into docs/research/eyd/kinerja.md only with SK_EYD_PERF_RECORD=1 (review I2: a normal run
+    leaves the tree clean). Fails only on an error or a check over 60 s."""
     w = eyd.word
     RESULTS.setdefault("sys", _sysinfo(w))
     rows = []
@@ -551,4 +652,7 @@ def test_large_documents_measured(eyd, perf_dir):
         print(f"{words}: {json.dumps(row)}")
         assert cold["complete"] is True and warm["complete"] is True
         assert cold["ms"] <= LARGE_LIMIT_S * 1000 and warm["ms"] <= LARGE_LIMIT_S * 1000, row
-    _write_kinerja(rows)
+    block = _kinerja_block(rows)
+    print(block)
+    if os.environ.get("SK_EYD_PERF_RECORD") == "1":
+        _write_kinerja(block)

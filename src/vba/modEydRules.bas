@@ -263,7 +263,8 @@ Public Function EydCheckText(ByVal raw As String, ByVal ctx As Object) As Collec
         End If
     End If
     If mRN > 0 And zone <> mOnZone Then                 ' Task 35: once per zone, not per paragraph (the
-        ReDim mOn(1 To mRN)                             ' rules' zones change only with a new compile)
+        mOnZone = vbNullChar                            ' rules' zones change only with a new compile); a fill
+        ReDim mOn(1 To mRN)                             ' that stops half way is made again next time
         For r = 1 To mRN
             mOn(r) = mR(r).zones.Exists(zone)
         Next r

@@ -36,6 +36,7 @@ Private Const OFFER_MIN As Long = 5           ' language offer: at least this ma
 Private Const KAND_MAX As Long = 2000         ' kandidat.tsv: data lines at most
 Private Const HINT_COUNT As Long = 3          ' data-quote hint (Task 32): rules.json settings dataHintCount ...
 Private Const HINT_RATIO As Double = 0.3      ' ... and dataHintRatio, when the settings do not say
+Private Const COVERED_KEY As String = "~covered"   ' Task 35 review: entry key of CoveredCached
 
 ' R3: True while the checker itself works on a document (full check, Apply, apply-safe, Abaikan, marks).
 ' Event handlers and the live tick return at once while it is set; SK_Run refuses document actions
@@ -55,6 +56,9 @@ Private mKandLen As Long        ' FileLen of that file when it was last read or 
 Private mLangNo As Object       ' doc.FullName -> True: No to the language offer, kept for the Word session
 Private mCounters As Object     ' SK_EYD_Counters: bubbleShows, bubbleMoves, ticksRun, ticksScheduled (Tasks 27, 28)
 Private mHintLogged As Long     ' Task 32 review: DataHint errors logged so far (at most 20)
+Private mHintFor As Object      ' Task 35 review: the EydData() mHintCnt / mHintRatio were read from
+Private mHintCnt As Long
+Private mHintRatio As Double
 
 Private Function NewDict() As Object
     Set NewDict = CreateObject("Scripting.Dictionary")
@@ -771,7 +775,7 @@ Public Function DataHint(ByVal entry As Object) As Boolean
     words = CLng(entry("words"))
     If words <= 0 Then Exit Function
     If entry("findings").Count = 0 Then Exit Function
-    covered = CoveredWords(entry)
+    covered = CoveredCached(entry)
     If covered < cnt Then Exit Function
     DataHint = (CDbl(covered) >= ratio * words - 0.000001)
     Exit Function
@@ -823,15 +827,43 @@ Fail:
 End Function
 
 Private Sub HintSettings(ByRef cnt As Long, ByRef ratio As Double)
-    Dim st As Object
+    Dim st As Object, d As Object
+    On Error Resume Next
+    Set d = EydData()
+    If Not d Is Nothing And d Is mHintFor Then          ' Task 35 review: once per data load (the ribbon
+        cnt = mHintCnt                                  ' count and the panel ask for every entry)
+        ratio = mHintRatio
+        Exit Sub
+    End If
     cnt = HINT_COUNT
     ratio = HINT_RATIO
-    On Error Resume Next
-    Set st = EydData()("settings")
-    If st Is Nothing Then Exit Sub
-    If st.Exists("dataHintCount") Then cnt = CLng(st("dataHintCount"))
-    If st.Exists("dataHintRatio") Then ratio = CDbl(st("dataHintRatio"))
+    Set st = d("settings")
+    If Not st Is Nothing Then
+        If st.Exists("dataHintCount") Then cnt = CLng(st("dataHintCount"))
+        If st.Exists("dataHintRatio") Then ratio = CDbl(st("dataHintRatio"))
+    End If
+    Set mHintFor = d
+    mHintCnt = cnt
+    mHintRatio = ratio
 End Sub
+
+' Task 35 review: CoveredWords of entry it, kept on the entry with what it was counted from (paraKey, the
+' findings Collection itself and its count). A re-check gives the entry a new Collection, Abaikan and a drop
+' change its count, a text change its paraKey; anything else leaves the covered words as they were.
+Private Function CoveredCached(ByVal it As Object) As Long
+    Dim c As Variant, fs As Object, pk As String, n As Long
+    Set fs = it("findings")
+    If it.Exists("paraKey") Then pk = CStr(it("paraKey"))
+    If it.Exists(COVERED_KEY) Then
+        c = it(COVERED_KEY)
+        If c(1) Is fs Then
+            If c(0) = pk And c(2) = fs.Count Then CoveredCached = c(3): Exit Function
+        End If
+    End If
+    n = CoveredWords(it)
+    it(COVERED_KEY) = Array(pk, fs, fs.Count, n)
+    CoveredCached = n
+End Function
 
 ' The word tokens (runs of letters and digits) of the entry's engine text that any of its findings touches.
 Private Function CoveredWords(ByVal it As Object) As Long

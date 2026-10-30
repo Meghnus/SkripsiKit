@@ -99,7 +99,7 @@ Private mAtFault As Boolean                             ' SK_EYD_SetAtFault (tes
 Private mWalkNoTime As Boolean                          ' SK_EYD_SetWalkTimeCap False (test hook)
 Private mLastMajority As String                         ' P2 majority of the last EydParagraphs run (EydLastMajority)
 Private mTickDoc As Object                              ' Task 35: the document of the live tick in progress
-Private mCC(0 To 65535) As Byte                         ' Task 35: char classes (CharClassInit)
+Private mCC() As Byte                                   ' Task 35: char classes 0-65535 (CharClassInit)
 Private mCCOk As Boolean
 
 ' ---------- normaliser ----------
@@ -176,6 +176,7 @@ End Function
 Private Sub CharClassInit()
     Dim c As Long
     If mCCOk Then Exit Sub
+    ReDim mCC(0 To 65535)                               ' dynamic: 64 KB of fixed module data is VBA's limit
     For c = 0 To 65535
         If IsLet(c) Then mCC(c) = mCC(c) Or CC_LET
         If IsBlankCode(c) Then mCC(c) = mCC(c) Or CC_BLANK
