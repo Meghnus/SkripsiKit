@@ -1755,6 +1755,15 @@ Public Function SK_EYD_Paras() As String
     SK_EYD_Paras = JsonConverter.ConvertToJson(out)
 End Function
 
+' Task 37 (P2 report): JSON {counted, en, arab, chars} of the language scan of one paragraph text;
+' ital = "start:length;..." italic runs (0-based), as the paragraph walk stores them. Read only.
+Public Function SK_EYD_LangProbe(ByVal text As String, Optional ByVal ital As String = "") As String
+    Dim counted As Long, enW As Long, arab As Long, chars As Long
+    LangCount text, ital, counted, enW, arab, chars
+    SK_EYD_LangProbe = "{""counted"":" & counted & ",""en"":" & enW & ",""arab"":" & arab & _
+                       ",""chars"":" & chars & "}"
+End Function
+
 ' "true" / "false" as JSON literals (CStr of a Boolean is locale-dependent)
 Private Function CompleteJson() As String
     If mLastOk Then CompleteJson = "true" Else CompleteJson = "false"

@@ -1,0 +1,43 @@
+# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# sumber: tulisan sendiri (Task 37), korpus bersih gaya skripsi; data, tokoh, dan rujukan fiktif.
+== BAB III
+== METODOLOGI PENELITIAN
+== 3.1 Sumber Data
+Data yang digunakan dalam penelitian ini adalah data sekunder tentang jumlah kasus demam berdarah dengue per bulan di Kabupaten Sukamaju. Data diperoleh dari dinas kesehatan kabupaten untuk periode Januari 2015 sampai Desember 2024. Dengan demikian, data terdiri atas 120 pengamatan bulanan. Selain data kasus, penelitian ini juga menggunakan data curah hujan, suhu udara, dan kelembapan udara bulanan dari stasiun klimatologi terdekat.
+Sebelum dianalisis, data diperiksa kelengkapannya. Dari 120 bulan pengamatan, terdapat tiga bulan dengan data curah hujan yang hilang karena alat pengukur rusak. Data yang hilang tersebut diisi dengan nilai rata-rata curah hujan pada bulan yang sama dari tahun-tahun lainnya. Cara ini dipilih karena curah hujan memiliki pola musiman yang cukup teratur.
+== 3.2 Analisis Deskriptif
+Analisis deskriptif dilakukan untuk mengetahui gambaran umum data. Ukuran yang dihitung meliputi nilai rata-rata, simpangan baku, nilai minimum, dan nilai maksimum. Selain itu, data disajikan dalam bentuk plot deret waktu untuk melihat pola tren dan pola musiman. Plot deret waktu juga membantu peneliti mengenali adanya pengamatan yang nilainya jauh berbeda dari pengamatan lainnya.
+Hasil pengamatan awal menunjukkan bahwa jumlah kasus cenderung meningkat pada awal tahun, yaitu bulan Januari sampai April. Peningkatan ini bertepatan dengan puncak musim hujan. Jumlah kasus kemudian menurun pada pertengahan tahun dan mencapai titik terendah pada bulan Agustus atau September. Pola tersebut berulang hampir setiap tahun sehingga data diduga mengandung komponen musiman.
+== 3.3 Uji Kestasioneran
+Model deret waktu yang digunakan dalam penelitian ini mensyaratkan data yang stasioner. Data dikatakan stasioner apabila nilai rata-rata dan ragamnya tidak berubah sepanjang waktu. Kestasioneran dalam rata-rata diuji dengan uji akar unit. Apabila data tidak stasioner, data didiferensiasi sampai menjadi stasioner.
+Kestasioneran dalam ragam diperiksa dengan melihat plot data dan menggunakan transformasi Box-Cox. Apabila nilai parameter transformasi jauh dari satu, data perlu ditransformasi terlebih dahulu. Dalam penelitian ini, data jumlah kasus ditransformasi dengan logaritma natural karena ragam data cenderung membesar ketika jumlah kasus meningkat.
+== 3.4 Identifikasi Model
+Identifikasi model dilakukan dengan memperhatikan plot fungsi autokorelasi dan fungsi autokorelasi parsial dari data yang telah stasioner. Pola kedua fungsi tersebut memberikan petunjuk tentang orde model yang sesuai. Apabila fungsi autokorelasi terpotong setelah *lag* tertentu, sedangkan fungsi autokorelasi parsial menurun secara perlahan, model yang sesuai adalah model rata-rata bergerak. Sebaliknya, apabila fungsi autokorelasi parsial terpotong dan fungsi autokorelasi menurun secara perlahan, model yang sesuai adalah model autoregresif.
+Karena data mengandung pola musiman, identifikasi juga dilakukan pada *lag* musiman, yaitu *lag* 12, 24, dan 36. Autokorelasi yang tinggi pada lag tersebut menunjukkan perlunya komponen musiman dalam model. Dari hasil identifikasi, diperoleh beberapa model sementara yang selanjutnya diestimasi dan dibandingkan.
+== 3.5 Estimasi dan Pemeriksaan Diagnostik
+Parameter setiap model sementara diestimasi dengan metode kemungkinan maksimum. Parameter dinyatakan signifikan apabila nilai p lebih kecil daripada 0,05. Model yang memiliki parameter tidak signifikan dikeluarkan dari daftar model sementara, kecuali apabila parameter tersebut diperlukan untuk menjaga struktur model.
+Pemeriksaan diagnostik dilakukan terhadap sisaan model. Sisaan model yang baik harus bersifat acak, tidak saling berkorelasi, dan berdistribusi normal. Keacakan sisaan diuji dengan uji Ljung-Box, sedangkan kenormalan sisaan diuji dengan uji Kolmogorov-Smirnov. Model yang sisaannya tidak memenuhi syarat dianggap belum memadai dan tidak digunakan untuk peramalan.
+== 3.6 Pemilihan Model Terbaik
+Model terbaik dipilih berdasarkan kriteria informasi dan ketepatan peramalan. Kriteria informasi yang digunakan adalah kriteria informasi Akaike. Model dengan nilai kriteria terkecil dianggap sebagai model yang paling sesuai dengan data. Ketepatan peramalan diukur dengan rata-rata persentase kesalahan absolut pada data uji.
+Untuk mengukur ketepatan peramalan, data dibagi menjadi dua bagian. Data Januari 2015 sampai Desember 2023 digunakan sebagai data latih, sedangkan data Januari sampai Desember 2024 digunakan sebagai data uji. Model dibangun dengan data latih, kemudian digunakan untuk meramalkan dua belas bulan berikutnya. Hasil peramalan dibandingkan dengan data uji untuk menghitung kesalahan peramalan.
+== 3.7 Penambahan Variabel Iklim
+Selain model deret waktu murni, penelitian ini juga membangun model yang memasukkan variabel iklim sebagai variabel penjelas. Variabel iklim yang digunakan adalah curah hujan, suhu udara, dan kelembapan udara. Pengaruh variabel iklim diduga tidak terjadi pada bulan yang sama, tetapi beberapa bulan kemudian. Hal ini berkaitan dengan siklus hidup nyamuk yang membutuhkan waktu untuk berkembang biak setelah hujan turun.
+Oleh karena itu, variabel iklim dimasukkan ke dalam model dengan beberapa kemungkinan selang waktu, yaitu nol, satu, dua, dan tiga bulan. Selang waktu yang terbaik ditentukan berdasarkan korelasi silang antara variabel iklim dan jumlah kasus. Hasil analisis awal menunjukkan bahwa curah hujan memiliki korelasi tertinggi dengan jumlah kasus pada selang waktu dua bulan.
+== 3.8 Langkah-Langkah Analisis
+Secara ringkas, langkah-langkah analisis dalam penelitian ini adalah sebagai berikut.
+- Menyiapkan data dan mengisi data yang hilang.
+- Melakukan analisis deskriptif dan membuat plot deret waktu.
+- Memeriksa kestasioneran data dan melakukan transformasi atau diferensiasi bila diperlukan.
+- Mengidentifikasi model sementara berdasarkan plot fungsi autokorelasi dan autokorelasi parsial.
+- Mengestimasi parameter dan melakukan pemeriksaan diagnostik.
+- Membangun model dengan variabel iklim.
+- Membandingkan seluruh model dan memilih model terbaik.
+- Meramalkan jumlah kasus untuk dua belas bulan ke depan.
+== BAB IV
+== HASIL DAN PEMBAHASAN
+== 4.1 Deskripsi Data
+Selama periode penelitian, jumlah kasus demam berdarah dengue berkisar antara 4 dan 187 kasus per bulan dengan rata-rata 48,3 kasus. Jumlah kasus tertinggi terjadi pada bulan Februari 2016, ketika kabupaten mengalami kejadian luar biasa. Setelah tahun 2016, jumlah kasus cenderung menurun, meskipun pola musiman tetap terlihat jelas setiap tahun.
+Penurunan jumlah kasus setelah tahun 2016 diduga berkaitan dengan meningkatnya program pemberantasan sarang nyamuk. Dinas kesehatan menggerakkan juru pemantau jentik di setiap desa dan mengadakan kegiatan pembersihan lingkungan secara serentak setiap minggu. Namun, data yang tersedia tidak cukup untuk menguji dugaan tersebut secara statistik.
+== 4.2 Model Terbaik
+Hasil perbandingan model menunjukkan bahwa model musiman dengan variabel curah hujan pada selang waktu dua bulan memberikan hasil terbaik. Model ini memiliki nilai kriteria informasi terkecil dan rata-rata persentase kesalahan absolut sebesar 17,4% pada data uji. Nilai kesalahan tersebut tergolong baik untuk peramalan data kasus penyakit yang sangat berfluktuasi.
+Model tanpa variabel iklim menghasilkan kesalahan yang lebih besar, yaitu 24,9%. Perbedaan ini menunjukkan bahwa informasi curah hujan membantu meningkatkan ketepatan peramalan. Hasil tersebut sejalan dengan temuan Lukman (2020) yang meneliti hubungan iklim dan demam berdarah di sebuah kota pesisir. Dengan demikian, dinas kesehatan dapat memanfaatkan data curah hujan sebagai peringatan dini untuk mempersiapkan langkah pencegahan.
