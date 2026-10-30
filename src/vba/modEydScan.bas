@@ -61,6 +61,9 @@ Private Const WD_IN_FIELD_RESULT As Long = 45
 Private Const WALK_CAP_DEFAULT As Long = 200
 Private Const WALK_MS As Double = 20#
 Private Const TD03_WALK As Long = 30      ' Task 27: paragraphs walked back for the live TD-03 state
+Private Const HEADING_HOPS As Long = 60   ' Task 27: headings HeadingWalk passes at most
+Private Const WD_GOTO_HEADING As Long = 11
+Private Const WD_GOTO_PREVIOUS As Long = 3
 
 ' story spans (sorted, merged). Kinds: placeholders F field, Q SEQ field, C content control, M OMath,
 ' S inline shape, R STYLEREF field, N NoProofing run, I italic run (skipItalic), P balanced quote; gap D (deleted text).
@@ -1238,9 +1241,19 @@ Private Sub Finish(ByVal doc As Document, ByVal p As Paragraph, ByVal it As Obje
             closer = True
         End If
     End If
+    If key = "m" Then it("zoneIn") = bib Else it("zoneIn") = 2      ' Task 27: the walk the live tick saves
     If fullRun Then
         If opener Then bib = 1
         If closer Then bib = 0
+    End If
+    If key <> "m" Then
+        it("zoneOut") = 2
+    ElseIf opener Then
+        it("zoneOut") = 1
+    ElseIf closer Then
+        it("zoneOut") = 0
+    Else
+        it("zoneOut") = bib
     End If
     If key = "m" And Not opener And Not closer Then inZone = (bib = 1)
     LangCount txt, CStr(it("ital")), counted, enW, arab, chars
@@ -1411,7 +1424,9 @@ End Function
 ' F12: the bibliography zone of the paragraph p, found by walking back over Paragraph.Previous and
 ' reading only the style name (outline level through the style cache: Paragraph.OutlineLevel is slow,
 ' Spike 4) and, for headings and short body-level paragraphs (I1), the text. 1 inside, 0 outside,
-' 2 unknown (cap passed: 200 paragraphs or 20 ms).
+' 2 unknown. Task 27 (N2): the walk reached about 60 body paragraphs in its 20 ms, so a paragraph deep in a
+' chapter was never checked live; past the cap (200 paragraphs or 20 ms) the walk now goes on from heading
+' to heading (HeadingWalk), unless a test set the cap (SK_EYD_SetWalkCap: unknown, as before).
 Private Function WalkBack(ByVal doc As Document, ByVal p As Paragraph) As Long
     Dim pp As Paragraph, cnt As Long, cap As Long, t0 As Double, sn As String, lvl As Long, r As Range
     cap = mWalkCap
@@ -1420,9 +1435,9 @@ Private Function WalkBack(ByVal doc As Document, ByVal p As Paragraph) As Long
     Set pp = p.Previous
     Do While Not pp Is Nothing
         cnt = cnt + 1
-        If cnt > cap Then WalkBack = 2: Exit Function
+        If cnt > cap Then WalkBack = PastCap(doc, pp): Exit Function
         If Not mWalkNoTime Then
-            If NowMs() - t0 > WALK_MS Then WalkBack = 2: Exit Function
+            If NowMs() - t0 > WALK_MS Then WalkBack = PastCap(doc, pp): Exit Function
         End If
         sn = ParaStyle(pp)
         lvl = StyleLevel(doc, sn)
@@ -1439,6 +1454,48 @@ Private Function WalkBack(ByVal doc As Document, ByVal p As Paragraph) As Long
         Set pp = pp.Previous
     Loop
     WalkBack = 0
+End Function
+
+' WalkBack past its cap at paragraph pp (not read yet): unknown under a test cap, else HeadingWalk.
+Private Function PastCap(ByVal doc As Document, ByVal pp As Paragraph) As Long
+    If mWalkCap > 0 Then PastCap = 2 Else PastCap = HeadingWalk(doc, pp)
+End Function
+
+' Task 27 (N2): WalkBack's answer for the paragraphs up to and including pp, read from heading to heading:
+' Range.GoTo(wdGoToHeading, wdGoToPrevious) jumps to the previous paragraph with an outline level, so the
+' body paragraphs WalkBack would only step over are not read. Each paragraph it lands on is judged as WalkBack
+' judges it (style level, SK Judul Non-Bab, a direct-level opener). 2 when it runs past WALK_MS or
+' HEADING_HOPS, or GoTo fails.
+Private Function HeadingWalk(ByVal doc As Document, ByVal pp As Paragraph) As Long
+    Dim r As Range, h As Range, hp As Paragraph, t0 As Double, hops As Long, last As Long, sn As String
+    Dim lvl As Long
+    On Error GoTo Fail
+    t0 = NowMs()
+    Set r = pp.Range.Duplicate
+    r.Collapse 0                                        ' pp's end: pp itself counts when it is a heading
+    Do
+        hops = hops + 1
+        If hops > HEADING_HOPS Then HeadingWalk = 2: Exit Function
+        If NowMs() - t0 > WALK_MS And Not mWalkNoTime Then HeadingWalk = 2: Exit Function
+        last = r.Start
+        Set h = r.GoTo(WD_GOTO_HEADING, WD_GOTO_PREVIOUS)
+        If h Is Nothing Then HeadingWalk = 0: Exit Function
+        If h.Start >= last Then HeadingWalk = 0: Exit Function    ' no heading above: outside
+        Set hp = h.Paragraphs(1)
+        sn = ParaStyle(hp)
+        lvl = StyleLevel(doc, sn)
+        If sn = ST_NONCHAPTER Then lvl = 1
+        If lvl >= 1 And lvl <= 9 Then
+            If IsBiblioHeading(HeadingText(hp.Range)) Then HeadingWalk = 1: Exit Function
+            If lvl = 1 Then HeadingWalk = 0: Exit Function
+        ElseIf hp.Range.End - hp.Range.Start <= OPENER_MAX + 1 Then
+            If DirectOpenerLevel(hp, HeadingText(hp.Range)) > 0 Then HeadingWalk = 1: Exit Function
+        End If
+        Set r = hp.Range.Duplicate
+        r.Collapse 1                                    ' on from its start
+    Loop
+Fail:
+    HeadingWalk = 2
 End Function
 
 ' Task 27 (Task 13 hand-off): the TD-03 scan state before paragraph p, as the full check has it there. The
@@ -1504,12 +1561,16 @@ End Function
 
 ' F12: the item of the one paragraph at rng, built statelessly from that paragraph's own collections
 ' (Spike 4: no story-wide collection for the live tick). Nothing for an empty paragraph or a story
-' outside R1. lang "?" follows docLang.
-Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Optional ByVal docLang As String = "id") As Object
+' outside R1. lang "?" follows docLang. Task 27 (N2): knownBib 0 / 1 is the bibliography state the caller
+' already knows for this paragraph (the live tick: from the paragraph before it, or its own model entry);
+' it replaces the walk back. Any other value walks. The item carries zoneIn (the state the paragraph lies in;
+' 2 = not known) and zoneOut (the state after it, for the next paragraph; 2 = not known).
+Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Optional ByVal docLang As String = "id", _
+                               Optional ByVal knownBib As Long = -1) As Object
     Dim p As Paragraph, r As Range, q As Range, it As Object, f As Field, cc As ContentControl
     Dim om As OMath, sh As InlineShape, rv As Revision, pcc As Object
     Dim ps As Long, pe As Long, be As Long, st As Long, key As String, sn As String, lvl As Long
-    Dim bib As Long, inTab As Boolean, isList As Boolean, inRes As Boolean, isCode As Boolean
+    Dim bib As Long, inTab As Boolean, isList As Boolean, inRes As Boolean, isCode As Boolean, walked As Boolean
     If rng Is Nothing Then Exit Function
     On Error GoTo Fail                                  ' M2: the live tick must never see a VBA error
     Set p = rng.Paragraphs(1)
@@ -1569,13 +1630,20 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
         If sn = ST_NONCHAPTER Then lvl = 1
         If lvl <> 1 Then
             If lvl < 2 Or lvl > 9 Then
-                bib = WalkBack(doc, p)
+                walked = True
             ElseIf Not IsBiblioHeading(CStr(it("text"))) Then
-                bib = WalkBack(doc, p)
+                walked = True
             End If
         End If
     End If
+    If walked Then
+        If knownBib = 0 Or knownBib = 1 Then bib = knownBib Else bib = WalkBack(doc, p)
+    End If
     Finish doc, p, it, key, sn, inTab, isList, isCode, bib, False
+    If Not walked Then
+        it("zoneIn") = 2                                ' not walked: this paragraph does not say
+        If sn = ST_BIBLIO And it("zoneOut") = bib Then it("zoneOut") = 2
+    End If
     If it("lang") = "?" And it("zone") <> "skip" And LCase$(docLang) = "en" Then
         it("zone") = "skip"
         it("skipWhy") = "asing"

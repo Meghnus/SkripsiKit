@@ -869,12 +869,8 @@ End Sub
 ' the full check; the entry Dictionary is updated in place (it stays in entries and idx).
 Private Sub ReCheckEntry(ByVal doc As Document, ByVal m As Object, ByVal it As Object, ByVal labels As Object, _
                          ByVal ign As Object)
-    Dim f As Variant, r As Range, cur As Object, k As Variant, ctx As Object, scan As Object
-    Dim found As Collection, sink As New Collection
-    For Each f In it("findings")
-        If mById.Exists(CStr(f("id"))) Then mById.Remove CStr(f("id"))
-    Next f
-    Set it("findings") = New Collection
+    Dim r As Range, cur As Object, scan As Object
+    ClearEntryFindings it
     Set r = EydStoryRange(doc, CStr(it("story")), CLng(it("start")), CLng(it("start")))
     If Not r Is Nothing Then Set cur = EydParagraphAt(doc, r, CStr(m("lang")))
     If cur Is Nothing Then                              ' the paragraph is empty now
@@ -885,14 +881,37 @@ Private Sub ReCheckEntry(ByVal doc As Document, ByVal m As Object, ByVal it As O
         it("paraKey") = TextHash("")
         Exit Sub
     End If
-    For Each k In Array("story", "start", "end", "text", "segs", "ph", "ital", "npWords", "lang", "langWords", _
-                        "zone", "skipWhy", "headingLevel", "headingCase")
-        If cur.Exists(k) Then it(k) = cur(k)
-    Next k
-    it("paraKey") = TextHash(CStr(it("text")))
+    TakeReading it, cur
     If it("zone") = "skip" Or Len(it("text")) = 0 Then Exit Sub
     Set scan = EydNewScanState()
     If it.Exists("scanIn") Then scan("td03Block") = CBool(it("scanIn"))
+    EngineCheck doc, it, scan, labels, ign
+End Sub
+
+' The findings of entry it leave it and mById.
+Private Sub ClearEntryFindings(ByVal it As Object)
+    Dim f As Variant
+    For Each f In it("findings")
+        If mById.Exists(CStr(f("id"))) Then mById.Remove CStr(f("id"))
+    Next f
+    Set it("findings") = New Collection
+End Sub
+
+' Entry it takes the reading of item cur (EydParagraphAt): place, text, map, zone; paraKey follows the text.
+Private Sub TakeReading(ByVal it As Object, ByVal cur As Object)
+    Dim k As Variant
+    For Each k In Array("story", "start", "end", "text", "segs", "ph", "ital", "npWords", "lang", "langWords", _
+                        "zone", "skipWhy", "headingLevel", "headingCase", "zoneIn", "zoneOut")
+        If cur.Exists(k) Then it(k) = cur(k)
+    Next k
+    it("paraKey") = TextHash(CStr(it("text")))
+End Sub
+
+' The engine on entry it (one paragraph, no findings yet) with the TD-03 state scan, which it advances past
+' the paragraph; the findings join the entry and mById (ReCheckEntry and the live tick).
+Private Sub EngineCheck(ByVal doc As Document, ByVal it As Object, ByVal scan As Object, ByVal labels As Object, _
+                        ByVal ign As Object)
+    Dim ctx As Object, found As Collection, sink As New Collection
     Set ctx = NewDict()
     ctx("zone") = it("zone")
     ctx("headingCase") = it("headingCase")
@@ -905,7 +924,7 @@ Private Sub ReCheckEntry(ByVal doc As Document, ByVal m As Object, ByVal it As O
     Set found = EydCheckText(CStr(it("text")), ctx)
     it("words") = CLng(ctx("words"))
     it("ragam") = CLng(ctx("ragam"))
-    TakeFindings doc, it, found, True, sink, ctx("ignore")
+    TakeFindings doc, it, found, True, sink, ign
 End Sub
 
 ' ---------- the live tick's model update (Task 27) ----------
@@ -914,14 +933,13 @@ End Sub
 ' model yet: an empty one is made, language "id" until a full check). scan is the TD-03 state before the
 ' paragraph and is advanced past it as the full check advances it. The engine runs only when the entry is
 ' missing or stale (text, map, zone, heading case or incoming TD-03 state differ); a fresh entry keeps its
-' findings and their ids. A skip paragraph loses its findings. When the entry at the same place changed
-' length, the later entries of its story kind move with it (typing shifts them); a new entry replaces the
-' entries it overlaps. Never writes to the document, never asks (F10), never writes kandidat.tsv (F57).
+' findings and their ids. A skip paragraph keeps an entry without findings. When the entry at the same place
+' changed length, the later entries of its story kind move with it (typing shifts them); a new entry replaces
+' the entries it overlaps. Never writes to the document, never asks (F10), never writes kandidat.tsv (F57).
 ' True when the engine ran; dCount gets the change in the document's finding count.
 Public Function EydLiveUpdate(ByVal doc As Document, ByVal cur As Object, ByVal scan As Object, _
                               ByRef dCount As Long) As Boolean
-    Dim m As Object, key As String, it As Object, scanIn As Boolean, ctx As Object, found As Collection
-    Dim sink As New Collection, txt As String
+    Dim m As Object, key As String, it As Object, scanIn As Boolean, txt As String
     EnsureState
     Set m = EydModelOf(doc)
     If m Is Nothing Then Set m = NewModel(doc)
@@ -935,10 +953,7 @@ Public Function EydLiveUpdate(ByVal doc As Document, ByVal cur As Object, ByVal 
         ElseIf cur("skipWhy") = "peta" Then
             scan("td03Block") = False
         End If
-        If Not it Is Nothing Then
-            dCount = dCount - it("findings").Count
-            LiveTake m, it, cur, scanIn
-        End If
+        LiveEntry m, it, cur, scanIn, dCount            ' an entry without findings
         Exit Function
     End If
     If Not it Is Nothing Then
@@ -946,35 +961,34 @@ Public Function EydLiveUpdate(ByVal doc As Document, ByVal cur As Object, ByVal 
             EydScanFeed scan, txt, CStr(cur("zone"))    ' as the engine advances it (judul closes a block)
             Exit Function
         End If
-        dCount = dCount - it("findings").Count
-        If CLng(it("end")) <> CLng(cur("end")) Then LiveShift m, it, CLng(cur("end")) - CLng(it("end"))
-        LiveTake m, it, cur, scanIn
-    Else
-        dCount = dCount - LiveDropOverlap(m, cur)
-        Set it = cur                                    ' the item itself becomes the entry (panel ruling)
-        it("paraKey") = TextHash(txt)
-        it("ragam") = 0
-        it("words") = 0
-        it("scanIn") = scanIn
-        Set it("findings") = New Collection
-        LiveInsert m, it
     End If
-    Set ctx = NewDict()
-    ctx("zone") = it("zone")
-    ctx("headingCase") = it("headingCase")
-    Set ctx("scan") = scan                              ' the engine advances it past this paragraph
-    Set ctx("captionLabels") = RunLabels(doc)
-    Set ctx("doc") = doc
-    Set ctx("ignore") = IgnoreKeys(doc)
-    ctx("words") = 0
-    ctx("ragam") = 0
-    Set found = EydCheckText(txt, ctx)
-    it("words") = CLng(ctx("words"))
-    it("ragam") = CLng(ctx("ragam"))
-    TakeFindings doc, it, found, True, sink, ctx("ignore")
+    LiveEntry m, it, cur, scanIn, dCount
+    EngineCheck doc, it, scan, RunLabels(doc), IgnoreKeys(doc)   ' advances scan past this paragraph
     dCount = dCount + it("findings").Count
     EydLiveUpdate = True
 End Function
+
+' it (the entry at cur's place, or Nothing) holds cur's reading without findings afterwards. An entry at the
+' same place that changed length moves the later entries of its story kind; a new entry (cur itself, panel
+' ruling) replaces the entries it overlaps.
+Private Sub LiveEntry(ByVal m As Object, ByRef it As Object, ByVal cur As Object, ByVal scanIn As Boolean, _
+                      ByRef dCount As Long)
+    If Not it Is Nothing Then
+        dCount = dCount - it("findings").Count
+        If CLng(it("end")) <> CLng(cur("end")) Then LiveShift m, it, CLng(cur("end")) - CLng(it("end"))
+        ClearEntryFindings it
+        TakeReading it, cur
+    Else
+        dCount = dCount - LiveDropOverlap(m, cur)
+        Set it = cur
+        it("paraKey") = TextHash(CStr(cur("text")))
+        it("ragam") = 0
+        it("words") = 0
+        Set it("findings") = New Collection
+        LiveInsert m, it
+    End If
+    it("scanIn") = scanIn
+End Sub
 
 ' The entry still describes the paragraph as cur reads it now (F52 test of EydFindingsAt, plus zone, heading
 ' case and the TD-03 state coming in).
@@ -987,21 +1001,6 @@ Private Function LiveFresh(ByVal it As Object, ByVal cur As Object, ByVal scanIn
     End If
     LiveFresh = True
 End Function
-
-' Entry it takes cur's reading (no findings yet; the caller re-checks it when it is not skipped).
-Private Sub LiveTake(ByVal m As Object, ByVal it As Object, ByVal cur As Object, ByVal scanIn As Boolean)
-    Dim f As Variant, k As Variant
-    For Each f In it("findings")
-        If mById.Exists(CStr(f("id"))) Then mById.Remove CStr(f("id"))
-    Next f
-    Set it("findings") = New Collection
-    For Each k In Array("story", "start", "end", "text", "segs", "ph", "ital", "npWords", "lang", "langWords", _
-                        "zone", "skipWhy", "headingLevel", "headingCase")
-        If cur.Exists(k) Then it(k) = cur(k)
-    Next k
-    it("paraKey") = TextHash(CStr(it("text")))
-    it("scanIn") = scanIn
-End Sub
 
 ' The entries of it's story kind that start after it move by s (it grew or shrank by s while typing).
 Private Sub LiveShift(ByVal m As Object, ByVal it As Object, ByVal s As Long)
@@ -1057,16 +1056,14 @@ Private Sub LiveInsert(ByVal m As Object, ByVal it As Object)
     Set m("idx")(EntryKey(CStr(it("story")), st)) = it
 End Sub
 
-' Task 27 (App_DocumentBeforeClose): the model of doc and its findings are dropped.
-Public Sub EydForgetModel(ByVal doc As Document)
-    Dim key As String
-    EnsureState
-    On Error Resume Next
-    key = doc.FullName
-    On Error GoTo 0
-    If Len(key) = 0 Then Exit Sub
-    If mModels.Exists(key) Then ForgetModel key
-End Sub
+' Task 27: the model entry of doc at story / start, or Nothing.
+Public Function EydEntryAt(ByVal doc As Document, ByVal story As String, ByVal start As Long) As Object
+    Dim m As Object, key As String
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    key = EntryKey(story, start)
+    If m("idx").Exists(key) Then Set EydEntryAt = m("idx")(key)
+End Function
 
 ' Startup (always, also with the add-in switched off; Task 24 carry): the user name left by an apply-safe
 ' that never finished (Word closed or crashed meanwhile) is put back. EydInit runs it too.
@@ -1209,6 +1206,7 @@ Public Sub SK_EYD_ResetCounters()
     mCounters("spellCalls") = 0                         ' Task 26: EydSpellOk let a speller call through
     mCounters("spellBlocked") = 0                       ' ... or stopped it (no proofing tools)
     mCounters("armCalls") = 0                           ' Task 27: calls of EydArmTick that scheduled
+    mCounters("armNow") = 0                             ' ... of them EydArmTick 0 (the cold load while idle)
 End Sub
 
 ' JSON {bubbleShows, ticksRun, ticksScheduled, spellCalls, spellBlocked, armCalls, pending, events}; pending
@@ -1336,6 +1334,13 @@ Public Function SK_EYD_EntryFindings(ByVal i As Long) As String
         out.Add d
     Next f
     SK_EYD_EntryFindings = JsonConverter.ConvertToJson(out)
+End Function
+
+' "zone|skipWhy" of the model entry of paragraph i of the active document's main text; "" when none.
+Public Function SK_EYD_EntryZone(ByVal i As Long) As String
+    Dim it As Object
+    Set it = EydEntryAt(ActiveDocument, "m", ActiveDocument.Paragraphs(i).Range.Start)
+    If Not it Is Nothing Then SK_EYD_EntryZone = it("zone") & "|" & it("skipWhy")
 End Function
 
 Public Function SK_EYD_DocLanguage() As String

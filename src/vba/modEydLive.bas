@@ -138,6 +138,7 @@ Public Sub EydArmTick(ByVal whenSeconds As Long)
     Dim t As Date
     If SK_DeferredPending() Then Exit Sub
     EydCount "armCalls"
+    If whenSeconds = 0 Then EydCount "armNow"
     CancelTick
     t = Now + TimeSerial(0, 0, whenSeconds)
     If RealTimer() Then
@@ -259,10 +260,12 @@ Public Sub EydShutdown()
 End Sub
 
 ' After the checker's own change (Apply, apply-safe; R3) and eyd.toggleLive on: the pending tick is dropped
-' and the next one armed 1 s ahead. Nothing when eyd.live is off or the add-in disabled (F56).
+' and the next one armed 1 s ahead. Nothing when eyd.live is off or the add-in disabled (F56), and (fix round
+' 1, M1) nothing on a document that is not live: that tick would only take Word's one OnTime slot and stop.
 Public Sub EydScheduleTick()
     If gEydStopped Then Exit Sub
     If Not LiveOn() Or Not AddinOn() Then Exit Sub
+    If Not ChainWanted() Then Exit Sub
     CancelTick
     EydArmTick 1
     If mPending Then EydCount "ticksScheduled"
@@ -349,7 +352,12 @@ Private Function RunTick() As Object
     If doc Is Nothing Then GoTo Last
     If Not EydLiveFor(doc) Then GoTo Last               ' P1: the chain stops on a document that is not live
     If Not EydLiveReady() Then                          ' P14: one slice of the cold load, then the next tick
-        EydLoadStep t0 + LOAD_BUDGET_MS
+        If Not EydLoadStep(t0 + LOAD_BUDGET_MS) Then
+            If IdleMs() >= IDLE_MS Then                 ' fix round 1 (I3): idle, so the next slice comes at
+                EydArmTick 0                            ' once (Word's idle loop runs between slices)
+                GoTo Done
+            End If
+        End If
         GoTo Rearm
     End If
     If mHaveScan Then
@@ -377,54 +385,75 @@ Fail:
         mFailLogged = mFailLogged + 1
         WriteLog "WARN  EYD: live tick failed (" & Err.Number & " " & Err.Description & ")"
     End If
-    Resume Rearm
+    Resume AfterFail
+AfterFail:
+    On Error Resume Next                                ' fix round 1 (M3): no 1 s loop on a document that is
+    If ChainWanted() Then EydArmTick 1                  ' not live, whatever failed
+    GoTo Done
 End Function
 
 ' The paragraph at the cursor and the one before it (same story, same note): re-checked when either
 ' changed since the last tick and its model entry is stale. The TD-03 state comes from a walk back to the
-' previous heading (EydScanBefore, Task 13 hand-off). The number of paragraphs the engine re-checked.
+' previous heading (EydScanBefore, Task 13 hand-off). The bibliography zone is not walked again when it is
+' known (fix round 1, N2): the paragraph before passes its zoneOut on, and a paragraph with a model entry at
+' its place (the last full check or an earlier tick) reuses that entry's zoneIn. What the tick saw is kept
+' only after both updates went through (M3). The number of paragraphs the engine re-checked.
 Private Function ScanAtCursor(ByVal doc As Document) As Long
     Dim sel As Range, st As Long, p As Paragraph, pv As Paragraph, lo As Long, key As String, pkey As String
-    Dim lang As String, scan As Object, cur As Object, dCount As Long, n As Long, here As Long
+    Dim lang As String, scan As Object, cur As Object, dCount As Long, n As Long, here As Long, bib As Long
     Set sel = Selection.Range
     st = sel.StoryType
     If st <> wdMainTextStory And st <> wdFootnotesStory And st <> wdEndnotesStory Then Exit Function
     Set p = sel.Paragraphs(1)
-    lo = NoteStart(doc, st, p.Range.Start)
     Set pv = p.Previous
-    If Not pv Is Nothing Then
-        If pv.Range.Start < lo Then Set pv = Nothing
-    End If
     key = doc.FullName & "|" & st & "|" & p.Range.Start & "|" & TextHash(p.Range.Text)
     If Not pv Is Nothing Then pkey = pv.Range.Start & "|" & TextHash(pv.Range.Text)
     If key = mLastKey And pkey = mLastPrev Then Exit Function
-    mLastKey = key
-    mLastPrev = pkey
-    lang = EydDocLanguage(doc)
-    If pv Is Nothing Then Set scan = EydScanBefore(doc, p, lo) Else Set scan = EydScanBefore(doc, pv, lo)
-    If Not pv Is Nothing Then
-        Set cur = EydParagraphAt(doc, pv.Range, lang)
-        If Not cur Is Nothing Then
-            If EydLiveUpdate(doc, cur, scan, dCount) Then n = n + 1
+    If st <> wdMainTextStory Then                       ' M2: the note's start only for a tick that reads
+        lo = NoteStart(doc, st, p.Range.Start)
+        If Not pv Is Nothing Then
+            If pv.Range.Start < lo Then Set pv = Nothing
         End If
     End If
-    Set cur = EydParagraphAt(doc, p.Range, lang)
+    lang = EydDocLanguage(doc)
+    If pv Is Nothing Then Set scan = EydScanBefore(doc, p, lo) Else Set scan = EydScanBefore(doc, pv, lo)
+    bib = -1
+    If Not pv Is Nothing Then
+        Set cur = EydParagraphAt(doc, pv.Range, lang, KnownZoneIn(doc, st, pv.Range.Start))
+        If Not cur Is Nothing Then
+            If EydLiveUpdate(doc, cur, scan, dCount) Then n = n + 1
+            If cur.Exists("zoneOut") Then bib = cur("zoneOut")
+        End If
+    End If
+    If bib <> 0 And bib <> 1 Then bib = KnownZoneIn(doc, st, p.Range.Start)
+    Set cur = EydParagraphAt(doc, p.Range, lang, bib)
     If Not cur Is Nothing Then
         If EydLiveUpdate(doc, cur, scan, dCount) Then n = n + 1
         here = FindingsOf(doc, cur)
     End If
+    mLastKey = key
+    mLastPrev = pkey
     ShowStatus here
     If dCount <> 0 Then SK_EydInvalidateCount
     ScanAtCursor = n
 End Function
 
+' The bibliography state the model entry at a main-text place says that paragraph lies in (0 / 1), or -1.
+Private Function KnownZoneIn(ByVal doc As Document, ByVal st As Long, ByVal start As Long) As Long
+    Dim it As Object
+    KnownZoneIn = -1
+    If st <> wdMainTextStory Then Exit Function
+    Set it = EydEntryAt(doc, "m", start)
+    If it Is Nothing Then Exit Function
+    If Not it.Exists("zoneIn") Then Exit Function
+    If it("zoneIn") = 0 Or it("zoneIn") = 1 Then KnownZoneIn = it("zoneIn")
+End Function
+
 ' The findings the model holds for the paragraph item cur.
 Private Function FindingsOf(ByVal doc As Document, ByVal cur As Object) As Long
-    Dim m As Object, key As String
-    Set m = EydModelOf(doc)
-    If m Is Nothing Then Exit Function
-    key = CStr(cur("story")) & "|" & CLng(cur("start"))
-    If m("idx").Exists(key) Then FindingsOf = m("idx")(key)("findings").Count
+    Dim it As Object
+    Set it = EydEntryAt(doc, CStr(cur("story")), CLng(cur("start")))
+    If Not it Is Nothing Then FindingsOf = it("findings").Count
 End Function
 
 ' The start of the note that holds story position pos (0 in the main text).
@@ -514,21 +543,13 @@ Public Sub EydOnBeforeSave()
     EydHideBubble
 End Sub
 
-' The model of doc goes; the last open document takes the pending OnTime with it (panel extra).
+' Word raises this before its "save changes?" prompt, and the user may still cancel (fix round 1, I2): only
+' the bubble goes. The model of a closed document goes with the next check (NewModel drops the models of
+' documents no longer open), and the pending tick, finding no document, stops the chain itself.
 Public Sub EydOnBeforeClose(ByVal doc As Document)
-    Dim d As Document, others As Long
     If gEydBusy Or gEydStopped Then Exit Sub
     On Error GoTo Fail
-    EydForgetModel doc
-    For Each d In Documents
-        If Not d Is doc Then
-            If d.Type = wdTypeDocument Then others = others + 1
-        End If
-    Next d
-    If others = 0 Then
-        CancelTick
-        ClearStatus
-    End If
+    EydHideBubble
     Exit Sub
 Fail:
     LogEventError "document close"
@@ -566,6 +587,11 @@ End Sub
 
 Public Sub SK_EYD_FireDocumentChange()
     EydOnDocumentChange
+End Sub
+
+' Runs the App_DocumentBeforeClose handler body for the active document (the close itself is cancelled).
+Public Sub SK_EYD_FireBeforeClose()
+    EydOnBeforeClose ActiveDocument
 End Sub
 
 ' Empty = the real GetTickCount; else a raw signed Long as GetTickCount would return it.

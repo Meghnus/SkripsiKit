@@ -163,7 +163,7 @@ def test_ontime_armed_only_by_eydarmtick():
             if "ontime" in line.lower():
                 (calls if "Application.OnTime" in line else other).append((f.name, proc, line.strip()))
             assert "Schedule:=" not in line, (f.name, line)
-            if re.search(r"(?<![\w.])EydArmTick\s+\d", line):
+            if re.search(r"(?<![\w.])EydArmTick\b", line) and not re.search(r"\bSub EydArmTick\(", line):
                 callers.add(proc)
     assert len(calls) == 1, calls
     assert calls[0][:2] == ("modEydLive.bas", "EydArmTick"), calls
@@ -242,12 +242,49 @@ def test_chain_follows_the_active_live_document(live, new_doc):
     assert (c["pending"], c["armCalls"]) == (0, 1)                # and the tick on a not-live document stops
 
 
-def test_close_last_document_cancels_tick(live, new_doc):
+def test_close_last_document_stops_tick(live, new_doc):
+    """Fix round 1 (I2): closing the last document drops nothing in BeforeClose (the user may still cancel);
+    the pending tick then finds no document and arms no next one."""
     d = live_doc(new_doc, ["Data dimana diolah."])
     live.Run("EydArmTick", 1)
     assert counters(live)["pending"] == 1
     d.Close(0)                                                    # App_DocumentBeforeClose, the last document
-    assert counters(live)["pending"] == 0
+    assert live.Documents.Count == 0
+    live.Run("SK_EYD_LiveTick")                                   # the pending tick fires
+    c = counters(live)
+    assert (c["ticksRun"], c["pending"], c["armCalls"]) == (1, 0, 1)
+
+
+def test_cancelled_close_keeps_findings_and_chain(live, eyd, new_doc):
+    """Fix round 1 (I2): BeforeClose comes before "save changes?"; after a cancel the document stays open
+    with its findings and the chain goes on."""
+    warm(live)
+    clock = Clock(live)
+    d = live_doc(new_doc, ["Data dimana diolah.", "Rencana kedepan disusun."])
+    eyd.doc_check()
+    cursor(d, 2)
+    live.Run("EydArmTick", 1)
+    live.Run("SK_EYD_FireBeforeClose")                            # the close is then cancelled
+    assert counters(live)["pending"] == 1
+    assert [f["aturan"] for f in entry(live, 1)] == ["KD-01"]
+    d.Paragraphs(2).Range.InsertBefore("Lalu ")
+    cursor(d, 2)
+    clock.advance()
+    live.Run("SK_EYD_LiveTick")
+    c = counters(live)
+    assert c["pending"] == 1 and c["ticksRun"] == 1
+    assert [f["aturan"] for f in entry(live, 2)] == ["KD-01"] and entry(live, 1)
+
+
+def test_schedule_tick_only_for_live_document(live, eyd, new_doc):
+    """Fix round 1 (M1): an Apply on a document that is not live arms no tick (Word's one OnTime slot)."""
+    warm(live)
+    live_doc(new_doc, ["Data dimana diolah."], profile=False)
+    f = [g for g in eyd.doc_check()["findings"] if g["teks"] == "dimana"][0]
+    live.Run("SK_EYD_ResetCounters")
+    assert live.Run("SK_EYD_Apply", f["id"], 0) is True
+    c = counters(live)
+    assert (c["ticksScheduled"], c["armCalls"], c["pending"]) == (0, 0, 0)
 
 
 # ---------- clocks ----------
@@ -389,8 +426,11 @@ def test_tick_skips_bibliography_paragraph(live, new_doc):
     live.Run("SK_EYD_SetWalkTimeCap", False)                      # the paragraph cap only: no flake under load
     try:
         cursor(d, 3)
-        tick(live)
-        assert entry(live, 3) in (None, []) and entry(live, 2) in (None, [])
+        t = tick(live)
+        assert t["ran"] is True and t["scanned"] == 0                 # read, but nothing for the engine
+        assert entry(live, 3) == [] and entry(live, 2) == []
+        assert live.Run("SK_EYD_EntryZone", 3) == "skip|pustaka"
+        assert live.Run("SK_EYD_EntryZone", 2) == "skip|pustaka"
         cursor(d, 5)
         clock.advance()
         assert tick(live)["scanned"] >= 1
@@ -400,18 +440,19 @@ def test_tick_skips_bibliography_paragraph(live, new_doc):
 
 
 def test_tick_skips_unknown_zone(live, new_doc):
-    """F12: past the walk cap the zone is unknown (skip / peta): no engine run, no finding."""
+    """F12: past the walk cap the zone is unknown (skip / peta): no engine run, no finding. (A paragraph
+    whose neighbour already knows the zone reuses it, fix round 1; here neither the cursor paragraph nor
+    the one before it can reach the top within the test cap of 1 paragraph.)"""
     warm(live)
-    clock = Clock(live)
-    d = live_doc(new_doc, ["Pertama ditulis.", "Kedua ditulis.", "Data dimana diolah."])
+    Clock(live)
+    d = live_doc(new_doc, ["Pertama ditulis.", "Kedua ditulis.", "Ketiga ditulis.", "Data dimana diolah."])
     live.Run("SK_EYD_SetWalkCap", 1)
     try:
-        cursor(d, 2)
-        tick(live)                                                # paragraphs 1 and 2 are in the model now
-        cursor(d, 3)
-        clock.advance()
+        cursor(d, 4)
         assert tick(live)["scanned"] == 0
-        assert entry(live, 3) in (None, [])
+        assert entry(live, 4) == []
+        assert live.Run("SK_EYD_EntryZone", 4) == "skip|peta"
+        assert live.Run("SK_EYD_EntryZone", 3) == "skip|peta"
     finally:
         live.Run("SK_EYD_SetWalkCap", 0)
 
@@ -517,24 +558,30 @@ def test_tick_runs_due_lex_recheck(live, eyd, new_doc):
     live.Run("SK_EYD_SetFakeProofing", True)
     assert live.Run("SK_EYD_LexSync") > 0                         # a write arms lexRecheckAt (5 s)
     assert json.loads(live.Run("SK_EYD_LexRecheckInfo"))["due"] is True
+    d.SpellingChecked = True
     d.Saved = True
     tick(live)                                                    # not due yet on the real clock
+    assert d.SpellingChecked is True
     assert json.loads(live.Run("SK_EYD_LexRecheckInfo"))["due"] is True
     live.Run("SK_EYD_ResetCounters")
     live.Run("SK_EYD_SetClockAhead", 10)
     tick(live)
     assert json.loads(live.Run("SK_EYD_LexRecheckInfo"))["due"] is False
     assert counters(live)["spellCalls"] >= 1
+    assert d.SpellingChecked is False                             # Word re-checks the document
     assert d.Saved is True
     # the guard says no: the refresh is used up without a speller call
     live.Run("SK_EYD_SetClockAhead", 0)
     assert live.Run("SK_EYD_LexRemoveOwned") > 0                  # a write arms it again
     live.Run("SK_EYD_SetFakeProofing", False)
+    d.SpellingChecked = True
+    d.Saved = True
     live.Run("SK_EYD_ResetCounters")
     live.Run("SK_EYD_SetClockAhead", 10)
     tick(live)
     c = counters(live)
     assert c["spellCalls"] == 0 and c["spellBlocked"] >= 1
+    assert d.SpellingChecked is True                              # the guard said no: untouched
     assert d.Saved is True
 
 
@@ -546,6 +593,12 @@ def test_live_cold_load_is_chunked(live, new_doc):
     cursor(d, 1)
     live.Run("SK_EYD_Unload")
     assert live.Run("SK_EYD_LiveReady") is False
+    live.Run("SK_EYD_SetFakeIdleMs", 100)                         # typing: a loading tick waits the 1 s
+    tick(live)
+    assert counters(live)["armNow"] == 0
+    live.Run("SK_EYD_SetFakeIdleMs", 60000)
+    clock.advance()
+    live.Run("SK_EYD_ResetCounters")
     slow, n, top = [], 0, 0.0
     while not live.Run("SK_EYD_LiveReady"):
         n += 1
@@ -558,8 +611,10 @@ def test_live_cold_load_is_chunked(live, new_doc):
             slow.append((n, step, live.Run("SK_EYD_LoadDebug"), t["ms"]))
         clock.advance()
     print(f"live cold load: {n} ticks, slowest {top} ms")
-    assert n > 5, n                                               # it took several ticks
+    assert 5 < n <= 250, n                                        # several ticks, each a slice
     assert slow == [], slow
+    c = counters(live)
+    assert c["armNow"] == n, c                                    # idle: every loading tick re-armed at once
     t = tick(live)
     assert t["scanned"] == 1                                      # the first tick after the load checks
     assert [f["aturan"] for f in entry(live, 1)] == ["KD-01"]
@@ -684,3 +739,39 @@ def test_eyd_init_runs_restore_without_enabled(live, eyd):
         live.Run("SK_ReloadSettings")
         live.Run("SK_ResetStartedFlag")
         live.Run("SK_Startup")
+
+
+# ---------- fix round 1 ----------
+
+def _long_chapter(new_doc, heading, n, last):
+    """heading (Heading 1) then n body paragraphs; the last one holds `last`."""
+    d = new_doc()
+    body = [f"Paragraf isi nomor {i} menjelaskan hasil penelitian." for i in range(1, n)] + [last]
+    d.Content.Text = "\r".join([heading] + body)
+    d.Paragraphs(1).Style = d.Styles(H1)
+    d.Variables.Add("SkripsiKit.Profile", PROFILE)
+    return d
+
+
+@pytest.mark.parametrize("n", [150, 250])
+def test_live_reach_deep_in_chapter(live, new_doc, n):
+    """Task 22 N2 carry, real walk caps (200 paragraphs, 20 ms): a paragraph n below its heading is checked
+    live, and one n entries deep in DAFTAR PUSTAKA stays in the bibliography zone (no finding)."""
+    warm(live)
+    clock = Clock(live)
+    d = _long_chapter(new_doc, "BAB II KAJIAN PUSTAKA", n, "Data dimana diolah oleh peneliti.")
+    cursor(d, n + 1)
+    t = tick(live)
+    assert [f["aturan"] for f in entry(live, n + 1)] == ["KD-01"]
+    d.Paragraphs(n + 1).Range.InsertBefore("Lalu ")                  # typing on: the zone is reused
+    cursor(d, n + 1)
+    clock.advance()
+    t2 = tick(live)
+    print(f"reach {n}: first tick {t['ms']} ms, next {t2['ms']} ms")
+    assert t2["scanned"] == 1 and [f["aturan"] for f in entry(live, n + 1)] == ["KD-01"]
+    b = _long_chapter(new_doc, "DAFTAR PUSTAKA", n, "Ali, A. (2020). Analisa data dimana. Jakarta: Ilmu.")
+    cursor(b, n + 1)
+    clock.advance()
+    tick(live)
+    assert entry(live, n + 1) == []
+    assert live.Run("SK_EYD_EntryZone", n + 1) == "skip|pustaka"

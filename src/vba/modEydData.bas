@@ -350,13 +350,8 @@ Public Function EydLexicon() As Object
         lines = Split(text, vbLf)
         For i = 1 To UBound(lines)
             If mTickB > 0 Then LoadTick i, UBound(lines)
-            line = lines(i)
-            p = InStr(line, "/")
-            If p > 0 Then line = Left$(line, p - 1)
-            If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
-            If Len(line) > 0 Then
-                If Left$(line, 1) <> "-" Then d(LCase$(line)) = True
-            End If
+            line = DicStem(lines(i))
+            If Len(line) > 0 Then d(line) = True
         Next i
         For Each k In mData("baku").Keys
             If d.Exists(k) Then d.Remove k
@@ -389,9 +384,8 @@ Public Function EydEnglish() As Object
         lines = Split(text, vbLf)
         For i = 0 To UBound(lines)
             If mTickB > 0 Then LoadTick i, UBound(lines)
-            line = lines(i)
-            If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
-            If Len(line) > 0 Then d(LCase$(line)) = True
+            line = EngWord(lines(i))
+            If Len(line) > 0 Then d(line) = True
         Next i
     End If
     Set mEng = d
@@ -770,18 +764,13 @@ End Function
 ' removing 300 keys from the finished 46,000-key Dictionary took about 100 ms); after the last, the lexicon
 ' is published.
 Private Sub LexLines()
-    Dim i As Long, line As String, p As Long
+    Dim i As Long, line As String
     For i = 1 To LS_LINES
         If Not NextLine(line) Then Exit For
         If mLsJ > 1 Then                                ' line 1 is the count
-            p = InStr(line, "/")
-            If p > 0 Then line = Left$(line, p - 1)
-            If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+            line = DicStem(line)
             If Len(line) > 0 Then
-                If Left$(line, 1) <> "-" Then
-                    line = LCase$(line)
-                    If Not mLsBaku.Exists(line) Then mLsDict(line) = True
-                End If
+                If Not mLsBaku.Exists(line) Then mLsDict(line) = True
             End If
         End If
     Next i
@@ -800,8 +789,8 @@ Private Sub EngLines()
     Dim i As Long, line As String
     For i = 1 To LS_LINES
         If Not NextLine(line) Then Exit For
-        If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
-        If Len(line) > 0 Then mLsDict(LCase$(line)) = True
+        line = EngWord(line)
+        If Len(line) > 0 Then mLsDict(line) = True
     Next i
     If mLsPos <= Len(mLsText) Then Exit Sub
     mLsText = ""
@@ -872,6 +861,23 @@ Private Function ArraySplit(ByRef text As String, ByVal key As String, ByVal els
     If arrS < 0 Or arrE < 0 Then Exit Function
     text = Left$(text, arrS + 1) & Mid$(text, arrE + 1)
     ArraySplit = True
+End Function
+
+' The lower-case stem of an id_ID.dic line (the text before "/"), or "" for an empty or affix ("-an") line.
+Private Function DicStem(ByVal line As String) As String
+    Dim p As Long
+    p = InStr(line, "/")
+    If p > 0 Then line = Left$(line, p - 1)
+    If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+    If Len(line) = 0 Then Exit Function
+    If Left$(line, 1) = "-" Then Exit Function
+    DicStem = LCase$(line)
+End Function
+
+' The lower-case word of an en_US.txt line ("" for an empty one).
+Private Function EngWord(ByVal line As String) As String
+    If Right$(line, 1) = vbCr Then line = Left$(line, Len(line) - 1)
+    EngWord = LCase$(line)
 End Function
 
 ' A lower-case word is known when it, or a stem left after stripping affixes, is in EydLexicon.
