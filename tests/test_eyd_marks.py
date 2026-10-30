@@ -262,6 +262,81 @@ def test_skip_mark_selection_then_not_checked(eyd, new_doc):
     assert kinds(d) == ["skip", "skip"]
 
 
+def test_skip_mark_in_footnote_and_endnote(eyd, new_doc):
+    """Review M9: R1 notes; the touched note entries (story f1 / e1) are re-checked in the model at once."""
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Isi badan teks utama yang baik.")
+    fn = b.note(d.Footnotes, b.find(s, "badan", end=True), "Catatan kaki dimana sumber.")
+    en = b.note(d.Endnotes, b.find(s, "utama", end=True), "Catatan akhir dimana sumber.")
+    kd = {f["story"][0]: f for f in check_findings(eyd) if f["aturan"] == "KD-01"}
+    assert set(kd) == {"f", "e"}
+    fn.Range.Select()
+    assert run(eyd.word, "eyd.skipMark") == ""
+    assert fn.Range.NoProofing == -1
+    assert model_finding(eyd.word, kd["f"]["id"]) is None
+    assert model_finding(eyd.word, kd["e"]["id"]) is not None
+    en.Range.Select()
+    assert run(eyd.word, "eyd.skipMark") == ""
+    assert en.Range.NoProofing == -1
+    assert model_finding(eyd.word, kd["e"]["id"]) is None
+    assert kinds(d) == ["skip", "skip"]
+    assert not [f for f in check_findings(eyd) if f["aturan"] == "KD-01"]
+
+
+def test_skip_mark_in_header_says_not_body(eyd, new_doc):
+    """Review M9: headers are not checked (R1), so nothing is marked there."""
+    d = new_doc(["Isi badan teks utama."])
+    hdr = d.Sections(1).Headers(1).Range
+    hdr.Text = "Kepala dimana halaman."
+    d.Sections(1).Headers(1).Range.Select()
+    assert eyd.word.Selection.StoryType == WD_PRIMARY_HEADER_STORY
+    assert run(eyd.word, "eyd.skipMark") == lang("msg.doc.notBody")
+    assert d.Sections(1).Headers(1).Range.NoProofing == 0
+    assert registry(d) is None
+
+
+def test_failed_mark_batch_restores_tracking_and_takes_marks_back(eyd, new_doc):
+    """Review M3, M4, M5, M9: an error inside a batch (fail point after the first assignment) and a failed
+    registry save both take the marks back, end the undo record, resume Track Changes and tell the user."""
+    head = lang("msg.err.command").split("{0}")[0]
+    for point in ("eyd.mark", "eyd.marks.save"):
+        d = new_doc(["Data dimana diolah oleh peneliti."])
+        d.TrackRevisions = True
+        try:
+            word_at(d, "dimana diolah").Select()
+            eyd.word.Run("SK_SetFailPoint", point)
+            msg = run(eyd.word, "eyd.skipMark")
+            assert msg.startswith(head) and "eyd.skipMark" in msg, (point, msg)
+            assert word_at(d, "dimana diolah").NoProofing == 0, point
+            assert d.TrackRevisions is True, point
+            assert eyd.word.UndoRecord.IsRecordingCustomRecord is False, point
+            assert registry(d) is None and d.Revisions.Count == 0, point
+            assert eyd.word.Run("SK_EYD_Busy") is False, point
+            assert run(eyd.word, "eyd.skipMark") == ""                  # the next batch works again
+            assert word_at(d, "dimana diolah").NoProofing == -1, point
+        finally:
+            d.TrackRevisions = False
+
+
+def test_check_does_not_mark_read_only_document(eyd, new_doc, tmp_path):
+    """Review M6 (ruling): a read-only document is checked, its bibliography zone gets no mark."""
+    d, b, body, starts = biblio(new_doc)
+    path = tmp_path / "hanya-baca.docx"
+    d.SaveAs2(str(path), 16)
+    d.Close(0)
+    ro = eyd.word.Documents.Open(str(path), False, True)                # FileName, ConfirmConversions, ReadOnly
+    try:
+        ro.Activate()
+        assert ro.ReadOnly
+        msg = run(eyd.word, "eyd.check")
+        assert msg.startswith(split_msg("msg.eyd.checkDone")[0]), msg
+        assert all(para_range(ro, s).NoProofing == 0 for s in starts)
+        assert registry(ro) is None and ro.Saved
+    finally:
+        ro.Close(0)
+
+
 # ---------- "Hapus tanda abaikan" ----------
 
 def test_clear_marks_removes_ours_keeps_users_own(eyd, new_doc):
@@ -328,7 +403,7 @@ def test_clear_marks_clears_main_footnote_endnote(eyd, new_doc):
     assert eyd.word.Run("SK_EYD_ClearMarks") == 3
     assert (a.NoProofing, np(2, fa, 4), np(3, ea, 5)) == (0, 0, 0)
     assert np(WD_PRIMARY_HEADER_STORY, ha, 5) == -1                      # R1: headers are left alone
-    assert registry(d) is None
+    assert [m["t"] for m in registry(d)["marks"]] == ["delta"]          # review M7: only cleared entries go
 
 
 def test_clear_marks_find_hits_are_bound_checked(eyd, new_doc):
@@ -344,9 +419,24 @@ def test_clear_marks_find_hits_are_bound_checked(eyd, new_doc):
     assert eyd.word.Run("SK_EYD_ClearMarksIn", zone.Start, zone.End) == 1
     assert para_range(d, e).NoProofing == 0
     assert word_at(d, "gamma").NoProofing == -1                         # Find returns it; the bound check keeps it
-    assert len(registry(d)["marks"]) == 2                               # a scoped clear keeps the registry
+    assert [m["t"] for m in registry(d)["marks"]] == ["gamma"]          # only the cleared entry left it
     assert eyd.word.Run("SK_EYD_ClearMarks") == 1                       # the whole story: Find does return it
     assert word_at(d, "gamma").NoProofing == 0
+    assert registry(d) is None
+
+
+def test_clear_marks_keeps_entries_of_surviving_runs(eyd, new_doc):
+    """Review M7: a Find hit that starts with the user's own mark ("satu " + our "dua") is not cleared, so
+    the entry of "dua" stays in the registry; the entry of the cleared "tiga" goes."""
+    d = new_doc(["Kata satu dua lalu tiga di sini."])
+    for w in ("dua", "tiga"):
+        r = word_at(d, w)
+        assert mark(eyd.word, r.Start, r.End) == 1
+    word_at(d, "satu ").NoProofing = True                              # the user's own, right before ours
+    assert eyd.word.Run("SK_EYD_ClearMarks") == 1
+    assert word_at(d, "tiga").NoProofing == 0
+    assert word_at(d, "dua").NoProofing == -1 and word_at(d, "satu").NoProofing == -1
+    assert [m["t"] for m in registry(d)["marks"]] == ["dua"]
 
 
 # ---------- read before write (Spike 5 questions 1 and 8) ----------

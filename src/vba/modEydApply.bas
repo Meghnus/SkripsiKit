@@ -615,7 +615,7 @@ End Function
 Private Sub MarkIgnored(ByVal doc As Document, ByVal f As Object, ByVal allInDoc As Boolean, ByVal rule As String, _
                         ByVal tx As String)
     Dim wanted As Object, v As Variant, ranges As New Collection, g As Variant, r As Range, m As Object
-    Dim it As Variant, en As Long, ed As String
+    Dim it As Variant, en As Long, ed As String, began As Boolean
     Set wanted = NewDict()
     wanted.CompareMode = vbBinaryCompare
     For Each v In EydLexWanted()
@@ -642,17 +642,19 @@ Private Sub MarkIgnored(ByVal doc As Document, ByVal f As Object, ByVal allInDoc
         Exit Sub
     End If
     On Error GoTo Fail
-    EydBeginMarks doc
+    EydBeginMarks doc, "eyd.ignore"
+    began = True
     For Each g In ranges
         Set r = EydResolve(doc, g)                      ' a stale one is dropped, never marked
         If Not r Is Nothing Then MarkNoProof doc, r, "ignore"
     Next g
-    EydEndMarks
+    began = False
+    EydEndMarks                                         ' a failed registry save takes the marks back
     Exit Sub
 Fail:
     en = Err.Number
     ed = Err.Description
-    EydEndMarks
+    If began Then EydEndMarks True
     WriteLog "WARN  EYD: Abaikan mark not set (" & en & " " & ed & ")"
 End Sub
 
