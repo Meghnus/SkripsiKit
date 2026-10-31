@@ -980,3 +980,59 @@ def test_tick_counters_typing_scanned_max(live, new_doc):
     live.Run("SK_EYD_ResetCounters")
     c = counters(live)
     assert (c["ticksSkippedTyping"], c["ticksScanned"], c["tickMaxMs"]) == (0, 0, 0)
+
+
+def _digest(rows):
+    return sorted((r["story"], r["mulai"], r["aturan"], r["teks"]) for r in rows)
+
+
+def _recovery_doc(new_doc):
+    words = ["Data dimana diolah oleh tim peneliti.", "Rencana kedepan disusun dengan cermat.",
+             "Nilai diantara keduanya dicatat.", "Hasil penelitian ini sudah baik dan data diolah."]
+    return live_doc(new_doc, [f"{words[i % 4][:-1]} pada bagian {'abcdefghijklmnopqrstuvwxyz'[i % 26]}."
+                              for i in range(32)])
+
+
+def test_live_recovers_dropped_entries_on_idle(live, eyd, new_doc):
+    """Coordinator follow-up: after an Enter mid-document the tick drops the later entries (I1) and marks them
+    dirty; idle ticks read them again in slices (EydArmTick 0 while work remains, the cold-load pattern), so the
+    count returns to the full-check count within a few idle ticks and the findings equal a fresh full check
+    (story, start, rule, teks). Typing pauses the work; the end refreshes the count once."""
+    warm(live)
+    clock = Clock(live)
+    d = _recovery_doc(new_doc)
+    full = eyd.doc_check()["findings"]
+    assert len(full) >= 24
+    at = d.Paragraphs(4).Range.Start + len("Hasil penelitian")
+    d.Range(at, at).Select()
+    live.Selection.TypeParagraph()
+    live.Run("SK_EYD_SetRecoverBudget", 0.001)                    # one paragraph per slice: many slices
+    clock.advance()
+    assert tick(live)["scanned"] >= 1                             # the cursor's tick drops the later entries
+    dropped = audit(live)["count"]
+    assert dropped < len(full)
+    live.Run("SK_EYD_SetFakeIdleMs", 100)                         # typing: no recovery
+    live.Run("SK_EYD_ResetCounters")
+    tick(live)
+    c = counters(live)
+    assert c.get("recoverSlices", 0) == 0 and audit(live)["count"] == dropped
+    live.Run("SK_EYD_SetFakeIdleMs", 60000)
+    live.Run("SK_EYD_SetBusy", True)                              # busy: the tick returns at once
+    assert tick(live)["ran"] is False and audit(live)["count"] == dropped
+    live.Run("SK_EYD_SetBusy", False)
+    live.Run("SK_EYD_ResetCounters")
+    inv0 = live.Run("SK_RibbonCountInvalidations")
+    n = 0
+    while live.Run("SK_RibbonCountInvalidations") == inv0:       # the end of the recovery refreshes the count
+        n += 1
+        assert n <= 60, (n, audit(live)["count"], len(full))
+        tick(live)                                                # within the scan gap: a recovery slice
+    c = counters(live)
+    assert c["recoverSlices"] >= 5 and c["armNow"] >= 4, c        # sliced, re-armed at once while idle
+    assert live.Run("SK_RibbonCountInvalidations") == inv0 + 1    # one refresh at the end
+    got = assert_model_in_place(live)
+    tick(live)
+    assert counters(live)["recoverSlices"] == c["recoverSlices"]  # clean: nothing more to do
+    fresh = eyd.doc_check()["findings"]
+    assert got["count"] == len(fresh)
+    assert _digest(got["findings"]) == _digest(fresh)

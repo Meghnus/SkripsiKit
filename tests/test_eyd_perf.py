@@ -517,6 +517,25 @@ def test_count_and_panel_rows_measured(eyd, perf_dir):
     assert min(r["countMs"] for r in runs) <= HINT_COUNT_MS, runs
 
 
+def test_safe_count_and_apply_safe_measured(eyd, perf_dir):
+    """Final review follow-up (concern 3), report only: on the 30k fixture after a full check, the panel's
+    "Terapkan semua yang aman (n)" count (EydSafeCount, with the I1 freshness filter), the confirm list, the
+    freshness reads alone, and one apply-safe run. Printed always; in kinerja.md with SK_EYD_PERF_RECORD=1."""
+    w = eyd.word
+    path, info = fixture_path(w, 30000, perf_dir)
+    d = open_doc(w, path)
+    try:
+        check_info(w)
+        runs = [json.loads(w.Run("SK_EYD_SafeCost")) for _ in range(3)]
+        applied = json.loads(w.Run("SK_EYD_ApplySafeTimed"))
+    finally:
+        d.Close(0)
+    print("safe count / list / fresh: " + "; ".join(json.dumps(r) for r in runs) + f"; apply-safe {applied}")
+    RESULTS["safe"] = (runs, applied)
+    assert len({r["safe"] for r in runs}) == 1 and runs[0]["safe"] > 0, runs
+    assert applied["applied"] >= 1, (applied, runs)                 # overlaps may take a later pass
+
+
 # ---------- findings unchanged (review M5) ----------
 
 def _digest(findings):
@@ -616,6 +635,13 @@ def _kinerja_block(rows):
         h = RESULTS["hint"]
         out.append(f"Hitungan pita (EydFindingCount): {'; '.join(_id(r['countMs'], 1) for r in h)} ms; baris panel "
                    f"(EydPanelRows): {'; '.join(_id(r['rowsMs'], 1) for r in h)} ms.")
+    if "safe" in RESULTS:
+        runs, ap = RESULTS["safe"]
+        out.append(f"Tombol \"Terapkan semua yang aman\" (EydSafeCount, {_id(runs[0]['safe'])} temuan, dengan cek "
+                   f"kesegaran I1): {'; '.join(_id(r['safeMs'], 1) for r in runs)} ms; daftar konfirmasi: "
+                   f"{'; '.join(_id(r['listMs'], 1) for r in runs)} ms; cek kesegaran saja "
+                   f"({_id(runs[0]['entries'])} paragraf): {'; '.join(_id(r['freshMs'], 1) for r in runs)} ms; "
+                   f"satu kali terapkan semua yang aman: {_id(ap['ms'], 1)} ms ({_id(ap['applied'])} perubahan).")
     out += ["", AUTO_END]
     return "\n".join(out)
 

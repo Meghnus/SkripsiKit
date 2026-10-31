@@ -575,6 +575,50 @@ Private Function Overlaps(ByVal spans As Collection, ByVal kind As String, ByVal
     Next s
 End Function
 
+' Final review follow-up (concern 3), report only: JSON {safe, safeMs, listMs, entries, freshMs} on the active
+' document: EydSafeCount (the panel button: SafeFindings with the freshness filter), SK_EYD_SafeList (the
+' confirm list), and EydEntryFresh alone on every entry holding an A finding (one scan session).
+Public Function SK_EYD_SafeCost() As String
+    Dim doc As Document, d As Object, t As Double, m As Object, it As Variant, f As Variant, n As Long
+    Dim began As Boolean
+    Set doc = ActiveDocument
+    Set d = NewDict()
+    t = EydNowMs()
+    d("safe") = EydSafeCount(doc)
+    d("safeMs") = Round(EydNowMs() - t, 1)
+    t = EydNowMs()
+    SK_EYD_SafeList
+    d("listMs") = Round(EydNowMs() - t, 1)
+    Set m = EydModelOf(doc)
+    t = EydNowMs()
+    If Not m Is Nothing Then
+        began = EydFreshBegin(doc)
+        For Each it In m("entries")
+            For Each f In it("findings")
+                If f("kategori") = "A" Then
+                    n = n + 1
+                    EydEntryFresh doc, it
+                    Exit For
+                End If
+            Next f
+        Next it
+        If began Then EydScanTickEnd
+    End If
+    d("entries") = n
+    d("freshMs") = Round(EydNowMs() - t, 1)
+    SK_EYD_SafeCost = JsonConverter.ConvertToJson(d)
+End Function
+
+' Report only: SK_EYD_ApplySafe(False) on the active document, timed: JSON {applied, ms}.
+Public Function SK_EYD_ApplySafeTimed() As String
+    Dim d As Object, t As Double
+    Set d = NewDict()
+    t = EydNowMs()
+    d("applied") = SK_EYD_ApplySafe(False)
+    d("ms") = Round(EydNowMs() - t, 1)
+    SK_EYD_ApplySafeTimed = JsonConverter.ConvertToJson(d)
+End Function
+
 ' JSON array of the findings SK_EYD_ApplySafe would change in the active document, in apply order:
 ' [{id, aturan, teks, saran, story, mulai, panjang}] (saran = the first suggestion; story positions).
 Public Function SK_EYD_SafeList() As String

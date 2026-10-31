@@ -151,18 +151,19 @@ dan data Tugas 32/37.
 
 <!-- test_eyd_perf:auto:start -->
 
-Pengukuran terakhir (test_large_documents_measured dengan SK_EYD_PERF_RECORD=1): 2026-10-31 05:37, Word 16.0 build 16.0.20527, 64-bit (Word uji tersembunyi; fase serial tools/run_tests.py).
+Pengukuran terakhir (test_large_documents_measured dengan SK_EYD_PERF_RECORD=1): 2026-10-31 06:59, Word 16.0 build 16.0.20527, 64-bit (Word uji tersembunyi; fase serial tools/run_tests.py).
 
 | Kata | Paragraf | Dingin ms | Hangat ms | Ekstraksi ms | Tokenisasi ms | Pencocokan ms | Peta ms | Temuan |
 |---|---|---|---|---|---|---|---|---|
-| 30.257 | 1.508 | 3.770 | 2.742 | 1.131,6 | 204,1 | 1.192,4 | 5,9 | 482 |
-| 80.474 | 3.973 | 8.391 | 7.623 | 3.098,1 | 596,0 | 3.387,1 | 19,1 | 1.644 |
-| 100.565 | 4.983 | 10.576 | 9.707 | 3.916,8 | 743,8 | 4.357,2 | 25,4 | 2.291 |
+| 30.257 | 1.508 | 3.354 | 2.549 | 1.047,5 | 205,8 | 1.102,7 | 5,7 | 482 |
+| 80.474 | 3.973 | 7.359 | 6.574 | 2.507,2 | 519,6 | 3.077,7 | 17,0 | 1.644 |
+| 100.565 | 4.983 | 9.229 | 8.402 | 3.286,0 | 686,3 | 3.822,0 | 22,5 | 2.291 |
 
-Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama 27,2 ms; paragraf 120 kata yang diedit 38,5 ms.
-Tick tanpa perubahan: 1,8 ms.
-Uji anggaran hangat 30k: 2.814 ms.
-Uji anggaran dingin 30k (Word baru): 3.910 ms.
-Hitungan pita (EydFindingCount): 79,7; 6,3; 6,3 ms; baris panel (EydPanelRows): 20,9; 13,8; 9,7 ms.
+Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama 21,3 ms; paragraf 120 kata yang diedit 33,8 ms.
+Tick tanpa perubahan: 1,3 ms.
+Uji anggaran hangat 30k: 2.488 ms.
+Uji anggaran dingin 30k (Word baru): 3.684 ms.
+Hitungan pita (EydFindingCount): 56,9; 4,6; 4,9 ms; baris panel (EydPanelRows): 9,7; 9,2; 9,6 ms.
+Tombol "Terapkan semua yang aman" (EydSafeCount, 227 temuan, dengan cek kesegaran I1): 519,8; 460,6; 506,2 ms; daftar konfirmasi: 629,2; 596,9; 628,6 ms; cek kesegaran saja (199 paragraf): 457,6; 429,3; 446,5 ms; satu kali terapkan semua yang aman: 7.548,9 ms (227 perubahan).
 
 <!-- test_eyd_perf:auto:end -->

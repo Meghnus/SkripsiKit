@@ -59,6 +59,7 @@ Private Const IDLE_MS As Double = 700#          ' ... and only after this long w
 Private Const LOAD_BUDGET_MS As Double = 20#    ' a cold-load slice starts no unit after this (P14: <= 40 ms)
 Private Const LIVE_VAR As String = "SkripsiKit.EYD.Live"
 Private Const REFRESH_S As Long = 6             ' I2: one second past the .lex refresh delay (modEydLex, 5 s)
+Private Const RECOVER_MS As Double = 20#        ' follow-up: a recovery slice starts no paragraph after this
 
 ' True after EydShutdown (add-in unload, ToggleAddin off): a tick still pending returns at once.
 Public gEydStopped As Boolean
@@ -76,6 +77,12 @@ Private mCtxStart As Long       ' ... and the selection that click left: Start, 
 Private mCtxEnd As Long
 Private mCtxStory As Long
 Private mCtxDoc As String       ' its FullName (no Document reference kept)
+Private mRecScan As Object      ' follow-up: the TD-03 state before the next dirty paragraph (RecoverStep)
+Private mRecKey As String       ' ... valid for this document and story kind
+Private mRecAt As Long          ' ... and this story position (the next paragraph's start)
+Private mRecBib As Long         ' ... with this bibliography state (0 / 1; -1 = walk)
+Private mRecStory As String     ' ... the item story ("m", "f<i>", "e<i>") of the paragraph read last
+Private mRecBudget As Double    ' test hook: the slice budget in ms (0 = RECOVER_MS)
 Private mBusySkip As Boolean    ' a tick gave up because gEydBusy was set
 Private mFailLogged As Long
 ' test hooks
@@ -396,7 +403,7 @@ Private Function RunTick() As Object
         GoTo Rearm
     End If
     If mHaveScan Then
-        If TickDiff(TickNow(), mLastScan) < SCAN_GAP_MS Then GoTo Rearm
+        If TickDiff(TickNow(), mLastScan) < SCAN_GAP_MS Then GoTo Recover
     End If
     If IdleMs() < IDLE_MS Then                          ' ticks fire while typing (Spike 1): wait for a pause
         r("skippedTyping") = True
@@ -408,6 +415,18 @@ Private Function RunTick() As Object
         mLastScan = TickNow()
         mHaveScan = True
         EydCount "ticksScanned"
+        GoTo Rearm                                      ' the cursor's re-check had this tick's time
+    End If
+Recover:                                                ' follow-up: dropped entries come back while idle
+    If EydDirtyAny(doc) Then
+        If IdleMs() >= IDLE_MS Then
+            EydCount "recoverSlices"
+            If RecoverStep(doc) Then
+                EydArmTick 0                            ' more to read: the next slice at once (as the load)
+                GoTo Done
+            End If
+            SK_EydInvalidateCount                       ' all back: the count and an open panel (no focus)
+        End If
     End If
 Rearm:
     EydArmTick 1
@@ -477,6 +496,87 @@ Private Function ScanAtCursor(ByVal doc As Document) As Long
     ShowStatus here
     If dCount <> 0 Then SK_EydInvalidateCount
     ScanAtCursor = n
+End Function
+
+' Final review follow-up: one slice of the recovery after LiveDropAfter. The dirty paragraphs of doc are read
+' and brought up to date in document order (EydLiveUpdate, as the tick does at the cursor), with the TD-03
+' state and the bibliography state carried from one paragraph to the next as the full check carries them;
+' no paragraph is started after the budget (RECOVER_MS). The dirty start moves on after each paragraph, so
+' typing that moves the text (LiveShift, EydUpdateModel move it too) or a new drop only restarts the
+' carried state. A kind that fails is given up (fewer findings, never wrong ones). True when work remains.
+Private Function RecoverStep(ByVal doc As Document) As Boolean
+    Dim k As Variant, pos As Long, st As Long, sr As Range, r As Range, p As Paragraph, cur As Object
+    Dim t0 As Double, budget As Double, dCount As Long, lang As String, key As String, one As Boolean
+    t0 = EydNowMs()
+    budget = RECOVER_MS
+    If mRecBudget > 0 Then budget = mRecBudget
+    lang = EydDocLanguage(doc)
+    EydScanTickBegin doc
+    For Each k In Array("m", "f", "e")
+        pos = EydDirtyFrom(doc, CStr(k))
+        If pos >= 0 Then
+            On Error GoTo GiveUp
+            Select Case k
+            Case "f": st = wdFootnotesStory
+            Case "e": st = wdEndnotesStory
+            Case Else: st = wdMainTextStory
+            End Select
+            Set sr = doc.StoryRanges(st)
+            key = doc.FullName & "|" & k
+            Do
+                If pos >= sr.End Then
+                    EydSetDirty doc, CStr(k), -1
+                    Exit Do
+                End If
+                If one And EydNowMs() - t0 >= budget Then
+                    RecoverStep = True
+                    GoTo Out
+                End If
+                Set r = sr.Duplicate
+                r.SetRange pos, pos
+                Set p = r.Paragraphs(1)
+                If mRecScan Is Nothing Or mRecKey <> key Or mRecAt <> p.Range.Start Then
+                    Set mRecScan = EydScanBefore(doc, p, NoteStart(doc, st, p.Range.Start))
+                    mRecBib = KnownZoneIn(doc, st, p.Range.Start)
+                    mRecKey = key
+                    mRecStory = ""
+                End If
+                Set cur = EydParagraphAt(doc, p.Range, lang, mRecBib)
+                If Not cur Is Nothing Then
+                    If Len(mRecStory) > 0 And CStr(cur("story")) <> mRecStory Then Set mRecScan = EydNewScanState()
+                    mRecStory = CStr(cur("story"))      ' a new note starts a new TD-03 state (the full check)
+                    EydLiveUpdate doc, cur, mRecScan, dCount
+                    mRecBib = -1
+                    If cur.Exists("zoneOut") Then
+                        If cur("zoneOut") = 0 Or cur("zoneOut") = 1 Then mRecBib = cur("zoneOut")
+                    End If
+                End If
+                one = True
+                Set p = p.Next
+                If p Is Nothing Then
+                    EydSetDirty doc, CStr(k), -1
+                    Exit Do
+                End If
+                pos = p.Range.Start
+                EydSetDirty doc, CStr(k), pos
+                mRecAt = pos
+            Loop
+            On Error GoTo 0
+        End If
+NextKind:
+    Next k
+Out:
+    EydScanTickEnd
+    Exit Function
+GiveUp:
+    If mFailLogged < 20 Then
+        mFailLogged = mFailLogged + 1
+        WriteLog "WARN  EYD: live recovery stopped (" & Err.Number & " " & Err.Description & "); the rest waits " & _
+                 "for the next check"
+    End If
+    EydSetDirty doc, CStr(k), -1
+    Set mRecScan = Nothing
+    Resume NextKind
 End Function
 
 ' The bibliography state the model entry at a main-text place says that paragraph lies in (0 / 1), or -1.
@@ -734,8 +834,16 @@ Public Sub SK_EYD_LiveReset()
     mLastPrev = ""
     mBusySkip = False
     mFailLogged = 0
+    Set mRecScan = Nothing
+    mRecKey = ""
     ClearStatus
     EydLiveTestReset
+End Sub
+
+' Test hook (follow-up): the recovery slice budget in ms (0 = RECOVER_MS); a tiny budget forces one paragraph
+' per slice.
+Public Sub SK_EYD_SetRecoverBudget(ByVal ms As Double)
+    mRecBudget = ms
 End Sub
 
 ' Test mode (SK_SetTestMode, before every test): the fakes go back to real and the real timer off.
@@ -744,5 +852,6 @@ Public Sub EydLiveTestReset()
     mFakeIdle = Empty
     mClockAhead = 0
     mRealTimer = False
+    mRecBudget = 0
     EydBubbleTestReset                                  ' Task 28: no bubble, no hook, DPI fakes off
 End Sub

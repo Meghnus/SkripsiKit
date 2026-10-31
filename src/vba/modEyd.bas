@@ -1006,6 +1006,11 @@ Public Sub EydUpdateModel(ByVal doc As Document, ByVal edits As Collection, ByVa
             s = ShiftBefore(Left$(CStr(it("story")), 1), CLng(it("start")), pk, pp, pc, n)
             If s <> 0 Then ShiftEntry it, s
         Next it
+        For Each k In Array("m", "f", "e")              ' the dirty part of the live recovery moves too
+            If m.Exists("dirty" & k) Then
+                m("dirty" & k) = CLng(m("dirty" & k)) + ShiftBefore(CStr(k), CLng(m("dirty" & k)), pk, pp, pc, n)
+            End If
+        Next k
     End If
     If touched.Count > 0 Then
         Set labels = RunLabels(doc)                     ' review M7: once per update, not per paragraph
@@ -1228,6 +1233,7 @@ Private Sub LiveEntry(ByVal doc As Document, ByVal m As Object, ByRef it As Obje
                 LiveShift m, it, s
             Else
                 dCount = dCount - LiveDropAfter(m, it)
+                MarkDirty m, Left$(CStr(it("story")), 1), CLng(cur("end"))   ' the idle tick reads them again
             End If
         End If
         ClearEntryFindings it
@@ -1261,6 +1267,7 @@ Private Sub LiveShift(ByVal m As Object, ByVal it As Object, ByVal s As Long)
     Dim e As Variant, kind As String, st As Long, sk As String, es As Long, d As Object, key As String
     kind = Left$(CStr(it("story")), 1)
     st = CLng(it("start"))
+    ShiftDirty m, kind, st, s                           ' the dirty part moves with the text (follow-up)
     Set d = NewDict()                                   ' Task 35: one pass shifts and rebuilds the index
     For Each e In m("entries")                          ' (as ShiftEntry, then RebuildIdx, would)
         sk = CStr(e("story"))
@@ -1298,6 +1305,52 @@ Private Function NextMoves(ByVal doc As Document, ByVal m As Object, ByVal it As
         NextMoves = EntryFreshAt(doc, nx, s, CStr(m("lang")))
     End If
 End Function
+
+' Final review follow-up: after LiveDropAfter the story kind is "dirty" from pos (the start of the paragraph
+' after the edited one) to its end; the idle tick reads those paragraphs again in slices (modEydLive
+' RecoverStep) and moves the mark on. A second drop keeps the smaller start. Model keys dirtym / dirtyf /
+' dirtye (absent = clean); a full check makes a new model, clean.
+Private Sub MarkDirty(ByVal m As Object, ByVal kind As String, ByVal pos As Long)
+    If m.Exists("dirty" & kind) Then
+        If CLng(m("dirty" & kind)) <= pos Then Exit Sub
+    End If
+    m("dirty" & kind) = pos
+End Sub
+
+' The dirty start of story kind in doc's model, or -1 (clean, or no model).
+Public Function EydDirtyFrom(ByVal doc As Document, ByVal kind As String) As Long
+    Dim m As Object
+    EydDirtyFrom = -1
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    If m.Exists("dirty" & kind) Then EydDirtyFrom = CLng(m("dirty" & kind))
+End Function
+
+' Moves the dirty start of kind to pos (the next paragraph to read); pos < 0 marks the kind clean.
+Public Sub EydSetDirty(ByVal doc As Document, ByVal kind As String, ByVal pos As Long)
+    Dim m As Object
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Sub
+    If pos < 0 Then
+        If m.Exists("dirty" & kind) Then m.Remove "dirty" & kind
+    Else
+        m("dirty" & kind) = pos
+    End If
+End Sub
+
+' Any story kind of doc's model is dirty.
+Public Function EydDirtyAny(ByVal doc As Document) As Boolean
+    Dim m As Object
+    Set m = EydModelOf(doc)
+    If m Is Nothing Then Exit Function
+    EydDirtyAny = m.Exists("dirtym") Or m.Exists("dirtyf") Or m.Exists("dirtye")
+End Function
+
+' The dirty start of kind moves with an edit before it (s = the length change of the paragraph at st).
+Private Sub ShiftDirty(ByVal m As Object, ByVal kind As String, ByVal st As Long, ByVal s As Long)
+    If Not m.Exists("dirty" & kind) Then Exit Sub
+    If CLng(m("dirty" & kind)) > st Then m("dirty" & kind) = CLng(m("dirty" & kind)) + s
+End Sub
 
 ' Final review I1: the entries of it's story kind after it leave the model, their findings mById; the number
 ' of findings they held.
@@ -1669,7 +1722,7 @@ Public Sub SK_EYD_SetCheckEdit(ByVal s As String)
     mCheckEdit = s
 End Sub
 
-' Final review I1: JSON {count, findings: [{id, aturan, teks, fresh, here}]} of the active document's model:
+' Final review I1: JSON {count, findings: [{id, aturan, teks, story, mulai, fresh, here}]} of the active document's model:
 ' count is EydFindingCount (the ribbon and the panel), fresh is EydEntryFresh of the finding's entry and here
 ' the text the document holds at the finding's mapped span now (no finding is dropped, unlike EydResolve).
 Public Function SK_EYD_ModelAudit() As String
@@ -1690,7 +1743,10 @@ Public Function SK_EYD_ModelAudit() As String
                     d("teks") = f("teks")
                     d("fresh") = fresh
                     d("here") = Null
+                    d("story") = f("story")
+                    d("mulai") = -1
                     If EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
+                        d("mulai") = a
                         Set r = EydStoryRange(doc, CStr(f("story")), a, b)
                         If Not r Is Nothing Then d("here") = r.Text
                     End If
