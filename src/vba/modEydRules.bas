@@ -395,6 +395,7 @@ End Function
 
 ' test hook (M3): enabled = False indexes every pattern by its first predicate (no anchor); recompiles.
 Public Sub SK_EYD_SetAnchor(ByVal enabled As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mNoAnchor = Not enabled
     Set mFor = Nothing
 End Sub

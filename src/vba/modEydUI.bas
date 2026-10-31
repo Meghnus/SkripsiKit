@@ -1328,10 +1328,12 @@ End Function
 
 ' The hook callback's work for Esc / for a key (no real key needed).
 Public Sub SK_EYD_FakeEsc()
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     HookKey VK_ESCAPE, False, False, False
 End Sub
 
 Public Sub SK_EYD_FakeKey(ByVal vk As Long, Optional ByVal ctrl As Boolean = False, Optional ByVal alt As Boolean = False)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     HookKey vk, ctrl, alt, False
 End Sub
 
@@ -1341,6 +1343,7 @@ End Function
 
 ' noGetDpi: act as if GetDpiForWindow did not exist; logPixels > 0: the LOGPIXELSX value.
 Public Sub SK_EYD_SetFakeDpi(ByVal noGetDpi As Boolean, ByVal logPixels As Long)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mNoGetDpi = noGetDpi
     mFakeLogPx = logPixels
 End Sub

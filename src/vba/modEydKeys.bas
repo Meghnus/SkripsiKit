@@ -359,19 +359,23 @@ Public Sub EydKeysTestReset()
 End Sub
 
 Public Sub SK_EYD_SetFakeRefuse(ByVal keysList As String)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeRefuse = keysList
 End Sub
 
 Public Sub SK_EYD_SetFakeAltGr(ByVal letters As String)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeAltGr = letters
 End Sub
 
 Public Sub SK_EYD_SetFakeNative(ByVal keysList As String)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeNative = keysList
 End Sub
 
 ' Skips the form: stores eyd.shortcut, rebinds, returns the bound keys.
 Public Function SK_EYD_SetShortcut(ByVal keys As String) As String
+    If Not SK_IsTestMode() Then Exit Function             ' test hook: refused outside test mode
     SK_EYD_SetShortcut = EydSaveShortcut(keys, False)
 End Function
 

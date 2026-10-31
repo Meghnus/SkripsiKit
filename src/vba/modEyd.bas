@@ -185,6 +185,7 @@ Public Function EydCheckDocument(ByVal doc As Document) As Object
     If gEydBusy Then Exit Function
     If doc Is Nothing Then Exit Function
     gEydBusy = True
+    EydRecoverReset                                     ' re-review: no carried recovery state (the model is new)
     EnsureState
     t0 = Timer
     Set res = NewDict()
@@ -656,6 +657,7 @@ End Sub
 
 ' test hook (Task 23, M11): pretend a check is running (True) or not (False); the same flag as gEydBusy
 Public Sub SK_EYD_SetChecking(ByVal v As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     gEydBusy = v
 End Sub
 
@@ -1183,10 +1185,13 @@ End Sub
 ' findings and their ids. A skip paragraph keeps an entry without findings. When the entry at the same place
 ' changed length, the later entries of its story kind move with it (typing shifts them); a new entry replaces
 ' the entries it overlaps. Never writes to the document, never asks (F10), never writes kandidat.tsv (F57).
-' True when the engine ran; dCount gets the change in the document's finding count.
+' True when the engine ran; dCount gets the change in the document's finding count. checkNext (the cursor's
+' paragraph only, final re-review): when its entry was left as it was or is new, the entry after it must still
+' describe its paragraph (NextMoves with no move): deleting a whole blank paragraph next to the cursor moves
+' the later text without changing the cursor's paragraph. (A changed length already ran NextMoves.)
 Public Function EydLiveUpdate(ByVal doc As Document, ByVal cur As Object, ByVal scan As Object, _
-                              ByRef dCount As Long) As Boolean
-    Dim m As Object, key As String, it As Object, scanIn As Boolean, txt As String
+                              ByRef dCount As Long, Optional ByVal checkNext As Boolean = False) As Boolean
+    Dim m As Object, key As String, it As Object, scanIn As Boolean, txt As String, wasNew As Boolean
     EnsureState
     Set m = EydModelOf(doc)
     If m Is Nothing Then Set m = NewModel(doc)
@@ -1201,15 +1206,19 @@ Public Function EydLiveUpdate(ByVal doc As Document, ByVal cur As Object, ByVal 
             scan("td03Block") = False
         End If
         LiveEntry doc, m, it, cur, scanIn, dCount       ' an entry without findings
+        If checkNext Then LiveCheckNext doc, m, it, dCount
         Exit Function
     End If
     If Not it Is Nothing Then
         If LiveFresh(it, cur, scanIn) Then
             EydScanFeed scan, txt, CStr(cur("zone"))    ' as the engine advances it (judul closes a block)
+            If checkNext Then LiveCheckNext doc, m, it, dCount
             Exit Function
         End If
     End If
+    wasNew = (it Is Nothing)
     LiveEntry doc, m, it, cur, scanIn, dCount
+    If checkNext And wasNew Then LiveCheckNext doc, m, it, dCount
     EngineCheck doc, it, scan, RunLabels(doc), IgnoreKeys(doc)   ' advances scan past this paragraph
     dCount = dCount + it("findings").Count
     EydLiveUpdate = True
@@ -1305,6 +1314,14 @@ Private Function NextMoves(ByVal doc As Document, ByVal m As Object, ByVal it As
         NextMoves = EntryFreshAt(doc, nx, s, CStr(m("lang")))
     End If
 End Function
+
+' Final re-review (blank paragraph deleted after it): the entry after it, not moved, must still describe its
+' paragraph; otherwise the later entries leave the model and come back through the idle recovery.
+Private Sub LiveCheckNext(ByVal doc As Document, ByVal m As Object, ByVal it As Object, ByRef dCount As Long)
+    If NextMoves(doc, m, it, 0) Then Exit Sub
+    dCount = dCount - LiveDropAfter(m, it)
+    MarkDirty m, Left$(CStr(it("story")), 1), CLng(it("end"))
+End Sub
 
 ' Final review follow-up: after LiveDropAfter the story kind is "dirty" from pos (the start of the paragraph
 ' after the edited one) to its end; the idle tick reads those paragraphs again in slices (modEydLive
@@ -1548,6 +1565,7 @@ Public Function SK_EYD_Busy() As Boolean
 End Function
 
 Public Sub SK_EYD_SetBusy(ByVal v As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     gEydBusy = v
 End Sub
 
@@ -1719,6 +1737,7 @@ End Function
 ' Final review I3: text typed at the start of the main text after the next check has read its paragraphs
 ' (at its first progress step after the extraction), as typing during its DoEvents would; "" = none.
 Public Sub SK_EYD_SetCheckEdit(ByVal s As String)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mCheckEdit = s
 End Sub
 

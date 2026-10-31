@@ -599,6 +599,7 @@ End Function
 ' document: EydSafeCount (the panel button, approximate: no freshness read), SK_EYD_SafeList (the
 ' confirm list), and EydEntryFresh alone on every entry holding an A finding (one scan session).
 Public Function SK_EYD_SafeCost() As String
+    If Not SK_IsTestMode() Then Exit Function             ' test hook: refused outside test mode
     Dim doc As Document, d As Object, t As Double, m As Object, it As Variant, f As Variant, n As Long
     Dim began As Boolean
     Set doc = ActiveDocument
@@ -631,6 +632,7 @@ End Function
 
 ' Report only: SK_EYD_ApplySafe(False) on the active document, timed: JSON {applied, ms}.
 Public Function SK_EYD_ApplySafeTimed() As String
+    If Not SK_IsTestMode() Then Exit Function             ' test hook: refused outside test mode
     Dim d As Object, t As Double
     Set d = NewDict()
     t = EydNowMs()
@@ -971,17 +973,20 @@ End Function
 
 ' P13: the Word version ApplySafeAllowed sees (0 = Application.Version)
 Public Sub SK_EYD_SetFakeVersion(ByVal v As Long)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeVer = v
 End Sub
 
 ' R2: the co-author count ApplySafeAllowed sees (-1 = the document's own)
 Public Sub SK_EYD_SetFakeCoauthors(ByVal n As Long)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeCoauthOn = (n >= 0)
     mFakeCoauth = n
 End Sub
 
 ' review M3: True makes apply-safe treat its undo record as not opened
 Public Sub SK_EYD_SetFakeNoUndo(ByVal v As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeNoUndo = v
 End Sub
 

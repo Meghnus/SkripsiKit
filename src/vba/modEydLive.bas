@@ -22,7 +22,8 @@ Option Explicit
 '     document (final review I2: the refresh step runs before the live gate).
 '   - No EYD tick is armed while SK_DeferredStartup is pending; its last line arms the first one (EydInit).
 '   - Accepted cost (user guide, Task 34): while the live check runs on a live document, another add-in's
-'     OnTime due more than about 2 s ahead is cancelled. SetTimer + AddressOf is not used in v1.
+'     OnTime due more than about 2 s ahead is cancelled. SetTimer + AddressOf is not used in v1. EydArmRefresh
+'     also takes the slot once, on any document: 6 s after a .lex write or a Periksa EYD with the .lex consent.
 ' The tick (1 s ahead; Now has one-second resolution, so the gap is 1 to 2 s) never writes to the document:
 ' it reads the paragraph at the cursor and the one before it (EydParagraphAt, F12), re-checks them when they
 ' changed (EydLiveUpdate, modEyd) at most every 1.5 s and only after 700 ms without input (ticks do fire
@@ -464,7 +465,7 @@ Private Function ScanAtCursor(ByVal doc As Document) As Long
     If st <> wdMainTextStory And st <> wdFootnotesStory And st <> wdEndnotesStory Then Exit Function
     Set p = sel.Paragraphs(1)
     Set pv = p.Previous
-    key = doc.FullName & "|" & st & "|" & p.Range.Start & "|" & TextHash(p.Range.Text)
+    key = doc.FullName & "|" & st & "|" & p.Range.Start & "|" & TextHash(p.Range.Text) & "|" & sel.StoryLength
     If Not pv Is Nothing Then pkey = pv.Range.Start & "|" & TextHash(pv.Range.Text)
     If key = mLastKey And pkey = mLastPrev Then Exit Function
     If st <> wdMainTextStory Then                       ' M2: the note's start only for a tick that reads
@@ -487,7 +488,7 @@ Private Function ScanAtCursor(ByVal doc As Document) As Long
     If bib <> 0 And bib <> 1 Then bib = KnownZoneIn(doc, st, p.Range.Start)
     Set cur = EydParagraphAt(doc, p.Range, lang, bib)
     If Not cur Is Nothing Then
-        If EydLiveUpdate(doc, cur, scan, dCount) Then n = n + 1
+        If EydLiveUpdate(doc, cur, scan, dCount, True) Then n = n + 1   ' re-review: and the entry after it
         here = FindingsOf(doc, cur)
     End If
     EydScanTickEnd
@@ -507,6 +508,7 @@ End Function
 Private Function RecoverStep(ByVal doc As Document) As Boolean
     Dim k As Variant, pos As Long, st As Long, sr As Range, r As Range, p As Paragraph, cur As Object
     Dim t0 As Double, budget As Double, dCount As Long, lang As String, key As String, one As Boolean
+    On Error GoTo GiveUp                                ' re-review: before the first call that can fail
     t0 = EydNowMs()
     budget = RECOVER_MS
     If mRecBudget > 0 Then budget = mRecBudget
@@ -515,7 +517,6 @@ Private Function RecoverStep(ByVal doc As Document) As Boolean
     For Each k In Array("m", "f", "e")
         pos = EydDirtyFrom(doc, CStr(k))
         If pos >= 0 Then
-            On Error GoTo GiveUp
             Select Case k
             Case "f": st = wdFootnotesStory
             Case "e": st = wdEndnotesStory
@@ -561,11 +562,11 @@ Private Function RecoverStep(ByVal doc As Document) As Boolean
                 EydSetDirty doc, CStr(k), pos
                 mRecAt = pos
             Loop
-            On Error GoTo 0
         End If
 NextKind:
     Next k
 Out:
+    On Error Resume Next
     EydScanTickEnd
     Exit Function
 GiveUp:
@@ -574,10 +575,25 @@ GiveUp:
         WriteLog "WARN  EYD: live recovery stopped (" & Err.Number & " " & Err.Description & "); the rest waits " & _
                  "for the next check"
     End If
-    EydSetDirty doc, CStr(k), -1
     Set mRecScan = Nothing
+    If IsEmpty(k) Then                                  ' before the loop: every kind is given up
+        EydSetDirty doc, "m", -1
+        EydSetDirty doc, "f", -1
+        EydSetDirty doc, "e", -1
+        Resume Out
+    End If
+    EydSetDirty doc, CStr(k), -1
     Resume NextKind
 End Function
+
+' Final re-review: a full check makes a new model; no carried TD-03 or bibliography state survives it.
+Public Sub EydRecoverReset()
+    Set mRecScan = Nothing
+    mRecKey = ""
+    mRecAt = -1
+    mRecBib = -1
+    mRecStory = ""
+End Sub
 
 ' The bibliography state the model entry at a main-text place says that paragraph lies in (0 / 1), or -1.
 Private Function KnownZoneIn(ByVal doc As Document, ByVal st As Long, ByVal start As Long) As Long
@@ -763,11 +779,13 @@ End Sub
 
 ' Empty = the real GetTickCount; else a raw signed Long as GetTickCount would return it.
 Public Sub SK_EYD_SetFakeTick(ByVal v As Variant)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     If IsEmpty(v) Or IsNull(v) Then mFakeTick = Empty Else mFakeTick = CLng(v)
 End Sub
 
 ' Empty (or negative) = GetLastInputInfo; else the idle time in milliseconds.
 Public Sub SK_EYD_SetFakeIdleMs(ByVal v As Variant)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     If IsEmpty(v) Or IsNull(v) Then
         mFakeIdle = Empty
     ElseIf CDbl(v) < 0 Then
@@ -790,16 +808,19 @@ Public Function SK_EYD_IdleSpan(ByVal rawLast As Long, ByVal rawNow As Long) As 
 End Function
 
 Public Sub SK_EYD_SetFakeDeferredPending(ByVal v As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     SK_SetDeferPending v
 End Sub
 
 ' The tick's date clock runs seconds ahead of Now (Task 26's lexRecheckAt).
 Public Sub SK_EYD_SetClockAhead(ByVal seconds As Double)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mClockAhead = seconds
 End Sub
 
 ' Test mode: True makes EydArmTick call Application.OnTime for real.
 Public Sub SK_EYD_SetRealTimer(ByVal v As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mRealTimer = v
 End Sub
 
@@ -843,6 +864,7 @@ End Sub
 ' Test hook (follow-up): the recovery slice budget in ms (0 = RECOVER_MS); a tiny budget forces one paragraph
 ' per slice.
 Public Sub SK_EYD_SetRecoverBudget(ByVal ms As Double)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mRecBudget = ms
 End Sub
 

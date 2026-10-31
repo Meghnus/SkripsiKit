@@ -1036,3 +1036,88 @@ def test_live_recovers_dropped_entries_on_idle(live, eyd, new_doc):
     fresh = eyd.doc_check()["findings"]
     assert got["count"] == len(fresh)
     assert _digest(got["findings"]) == _digest(fresh)
+
+
+BLANK = ["Data dimana diolah.", "Hasil penelitian ini baik.", "", "Rencana kedepan disusun.",
+         "Nilai diantara keduanya."]
+
+
+@pytest.mark.parametrize("how", ["backspace", "delete"])
+def test_live_blank_line_deletion_keeps_rows_in_place(live, eyd, new_doc, how):
+    """Final re-review (new breakage 1): deleting a whole blank line (Backspace on it, or Delete at the end of
+    the paragraph before it) moves the later text by -1 while the cursor's paragraph is unchanged. The cursor's
+    tick checks the entry after it, drops the later entries and marks them dirty; the idle recovery brings them
+    back, and every later panel row then selects exactly its text."""
+    warm(live)
+    clock = Clock(live)
+    d = live_doc(new_doc, BLANK)
+    full = eyd.doc_check()["findings"]
+    assert d.Paragraphs.Count == 5 and d.Paragraphs(3).Range.Text == "\r"
+    if how == "backspace":
+        cursor(d, 3)                                              # the cursor on the blank line
+    else:
+        cursor(d, 2, at_end=True)                                 # the end of the paragraph before it
+    clock.advance()
+    tick(live)
+    if how == "backspace":
+        live.Selection.TypeBackspace()
+    else:
+        live.Selection.Delete()
+    assert d.Paragraphs.Count == 4 and d.Paragraphs(2).Range.Text == BLANK[1] + "\r"
+    live.Run("SK_EYD_ResetCounters")
+    clock.advance()
+    tick(live)                                                    # the cursor's tick: P2 unchanged, Q moved
+    assert counters(live).get("recoverSlices", 0) >= 1             # dropped and marked dirty (this tick scanned
+    n = 0                                                         # nothing, so its recovery slice ran at once)
+    while audit(live)["count"] < len(full):
+        n += 1
+        assert n <= 60, (how, n, audit(live))
+        clock.advance()
+        tick(live)
+    rows = assert_model_in_place(live)["findings"]
+    later = [f for f in rows if f["teks"] in ("kedepan", "diantara")]
+    assert sorted(f["teks"] for f in later) == ["diantara", "kedepan"]
+    for f in later:                                               # a panel row click selects its range
+        assert live.Run("SK_EYD_SelectFinding", f["id"]) is True
+        assert live.Selection.Text == f["teks"], (how, f)
+    fresh = eyd.doc_check()["findings"]
+    assert _digest(fresh) == _digest(rows)                        # the recovered model equals a fresh check
+
+
+def test_mutating_test_hooks_refuse_outside_test_mode(live, new_doc):
+    """Final re-review (OOS 2): the SK_EYD_Set* / SK_EYD_Fake* hooks and the follow-up hooks that change state or
+    the document refuse unless SK_SetTestMode is on: their first statement is the SK_IsTestMode gate. Only
+    SK_EYD_SetLexConsent stays open (the real-Word scenario script sets the user's own consent with it, outside
+    test mode). Live: outside test mode SK_EYD_SetBusy and SK_EYD_SetCheckEdit do nothing."""
+    named = {"SK_EYD_SetCheckEdit", "SK_EYD_ApplySafeTimed", "SK_EYD_SetRecoverBudget", "SK_EYD_SafeCost"}
+    sig = re.compile(r"^Public (Sub|Function) (SK_EYD_\w+)\(")
+    seen, bad = set(), []
+    for f in sorted(VBA.glob("*.bas")):
+        lines = [ln for ln in code_lines(f.read_text(encoding="ascii")) if ln.strip()]
+        for i, line in enumerate(lines):
+            m = sig.match(line)
+            if not m:
+                continue
+            name = m.group(2)
+            if not (re.match(r"SK_EYD_(Set(?!ting)|Fake)", name) or name in named) or name == "SK_EYD_SetLexConsent":
+                continue
+            seen.add(name)
+            j = i
+            while lines[j].rstrip().endswith(" _"):
+                j += 1
+            body = [ln.strip() for ln in lines[j + 1:j + 4] if not ln.strip().startswith("Dim ")]
+            if not body or body[0] != f"If Not SK_IsTestMode() Then Exit {m.group(1)}":
+                bad.append((f.name, name, body[:1]))
+    assert named <= seen and len(seen) >= 30, sorted(seen)
+    assert bad == [], bad
+    d = live_doc(new_doc, ["Data dimana diolah."])
+    text = d.Content.Text
+    live.Run("SK_SetTestMode", False)
+    try:
+        live.Run("SK_EYD_SetBusy", True)
+        assert live.Run("SK_EYD_Busy") is False
+        live.Run("SK_EYD_SetCheckEdit", "Ketikan. ")
+    finally:
+        live.Run("SK_SetTestMode", True)
+    live.Run("SK_EYD_CheckDoc")
+    assert d.Content.Text == text                                 # the refused hook typed nothing

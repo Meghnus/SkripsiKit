@@ -1778,26 +1778,31 @@ End Function
 ' ---------- test hooks ----------
 
 Public Sub SK_EYD_SetWalkCap(ByVal n As Long)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mWalkCap = n
 End Sub
 
 ' test hook (N4): True makes EydParagraphs fail after the main story (the notes are not read)
 Public Sub SK_EYD_SetRunFault(ByVal enabled As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mRunFault = enabled
 End Sub
 
 ' test hook (M2): True makes EydParagraphAt raise an error after reading the paragraph's collections
 Public Sub SK_EYD_SetAtFault(ByVal enabled As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mAtFault = enabled
 End Sub
 
 ' test hook (M5): False leaves the 20 ms time cap of the walk out (the paragraph cap stays); True = default
 Public Sub SK_EYD_SetWalkTimeCap(ByVal enabled As Boolean)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mWalkNoTime = Not enabled
 End Sub
 
 ' test hook: a piece whose text holds marker counts as unmappable (peta); "" = off
 Public Sub SK_EYD_SetMapFault(ByVal marker As String)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mMapFault = marker
 End Sub
 

@@ -164,6 +164,7 @@ End Function
 ' test hook: SetEydSetting with a JSON value
 Public Sub SK_EYD_SetSetting(ByVal name As String, ByVal json As String)
     Dim d As Object
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     Set d = JsonConverter.ParseJson("{""v"":" & json & "}")
     If IsObject(d("v")) Then SetEydSetting name, d("v") Else SetEydSetting name, d("v")
 End Sub

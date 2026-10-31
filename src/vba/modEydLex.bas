@@ -775,6 +775,7 @@ Public Sub EydLexTestReset()
 End Sub
 
 Public Sub SK_EYD_SetLexPath(ByVal path As String)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mLexPath = path
     mLexPathSet = (Len(path) > 0)
 End Sub
@@ -790,18 +791,22 @@ Public Function SK_EYD_LexPathInfo() As String
 End Function
 
 Public Sub SK_EYD_SetFakeLexAvailable(ByVal v As Variant)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeLexAvail = v
 End Sub
 
 Public Sub SK_EYD_SetFakeProofing(ByVal v As Variant)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeProofing = v
 End Sub
 
 Public Sub SK_EYD_SetFakeSpellAsYouType(ByVal v As Variant)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mFakeSpellType = v
 End Sub
 
 Public Sub SK_EYD_SetLexCap(ByVal n As Long)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mLexCap = n
 End Sub
 
@@ -850,6 +855,7 @@ End Function
 
 ' "" (none) or "seen" / "append:<line>": runs once, between the temp write and the replace.
 Public Sub SK_EYD_SetLexWriteHook(ByVal spec As String)
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
     mWriteHook = spec
     mHookRan = False
     mHookSeen = ""
