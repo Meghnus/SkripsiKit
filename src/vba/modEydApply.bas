@@ -275,9 +275,12 @@ End Function
 ' re-checked findings of a deferred one (DeferredMatch), never a finding the shown list did not hold.
 ' Final review I1: only findings of entries that still describe their paragraph (EydEntryFresh, read once
 ' per entry), so the confirm list never shows a row apply-safe would skip; fresh (optional) receives that
-' cache (ObjPtr of the entry -> True / False) for the pass that follows.
+' cache (ObjPtr of the entry -> True / False) for the pass that follows. approx (the button's count only,
+' controller ruling): no freshness read, so a stale paragraph may still be counted; the confirm list and the
+' apply always read it.
 Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optional ByVal want As Collection, _
-                              Optional ByVal fresh As Object = Nothing) As Collection
+                              Optional ByVal fresh As Object = Nothing, Optional ByVal approx As Boolean = False) _
+                              As Collection
     Dim m As Object, it As Variant, f As Variant, s As String, a As Long, b As Long, n As Long
     Dim keys() As Double, objs() As Object, i As Long, j As Long, kv As Double, ov As Object
     Dim out As New Collection, began As Boolean, en As Long, es As String, ed As String
@@ -288,7 +291,7 @@ Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optio
     ReDim keys(1 To 16)
     ReDim objs(1 To 16)
     On Error GoTo Fail
-    began = EydFreshBegin(doc)
+    If Not approx Then began = EydFreshBegin(doc)
     For Each it In m("entries")
         If only Is Nothing Then
         ElseIf Not only.Exists(CStr(ObjPtr(it))) Then
@@ -301,7 +304,7 @@ Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optio
                     If FixAllowed(it, f) Then
                         If Not EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
                         ElseIf Not DeferredMatch(want, it, f, a, b) Then
-                        ElseIf Not FreshCached(doc, it, fresh) Then
+                        ElseIf Not FreshOk(doc, it, fresh, approx) Then
                             GoTo NextEntry              ' a stale entry: none of its findings
                         Else
                             n = n + 1
@@ -344,6 +347,15 @@ Fail:
     ed = Err.Description
     If began Then EydScanTickEnd
     Err.Raise en, es, ed
+End Function
+
+' FreshCached, or True without reading when approx (the button's count).
+Private Function FreshOk(ByVal doc As Document, ByVal it As Object, ByVal cache As Object, ByVal approx As Boolean) As Boolean
+    If approx Then
+        FreshOk = True
+    Else
+        FreshOk = FreshCached(doc, it, cache)
+    End If
 End Function
 
 ' EydEntryFresh of entry it, read once per cache.
@@ -427,10 +439,18 @@ Public Function EydWordVersion() As Long
     EydWordVersion = WordVersion()
 End Function
 
-' The number of findings SK_EYD_ApplySafe would change in doc now (the panel's button, Task 31).
+' The number of findings SK_EYD_ApplySafe would change in doc now (the panel's button, Task 31). Controller
+' ruling (refill cost): an approximate label, without the freshness read (about 0.45 s on a 30k thesis per
+' panel refill); a stale paragraph may be counted. The confirm list (SK_EYD_SafeList, and so the C1 id
+' comparison) and SK_EYD_ApplySafe keep the read and never show or change it.
 Public Function EydSafeCount(ByVal doc As Document) As Long
     If doc Is Nothing Then Exit Function
-    EydSafeCount = SafeFindings(doc, Nothing).Count
+    EydSafeCount = SafeFindings(doc, Nothing, Nothing, Nothing, True).Count
+End Function
+
+' Test hook: EydSafeCount of the active document.
+Public Function SK_EYD_SafeCount() As Long
+    If Documents.Count > 0 Then SK_EYD_SafeCount = EydSafeCount(ActiveDocument)
 End Function
 
 Private Function WordVersion() As Long
@@ -576,7 +596,7 @@ Private Function Overlaps(ByVal spans As Collection, ByVal kind As String, ByVal
 End Function
 
 ' Final review follow-up (concern 3), report only: JSON {safe, safeMs, listMs, entries, freshMs} on the active
-' document: EydSafeCount (the panel button: SafeFindings with the freshness filter), SK_EYD_SafeList (the
+' document: EydSafeCount (the panel button, approximate: no freshness read), SK_EYD_SafeList (the
 ' confirm list), and EydEntryFresh alone on every entry holding an A finding (one scan session).
 Public Function SK_EYD_SafeCost() As String
     Dim doc As Document, d As Object, t As Double, m As Object, it As Variant, f As Variant, n As Long

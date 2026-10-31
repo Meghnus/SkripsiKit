@@ -169,6 +169,27 @@ def test_apply_refuses_stale_entry_with_equal_teks(eyd, new_doc):
     assert model_finding(eyd.word, kd[0]["id"]) is None             # dropped, as any refused finding
 
 
+def test_safe_count_is_approximate_list_and_apply_are_not(eyd, new_doc):
+    """Controller ruling (panel refill cost): the "Terapkan semua yang aman (n)" count reads no freshness, so a
+    stale paragraph may be counted; the confirm list (and so the C1 id comparison) and the apply exclude it.
+    A fresh paragraph is counted, listed and applied alike."""
+    text = "Ini dimana kami tahu dimana itu."
+    d, b, (s0, s1) = build(new_doc, ["Rencana kedepan disusun.", text])   # the stale one last: nothing moves
+    check(eyd)                                                              # the fresh one
+    n = eyd.word.Run("SK_EYD_SafeCount")
+    assert n >= 3 and len(safe_list(eyd.word)) == n
+    first = text.index("dimana")
+    cut = text.index("dimana", first + 1) - first
+    d.Range(s1, s1 + cut).Delete()                                 # no re-check: paragraph 2 is stale
+    assert d.Range(s1 + first, s1 + first + 6).Text == "dimana"    # an equal teks at the old place
+    assert eyd.word.Run("SK_EYD_SafeCount") == n                   # approximate: still counted
+    lst = safe_list(eyd.word)
+    assert [x["teks"] for x in lst] == ["kedepan"]                 # the list holds the fresh one only
+    stale = paras(d)[1]
+    assert apply_safe(eyd.word) == 1
+    assert paras(d) == ["Rencana ke depan disusun.", stale]        # the stale paragraph is untouched
+
+
 def test_apply_refuses_range_with_field(eyd, new_doc):
     d, b, (s,) = build(new_doc, ["Data dimana diolah."])
     f = with_text(check(eyd), "dimana", "KD-01")[0]

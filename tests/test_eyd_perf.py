@@ -519,7 +519,7 @@ def test_count_and_panel_rows_measured(eyd, perf_dir):
 
 def test_safe_count_and_apply_safe_measured(eyd, perf_dir):
     """Final review follow-up (concern 3), report only: on the 30k fixture after a full check, the panel's
-    "Terapkan semua yang aman (n)" count (EydSafeCount, with the I1 freshness filter), the confirm list, the
+    "Terapkan semua yang aman (n)" count (EydSafeCount, approximate: no freshness read), the confirm list, the
     freshness reads alone, and one apply-safe run. Printed always; in kinerja.md with SK_EYD_PERF_RECORD=1."""
     w = eyd.word
     path, info = fixture_path(w, 30000, perf_dir)
@@ -637,8 +637,9 @@ def _kinerja_block(rows):
                    f"(EydPanelRows): {'; '.join(_id(r['rowsMs'], 1) for r in h)} ms.")
     if "safe" in RESULTS:
         runs, ap = RESULTS["safe"]
-        out.append(f"Tombol \"Terapkan semua yang aman\" (EydSafeCount, {_id(runs[0]['safe'])} temuan, dengan cek "
-                   f"kesegaran I1): {'; '.join(_id(r['safeMs'], 1) for r in runs)} ms; daftar konfirmasi: "
+        out.append(f"Tombol \"Terapkan semua yang aman\" (EydSafeCount, {_id(runs[0]['safe'])} temuan, perkiraan "
+                   f"tanpa cek kesegaran, tiap isi ulang panel): {'; '.join(_id(r['safeMs'], 1) for r in runs)} ms; "
+                   f"daftar konfirmasi (dengan cek kesegaran I1): "
                    f"{'; '.join(_id(r['listMs'], 1) for r in runs)} ms; cek kesegaran saja "
                    f"({_id(runs[0]['entries'])} paragraf): {'; '.join(_id(r['freshMs'], 1) for r in runs)} ms; "
                    f"satu kali terapkan semua yang aman: {_id(ap['ms'], 1)} ms ({_id(ap['applied'])} perubahan).")

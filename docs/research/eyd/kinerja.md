@@ -151,19 +151,19 @@ dan data Tugas 32/37.
 
 <!-- test_eyd_perf:auto:start -->
 
-Pengukuran terakhir (test_large_documents_measured dengan SK_EYD_PERF_RECORD=1): 2026-10-31 06:59, Word 16.0 build 16.0.20527, 64-bit (Word uji tersembunyi; fase serial tools/run_tests.py).
+Pengukuran terakhir (test_large_documents_measured dengan SK_EYD_PERF_RECORD=1): 2026-10-31 07:10, Word 16.0 build 16.0.20527, 64-bit (Word uji tersembunyi; fase serial tools/run_tests.py).
 
 | Kata | Paragraf | Dingin ms | Hangat ms | Ekstraksi ms | Tokenisasi ms | Pencocokan ms | Peta ms | Temuan |
 |---|---|---|---|---|---|---|---|---|
-| 30.257 | 1.508 | 3.354 | 2.549 | 1.047,5 | 205,8 | 1.102,7 | 5,7 | 482 |
-| 80.474 | 3.973 | 7.359 | 6.574 | 2.507,2 | 519,6 | 3.077,7 | 17,0 | 1.644 |
-| 100.565 | 4.983 | 9.229 | 8.402 | 3.286,0 | 686,3 | 3.822,0 | 22,5 | 2.291 |
+| 30.257 | 1.508 | 3.682 | 2.740 | 1.080,7 | 236,2 | 1.212,6 | 6,2 | 482 |
+| 80.474 | 3.973 | 8.250 | 7.379 | 2.820,2 | 610,0 | 3.424,9 | 19,0 | 1.644 |
+| 100.565 | 4.983 | 9.789 | 10.594 | 3.817,0 | 838,5 | 5.082,0 | 29,0 | 2.291 |
 
-Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama 21,3 ms; paragraf 120 kata yang diedit 33,8 ms.
+Tick langsung, fixture 30k setelah pemeriksaan penuh: tick pertama 23,3 ms; paragraf 120 kata yang diedit 40,3 ms.
 Tick tanpa perubahan: 1,3 ms.
-Uji anggaran hangat 30k: 2.488 ms.
-Uji anggaran dingin 30k (Word baru): 3.684 ms.
-Hitungan pita (EydFindingCount): 56,9; 4,6; 4,9 ms; baris panel (EydPanelRows): 9,7; 9,2; 9,6 ms.
-Tombol "Terapkan semua yang aman" (EydSafeCount, 227 temuan, dengan cek kesegaran I1): 519,8; 460,6; 506,2 ms; daftar konfirmasi: 629,2; 596,9; 628,6 ms; cek kesegaran saja (199 paragraf): 457,6; 429,3; 446,5 ms; satu kali terapkan semua yang aman: 7.548,9 ms (227 perubahan).
+Uji anggaran hangat 30k: 2.887 ms.
+Uji anggaran dingin 30k (Word baru): 3.670 ms.
+Hitungan pita (EydFindingCount): 48,0; 4,8; 6,2 ms; baris panel (EydPanelRows): 11,5; 11,2; 13,0 ms.
+Tombol "Terapkan semua yang aman" (EydSafeCount, 227 temuan, perkiraan tanpa cek kesegaran, tiap isi ulang panel): 57,3; 16,3; 16,3 ms; daftar konfirmasi (dengan cek kesegaran I1): 725,7; 648,5; 622,1 ms; cek kesegaran saja (199 paragraf): 507,2; 453,1; 485,2 ms; satu kali terapkan semua yang aman: 7.659,4 ms (227 perubahan).
 
 <!-- test_eyd_perf:auto:end -->
