@@ -7,7 +7,8 @@
     "shortParaWords": 8,
     "ignoreContext": 20,
     "dataHintCount": 3,
-    "dataHintRatio": 0.3
+    "dataHintRatio": 0.3,
+    "dataHintMinWords": 15
   },
   "lists": {
     "agama": ["islam", "kristen", "katolik", "hindu", "buddha", "konghucu", "alkitab", "allah"],

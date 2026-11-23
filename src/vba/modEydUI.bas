@@ -40,6 +40,7 @@ Private Const LOGPIXELSX As Long = 88
 Private Const VK_ESCAPE As Long = 27
 Private Const VK_CONTROL As Long = &H11
 Private Const VK_MENU As Long = &H12
+Private Const VK_PACKET As Long = &HE7              ' a character sent as Unicode (on-screen keyboard, IME, SendInput)
 Private Const ARROW As Long = &H2192&
 Private Const CTX_FIXES As Long = 3                 ' fix1..fix3 in contextMenus14.xml
 Private Const LINK_ARROW As Long = &H2197&           ' the bubble links end in " " & this arrow
@@ -72,6 +73,7 @@ Private Declare PtrSafe Function GetWindowThreadProcessId Lib "user32" (ByVal hw
     ByRef lpdwProcessId As Long) As Long
 Private Declare PtrSafe Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
 Private Declare PtrSafe Function GetForegroundWindow Lib "user32" () As LongPtr
+Private Declare PtrSafe Function SetForegroundWindow Lib "user32" (ByVal hwnd As LongPtr) As Long
 Private Declare PtrSafe Function apiSetFocus Lib "user32" Alias "SetFocus" (ByVal hwnd As LongPtr) As LongPtr
 Private Declare PtrSafe Function FindWindowExW Lib "user32" (ByVal hParent As LongPtr, ByVal hAfter As LongPtr, _
     ByVal lpClassName As LongPtr, ByVal lpWindowName As LongPtr) As LongPtr
@@ -107,6 +109,7 @@ Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hwnd As Long, ByRef lpdwProcessId As Long) As Long
 Private Declare Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
 Private Declare Function GetForegroundWindow Lib "user32" () As Long
+Private Declare Function SetForegroundWindow Lib "user32" (ByVal hwnd As Long) As Long
 Private Declare Function apiSetFocus Lib "user32" Alias "SetFocus" (ByVal hwnd As Long) As Long
 Private Declare Function FindWindowExW Lib "user32" (ByVal hParent As Long, ByVal hAfter As Long, _
     ByVal lpClassName As Long, ByVal lpWindowName As Long) As Long
@@ -387,8 +390,12 @@ Public Function EydBubbleHookOn() As Boolean
 End Function
 
 ' A button of the bubble (frmEydBubble): hide, act, focus back to the text.
+' Real-Word fix RW1-2: a mouse click activates the modeless form, so Word's window is activated again before
+' the form hides (hiding the active form would let Windows activate any window) and after the action (it
+' may have shown a message); then the focus goes to the text, so typing and one Ctrl+Z go to the document.
 Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saranIndex As Long)
     On Error GoTo Fail
+    FocusBackFromBubble
     EydHideBubble
     Select Case what
         Case "apply": SK_EYD_Apply id, saranIndex
@@ -396,7 +403,7 @@ Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saran
         Case "ignoreAll": SK_EYD_Ignore id, True
         Case "data": EydMarkHintOf id                   ' Task 32: the data-quote hint's button
     End Select
-    FocusDocument
+    FocusBackFromBubble
     EydPanelSync                                        ' Task 31: the open panel follows the model
     Exit Sub
 Fail:
@@ -572,6 +579,27 @@ Private Sub FocusDocument()
     If h <> 0 Then apiSetFocus h
 End Sub
 
+' RW1-2: after a click on the bubble. When a window of this Word (the bubble the click activated, a message
+' box) is in front, Word's main window becomes the active window again, then the focus goes to the text.
+' Never pulls Word in front of another application (as the panel's FocusList, Task 31).
+Private Sub FocusBackFromBubble()
+#If VBA7 Then
+    Dim main As LongPtr, fg As LongPtr
+#Else
+    Dim main As Long, fg As Long
+#End If
+    On Error Resume Next
+    If SK_IsQuiet() Then Exit Sub
+    main = MainHwnd()
+    If main = 0 Then Exit Sub
+    fg = GetForegroundWindow()
+    If fg <> main Then
+        If fg <> 0 And Not OwnWindow(fg) Then Exit Sub  ' another application is in front: leave it there
+        SetForegroundWindow main
+    End If
+    FocusDocument
+End Sub
+
 ' The form window without its caption and system menu (after Load, before Show; Spike 1).
 Private Sub StripCaption()
 #If VBA7 Then
@@ -641,8 +669,13 @@ Private Sub HookKey(ByVal vk As Long, ByVal ctrl As Boolean, ByVal alt As Boolea
 End Sub
 
 ' A key that changes the text: characters, space, Backspace, Delete, Enter, Tab. Not with Ctrl or Alt
-' alone (shortcuts); Ctrl+Alt is AltGr, which types.
+' alone (shortcuts); Ctrl+Alt is AltGr, which types. RW1-2: VK_PACKET is a character typed as Unicode (the
+' touch keyboard, an IME, SendInput): it types whatever modifier state is reported.
 Private Function TypingKey(ByVal vk As Long, ByVal ctrl As Boolean, ByVal alt As Boolean) As Boolean
+    If vk = VK_PACKET Then
+        TypingKey = True
+        Exit Function
+    End If
     If ctrl Xor alt Then Exit Function
     Select Case vk
         Case 8, 9, 13, 32, &H2E: TypingKey = True               ' Back, Tab, Enter, Space, Delete

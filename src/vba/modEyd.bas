@@ -36,6 +36,7 @@ Private Const OFFER_MIN As Long = 5           ' language offer: at least this ma
 Private Const KAND_MAX As Long = 2000         ' kandidat.tsv: data lines at most
 Private Const HINT_COUNT As Long = 3          ' data-quote hint (Task 32): rules.json settings dataHintCount ...
 Private Const HINT_RATIO As Double = 0.3      ' ... and dataHintRatio, when the settings do not say
+Private Const HINT_MIN_WORDS As Long = 15     ' ... and dataHintMinWords (real-Word fix RW1-1)
 Private Const COVERED_KEY As String = "~covered"   ' Task 35 review: entry key of CoveredCached
 
 ' R3: True while the checker itself works on a document (full check, Apply, apply-safe, Abaikan, marks).
@@ -59,6 +60,7 @@ Private mHintLogged As Long     ' Task 32 review: DataHint errors logged so far 
 Private mHintFor As Object      ' Task 35 review: the EydData() mHintCnt / mHintRatio were read from
 Private mHintCnt As Long
 Private mHintRatio As Double
+Private mHintMinWords As Long
 Private mCheckEdit As String    ' final review I3 test hook: typed at the start of the main text during a check
 
 Private Function NewDict() As Object
@@ -771,21 +773,24 @@ End Function
 ' dataHintRatio of its words. The share needs at least dataHintCount covered tokens too: a short normal
 ' sentence with one finding ("Data dimana diolah.", 1 of 3 words) is not a data quote (a false hint hides
 ' real findings, so it is worse than a missing one). Skip entries are never hinted.
+' Real-Word fix RW1-1: the share counts only for an entry of at least dataHintMinWords (15) words. A short
+' normal sentence with a few findings ("Hasil resiko tinggi dan data di analisis .", 3 of 8 words) showed
+' the hint instead of its findings; the ragam count still makes a hint at any length.
 Public Function DataHint(ByVal entry As Object) As Boolean
-    Dim cnt As Long, ratio As Double, words As Long, covered As Long
+    Dim cnt As Long, ratio As Double, minWords As Long, words As Long, covered As Long
     On Error GoTo Fail
     If entry Is Nothing Then Exit Function
     If Not entry.Exists("ragam") Then Exit Function
     If entry.Exists("zone") Then
         If entry("zone") = "skip" Then Exit Function
     End If
-    HintSettings cnt, ratio
+    HintSettings cnt, ratio, minWords
     If CLng(entry("ragam")) >= cnt Then
         DataHint = True
         Exit Function
     End If
     words = CLng(entry("words"))
-    If words <= 0 Then Exit Function
+    If words <= 0 Or words < minWords Then Exit Function
     If entry("findings").Count = 0 Then Exit Function
     covered = CoveredCached(entry)
     If covered < cnt Then Exit Function
@@ -869,25 +874,29 @@ Fail:
     EydHintedFinding = False
 End Function
 
-Private Sub HintSettings(ByRef cnt As Long, ByRef ratio As Double)
+Private Sub HintSettings(ByRef cnt As Long, ByRef ratio As Double, ByRef minWords As Long)
     Dim st As Object, d As Object
     On Error Resume Next
     Set d = EydData()
     If Not d Is Nothing And d Is mHintFor Then          ' Task 35 review: once per data load (the ribbon
         cnt = mHintCnt                                  ' count and the panel ask for every entry)
         ratio = mHintRatio
+        minWords = mHintMinWords
         Exit Sub
     End If
     cnt = HINT_COUNT
     ratio = HINT_RATIO
+    minWords = HINT_MIN_WORDS
     Set st = d("settings")
     If Not st Is Nothing Then
         If st.Exists("dataHintCount") Then cnt = CLng(st("dataHintCount"))
         If st.Exists("dataHintRatio") Then ratio = CDbl(st("dataHintRatio"))
+        If st.Exists("dataHintMinWords") Then minWords = CLng(st("dataHintMinWords"))
     End If
     Set mHintFor = d
     mHintCnt = cnt
     mHintRatio = ratio
+    mHintMinWords = minWords
 End Sub
 
 ' Task 35 review: CoveredWords of entry it, kept on the entry with what it was counted from (paraKey, the

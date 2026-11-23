@@ -336,6 +336,33 @@ def test_first_character_key_hides_bubble(shown):
     assert counters(w)["bubbleShown"] == 0
 
 
+def test_unicode_character_key_hides_bubble(shown):
+    """RW1-2: a character typed as Unicode (VK_PACKET: the touch keyboard, an IME, SendInput) types too."""
+    w, _, _, _ = shown
+    before = counters(w)["armCalls"]
+    w.Run("SK_EYD_FakeKey", 0xE7)
+    assert counters(w)["armCalls"] == before + 1
+    tick(w)
+    assert counters(w)["bubbleShown"] == 0
+
+
+def test_bubble_button_gives_word_the_focus_back():
+    """RW1-2 (real-Word run: focus stayed on the bubble after a click): every bubble button activates Word's
+    window again before the bubble hides and after the action, then focuses the text (_WwG); it never pulls
+    Word in front of another application. Only the real-Word run (eyd_realword.py, A.undo) sees the focus."""
+    code = "\n".join(code_lines(module("modEydUI.bas")))
+    act = proc_body(code, "EydBubbleAction")
+    assert act.index("FocusBackFromBubble") < act.index("EydHideBubble") < act.index("Select Case")
+    assert act.rindex("FocusBackFromBubble") > act.index("End Select")
+    back = proc_body(code, "FocusBackFromBubble")
+    assert "SK_IsQuiet()" in back and "OwnWindow(fg)" in back
+    assert back.index("OwnWindow(fg)") < back.index("SetForegroundWindow main") < back.index("FocusDocument")
+    assert code.count("SetForegroundWindow ") == 1 + 2                # one call, two Declares
+    form = (ROOT / "src" / "forms" / "frmEydBubble.vba").read_text(encoding="ascii")
+    for btn in ("btnApply", "btnIgnore", "btnIgnoreAll", "btnData"):
+        assert "EydBubbleAction" in proc_body(form, btn + "_Click"), btn
+
+
 def test_bubble_source_is_word2010_safe():
     text = module("modEydUI.bas")
     code = "\n".join(code_lines(text))
@@ -1085,10 +1112,14 @@ def test_panel_focus_only_on_user_actions(eyd, word, new_doc):
 
 # ---------- data quotes (Task 32, spec 10.15, P7) ----------
 # A paragraph with at least dataHintCount (3) ragam words, or whose findings cover at least dataHintRatio (0.3)
-# of its words (and at least 3 of them), shows one hint instead of its findings: one panel row "Sepertinya ini
-# kutipan data" and the same text in the bubble, each with the button "Tandai sebagai kutipan data".
+# of its words (and at least 3 of them) in a paragraph of at least dataHintMinWords (15) words, shows one hint
+# instead of its findings: one panel row "Sepertinya ini kutipan data" and the same text in the bubble, each
+# with the button "Tandai sebagai kutipan data".
 
 SLANG = "gak tau sih tapi udah bagus bgt"
+SHORT_DENSE = "Hasil resiko tinggi dan data di analisis ."          # RW1-1: 3 findings on 3 of 8 words
+LONG_DENSE = ("analisa resiko dimana kedepan data hasil uji ini dan itu juga ada analisa resiko dimana "
+              "kedepan")                                            # 16 words, 8 of them findings
 DATA_LABEL = "Tandai sebagai kutipan data"
 NOPROOF_VAR = "SkripsiKit.EYD.NoProof"
 
@@ -1132,10 +1163,12 @@ def test_data_hint_groups_slang_paragraph(eyd, word, new_doc):
 
 def test_data_hint_not_for_normal_paragraph(eyd, word, new_doc):
     """Short sentences with one or two findings (33 % of 3 words) and long ones are no data quotes; their
-    findings stay single rows and stay in "Terapkan semua yang aman"."""
+    findings stay single rows and stay in "Terapkan semua yang aman". RW1-1: a short sentence whose three
+    findings cover 3 of its 8 words is no data quote either (below dataHintMinWords)."""
     run(word, "settings.langId")
     texts = ["Data dimana diolah.", "Data dimana diolah dan dimana disimpan.",
-             "Penelitian ini memakai analisa data dan resiko yang dihitung dengan cermat sekali.", "Ada tapi lain."]
+             "Penelitian ini memakai analisa data dan resiko yang dihitung dengan cermat sekali.", "Ada tapi lain.",
+             SHORT_DENSE]
     new_doc(texts)
     found = eyd.doc_check()["findings"]
     assert all(word.Run("SK_EYD_EntryHint", i) is False for i in range(1, len(texts) + 1))
@@ -1146,15 +1179,23 @@ def test_data_hint_not_for_normal_paragraph(eyd, word, new_doc):
 
 
 def test_data_hint_by_share_of_words(eyd, word, new_doc):
-    """dataHintRatio: findings on 4 of 4 words make a hint without any ragam word; its A findings leave
-    "Terapkan semua yang aman" (a likely data quote is never changed in bulk)."""
+    """dataHintRatio: in a paragraph of at least dataHintMinWords (15) words, findings on 8 of 16 words make a
+    hint without any ragam word; its A findings leave "Terapkan semua yang aman" (a likely data quote is never
+    changed in bulk). RW1-1: the same share in a short paragraph (4 of 4 words) makes no hint."""
     run(word, "settings.langId")
-    new_doc(["Data dimana diolah.", "analisa resiko dimana kedepan"])
+    d = new_doc(["Data dimana diolah.", LONG_DENSE, "analisa resiko dimana kedepan", SHORT_DENSE])
     found = eyd.doc_check()["findings"]
-    assert len([f for f in found if f["paraStart"] > 0]) >= 4
+    p2, p3 = d.Paragraphs(2).Range.Start, d.Paragraphs(3).Range.Start
+    assert len([f for f in found if p2 <= f["paraStart"] < p3]) >= 8
     assert word.Run("SK_EYD_EntryHint", 2) is True
-    assert [r[0] for r in panel(word)["rows"]] == ["dimana", lang("eyd.hint.title")]
-    assert [s["teks"] for s in json.loads(word.Run("SK_EYD_SafeList"))] == ["dimana"]
+    assert word.Run("SK_EYD_EntryHint", 3) is False and word.Run("SK_EYD_EntryHint", 4) is False
+    rows = [r[0] for r in panel(word)["rows"]]
+    assert rows[:2] == ["dimana", lang("eyd.hint.title")] and rows.count(lang("eyd.hint.title")) == 1
+    assert "kedepan" in rows and "resiko" in rows                 # the short paragraphs keep their single rows
+    safe = json.loads(word.Run("SK_EYD_SafeList"))
+    assert [x["teks"] for x in safe if x["mulai"] < p2] == ["dimana"]   # (the list runs from the end)
+    assert not [x for x in safe if p2 <= x["mulai"] < p3]         # none from the hinted paragraph
+    assert "dimana" in [x["teks"] for x in safe if x["mulai"] >= p3]   # the short dense one stays in bulk
 
 
 def test_data_hint_counts_ragam_when_lxr_off(eyd, word, new_doc):

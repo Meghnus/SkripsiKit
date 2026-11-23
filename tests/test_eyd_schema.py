@@ -18,7 +18,8 @@ LICENCE = ("Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemi
            "lihat data/eyd/LICENSE-DATA.md.")
 
 TOP_KEYS = {"version", "eydBase", "licence", "settings", "lists", "rules"}
-SETTING_KEYS = {"englishRatio", "shortParaWords", "ignoreContext", "dataHintCount", "dataHintRatio"}
+SETTING_KEYS = {"englishRatio", "shortParaWords", "ignoreContext", "dataHintCount", "dataHintRatio",
+                "dataHintMinWords"}
 RULE_KEYS = {"id", "category", "group", "eyd", "zones", "message", "patterns", "native", "messages",
              "note", "contested", "defaultOff", "demoted", "lexical"}
 PATTERN_KEYS = {"match", "notBefore", "notAfter", "before", "span", "fix", "category", "categoryFrom",
@@ -422,7 +423,7 @@ def rule_ids():
 FIXTURE = {
     "version": 1, "eydBase": "https://ejaan.kemendikdasmen.go.id/eyd/", "licence": LICENCE,
     "settings": {"englishRatio": 0.6, "shortParaWords": 8, "ignoreContext": 20,
-                 "dataHintCount": 3, "dataHintRatio": 0.3},
+                 "dataHintCount": 3, "dataHintRatio": 0.3, "dataHintMinWords": 15},
     "lists": {"agama": ["islam", "kristen"], "kdTempat": "@kata-depan:kata?jenis=tertutup",
               "gab11": "@gabungan:salah>benar?aturan=KT-11&categoryCol=kategori", "alias": "@kdTempat",
               "kd": "@kata-depan"},
