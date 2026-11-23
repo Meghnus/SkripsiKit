@@ -640,7 +640,7 @@ def test_crashguard_judge_repair_fails_and_is_printed():
     ({"attached": True, "wer_restart_removed": False}, "unmeasured", "WER restart"),
     ({"attached": True, "wer_restart_removed": True, "wer_restart_still_removed": False}, "unmeasured", "WER restart"),
     ({"attached": True, "wer_restart_removed": True, "wer_restart_still_removed": True, "alive_before_quit": False,
-      "dep_repairs": []}, "unmeasured", "not running before Quit"),
+      "dep_repairs": []}, "unmeasured", "not running (or not checked) before Quit"),
 ])
 def test_crashguard_judge_statuses(facts, status, needle):
     j = rw.judge_crashguard(facts)
@@ -695,7 +695,7 @@ def test_crashguard_finds_the_thunk_around_a_fault():
     """I3: the 17:22:24 crash of the guarded hidden Word (pid 3208): the thunk at ...efe4 was repaired twice,
     then the instruction at ...effc (thunk + 0x18) ran into the next page and the fault was not at a thunk
     start, so it was not repaired. thunk_start finds the thunk for a fault inside it; thunk_pages covers the
-    next page."""
+    page the thunk ran into, and (re-review N2) no page it has not reached."""
     import crashguard as cg
     base = 0x23B06D7EF00
     buf = bytes(0xE4) + cg.THUNK_PROLOGUE + bytes(0x60)
@@ -704,7 +704,8 @@ def test_crashguard_finds_the_thunk_around_a_fault():
     assert cg.thunk_start(buf, base, start + 0x18) == start                # inside (the effc instruction)
     assert cg.thunk_start(buf, base, start + cg.THUNK_MAX) is None         # too far: another allocation
     assert cg.thunk_start(bytes(0x100), base, start) is None               # no thunk at all
-    assert cg.thunk_pages(start, start + 0x18) == [0x23B06D7E000, 0x23B06D7F000]
+    assert cg.thunk_pages(start, 0x23B06D7F000) == [0x23B06D7E000, 0x23B06D7F000]   # ran into the next page
+    assert cg.thunk_pages(start, start + 0x18) == [0x23B06D7E000]           # page lost execute again: one page
     assert cg.thunk_pages(0x2000010, 0x2000010) == [0x2000000]
 
 
@@ -718,3 +719,70 @@ def test_crashguard_unrepaired_dep_keeps_the_first_chance_caller():
     assert first < src.index("self.unrepaired_dep[ev.dwThreadId] = caller_of(") < src.index("# second chance")
     tail = src[src.index("# second chance"):]
     assert "caller_of(" not in tail and "self.unrepaired_dep.get(ev.dwThreadId" in tail
+
+
+# ------------------------------------------------------------------ bex re-review (N1-N4)
+def test_crashguard_return_slot_at_and_inside_the_thunk():
+    """N1: synthetic registers. At the thunk's first byte the return address is at [RSP]; after push rbp at
+    [RSP+8]; after mov rbp, rsp (the 17:22 fault at +0x18) at [RBP+8]; inside the first two instructions or
+    outside the thunk the slot is unreliable. With no thunk known, [RSP]."""
+    import crashguard as cg
+    start, rsp, rbp = 0x23B06D7EFE4, 0x7F0000, 0x7F1000
+    assert cg.return_slot(start, rsp, rbp, start) == (rsp, "[RSP]")
+    assert cg.return_slot(start + 1, rsp, rbp, start) == (rsp + 8, "[RSP+8]")
+    assert cg.return_slot(start + 0x18, rsp, rbp, start) == (rbp + 8, "[RBP+8]")
+    assert cg.return_slot(start + 2, rsp, rbp, start) == (None, "unreliable")
+    assert cg.return_slot(start - 4, rsp, rbp, start) == (None, "unreliable")
+    assert cg.return_slot(start + cg.THUNK_MAX, rsp, rbp, start) == (None, "unreliable")
+    assert cg.return_slot(0x1234, rsp, rbp, None) == (rsp, "[RSP]")
+
+
+def test_crashguard_caller_text_names_the_slot():
+    """N1: synthetic memory. A mid-thunk caller says which slot it came from; an unreliable one says so and
+    names no module (it can never pose as a USER32 hook caller)."""
+    import crashguard as cg
+    mods = [(0x7FF800000000, 0x400000, "VBE7.DLL"), (0x7FF900000000, 0x200000, "USER32.dll")]
+    assert cg.caller_text(mods, 0x7FF800392368, "[RSP]") == "VBE7.DLL+0x392368"
+    assert cg.caller_text(mods, 0x7FF900001000, "[RBP+8]") == "USER32.dll+0x1000 (via [RBP+8])"
+    assert cg.caller_text(mods, None, "unreliable") == "unreliable (mid-thunk)"
+    src = __import__("inspect").getsource(cg.CrashGuard._repair)
+    assert "caller_of(self._h, tid, start)" in src                         # the repair line uses the thunk start
+    src = __import__("inspect").getsource(cg.CrashGuard._handle)
+    assert "caller_of(self._h, ev.dwThreadId, start)" in src               # and so does the unrepaired path
+
+
+def test_crashguard_fault_probe_only_at_a_real_page_crossing():
+    """N2: a fault away from its instruction start counts only when the instruction runs into a new page
+    (fault address page-aligned, rip 1..15 bytes before it)."""
+    import crashguard as cg
+    assert cg.fault_probe(0x23B06D7EFE4, 0x23B06D7EFE4) == 0x23B06D7EFE4   # at the instruction (thunk start)
+    assert cg.fault_probe(0x23B06D7EFFC, 0) == 0x23B06D7EFFC               # rip unknown
+    assert cg.fault_probe(0x23B06D7F000, 0x23B06D7EFFC) == 0x23B06D7EFFC   # the 17:22 page crossing
+    assert cg.fault_probe(0x23B06D7F004, 0x23B06D7EFFC) is None            # not page-aligned: not a crossing
+    assert cg.fault_probe(0x23B06D7F000, 0x23B06D7EF00) is None            # rip too far before the page
+    assert cg.fault_probe(0x23B06D7F000, 0x23B06D7F008) is None            # rip after the fault
+
+
+def test_crashguard_repair_logs_a_protect_change_without_repair_and_cleans_up():
+    """N4: protected pages without the fault page are logged; unrepaired_dep is emptied at second chance and
+    when the thread exits."""
+    import inspect
+    import crashguard as cg
+    rep = inspect.getsource(cg.CrashGuard._repair)
+    assert "made executable, but not the fault page" in rep
+    h = inspect.getsource(cg.CrashGuard._handle)
+    assert "EXIT_THREAD_DEBUG_EVENT" in h and h.count("self.unrepaired_dep.pop(ev.dwThreadId, None)") == 2
+
+
+@pytest.mark.parametrize("extra,needle", [
+    ({}, "not checked again before Quit"),                                       # Quit path never reached
+    ({"wer_restart_still_removed": True}, "not running (or not checked) before Quit"),
+    ({"alive_before_quit": True}, "not checked again before Quit"),
+    ({"pre_quit_error": "com_error(...)", "alive_before_quit": True, "wer_restart_still_removed": True},
+     "pre-Quit guard facts failed"),
+])
+def test_crashguard_judge_missing_pre_quit_facts_are_unmeasured(extra, needle):
+    """N3: an attached guard passes only when the pre-Quit facts were taken and are True."""
+    j = rw.judge_crashguard({"attached": True, "wer_restart_removed": True, "dep_repairs": [], "crash": None,
+                             **extra})
+    assert j["status"] == "unmeasured" and needle in j["why"]

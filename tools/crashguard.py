@@ -32,6 +32,7 @@ k32 = ctypes.WinDLL("kernel32", use_last_error=True)
 
 DEBUG_EVENT_EXCEPTION = 1
 CREATE_PROCESS_DEBUG_EVENT = 3
+EXIT_THREAD_DEBUG_EVENT = 4
 EXIT_PROCESS_DEBUG_EVENT = 5
 LOAD_DLL_DEBUG_EVENT = 6
 DBG_CONTINUE = 0x00010002
@@ -60,10 +61,21 @@ def thunk_start(buf: bytes, base: int, addr: int) -> int | None:
 
 
 def thunk_pages(start: int, addr: int) -> list[int]:
-    """The pages a thunk starting at start can run in (pure): its own, the faulting one, and the next page
-    when the thunk can cross a page end (2026-11-23 17:22:24: a thunk at ...efe4 repaired, then the
-    instruction at ...effc ran into the non-executable page ...f000 and Word died)."""
-    return sorted({start & ~0xFFF, addr & ~0xFFF, (start + THUNK_MAX - 1) & ~0xFFF})
+    """The pages to repair (pure): the thunk's own page and the faulting one (the same page, or the next one
+    when the thunk ran on into it: 2026-11-23 17:22:24, a thunk at ...efe4 repaired, then the instruction
+    at ...effc ran into the non-executable page ...f000 and Word died). No page the thunk has not reached."""
+    return sorted({start & ~0xFFF, addr & ~0xFFF})
+
+
+def fault_probe(addr: int, rip: int) -> int | None:
+    """Where to look for the thunk (pure; bex re-review N2): the fault address itself when the faulting
+    instruction starts there (rip == addr, or rip unknown); rip when an instruction that starts 1..15 bytes
+    before a page boundary runs into the next page (addr page-aligned); None for anything else."""
+    if not rip or rip == addr:
+        return addr
+    if addr & 0xFFF == 0 and 0 < addr - rip < 16:
+        return rip
+    return None
 
 
 class EXCEPTION_RECORD(ctypes.Structure):
@@ -146,15 +158,42 @@ def module_of(modules, addr: int) -> str:
     return f"{addr:#x}"
 
 
-def caller_of(h, tid: int) -> str:
-    """Who called the faulting thunk: the return address at [RSP] (a DEP fault hits the thunk's first
-    instruction, so nothing is pushed yet), as module+offset. VBE7.DLL = VBA calling native code through
-    the thunk; USER32/COMCTL32 = a Windows callback (AddressOf: hook, task dialog); OLEAUT32/WWLIB = an
-    entry into VBA (Application.Run, an event). Diagnostics only; "" when it cannot be read."""
+def return_slot(rip: int, rsp: int, rbp: int, start: int | None) -> tuple[int | None, str]:
+    """Where the faulting thunk's return address is (pure; bex re-review N1). The VBE7 thunk starts with
+    push rbp (1 byte) and mov rbp, rsp (3 bytes):
+    - no thunk known, or the fault at its first byte: nothing pushed yet, [RSP];
+    - after push rbp (rip = start + 1): [RSP+8];
+    - after mov rbp, rsp (rip >= start + 4): [RBP+8];
+    - anything else (rip before start, or inside the first two instructions): unreliable, (None, ...)."""
+    if start is None:
+        return rsp, "[RSP]"
+    off = rip - start
+    if off == 0:
+        return rsp, "[RSP]"
+    if off == 1:
+        return rsp + 8, "[RSP+8]"
+    if 4 <= off < THUNK_MAX:
+        return rbp + 8, "[RBP+8]"
+    return None, "unreliable"
+
+
+def caller_text(modules, slot_value: int | None, how: str) -> str:
+    """'module+off' of the return address (pure), with the slot named when it is not [RSP]."""
+    if slot_value is None:
+        return f"unreliable ({how})" if how != "unreliable" else "unreliable (mid-thunk)"
+    name = module_of(modules, slot_value)
+    return name if how == "[RSP]" else f"{name} (via {how})"
+
+
+def caller_of(h, tid: int, start: int | None = None) -> str:
+    """Who called the faulting thunk (start: its first byte, None when unknown), as module+offset from the
+    return address slot (return_slot): VBE7.DLL = VBA calling native code through the thunk; USER32/COMCTL32
+    = a Windows callback (AddressOf: hook, task dialog); OLEAUT32/WWLIB = an entry into VBA (Application.Run,
+    an event). Diagnostics only; "" when it cannot be read."""
     try:
         raw = ctypes.create_string_buffer(1232 + 16)                     # AMD64 CONTEXT, 16-byte aligned
         base = (ctypes.addressof(raw) + 15) & ~15
-        ctypes.c_uint32.from_address(base + 0x30).value = 0x100001         # ContextFlags = CONTEXT_CONTROL
+        ctypes.c_uint32.from_address(base + 0x30).value = 0x100003         # CONTEXT_CONTROL | CONTEXT_INTEGER
         th = k32.OpenThread(0x0008 | 0x0040, False, tid)                   # GET_CONTEXT | QUERY_INFORMATION
         if not th:
             return ""
@@ -162,11 +201,16 @@ def caller_of(h, tid: int) -> str:
             if not k32.GetThreadContext(th, ctypes.c_void_p(base)):
                 return ""
             rsp = ctypes.c_uint64.from_address(base + 0x98).value
+            rbp = ctypes.c_uint64.from_address(base + 0xA0).value
+            rip = ctypes.c_uint64.from_address(base + 0xF8).value
         finally:
             k32.CloseHandle(th)
+        slot, how = return_slot(rip, rsp, rbp, start)
+        if slot is None:
+            return caller_text([], None, how)
         ret = ctypes.c_uint64()
         n = ctypes.c_size_t()
-        if not k32.ReadProcessMemory(h, ctypes.c_void_p(rsp), ctypes.byref(ret), 8, ctypes.byref(n)):
+        if not k32.ReadProcessMemory(h, ctypes.c_void_p(slot), ctypes.byref(ret), 8, ctypes.byref(n)):
             return ""
         arr = (ctypes.c_void_p * 1024)()
         need = wintypes.DWORD()
@@ -178,7 +222,7 @@ def caller_of(h, tid: int) -> str:
                 _psapi.GetModuleBaseNameW(h, arr[i], name, 260)
                 if _psapi.GetModuleInformation(h, arr[i], ctypes.byref(mi), ctypes.sizeof(mi)):
                     mods.append((mi.base or 0, mi.size, name.value))
-        return module_of(mods, ret.value)
+        return caller_text(mods, ret.value, how)
     except Exception:  # noqa: BLE001 - diagnostics must never break the guard
         return ""
 
@@ -274,6 +318,8 @@ class CrashGuard:
             if ev.u.LoadDll.hFile:
                 k32.CloseHandle(ev.u.LoadDll.hFile)
             return DBG_CONTINUE
+        if code == EXIT_THREAD_DEBUG_EVENT:
+            self.unrepaired_dep.pop(ev.dwThreadId, None)          # review N4: no stale entries
         if code != DEBUG_EVENT_EXCEPTION:
             return DBG_CONTINUE
         info = ev.u.Exception
@@ -290,7 +336,8 @@ class CrashGuard:
                 # not repairable: keep the caller NOW (at second chance [RSP] is inside the exception
                 # dispatcher), and log it, since Office may report the fault to WER itself and exit
                 # without a second chance ever reaching this debugger (2026-11-23 17:22:24, pid 3208)
-                self.unrepaired_dep[ev.dwThreadId] = caller_of(self._h, ev.dwThreadId) or "?"
+                start = self._find_thunk(rec.ExceptionInformation[1], rec.ExceptionAddress or 0)
+                self.unrepaired_dep[ev.dwThreadId] = caller_of(self._h, ev.dwThreadId, start) or "?"
                 self.log(f"crashguard: DEP fault at {rec.ExceptionInformation[1]:#x} (rip "
                          f"{rec.ExceptionAddress or 0:#x}) NOT repaired, caller at first chance "
                          f"{self.unrepaired_dep[ev.dwThreadId]}")
@@ -302,6 +349,7 @@ class CrashGuard:
         if dep:
             self.crash += (f" (DEP, not repaired; caller at first chance "
                            f"{self.unrepaired_dep.get(ev.dwThreadId, '?')})")
+        self.unrepaired_dep.pop(ev.dwThreadId, None)
         self.log("crashguard: " + self.crash + " -> terminating automation Word " + str(self.pid))
         k32.TerminateProcess(self._h, 0xDEAD)
         return DBG_CONTINUE
@@ -313,22 +361,31 @@ class CrashGuard:
             return b""
         return buf.raw[:got.value]
 
-    def _repair(self, addr: int, tid: int = 0, rip: int = 0) -> bool:
-        """A DEP fault at addr inside a live VBE7 thunk (at its start, or further in: the thunk's page lost
-        execute again, or an instruction runs on into the next page) in private committed memory: every page
-        the thunk can cover is made executable again, and execution continues."""
-        mbi = MBI()
-        if not k32.VirtualQueryEx(self._h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
-            return False
-        if mbi.State != MEM_COMMIT or mbi.Type != MEM_PRIVATE or mbi.Protect in EXEC_PROTECT:
-            return False
-        probe = rip if rip and 0 < addr - rip < 16 else addr      # a page-crossing instruction starts at rip
+    def _find_thunk(self, addr: int, rip: int) -> int | None:
+        """Start of the VBE7 thunk a DEP fault at addr (instruction at rip) belongs to, else None."""
+        probe = fault_probe(addr, rip)
+        if probe is None:
+            return None
         base = probe - THUNK_MAX
         buf = self._read(base, addr + len(THUNK_PROLOGUE) - base)
         if not buf:                                               # the page before may be uncommitted
             base = probe & ~0xFFF
             buf = self._read(base, addr + len(THUNK_PROLOGUE) - base)
         start = thunk_start(buf, base, probe)
+        if start is None:
+            return None
+        return start
+
+    def _repair(self, addr: int, tid: int = 0, rip: int = 0) -> bool:
+        """A DEP fault at addr inside a live VBE7 thunk in private committed memory (at its start; further in
+        because its page lost execute again; or an instruction running on into the next page): the thunk's
+        page and the faulting page are made executable again, and execution continues."""
+        mbi = MBI()
+        if not k32.VirtualQueryEx(self._h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
+            return False
+        if mbi.State != MEM_COMMIT or mbi.Type != MEM_PRIVATE or mbi.Protect in EXEC_PROTECT:
+            return False
+        start = self._find_thunk(addr, rip)
         if start is None:
             return False
         fixed = []
@@ -344,12 +401,15 @@ class CrashGuard:
                 k32.FlushInstructionCache(self._h, ctypes.c_void_p(page), 0x1000)
                 fixed.append((page, old.value))
         if (addr & ~0xFFF) not in [pg for pg, _ in fixed]:
+            if fixed:                                             # review N4: never a silent protect change
+                self.log(f"crashguard: DEP fault at {addr:#x}: pages "
+                         f"{' '.join(f'{pg:#x}' for pg, _ in fixed)} made executable, but not the fault page")
             return False
         msg = (f"{time.strftime('%H:%M:%S')} repaired DEP fault at {addr:#x} (page protect {mbi.Protect:#x}, "
                f"alloc protect {mbi.AllocationProtect:#x}, alloc base {mbi.AllocationBase or 0:#x}"
                f"{'' if start == addr else f', inside the thunk at {start:#x}'}"
                f"{', pages ' + ' '.join(f'{pg:#x}' for pg, _ in fixed) if len(fixed) > 1 else ''}"
-               f"{', caller ' + caller_of(self._h, tid) if tid else ''})")
+               f"{', caller ' + (caller_of(self._h, tid, start) or '?') if tid else ''})")
         self.repairs.append(msg)
         self.log("crashguard: " + msg)
         return True

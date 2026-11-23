@@ -1157,7 +1157,8 @@ def judge_crashguard(facts: dict | None) -> dict:
     """Per-launch status of the crash guard (bex review I1; pure). fail: the guard terminated Word for an
     unrepaired crash, or repaired a DEP fault (each repair is a crash a user would have seen; a repair never
     leaves the run "all pass"). unmeasured: not attached, the WER restart not removed (or registered again
-    before Quit), or the guard no longer running before Quit. pass otherwise."""
+    before Quit), or the guard no longer running before Quit; a pre-Quit fact that is missing (the facts
+    raised, or Quit was never reached) counts as not shown. pass otherwise."""
     f = facts or {}
     repairs = list(f.get("dep_repairs") or [])
     base = {"debugger_attached": bool(f.get("attached")), "dep_repairs": repairs}
@@ -1168,10 +1169,13 @@ def judge_crashguard(facts: dict | None) -> dict:
                 **base}
     if not f.get("attached"):
         return {"status": "unmeasured", "why": f"crash guard not attached: {f.get('why', '?')}", **base}
-    if f.get("wer_restart_removed") is not True or f.get("wer_restart_still_removed") is False:
-        return {"status": "unmeasured", "why": "Word's WER restart registration not removed", **base}
-    if f.get("alive_before_quit") is False:
-        return {"status": "unmeasured", "why": "crash guard not running before Quit", **base}
+    if f.get("pre_quit_error"):                         # re-review N3: the pre-Quit facts are missing
+        return {"status": "unmeasured", "why": f"pre-Quit guard facts failed: {f['pre_quit_error']}", **base}
+    if f.get("wer_restart_removed") is not True or f.get("wer_restart_still_removed") is not True:
+        return {"status": "unmeasured", "why": "Word's WER restart registration not removed (or not "
+                                                "checked again before Quit)", **base}
+    if f.get("alive_before_quit") is not True:
+        return {"status": "unmeasured", "why": "crash guard not running (or not checked) before Quit", **base}
     return {"status": "pass", **base}
 
 
