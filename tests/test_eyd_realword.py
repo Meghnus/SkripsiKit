@@ -282,16 +282,50 @@ def test_bubble_ms_judge():
     assert rw.judge_bubble_ms(13, True, 12, "resiko", None, b)["status"] == "fail"     # never shown
 
 
-def test_no_restart_judge_needs_removal_and_return():
-    """Review I3: no_restart passes only when both case forms left the list (control still listed) and
-    "dimana" came back."""
+def test_no_restart_judge_add_direction():
+    """RW1-2: launch 4 starts without the add-in's entries. Pass only with the control listed before and
+    after, both forms not flagged before and both listed after the consent, by the product path."""
     c = rw.CONTROL_WORD
-    assert rw.judge_no_restart([c], ["dimana", "Dimana", c], c)["status"] == "pass"
-    r = rw.judge_no_restart(["dimana", "Dimana", c], ["dimana", "Dimana", c], c)    # .lex never re-read
-    assert r["status"] == "fail" and r["why"] == "removal not observed (.lex not re-read)"
-    assert rw.judge_no_restart([c], [c], c)["status"] == "fail"                    # not written back
-    assert rw.judge_no_restart([], ["dimana", c], c)["status"] == "unmeasured"      # not proofed yet
-    assert rw.judge_no_restart(None, ["dimana"], c)["status"] == "unmeasured"
+    both = ["dimana", "Dimana", c]
+    r = rw.judge_no_restart([c], both, c)
+    assert r["status"] == "pass" and r["path"] == "product"
+    assert rw.judge_no_restart(["analisa", c], ["analisa"] + both, c)["status"] == "pass"
+    # not written / not re-read: fail
+    r = rw.judge_no_restart([c], [c], c)
+    assert r["status"] == "fail" and r["missing"] == ["dimana", "Dimana"]
+    r = rw.judge_no_restart([c], ["dimana", c], c)                                   # one form only
+    assert r["status"] == "fail" and r["missing"] == ["Dimana"]
+    # listed only after the harness forced a re-proof: the product refresh failed
+    r = rw.judge_no_restart([c], [c], c, forced=both)
+    assert r["status"] == "fail" and r["path"] == "forced"
+    assert rw.judge_no_restart([c], [c], c, forced=[c])["status"] == "fail"
+    # no control before / after, or already flagged before: never a pass
+    assert rw.judge_no_restart([], both, c)["status"] == "unmeasured"
+    r = rw.judge_no_restart(["dimana", c], both, c)
+    assert r["status"] == "unmeasured" and "already flagged" in r["why"]
+    assert rw.judge_no_restart(["Dimana", c], both, c)["status"] == "unmeasured"
+    assert rw.judge_no_restart([c], ["dimana", "Dimana"], c)["status"] == "unmeasured"   # control gone: not proofed
+    assert rw.judge_no_restart([c], [], c, forced=[])["status"] == "unmeasured"
+    assert rw.judge_no_restart(None, both, c)["status"] == "unmeasured"
+    assert rw.judge_no_restart([c], None, c)["status"] == "unmeasured"
+
+
+def test_remove_in_session_is_info_only():
+    """RW1-2: Word keeps excluding removed entries until it restarts (run 3); recorded, never pass or fail."""
+    c = rw.CONTROL_WORD
+    r = rw.judge_remove_in_session(["dimana", "Dimana", c], c, [])
+    assert r["status"] == "info" and r["observed"] == "still flagged" and r["still_listed"] == ["dimana", "Dimana"]
+    r = rw.judge_remove_in_session([c], c, [])
+    assert r["status"] == "info" and r["observed"] == "dropped in session"
+    assert rw.judge_remove_in_session([], c, [])["observed"].startswith("not measured")
+    assert rw.judge_remove_in_session(None, c, ["dimana"])["lex_still_has"] == ["dimana"]
+
+
+def test_lex_facts(tmp_path):
+    p = tmp_path / "x.lex"
+    assert rw.lex_facts(p) == {"exists": False, "entries": 0, "dimana": False, "Dimana": False}
+    p.write_bytes("﻿analisa\r\nDimana\r\n".encode("utf-16-le"))
+    assert rw.lex_facts(p) == {"exists": True, "entries": 2, "dimana": False, "Dimana": True}
 
 
 def test_abaikan_judge_has_controls():
@@ -303,27 +337,88 @@ def test_abaikan_judge_has_controls():
     assert rw.judge_abaikan(None, ["Dimana"])["status"] == "unmeasured"
 
 
-class _FakeRw:
-    """counters() and run("SK_EYD_EntryFindings", 1) of a session whose re-check lands on the third poll."""
+def _audit(fresh=True, here="resiko"):
+    return {"count": 3, "findings": [{"teks": "resiko", "fresh": fresh, "here": here},
+                                     {"teks": "di analisis", "fresh": fresh, "here": "di analisis"},
+                                     {"teks": " .", "fresh": fresh, "here": " ."}]}
 
-    def __init__(self, scans):
-        self.scans, self.n = list(scans), 0
+
+def test_recheck_state():
+    """RW1-3: usable = a fresh entry with the word (its span reads it) and the word at the resting caret."""
+    assert rw.recheck_state(_audit(), ["resiko"], "resiko")["ok"] is True
+    assert rw.recheck_state(_audit(), None, "resiko")["ok"] is True                  # caret not inside: audit only
+    assert rw.recheck_state(_audit(fresh=False), ["resiko"], "resiko")["ok"] is False  # stale ("x" text scanned)
+    assert rw.recheck_state(_audit(here="resixko"), None, "resiko")["ok"] is False
+    assert rw.recheck_state(_audit(), [], "resiko")["ok"] is False                  # the bubble's lookup is empty
+    assert rw.recheck_state({"count": 0, "findings": []}, None, "resiko")["ok"] is False
+    assert rw.recheck_state(None, None, "resiko")["ok"] is False
+
+
+class _FakeRw:
+    """Read-only probes of a session: SK_EYD_ModelAudit / SK_EYD_FindingsAtJson give their answers poll by poll
+    (the last one repeats), counters() a fixed ticksScanned."""
+
+    def __init__(self, audits, at=(), scanned=1):
+        self.audits, self.at, self.scanned, self.calls = list(audits), list(at), scanned, []
 
     def counters(self):
-        self.n += 1
-        return {"ticksScanned": self.scans[min(self.n, len(self.scans)) - 1]}
+        return {"ticksScanned": self.scanned}
 
     def run(self, macro, *args):
-        assert macro == "SK_EYD_EntryFindings" and args == (1,)
-        return json.dumps([{"teks": "resiko"}, {"teks": " ."}])
+        self.calls.append(macro)
+        if macro == "SK_EYD_ModelAudit":
+            return json.dumps(self.audits.pop(0) if len(self.audits) > 1 else self.audits[0])
+        if macro == "SK_EYD_FindingsAtJson":
+            v = self.at.pop(0) if len(self.at) > 1 else self.at[0]
+            return json.dumps([{"teks": t} for t in v])
+        raise AssertionError(f"unexpected macro {macro}")
 
 
-def test_wait_recheck_polls_for_a_new_scan():
-    """Review I2: a scan after the edit and a "resiko" finding; unmeasured on timeout."""
-    r = rw.wait_recheck(_FakeRw([4, 4, 5]), 4, "resiko", 5)
-    assert r["status"] == "pass" and r["ticksScanned"] == 5
-    r = rw.wait_recheck(_FakeRw([4]), 4, "resiko", 0.6)
-    assert r["status"] == "unmeasured" and "within" in r["why"]
+def test_wait_recheck_identical_text_needs_no_new_scan():
+    """RW1-3 (run 3): "x" then Backspace restored identical text, no tick re-scanned (ticksScanned stayed 1),
+    and the entry was fresh as it was: that passes at once, without a new scan."""
+    f = _FakeRw([_audit()], at=[["resiko"]], scanned=1)
+    r = rw.wait_recheck(f, 1, "resiko", 5, caret_inside=lambda: True)
+    assert r["status"] == "pass" and r["rescanned"] is False and r["ticksScanned"] == 1
+    assert r["at_caret"] == ["resiko"] and "SK_EYD_FindingsAtJson" in f.calls
+
+
+def test_wait_recheck_waits_for_a_stale_entry_to_be_rechecked():
+    """A tick that re-checked the "x" text leaves the entry stale for the restored text until the next
+    re-check: polled until fresh; unmeasured on timeout."""
+    f = _FakeRw([_audit(fresh=False), _audit(fresh=False), _audit()], at=[[], [], ["resiko"]], scanned=3)
+    r = rw.wait_recheck(f, 2, "resiko", 5, caret_inside=lambda: True)
+    assert r["status"] == "pass" and r["rescanned"] is True and r["ms"] >= 400
+    r = rw.wait_recheck(_FakeRw([_audit(fresh=False)], at=[[]]), 1, "resiko", 0.6, caret_inside=lambda: True)
+    assert r["status"] == "unmeasured" and "fresh" in r["why"] and r["fresh"] is False
+    f = _FakeRw([_audit()])                                   # caret not inside: the findings-at probe is skipped
+    assert rw.wait_recheck(f, 1, "resiko", 1)["status"] == "pass"
+    assert "SK_EYD_FindingsAtJson" not in f.calls
+
+
+class _LexRw:
+    """run("SK_EYD_LexRecheckInfo") of a session whose refresh tick runs on the n-th poll."""
+
+    def __init__(self, ran_at):
+        self.ran_at, self.n = ran_at, 0
+
+    def run(self, macro, *args):
+        assert macro == "SK_EYD_LexRecheckInfo"
+        self.n += 1
+        return json.dumps({"due": self.n < self.ran_at, "inSeconds": 0})
+
+
+def test_wait_consent_add_waits_for_listing_and_refresh():
+    c = rw.CONTROL_WORD
+    want = ["dimana", "Dimana", c]
+    rng = _Rng(1057, [[c], want, want, want])                 # listed on poll 2, refresh runs on poll 3
+    errs, facts = rw.wait_consent_add(_LexRw(3), _App(), rng, want, 5)
+    assert errs == want and facts["refresh_ran"] is True and facts["listed_ms"] is not None
+    assert rng.calls == 3
+    errs, facts = rw.wait_consent_add(_LexRw(99), _App(), _Rng(1057, [[c]]), want, 0.6)
+    assert errs == [c] and facts["listed_ms"] is None and facts["refresh_ran"] is False
+    errs, _ = rw.wait_consent_add(_LexRw(1), _App(), _Rng(1033, [want]), want, 5)
+    assert errs is None                                       # speller guard: not called
 
 
 def test_spelling_errors_guard_and_polling():
@@ -362,6 +457,17 @@ def test_parse_point_and_lex_and_consent():
     d = json.loads(out.decode("utf-8-sig"))
     assert d["eyd"] == {"live": True, "lexConsent": "ya"} and d["uiLanguage"] == "id"
     assert json.loads(rw.consent_settings(b"{}"))["eyd"]["lexConsent"] == "ya"
+    # launch 4: "tidak", every other key kept (lexOwned as the add-in left it)
+    raw = json.dumps({"eyd": {"lexConsent": "ya", "lexOwned": ["dimana"], "live": True}}).encode()
+    d = json.loads(rw.consent_settings(raw, "tidak"))
+    assert d["eyd"] == {"lexConsent": "tidak", "lexOwned": ["dimana"], "live": True}
+
+
+def test_plan_names_the_launches():
+    text = rw.PLAN.format(a=rw.TEXT_A, bms=rw.BUBBLE_MS, xms=rw.X_AFTER_LEFT_MS, tms=rw.TICK_MAX_MS,
+                          sms=rw.SETTLE_MAX_S, c=rw.TEXT_C, aw=rw.ADD_WAIT_S)
+    assert "launch 4" in text and "eyd.lexToggle" in text and "SK_EYD_LexRemoveOwned" in text
+    assert "fresh" in text and "info" in text
 
 
 def test_exit_code_mapping():

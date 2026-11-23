@@ -101,10 +101,13 @@ BUBBLE_MS = 300
 X_AFTER_LEFT_MS = 100
 HIDE_MS = 1500
 TICK_MAX_MS = 50.0
-SETTLE_MAX_S = 8.0      # after an edit: wait at most this long for the live re-check (idle 700 ms, 1 s OnTime
-                        # ticks with whole-second resolution, 1.5 s scan gap; polled, not slept)
+SETTLE_MAX_S = 8.0      # after an edit: wait at most this long for a fresh model entry (a re-check needs idle
+                        # 700 ms, 1 s OnTime ticks with whole-second resolution, 1.5 s scan gap; polled, not slept)
 CONTROL_WORD = "qxzvwk"  # scenario C: a word the id-ID speller always flags (positive control, inserted over COM)
 PROOF_S = 15.0          # Word's background speller: SpellingErrors is polled this long for the expected words
+TEXT_C = "Hasil dimana ini. Dimana lagi."
+ADD_WAIT_S = 25.0       # launch 4: the consent's refresh tick comes 6 s after the click (modEydLive REFRESH_S)
+REMOVE_WAIT_S = 15.0    # launch 4: the withdrawal is only recorded (info)
 LANG_ID = 1057          # wdIndonesian
 
 
@@ -449,21 +452,51 @@ def judge_bubble_ms(at_b1: int, earlier_gone: bool, pos: int, teks: str | None, 
     return {"status": "pass" if ms <= limit else "fail", **base}
 
 
-def judge_no_restart(removed: list[str] | None, again: list[str] | None, control: str) -> dict:
-    """Scenario C: after the add-in removed its entries both case forms are gone while the control word is
-    still listed (the .lex was re-read), and after the consent "ya" "dimana" is listed again; no Word restart
-    in between."""
-    if removed is None or again is None:
+LEX_WORDS = ("dimana", "Dimana")
+
+
+def judge_no_restart(before: list[str] | None, after: list[str] | None, control: str,
+                     forced: list[str] | None = None) -> dict:
+    """Scenario C, launch 4 (ruling RW1-2): the ADD direction without a Word restart. Word started with a .lex
+    holding none of the add-in's entries: before the consent "dimana" and "Dimana" are not flagged while the
+    control word is. After the consent from the add-in (eyd.lexToggle, the product's own underline refresh)
+    both forms are listed again and the control still is. forced: SpellingErrors after the harness's own
+    SpellingChecked = False, taken only when the product path did not list them (diagnosis: that is a fail
+    too). No pass without the control and the "not flagged before" observation."""
+    out = {"before": before, "errors": after, "forced": forced}
+    if before is None or after is None:
         return {"status": "unmeasured", "why": "SpellingErrors not called: the range is not id-ID (speller guard)",
-                "after_remove": removed, "errors": again}
-    rm = judge_spelling(removed, present=[control], absent=["dimana", "Dimana"])
-    out = {"after_remove": removed, "errors": again}
-    if control not in removed:
-        return {"status": "unmeasured", "why": "control word not listed after the removal (not proofed)", **out}
-    if rm["status"] != "pass":
-        return {"status": "fail", "why": "removal not observed (.lex not re-read)", **out}
-    back = judge_spelling(again, present=["dimana"])
-    return {**back, "after_remove": removed}
+                **out}
+    if control not in before:
+        return {"status": "unmeasured", "why": "control word not listed before the consent (not proofed)", **out}
+    early = [w for w in LEX_WORDS if w in before]
+    if early:
+        return {"status": "unmeasured", "why": f"{early} already flagged before the consent: the launch did not "
+                                               "start without the add-in's entries", **out}
+    if control in after and all(w in after for w in LEX_WORDS):
+        return {"status": "pass", "path": "product", **out}
+    if forced is not None and control in forced and all(w in forced for w in LEX_WORDS):
+        return {"status": "fail", "path": "forced", "why": "listed only after the harness's own re-proof "
+                "(SpellingChecked = False): the add-in's refresh did not show them", **out}
+    if control not in after and (forced is None or control not in forced):
+        return {"status": "unmeasured", "why": "control word not listed after the consent (not proofed)", **out}
+    missing = [w for w in LEX_WORDS if w not in after]
+    return {"status": "fail", "why": f"{missing} not listed after the consent from the add-in (no Word restart)",
+            "missing": missing, **out}
+
+
+def judge_remove_in_session(after: list[str] | None, control: str, lex_has: list[str]) -> dict:
+    """Scenario C, launch 4: consent withdrawn in the session (eyd.lexToggle off). Word does not re-read
+    removals from the exclude .lex during a session (ruling RW1-2, accepted; a Word restart is needed), so
+    this only records what Word did: status "info"."""
+    out = {"status": "info", "errors": after, "lex_still_has": lex_has,
+           "note": "removals take effect after a Word restart (RW1-2); recorded only"}
+    if after is None:
+        return {**out, "observed": "not measured (speller not called)"}
+    if control not in after:
+        return {**out, "observed": "not measured (control word not listed)"}
+    still = [w for w in LEX_WORDS if w in after]
+    return {**out, "observed": "still flagged" if still else "dropped in session", "still_listed": still}
 
 
 def judge_abaikan(before: list[str] | None, after: list[str] | None) -> dict:
@@ -529,12 +562,12 @@ def lex_entries(data: bytes) -> list[str]:
     return [ln.strip() for ln in text.replace("\r\n", "\n").split("\n") if ln.strip()]
 
 
-def consent_settings(raw: bytes) -> bytes:
-    """settings.json with eyd.lexConsent = "ya" (BOM kept when there was one)."""
+def consent_settings(raw: bytes, value: str = "ya") -> bytes:
+    """settings.json with eyd.lexConsent = value (BOM kept when there was one; every other key kept)."""
     bom = raw.startswith(b"\xef\xbb\xbf")
     data = json.loads(raw.decode("utf-8-sig")) if raw.strip() else {}
     eyd = data.get("eyd") if isinstance(data.get("eyd"), dict) else {}
-    eyd["lexConsent"] = "ya"
+    eyd["lexConsent"] = value
     data["eyd"] = eyd
     out = json.dumps(data, ensure_ascii=False, indent=2).encode("utf-8")
     return (b"\xef\xbb\xbf" + out) if bom else out
@@ -591,24 +624,33 @@ Plan (each launch: no foreign WINWORD; /x /w; 15 s; exactly one blank Document; 
   1  launch 1  gate: STARTUP SkripsiKit.dotm loaded; ribbon tab + groups (UIA); no add-in UI error window
      A  DocVar SkripsiKit.Profile; type "{a}"; Left until the bubble shows in "resiko" (<= {bms} ms);
         bubble below caret (GetGUIThreadInfo rcCaret, <= one line); focus _WwG; title resiko -> risiko;
-        Left + "x" within {xms} ms: x lands, first key hides the bubble; F8 ExtendMode (record);
+        Left + "x" within {xms} ms: x lands, first key hides the bubble; Backspace; wait (<= {sms:g} s) until
+        the model is fresh for the restored text ("resiko" in a fresh entry and at the resting caret; no new
+        scan needed: identical text); F8 ExtendMode (record);
         Esc hides (and reaches Word); Home (out of the word) hides; Terapkan by real mouse; one Ctrl+Z
      B  dummy OnTime armed; 200 characters; ticksRun > 0, all skipped, scanned 0, <= {tms} ms, armCalls;
         dummy cancelled (record); foreign-input re-check after the final wait (void)
   2  launch 2  C1 settings.json eyd.lexConsent = "ya"; eyd.check (worker thread); .lex has dimana/Dimana
-  3  launch 3  C2 spell-as-you-type on; type "Hasil dimana ini. Dimana lagi."; tag it id-ID (the input
-        language tags typed text) plus a control word; SpellingErrors polled (speller guard);
-        no-restart: remove owned entries -> recheck -> consent from the add-in -> 5 s -> recheck lists it;
-        Abaikan (SK_EYD_Ignore) removes "dimana"
+  3  launch 3  C2 spell-as-you-type on; type "{c}"; tag it id-ID (the input
+        language tags typed text) plus a control word; SpellingErrors polled (speller guard): underline
+        from the .lex at launch; Abaikan (SK_EYD_Ignore) removes "dimana", "Dimana" stays
      D  right-click (real mouse at Window.GetPoint): plain, underlined Dimana (spelling block first, ours
         directly after, before Cut), table, heading, list, footnote; probes heading/list in a table;
         Esc closes; clicking the first item changes the word
-  4  restore files byte for byte; registry when no Word is alive; house checks; verdict.json
+     C  last: SK_EYD_LexRemoveOwned, so launch 4 starts without the add-in's entries
+  4  launch 4  C (no restart, the ADD direction; RW1-2) settings.json eyd.lexConsent = "tidak" (the launch
+        writes nothing); no real input: text + control word over COM, id-ID; before: dimana / Dimana not
+        flagged, control flagged; eyd.lexToggle (the consent from the add-in) -> the add-in's refresh tick
+        -> dimana, Dimana and the control listed (<= {aw:g} s, no harness SpellingChecked); eyd.lexToggle
+        off -> what Word does with the removal in the session is recorded (info: needs a Word restart)
+  5  restore files byte for byte (settings.json, .lex); registry when no Word is alive; house checks;
+     verdict.json
 """
 
 
 def print_plan(args) -> None:
-    print(PLAN.format(a=TEXT_A, bms=BUBBLE_MS, xms=X_AFTER_LEFT_MS, tms=TICK_MAX_MS))
+    print(PLAN.format(a=TEXT_A, bms=BUBBLE_MS, xms=X_AFTER_LEFT_MS, tms=TICK_MAX_MS, sms=SETTLE_MAX_S, c=TEXT_C,
+                      aw=ADD_WAIT_S))
     print(f"  scenarios: {args.only}; build={args.build} install={args.install} dotm={args.dotm} "
           f"dummy={not args.no_dummy} ui-errors-reg={args.ui_errors_reg or '(not set: option state not forced)'}")
 
@@ -928,20 +970,59 @@ def wait_spelling(app, rng, present=(), absent=(), timeout: float = PROOF_S):
         time.sleep(0.5)
 
 
-def wait_recheck(rw, scanned0: int, word: str, timeout: float) -> dict:
-    """After an edit: the live tick scanned again (ticksScanned above scanned0) and the model entry of paragraph
-    1 holds a finding on word. Polled; "unmeasured" on timeout (the dependent checks then are too)."""
+def recheck_state(audit: dict | None, at_caret: list[str] | None, word: str) -> dict:
+    """The model is usable after an edit (pure, ruling RW1-3): a finding on word sits in an entry that is fresh
+    for the paragraph's current text (SK_EYD_ModelAudit: EydEntryFresh, and its span reads word), and the
+    findings at the resting caret (SK_EYD_FindingsAtJson, the bubble's own lookup; None when the caret is not
+    inside word) hold it too. An edit that restores identical text needs no re-scan: the entry is fresh as it
+    is, so a new scan (ticksScanned) is no condition."""
+    rows = [f for f in ((audit or {}).get("findings") or []) if isinstance(f, dict) and f.get("teks") == word]
+    fresh = any(f.get("fresh") is True and f.get("here") == word for f in rows)
+    caret_ok = at_caret is None or word in at_caret
+    return {"fresh": fresh, "rows": len(rows), "at_caret": at_caret, "ok": fresh and caret_ok}
+
+
+def wait_recheck(rw, scanned0: int, word: str, timeout: float, caret_inside=lambda: False) -> dict:
+    """After an edit: polled (read-only probes, the caret is not moved) until recheck_state is ok. ticksScanned
+    is recorded (rescanned: a tick re-checked the paragraph meanwhile), not required. "unmeasured" on timeout
+    (the dependent checks then are too)."""
     t0 = time.perf_counter()
-    last = {}
-    while time.perf_counter() - t0 <= timeout:
-        c = rw.counters()
-        ent = json.loads(rw.run("SK_EYD_EntryFindings", 1) or "null") or []
-        last = {"ticksScanned": c.get("ticksScanned"), "teks": [e.get("teks") for e in ent]}
-        if int(c.get("ticksScanned") or 0) > scanned0 and word in last["teks"]:
+    last: dict = {}
+    while True:
+        audit = json.loads(rw.run("SK_EYD_ModelAudit") or "null") or {}
+        at = None
+        if caret_inside():
+            at = [e.get("teks") for e in (json.loads(rw.run("SK_EYD_FindingsAtJson") or "null") or [])]
+        st = recheck_state(audit, at, word)
+        scanned = int(rw.counters().get("ticksScanned") or 0)
+        last = {"fresh": st["fresh"], "at_caret": at, "ticksScanned": scanned, "rescanned": scanned > scanned0,
+                "teks": [f.get("teks") for f in (audit.get("findings") or []) if isinstance(f, dict)]}
+        if st["ok"]:
             return {"status": "pass", "ms": round((time.perf_counter() - t0) * 1000), **last}
+        if time.perf_counter() - t0 > timeout:
+            break
         time.sleep(0.25)
-    return {"status": "unmeasured", "why": f"no live re-check with a '{word}' finding within {timeout:.0f} s",
-            "scanned_before": scanned0, **last}
+    return {"status": "unmeasured", "why": f"no fresh model entry with a '{word}' finding for the current text "
+                                           f"within {timeout:.0f} s", "scanned_before": scanned0, **last}
+
+
+def wait_consent_add(rw, app, rng, want, timeout: float):
+    """(errors, facts) after the consent from the add-in: SpellingErrors polled until it lists every word of
+    want and the add-in's own underline refresh ran (SK_EYD_LexRecheckInfo due False; EydLexRecheckDue, armed
+    by the click), or the timeout. facts: listed_ms (first time listed), refresh_ran, ms."""
+    t0 = time.perf_counter()
+    listed_ms = None
+    while True:
+        errs = spelling_errors(app, rng)
+        info = json.loads(rw.run("SK_EYD_LexRecheckInfo") or "null") or {}
+        ms = round((time.perf_counter() - t0) * 1000)
+        listed = spelling_settled(errs, present=want)
+        if listed and listed_ms is None:
+            listed_ms = ms
+        ran = info.get("due") is False
+        if (listed and ran) or errs is None or time.perf_counter() - t0 > timeout:
+            return errs, {"listed_ms": listed_ms, "refresh_ran": ran, "ms": ms}
+        time.sleep(0.5)
 
 
 def keyboard_facts(main_hwnd: int) -> dict:
@@ -1358,10 +1439,13 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
             acts.key("backspace")
             time.sleep(0.5)
             A["x_removed"] = {"status": "pass" if rw.text().rstrip("\r") == s else "fail"}
-            # the paragraph changed twice: until the live tick re-checked it (after an idle pause) the model
-            # holds no finding there (F52), and entering the word shows nothing (2026-11-23 run: esc). Wait
-            # for a scan after the Backspace and a "resiko" finding in the paragraph's model entry.
-            A["settle"] = wait_recheck(rw, scanned0, "resiko", SETTLE_MAX_S)
+            # the paragraph changed twice. When a tick re-checked the "x" text, the entry is stale for the
+            # restored text until the next re-check (F52: entering the word shows nothing; 2026-11-23 run 2:
+            # esc). When no tick saw the "x", the restored text is identical: the entry is fresh as it is and
+            # no tick re-scans it (run 3: waiting for ticksScanned to go up timed out; ruling RW1-3). So wait
+            # until the model is usable: a fresh entry with "resiko" and, the caret resting inside the word,
+            # the bubble's own lookup (findings at the caret) returns it. The caret is not moved.
+            A["settle"] = wait_recheck(rw, scanned0, "resiko", SETTLE_MAX_S, caret_inside=lambda: a < sel() < b)
             fresh = A["settle"]["status"] == "pass"
         else:
             for k in ("geometry", "focus", "title", "x_after_key", "first_key_hides"):
@@ -1380,7 +1464,7 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
             app.Selection.ExtendMode = False
         A["f8_extend"] = {"status": "info", "extend_after_f8": ext, "hook_installed": hook}
         if not fresh:
-            why = "the live re-check after the x / Backspace edit did not come within %.0f s" % SETTLE_MAX_S
+            why = "no fresh model entry with 'resiko' after the x / Backspace edit within %.0f s" % SETTLE_MAX_S
             for k in ("esc", "move_out", "apply_click", "undo"):
                 A[k] = {"status": "unmeasured", "why": why}
         else:
@@ -1489,7 +1573,7 @@ def scenario_c1(rw: RealWord) -> dict:
     app = rw.app
     C: dict = {}
     doc = app.ActiveDocument
-    doc.Content.Text = "Hasil dimana ini. Dimana lagi."
+    doc.Content.Text = TEXT_C
     doc.Content.LanguageID = 1057
     C["lex_path"] = json.loads(rw.run("SK_EYD_LexPathInfo") or "{}")
     if os.path.normcase(str(C["lex_path"].get("path") or LEX)) != os.path.normcase(str(LEX)):
@@ -1524,7 +1608,7 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
 
     if "C" in args.only:
         C: dict = {"speller_guard": guard_ok}
-        line = "Hasil dimana ini. Dimana lagi." + (" Hasil analisa ini." if analisa else "")
+        line = TEXT_C + (" Hasil analisa ini." if analisa else "")
         acts.text(line, delay=0.06)
         time.sleep(3)
         rw.shot("C2-typed")
@@ -1546,26 +1630,16 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
             C["check_language"] = repr(exc)
         want = ["dimana", "Dimana"] + (["analisa"] if analisa else [])
         if not guard_ok:
-            for k in ("underline", "no_restart", "abaikan"):
+            for k in ("underline", "abaikan"):
                 C[k] = {"status": "unmeasured", "why": "no Indonesian proofing tools (speller guard): not called"}
         else:
             errs, ms = wait_spelling(app, doc.Content, present=want + [CONTROL_WORD])
             C["underline"] = judge_spelling(errs, present=want)
             C["underline"]["proof_ms"] = ms
             rw.shot("C2-underline")
-            # no restart: the add-in removes its entries (both case forms leave the list while the control
-            # stays), then writes them again from a consent "ya" (listed again), all without a Word restart
-            rw.run("SK_EYD_LexRemoveOwned")
-            time.sleep(5)
-            doc.SpellingChecked = False
-            removed, _ = wait_spelling(app, doc.Content, present=[CONTROL_WORD], absent=["dimana", "Dimana"])
-            rw.run("SK_EYD_SetLexConsent", "ya")
-            rw.run("SK_EYD_LexSync")
-            time.sleep(5)
-            doc.SpellingChecked = False
-            again, ms = wait_spelling(app, doc.Content, present=["dimana", CONTROL_WORD])
-            C["no_restart"] = judge_no_restart(removed, again, CONTROL_WORD)
-            C["no_restart"]["proof_ms"] = ms
+            # no restart (the consent given in the session) is launch 4: Word does not re-read removals from
+            # the .lex in a session (run 3; ruling RW1-2), so that launch starts without the add-in's entries
+            # (removed at the end of this launch) and measures the ADD direction.
             # Abaikan over COM removes it
             found = json.loads(rw.run("SK_EYD_CheckDoc") or "null") or {}
             f = next((x for x in found.get("findings", []) if x.get("teks") == "dimana"), None)
@@ -1577,14 +1651,80 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
                 doc.SpellingChecked = False
                 # only this "dimana" is ignored: "Dimana" stays listed (the control of this check)
                 after, _ = wait_spelling(app, doc.Content, present=["Dimana"], absent=["dimana"])
-                C["abaikan"] = judge_abaikan(again, after)
+                C["abaikan"] = judge_abaikan(errs, after)
                 C["abaikan"]["ignore_returned"] = ok
             rw.shot("C3-abaikan")
         V["C"] = C
 
     if "D" in args.only:
         V["D"] = scenario_d(rw, acts)
+    if "C" in args.only:
+        # launch 4 must start with a .lex that holds none of the add-in's entries: the product removes them
+        # now (D needed the "Dimana" underline first); the run's file restore puts the .lex back at the end
+        V["C"]["owned_removed_for_l4"] = rw.run("SK_EYD_LexRemoveOwned")
     return V
+
+
+def lex_facts(path: Path = LEX) -> dict:
+    """What the exclude .lex holds of the scenario's words (read only)."""
+    entries = lex_entries(path.read_bytes()) if path.exists() else []
+    return {"exists": path.exists(), "entries": len(entries), **{w: w in entries for w in LEX_WORDS}}
+
+
+def scenario_c4(rw: RealWord, at_launch: dict) -> dict:
+    """Launch 4 (ruling RW1-2): the consent given in the session underlines without a Word restart. Word
+    started with a .lex holding none of the add-in's entries (launch 3 removed them before its Quit) and
+    settings.json says lexConsent "tidak", so the launch writes nothing by itself. No real input: the text and
+    the control word are inserted over COM and tagged id-ID. Product path: eyd.lexToggle (Lainnya > Garis
+    bawah Word untuk kata tidak baku: consent "ya", the .lex written, the underline refresh armed) and the
+    add-in's own refresh tick (EydLexRecheckDue); the harness does not set SpellingChecked unless that path
+    did not list the words (then "forced", a fail). Then the consent is withdrawn the same way and what Word
+    does is recorded (info: removals need a Word restart)."""
+    app = rw.app
+    C: dict = {"lex_at_launch": at_launch}
+    rw.set_option("Options.CheckSpellingAsYouType", lambda: bool(app.Options.CheckSpellingAsYouType),
+                  lambda v: setattr(app.Options, "CheckSpellingAsYouType", v), True)
+    rw.check_modal()
+    info = json.loads(rw.run("SK_EYD_LexPathInfo") or "{}")
+    if os.path.normcase(str(info.get("path") or LEX)) != os.path.normcase(str(LEX)):
+        raise vq.AbortRun(f"the add-in's .lex is {info.get('path')}, not the snapshotted {LEX}")
+    doc = app.ActiveDocument
+    doc.Content.Text = TEXT_C + "\r" + CONTROL_WORD
+    doc.Content.LanguageID = LANG_ID
+    doc.SpellingChecked = False
+    guard_ok = app.Languages(LANG_ID).ActiveSpellingDictionary is not None and \
+        bool(rw.run("SK_EYD_SpellAllowed", LANG_ID))
+    C["speller_guard"] = guard_ok
+    if not guard_ok:
+        C["no_restart"] = {"status": "unmeasured", "why": "no Indonesian proofing tools (speller guard): not called"}
+        return C
+    want = list(LEX_WORDS) + [CONTROL_WORD]
+    before, ms = wait_spelling(app, doc.Content, present=[CONTROL_WORD], absent=list(LEX_WORDS))
+    C["before_ms"] = ms
+    rw.shot("C4-before")
+    rw.run("SK_Run", "eyd.lexToggle")                    # the student's click; its notice is closed by run()
+    C["lex_after_consent"] = lex_facts()
+    C["consent_recheck"] = json.loads(rw.run("SK_EYD_LexRecheckInfo") or "null")
+    after, facts = wait_consent_add(rw, app, doc.Content, want, ADD_WAIT_S)
+    C["consent_wait"] = facts
+    forced = None
+    if not spelling_settled(after, present=want):
+        doc.SpellingChecked = False                      # diagnosis only: the product path did not list them
+        forced, _ = wait_spelling(app, doc.Content, present=want)
+    C["no_restart"] = judge_no_restart(before, after, CONTROL_WORD, forced)
+    C["no_restart"].update(path_used="eyd.lexToggle + EydLexRecheckDue (no harness SpellingChecked)"
+                           if forced is None else "eyd.lexToggle, then harness SpellingChecked = False",
+                           listed_ms=facts["listed_ms"], refresh_ran=facts["refresh_ran"])
+    rw.shot("C4-consent")
+    # withdrawal in the session (eyd.lexToggle off: owned entries removed, refresh armed): recorded only
+    rw.run("SK_Run", "eyd.lexToggle")
+    lf = lex_facts()
+    gone, ms = wait_spelling(app, doc.Content, present=[CONTROL_WORD], absent=list(LEX_WORDS),
+                             timeout=REMOVE_WAIT_S)
+    C["remove_in_session"] = judge_remove_in_session(gone, CONTROL_WORD, [w for w in LEX_WORDS if lf[w]])
+    C["remove_in_session"]["ms"] = ms
+    rw.shot("C4-withdrawn")
+    return C
 
 
 def build_d_document(doc) -> dict:
@@ -1825,6 +1965,14 @@ def real_run(args, out: Path) -> int:
                     launch("L2", lambda rw: {"C1": scenario_c1(rw)})
                     if not verdict.get("aborted"):
                         launch("L3", lambda rw: {"gate": gate_ribbon(rw, ui_errors), **scenario_c2_d(rw, args)})
+                if "C" in args.only and not verdict.get("aborted"):
+                    # launch 4 (RW1-2): consent "tidak" in settings.json, so the launch writes no entries; launch
+                    # 3 removed the add-in's entries from the .lex before its Quit. Both files are restored byte
+                    # for byte at the end (snapshot above).
+                    raw = SETTINGS.read_bytes() if SETTINGS.exists() else b""
+                    SETTINGS.write_bytes(consent_settings(raw, "tidak"))
+                    at_launch = lex_facts()
+                    launch("L4", lambda rw: {"C": scenario_c4(rw, at_launch)})
             except vq.AbortRun as exc:
                 verdict["aborted"] = str(exc)
             finally:
