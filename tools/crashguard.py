@@ -44,6 +44,26 @@ EXEC_PROTECT = {0x10, 0x20, 0x40, 0x80}
 PAGE_EXECUTE_READWRITE = 0x40
 PROCESS_ALL_NEEDED = 0x0001 | 0x0008 | 0x0010 | 0x0020 | 0x0400 | 0x00100000
 THUNK_PROLOGUE = bytes.fromhex("55488bec")  # push rbp; mov rbp, rsp  (VBE7 call thunk)
+THUNK_MAX = 0x80                             # VBE7 thunks are 0x3c..0x80 bytes (harness-crash-report-2)
+
+
+def thunk_start(buf: bytes, base: int, addr: int) -> int | None:
+    """Start of the VBE7 thunk that holds addr (pure): buf is memory read from base (base <= addr); the last
+    thunk prologue that starts at or before addr and less than THUNK_MAX bytes before it, else None."""
+    off = addr - base
+    if off < 0:
+        return None
+    i = buf.rfind(THUNK_PROLOGUE, 0, off + len(THUNK_PROLOGUE))
+    if i < 0 or off - i >= THUNK_MAX:
+        return None
+    return base + i
+
+
+def thunk_pages(start: int, addr: int) -> list[int]:
+    """The pages a thunk starting at start can run in (pure): its own, the faulting one, and the next page
+    when the thunk can cross a page end (2026-11-23 17:22:24: a thunk at ...efe4 repaired, then the
+    instruction at ...effc ran into the non-executable page ...f000 and Word died)."""
+    return sorted({start & ~0xFFF, addr & ~0xFFF, (start + THUNK_MAX - 1) & ~0xFFF})
 
 
 class EXCEPTION_RECORD(ctypes.Structure):
@@ -179,6 +199,7 @@ class CrashGuard:
         self._thread: threading.Thread | None = None
         self._initial_bp_seen = False
         self.events: dict[str, int] = {}
+        self.unrepaired_dep: dict[int, str] = {}   # thread id -> caller of a DEP fault not repaired (first chance)
         self.poll_ms = 100
 
     # ---- lifecycle ---------------------------------------------------------------
@@ -190,6 +211,10 @@ class CrashGuard:
         if self.attach_error is not None:
             raise RuntimeError(f"crashguard: DebugActiveProcess({self.pid}) failed, error {self.attach_error}")
         return self
+
+    def alive(self) -> bool:
+        """The debug loop still runs and Word has not exited: a guard that died silently shows here."""
+        return self._thread is not None and self._thread.is_alive() and not self.exited.is_set()
 
     def stop(self, timeout: float = 15.0) -> None:
         """Detach (if Word is still alive) and end the debug thread."""
@@ -257,40 +282,73 @@ class CrashGuard:
         if exc == STATUS_BREAKPOINT and not self._initial_bp_seen:
             self._initial_bp_seen = True  # the attach breakpoint injected by DebugActiveProcess
             return DBG_CONTINUE
+        dep = exc == STATUS_ACCESS_VIOLATION and rec.NumberParameters >= 2 and rec.ExceptionInformation[0] == 8
         if info.dwFirstChance:
-            if exc == STATUS_ACCESS_VIOLATION and rec.NumberParameters >= 2 \
-                    and rec.ExceptionInformation[0] == 8 and self._repair(rec.ExceptionInformation[1], ev.dwThreadId):
-                return DBG_CONTINUE
+            if dep:
+                if self._repair(rec.ExceptionInformation[1], ev.dwThreadId, rec.ExceptionAddress or 0):
+                    return DBG_CONTINUE
+                # not repairable: keep the caller NOW (at second chance [RSP] is inside the exception
+                # dispatcher), and log it, since Office may report the fault to WER itself and exit
+                # without a second chance ever reaching this debugger (2026-11-23 17:22:24, pid 3208)
+                self.unrepaired_dep[ev.dwThreadId] = caller_of(self._h, ev.dwThreadId) or "?"
+                self.log(f"crashguard: DEP fault at {rec.ExceptionInformation[1]:#x} (rip "
+                         f"{rec.ExceptionAddress or 0:#x}) NOT repaired, caller at first chance "
+                         f"{self.unrepaired_dep[ev.dwThreadId]}")
             return DBG_EXCEPTION_NOT_HANDLED
         # second chance: Word would crash now -> describe and terminate before WER sees it
         self.crash = (f"unhandled exception {exc:#010x} at {rec.ExceptionAddress or 0:#x} "
                       f"params={[hex(rec.ExceptionInformation[i]) for i in range(min(rec.NumberParameters, 3))]}"
                       f" tid={ev.dwThreadId}")
-        if exc == STATUS_ACCESS_VIOLATION and rec.NumberParameters >= 2 and rec.ExceptionInformation[0] == 8:
-            self.crash += f" (DEP, not repaired; caller {caller_of(self._h, ev.dwThreadId) or '?'})"
+        if dep:
+            self.crash += (f" (DEP, not repaired; caller at first chance "
+                           f"{self.unrepaired_dep.get(ev.dwThreadId, '?')})")
         self.log("crashguard: " + self.crash + " -> terminating automation Word " + str(self.pid))
         k32.TerminateProcess(self._h, 0xDEAD)
         return DBG_CONTINUE
 
-    def _repair(self, addr: int, tid: int = 0) -> bool:
+    def _read(self, addr: int, n: int) -> bytes:
+        buf = ctypes.create_string_buffer(n)
+        got = ctypes.c_size_t()
+        if n <= 0 or not k32.ReadProcessMemory(self._h, ctypes.c_void_p(addr), buf, n, ctypes.byref(got)):
+            return b""
+        return buf.raw[:got.value]
+
+    def _repair(self, addr: int, tid: int = 0, rip: int = 0) -> bool:
+        """A DEP fault at addr inside a live VBE7 thunk (at its start, or further in: the thunk's page lost
+        execute again, or an instruction runs on into the next page) in private committed memory: every page
+        the thunk can cover is made executable again, and execution continues."""
         mbi = MBI()
         if not k32.VirtualQueryEx(self._h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
             return False
         if mbi.State != MEM_COMMIT or mbi.Type != MEM_PRIVATE or mbi.Protect in EXEC_PROTECT:
             return False
-        buf = ctypes.create_string_buffer(len(THUNK_PROLOGUE))
-        n = ctypes.c_size_t()
-        if not k32.ReadProcessMemory(self._h, ctypes.c_void_p(addr), buf, len(buf), ctypes.byref(n)) \
-                or buf.raw != THUNK_PROLOGUE:
+        probe = rip if rip and 0 < addr - rip < 16 else addr      # a page-crossing instruction starts at rip
+        base = probe - THUNK_MAX
+        buf = self._read(base, addr + len(THUNK_PROLOGUE) - base)
+        if not buf:                                               # the page before may be uncommitted
+            base = probe & ~0xFFF
+            buf = self._read(base, addr + len(THUNK_PROLOGUE) - base)
+        start = thunk_start(buf, base, probe)
+        if start is None:
             return False
-        page = addr & ~0xFFF
-        old = wintypes.DWORD()
-        if not k32.VirtualProtectEx(self._h, ctypes.c_void_p(page), 0x1000, PAGE_EXECUTE_READWRITE,
+        fixed = []
+        for page in thunk_pages(start, addr):
+            pm = MBI()
+            if not k32.VirtualQueryEx(self._h, ctypes.c_void_p(page), ctypes.byref(pm), ctypes.sizeof(pm)):
+                continue
+            if pm.State != MEM_COMMIT or pm.Type != MEM_PRIVATE or pm.Protect in EXEC_PROTECT:
+                continue
+            old = wintypes.DWORD()
+            if k32.VirtualProtectEx(self._h, ctypes.c_void_p(page), 0x1000, PAGE_EXECUTE_READWRITE,
                                     ctypes.byref(old)):
+                k32.FlushInstructionCache(self._h, ctypes.c_void_p(page), 0x1000)
+                fixed.append((page, old.value))
+        if (addr & ~0xFFF) not in [pg for pg, _ in fixed]:
             return False
-        k32.FlushInstructionCache(self._h, ctypes.c_void_p(page), 0x1000)
-        msg = (f"{time.strftime('%H:%M:%S')} repaired DEP fault at {addr:#x} (page protect {old.value:#x}, "
+        msg = (f"{time.strftime('%H:%M:%S')} repaired DEP fault at {addr:#x} (page protect {mbi.Protect:#x}, "
                f"alloc protect {mbi.AllocationProtect:#x}, alloc base {mbi.AllocationBase or 0:#x}"
+               f"{'' if start == addr else f', inside the thunk at {start:#x}'}"
+               f"{', pages ' + ' '.join(f'{pg:#x}' for pg, _ in fixed) if len(fixed) > 1 else ''}"
                f"{', caller ' + caller_of(self._h, tid) if tid else ''})")
         self.repairs.append(msg)
         self.log("crashguard: " + msg)

@@ -107,6 +107,23 @@ def unregister_restart(pid: int) -> bool:
 STARTED: set[int] = OWN     # automation Word pids started by this Python process (shared with killauto)
 CRASHED: list[str] = []     # crash descriptions of those pids
 REPAIRS: list[str] = []     # DEP faults repaired by their crash guards (shared list)
+GUARD_NOTES: list[str] = []  # Words that ran unguarded, or whose guard was no longer running before Quit
+
+
+def note_guard_before_quit(guard, pids, log=None) -> bool:
+    """Just before Quit: is the crash guard still running (bex review I3)? Logged with its debug event
+    counts; an unguarded Word or a guard that died silently goes to GUARD_NOTES (the pytest summary prints
+    them). True when guarded and alive."""
+    log = log or _log
+    if guard is None:
+        GUARD_NOTES.append(f"Word {sorted(pids)} ran without a crash guard")
+        log(f"crashguard: Word {sorted(pids)} before quit: NO guard")
+        return False
+    alive = guard.alive()
+    log(f"crashguard: pid {guard.pid} before quit: alive={alive} events={sorted(guard.events.items())}")
+    if not alive:
+        GUARD_NOTES.append(f"crash guard of Word {guard.pid} was not running before Quit")
+    return alive
 
 
 def note_crash(desc: str) -> None:
@@ -134,6 +151,7 @@ def start_word(log=_log):
             guard.start()
         except Exception as exc:  # noqa: BLE001 - harness must still run, just less protected
             log(f"wordsession: WARNING crash guard not attached: {exc}")
+            GUARD_NOTES.append(f"Word {pid}: crash guard not attached: {exc}")
     return app, pids, guard
 
 

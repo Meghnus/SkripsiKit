@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from killauto import kill_all_automation_word  # noqa: E402
 from vbom import BACKUP, ensure_exited  # noqa: E402
 from vbadialog import DialogWatchdog, StallGuard  # noqa: E402
-from wordsession import LeftoverGuard, _alive, note_crash, start_word  # noqa: E402
+from wordsession import LeftoverGuard, _alive, note_crash, note_guard_before_quit, start_word  # noqa: E402
 
 _DOG = None
 SESSION_WORD_STARTED = False
@@ -263,6 +263,7 @@ class _Session:
         w, self.app = self.app, None
         try:
             if not dead:
+                note_guard_before_quit(self.guard, self.pids)
                 _unquiet_word(w)
                 _forget_addin(w, self.addin)
                 for d in list(w.Documents):
@@ -351,10 +352,12 @@ def pytest_runtest_makereport(item, call):
 
 
 def pytest_terminal_summary(terminalreporter):
-    from wordsession import REPAIRS, CRASHED
+    from wordsession import REPAIRS, CRASHED, GUARD_NOTES
     if REPAIRS or CRASHED:
         terminalreporter.write_line(f"word harness: {len(REPAIRS)} VBE7 DEP fault(s) repaired, "
                                     f"{len(CRASHED)} Word crash(es); details in build/word-harness.log")
+    for note in GUARD_NOTES:
+        terminalreporter.write_line(f"word harness: WARNING {note}")
 
 
 @pytest.fixture
