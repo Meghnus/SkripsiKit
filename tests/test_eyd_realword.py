@@ -297,7 +297,7 @@ def test_bubble_ms_judge():
     assert rw.judge_bubble_ms(13, True, 12, "resiko", None, b)["status"] == "fail"     # never shown
 
 
-CLEAN = {"exists": True, "entries": 3, "dimana": False, "Dimana": False}
+CLEAN = {"exists": True, "entries": 3, "analisa": False, "Analisa": False}
 VIA_REFRESH = {"refresh_armed": True, "refresh_ran": True, "refresh_ms": 6100, "listed_ms": 6100, "ms": 6100}
 VIA_WORD = {"refresh_armed": True, "refresh_ran": True, "refresh_ms": 6100, "listed_ms": 520, "ms": 6100}
 
@@ -306,7 +306,7 @@ def test_no_restart_pass_via_refresh_or_word():
     """RW1-4: the underline appears without a restart and without harness help; the refresh is recorded, not
     required. path "refresh" when the armed refresh had run at the first listing, else "word"."""
     c = rw.CONTROL_WORD
-    both = ["dimana", "Dimana", c]
+    both = ["analisa", "Analisa", c]
     r = rw.judge_no_restart([c], both, c, facts=VIA_REFRESH, at_launch=CLEAN)
     assert r["status"] == "pass" and r["path"] == "refresh" and "refresh" in r["path_used"]
     assert r["refresh_armed"] is True and r["refresh_ran"] is True and r["listed_ms"] == 6100
@@ -324,15 +324,15 @@ def test_no_restart_pass_via_refresh_or_word():
 
 def test_no_restart_fail_or_unmeasured_without_a_listing():
     c = rw.CONTROL_WORD
-    both = ["dimana", "Dimana", c]
+    both = ["analisa", "Analisa", c]
     none_listed = {"refresh_armed": True, "refresh_ran": True, "refresh_ms": 6100, "listed_ms": None, "ms": 25000}
     r = rw.judge_no_restart([c], [c], c, forced=both, facts=none_listed, at_launch=CLEAN)
     assert r["status"] == "fail" and r["path"] == "forced" and "harness" in r["path_used"]
     r = rw.judge_no_restart([c], [c], c, forced=[c], facts=none_listed, at_launch=CLEAN)
-    assert r["status"] == "fail" and r["missing"] == ["dimana", "Dimana"]
+    assert r["status"] == "fail" and r["missing"] == ["analisa", "Analisa"]
     r = rw.judge_no_restart([c], [], c, forced=[], facts=none_listed, at_launch=CLEAN)
     assert r["status"] == "unmeasured"                               # nothing proofed at all
-    r = rw.judge_no_restart([c], both, c, facts=VIA_REFRESH, at_launch={**CLEAN, "Dimana": True})
+    r = rw.judge_no_restart([c], both, c, facts=VIA_REFRESH, at_launch={**CLEAN, "Analisa": True})
     assert r["status"] == "unmeasured" and "held" in r["why"]          # review M1: the file disagrees
 
 
@@ -347,25 +347,25 @@ def test_no_restart_judge_add_direction():
     """RW1-2: launch 4 starts without the add-in's entries. Pass only with the control listed before and
     after, both forms not flagged before and both listed after the consent, without harness help."""
     c = rw.CONTROL_WORD
-    both = ["dimana", "Dimana", c]
+    both = ["analisa", "Analisa", c]
     r = rw.judge_no_restart([c], both, c)
     assert r["status"] == "pass" and r["path"] == "word"
-    assert rw.judge_no_restart(["analisa", c], ["analisa"] + both, c)["status"] == "pass"
+    assert rw.judge_no_restart(["obyek", c], ["obyek"] + both, c)["status"] == "pass"
     # not written / not re-read: fail
     r = rw.judge_no_restart([c], [c], c)
-    assert r["status"] == "fail" and r["missing"] == ["dimana", "Dimana"]
-    r = rw.judge_no_restart([c], ["dimana", c], c)                                   # one form only
-    assert r["status"] == "fail" and r["missing"] == ["Dimana"]
+    assert r["status"] == "fail" and r["missing"] == ["analisa", "Analisa"]
+    r = rw.judge_no_restart([c], ["analisa", c], c)                                   # one form only
+    assert r["status"] == "fail" and r["missing"] == ["Analisa"]
     # listed only after the harness forced a re-proof: the product refresh failed
     r = rw.judge_no_restart([c], [c], c, forced=both)
     assert r["status"] == "fail" and r["path"] == "forced"
     assert rw.judge_no_restart([c], [c], c, forced=[c])["status"] == "fail"
     # no control before / after, or already flagged before: never a pass
     assert rw.judge_no_restart([], both, c)["status"] == "unmeasured"
-    r = rw.judge_no_restart(["dimana", c], both, c)
+    r = rw.judge_no_restart(["analisa", c], both, c)
     assert r["status"] == "unmeasured" and "already flagged" in r["why"]
-    assert rw.judge_no_restart(["Dimana", c], both, c)["status"] == "unmeasured"
-    assert rw.judge_no_restart([c], ["dimana", "Dimana"], c)["status"] == "unmeasured"   # control gone: not proofed
+    assert rw.judge_no_restart(["Analisa", c], both, c)["status"] == "unmeasured"
+    assert rw.judge_no_restart([c], ["analisa", "Analisa"], c)["status"] == "unmeasured"   # control gone: not proofed
     assert rw.judge_no_restart([c], [], c, forced=[])["status"] == "unmeasured"
     assert rw.judge_no_restart(None, both, c)["status"] == "unmeasured"
     assert rw.judge_no_restart([c], None, c)["status"] == "unmeasured"
@@ -374,19 +374,19 @@ def test_no_restart_judge_add_direction():
 def test_remove_in_session_is_info_only():
     """RW1-2: Word keeps excluding removed entries until it restarts (run 3); recorded, never pass or fail."""
     c = rw.CONTROL_WORD
-    r = rw.judge_remove_in_session(["dimana", "Dimana", c], c, [])
-    assert r["status"] == "info" and r["observed"] == "still flagged" and r["still_listed"] == ["dimana", "Dimana"]
+    r = rw.judge_remove_in_session(["analisa", "Analisa", c], c, [])
+    assert r["status"] == "info" and r["observed"] == "still flagged" and r["still_listed"] == ["analisa", "Analisa"]
     r = rw.judge_remove_in_session([c], c, [])
     assert r["status"] == "info" and r["observed"] == "dropped in session"
     assert rw.judge_remove_in_session([], c, [])["observed"].startswith("not measured")
-    assert rw.judge_remove_in_session(None, c, ["dimana"])["lex_still_has"] == ["dimana"]
+    assert rw.judge_remove_in_session(None, c, ["analisa"])["lex_still_has"] == ["analisa"]
 
 
 def test_lex_facts(tmp_path):
     p = tmp_path / "x.lex"
-    assert rw.lex_facts(p) == {"exists": False, "entries": 0, "dimana": False, "Dimana": False}
-    p.write_bytes("﻿analisa\r\nDimana\r\n".encode("utf-16-le"))
-    assert rw.lex_facts(p) == {"exists": True, "entries": 2, "dimana": False, "Dimana": True}
+    assert rw.lex_facts(p) == {"exists": False, "entries": 0, "analisa": False, "Analisa": False}
+    p.write_bytes("﻿obyek\r\nAnalisa\r\n".encode("utf-16-le"))
+    assert rw.lex_facts(p) == {"exists": True, "entries": 2, "analisa": False, "Analisa": True}
 
 
 def test_abaikan_judge_has_controls():

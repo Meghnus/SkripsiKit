@@ -106,6 +106,7 @@ SETTLE_MAX_S = 8.0      # after an edit: wait at most this long for a fresh mode
 CONTROL_WORD = "qxzvwk"  # scenario C: a word the id-ID speller always flags (positive control, inserted over COM)
 PROOF_S = 15.0          # Word's background speller: SpellingErrors is polled this long for the expected words
 TEXT_C = "Hasil dimana ini. Dimana lagi."
+TEXT_C4 = "Hasil analisa ini. Analisa lagi."   # launch 4 (LEX_WORDS): words Word accepts without the .lex
 ADD_WAIT_S = 25.0       # launch 4: the consent's refresh tick comes 6 s after the click (modEydLive REFRESH_S)
 REMOVE_WAIT_S = 15.0    # launch 4: the withdrawal is only recorded (info)
 LANG_ID = 1057          # wdIndonesian
@@ -459,7 +460,7 @@ def judge_bubble_ms(at_b1: int, earlier_gone: bool, pos: int, teks: str | None, 
     return {"status": "pass" if ms <= limit else "fail", **base}
 
 
-LEX_WORDS = ("dimana", "Dimana")
+LEX_WORDS = ("analisa", "Analisa")   # launch 4: Word flags "dimana" even without the .lex (run 4), not these (Spike 3)
 
 
 def consent_path(facts: dict | None) -> str:
@@ -478,7 +479,7 @@ def judge_no_restart(before: list[str] | None, after: list[str] | None, control:
                      at_launch: dict | None = None) -> dict:
     """Scenario C, launch 4 (rulings RW1-2, RW1-4): the underline appears without a Word restart and without
     harness help. Word started with a .lex holding none of the add-in's entries (at_launch, read from the file
-    before the launch, must agree): before the consent "dimana" and "Dimana" are not flagged while the control
+    before the launch, must agree): before the consent the LEX_WORDS forms are not flagged while the control
     word is. After the consent from the add-in (eyd.lexToggle) both forms and the control are listed within
     the wait with no harness SpellingChecked: pass, by Word itself or by the add-in's refresh (path, from
     facts: refresh_armed, refresh_ran, refresh_ms, listed_ms). The refresh is recorded, not required. forced:
