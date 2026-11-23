@@ -173,20 +173,20 @@ Private Sub cboSaran_Change()
 End Sub
 
 Public Sub btnApply_Click()
-    EydBubbleAction "apply", mFindingId, SaranIndex()
+    EydBubbleAction "apply", mFindingId, SaranIndex(), True
 End Sub
 
 Public Sub btnIgnore_Click()
-    EydBubbleAction "ignore", mFindingId, 0
+    EydBubbleAction "ignore", mFindingId, 0, True
 End Sub
 
 Public Sub btnIgnoreAll_Click()
-    EydBubbleAction "ignoreAll", mFindingId, 0
+    EydBubbleAction "ignoreAll", mFindingId, 0, True
 End Sub
 
 ' Task 32: the hint's button marks the finding's paragraph as a data quote (eyd.markData).
 Public Sub btnData_Click()
-    EydBubbleAction "data", mFindingId, 0
+    EydBubbleAction "data", mFindingId, 0, True
 End Sub
 
 Private Sub lblKbbi_Click()

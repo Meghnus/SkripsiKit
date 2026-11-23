@@ -337,7 +337,7 @@ def test_first_character_key_hides_bubble(shown):
 
 
 def test_unicode_character_key_hides_bubble(shown):
-    """RW1-2: a character typed as Unicode (VK_PACKET: the touch keyboard, an IME, SendInput) types too."""
+    """RW1-2: a character typed as Unicode (VK_PACKET: the touch keyboard, dictation, SendInput) types too."""
     w, _, _, _ = shown
     before = counters(w)["armCalls"]
     w.Run("SK_EYD_FakeKey", 0xE7)
@@ -346,21 +346,51 @@ def test_unicode_character_key_hides_bubble(shown):
     assert counters(w)["bubbleShown"] == 0
 
 
+def test_unicode_character_key_with_ctrl_held_hides_bubble(shown):
+    """Review M3: VK_PACKET types whatever modifier state the hook reports (Ctrl alone would be a shortcut
+    for a normal key, see test_first_character_key_hides_bubble)."""
+    w, _, _, _ = shown
+    before = counters(w)["armCalls"]
+    w.Run("SK_EYD_FakeKey", 0xE7, True, False)
+    assert counters(w)["armCalls"] == before + 1
+    tick(w)
+    assert counters(w)["bubbleShown"] == 0
+
+
 def test_bubble_button_gives_word_the_focus_back():
-    """RW1-2 (real-Word run: focus stayed on the bubble after a click): every bubble button activates Word's
-    window again before the bubble hides and after the action, then focuses the text (_WwG); it never pulls
-    Word in front of another application. Only the real-Word run (eyd_realword.py, A.undo) sees the focus."""
+    """RW1-2 (real-Word run: focus stayed on the bubble after a click): the bubble's own buttons (fromBubble)
+    activate Word's window again before the bubble hides and after the action, then focus the text (_WwG);
+    never in front of another application. Panel row buttons and right-click items call EydBubbleAction
+    without fromBubble and keep the plain FocusDocument (the panel's focus rule, Task 31). Only the real-Word
+    run (eyd_realword.py, A.apply_click / A.undo) sees the focus itself."""
     code = "\n".join(code_lines(module("modEydUI.bas")))
     act = proc_body(code, "EydBubbleAction")
-    assert act.index("FocusBackFromBubble") < act.index("EydHideBubble") < act.index("Select Case")
-    assert act.rindex("FocusBackFromBubble") > act.index("End Select")
+    assert "Optional ByVal fromBubble As Boolean = False" in act
+    assert act.index("If fromBubble Then FocusBackFromBubble") < act.index("EydHideBubble") < \
+        act.index("Select Case")
+    assert act.rindex("If fromBubble Then FocusBackFromBubble Else FocusDocument") > act.index("End Select")
     back = proc_body(code, "FocusBackFromBubble")
-    assert "SK_IsQuiet()" in back and "OwnWindow(fg)" in back
-    assert back.index("OwnWindow(fg)") < back.index("SetForegroundWindow main") < back.index("FocusDocument")
+    assert "SK_IsQuiet()" in back and "EydFocusBackDecision(fg = 0, fg = main, OwnWindow(fg))" in back
+    assert back.index("EydFocusBackDecision") < back.index("SetForegroundWindow main") < back.index("FocusDocument")
     assert code.count("SetForegroundWindow ") == 1 + 2                # one call, two Declares
     form = (ROOT / "src" / "forms" / "frmEydBubble.vba").read_text(encoding="ascii")
     for btn in ("btnApply", "btnIgnore", "btnIgnoreAll", "btnData"):
-        assert "EydBubbleAction" in proc_body(form, btn + "_Click"), btn
+        body = proc_body(form, btn + "_Click")
+        assert re.search(r"EydBubbleAction .*, True\s*$", body, re.M), btn
+    panel = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    others = [ln.strip() for ln in code.splitlines() + list(code_lines(panel))
+              if re.search(r"\bEydBubbleAction\b", ln) and "Sub EydBubbleAction" not in ln]
+    assert len(others) == 4, others                                    # right-click x2, panel x2
+    assert not [ln for ln in others if ln.rstrip().endswith("True")], others
+
+
+def test_focus_back_decision(word):
+    """Review M4: the pure decision of FocusBackFromBubble for the four foreground cases."""
+    #           fg = 0  fg = main  fg own
+    assert word.Run("EydFocusBackDecision", False, True, True) == "focus"      # Word's main window in front
+    assert word.Run("EydFocusBackDecision", False, False, True) == "activate"  # the bubble (or a box) of ours
+    assert word.Run("EydFocusBackDecision", False, False, False) == "skip"     # another application
+    assert word.Run("EydFocusBackDecision", True, False, False) == "activate"  # nothing in front
 
 
 def test_bubble_source_is_word2010_safe():
@@ -1196,6 +1226,42 @@ def test_data_hint_by_share_of_words(eyd, word, new_doc):
     assert [x["teks"] for x in safe if x["mulai"] < p2] == ["dimana"]   # (the list runs from the end)
     assert not [x for x in safe if p2 <= x["mulai"] < p3]         # none from the hinted paragraph
     assert "dimana" in [x["teks"] for x in safe if x["mulai"] >= p3]   # the short dense one stays in bulk
+
+
+# Review M2: 5 finding words (analisa, resiko, dimana, kedepan, analisa) and no ragam word, padded to 14 / 15
+FIVE = "analisa resiko dimana kedepan analisa"
+PAD14 = FIVE + " data hasil uji ini dan itu juga ada pula"            # 14 words: 5 >= 0.3 * 14
+PAD15 = PAD14 + " sekali"                                            # 15 words: 5 >= 0.3 * 15
+
+
+def test_data_hint_min_words_boundary(eyd, word, new_doc):
+    """RW1-1 boundary: the same five findings make a hint by share in a 15-word paragraph and none in a 14-word
+    one (dataHintMinWords 15 is "at least"); the 15-word one has no ragam word, so the share made it."""
+    run(word, "settings.langId")
+    for text, n in ((PAD14, 14), (PAD15, 15)):
+        assert json.loads(word.Run("SK_EYD_LxCounts", text)) == {"words": n, "ragam": 0}, text
+    assert json.loads(word.Run("SK_EYD_LxCounts", LONG_DENSE))["ragam"] < 3      # LONG_DENSE: share, not ragam
+    d = new_doc([PAD14, PAD15])
+    found = eyd.doc_check()["findings"]
+    p2 = d.Paragraphs(2).Range.Start
+    assert len([f for f in found if f["paraStart"] < p2]) >= 5 and len([f for f in found if f["paraStart"] >= p2]) >= 5
+    assert word.Run("SK_EYD_EntryHint", 1) is False
+    assert word.Run("SK_EYD_EntryHint", 2) is True
+
+
+def test_data_hint_min_words_from_rules_json(eyd, word, new_doc):
+    """RW1-1: rules.json settings.dataHintMinWords overrides the default 15: with 4, the 4-word paragraph of
+    four findings is hinted again."""
+    run(word, "settings.langId")
+    doc = json.loads((eyd.dir / "rules.json").read_text(encoding="utf-8"))
+    assert doc["settings"]["dataHintMinWords"] == 15
+    doc["settings"]["dataHintMinWords"] = 4
+    (eyd.dir / "rules.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    eyd.reload()
+    new_doc(["Data dimana diolah.", "analisa resiko dimana kedepan"])
+    eyd.doc_check()
+    assert word.Run("SK_EYD_EntryHint", 1) is False                   # 1 of 3 words: below dataHintCount
+    assert word.Run("SK_EYD_EntryHint", 2) is True
 
 
 def test_data_hint_counts_ragam_when_lxr_off(eyd, word, new_doc):

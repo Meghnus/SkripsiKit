@@ -40,7 +40,7 @@ Private Const LOGPIXELSX As Long = 88
 Private Const VK_ESCAPE As Long = 27
 Private Const VK_CONTROL As Long = &H11
 Private Const VK_MENU As Long = &H12
-Private Const VK_PACKET As Long = &HE7              ' a character sent as Unicode (on-screen keyboard, IME, SendInput)
+Private Const VK_PACKET As Long = &HE7              ' a character sent as Unicode (touch keyboard, dictation, SendInput)
 Private Const ARROW As Long = &H2192&
 Private Const CTX_FIXES As Long = 3                 ' fix1..fix3 in contextMenus14.xml
 Private Const LINK_ARROW As Long = &H2197&           ' the bubble links end in " " & this arrow
@@ -389,13 +389,17 @@ Public Function EydBubbleHookOn() As Boolean
     EydBubbleHookOn = (mHook <> 0)
 End Function
 
-' A button of the bubble (frmEydBubble): hide, act, focus back to the text.
-' Real-Word fix RW1-2: a mouse click activates the modeless form, so Word's window is activated again before
-' the form hides (hiding the active form would let Windows activate any window) and after the action (it
-' may have shown a message); then the focus goes to the text, so typing and one Ctrl+Z go to the document.
-Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saranIndex As Long)
+' A button of the bubble (frmEydBubble), a panel row button or a right-click item: hide, act, focus back
+' to the text.
+' Real-Word fix RW1-2 (fromBubble, only the bubble's own buttons): a mouse click activates the modeless form,
+' so Word's window is activated again before the form hides (hiding the active form would let Windows
+' activate any window) and after the action (it may have shown a message); then the focus goes to the text,
+' so typing and one Ctrl+Z go to the document. The panel (its FocusList, Task 31) and the right-click menu
+' keep the plain FocusDocument.
+Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saranIndex As Long, _
+                           Optional ByVal fromBubble As Boolean = False)
     On Error GoTo Fail
-    FocusBackFromBubble
+    If fromBubble Then FocusBackFromBubble
     EydHideBubble
     Select Case what
         Case "apply": SK_EYD_Apply id, saranIndex
@@ -403,7 +407,7 @@ Public Sub EydBubbleAction(ByVal what As String, ByVal id As String, ByVal saran
         Case "ignoreAll": SK_EYD_Ignore id, True
         Case "data": EydMarkHintOf id                   ' Task 32: the data-quote hint's button
     End Select
-    FocusBackFromBubble
+    If fromBubble Then FocusBackFromBubble Else FocusDocument
     EydPanelSync                                        ' Task 31: the open panel follows the model
     Exit Sub
 Fail:
@@ -593,12 +597,26 @@ Private Sub FocusBackFromBubble()
     main = MainHwnd()
     If main = 0 Then Exit Sub
     fg = GetForegroundWindow()
-    If fg <> main Then
-        If fg <> 0 And Not OwnWindow(fg) Then Exit Sub  ' another application is in front: leave it there
-        SetForegroundWindow main
-    End If
+    Select Case EydFocusBackDecision(fg = 0, fg = main, OwnWindow(fg))
+        Case "skip": Exit Sub                           ' another application is in front: leave it there
+        Case "activate": SetForegroundWindow main
+    End Select
     FocusDocument
 End Sub
+
+' The decision of FocusBackFromBubble (pure, review M4): "focus" when Word's main window is in front (only the
+' text focus), "activate" when nothing or a window of this Word (the bubble, a message box) is, "skip" when
+' another application is.
+Public Function EydFocusBackDecision(ByVal fgNone As Boolean, ByVal fgMain As Boolean, _
+                                     ByVal fgOwn As Boolean) As String
+    If fgMain Then
+        EydFocusBackDecision = "focus"
+    ElseIf fgNone Or fgOwn Then
+        EydFocusBackDecision = "activate"
+    Else
+        EydFocusBackDecision = "skip"
+    End If
+End Function
 
 ' The form window without its caption and system menu (after Load, before Show; Spike 1).
 Private Sub StripCaption()
@@ -670,7 +688,8 @@ End Sub
 
 ' A key that changes the text: characters, space, Backspace, Delete, Enter, Tab. Not with Ctrl or Alt
 ' alone (shortcuts); Ctrl+Alt is AltGr, which types. RW1-2: VK_PACKET is a character typed as Unicode (the
-' touch keyboard, an IME, SendInput): it types whatever modifier state is reported.
+' touch keyboard, dictation, SendInput Unicode; IME composition comes as VK_PROCESSKEY and is not counted):
+' it types whatever modifier state is reported.
 Private Function TypingKey(ByVal vk As Long, ByVal ctrl As Boolean, ByVal alt As Boolean) As Boolean
     If vk = VK_PACKET Then
         TypingKey = True
