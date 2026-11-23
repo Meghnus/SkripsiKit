@@ -28,7 +28,10 @@ Safety (house rules, brief of Tasks 39/40):
 * That Word gets the hidden harness's crash guard (tools/crashguard.py, attach_guard) and its WER restart is
   removed: the intermittent VBE7 DEP fault of this machine is repaired and recorded per launch
   (crashguard.dep_repairs, with the thunk's caller) instead of a BEX64 crash, an abort and a "Recovered"
-  Word (bex report 2026-11-23). SK_NO_CRASHGUARD=1 runs unguarded.
+  Word (bex report 2026-11-23). SK_NO_CRASHGUARD=1 runs unguarded. checks.<launch>.crashguard: "fail" on a
+  repair (printed as REPAIRED lines; it would have been a user-visible crash) or a guard-terminated Word,
+  "unmeasured" when the guard was not attached / not running before Quit or the WER restart was not removed.
+  Timings of A and B carry measured_under_debugger (compare with SK_NO_CRASHGUARD=1).
 * Keys and mouse go only through vq.Input (foreground must be our Word), via spike1.Keys / spike2.Acts,
   which stop on input we did not send; the first send of a launch waits for idle >= 60 s unless the last
   input of the session was our own send.
@@ -1128,12 +1131,57 @@ def attach_guard(pid: int, log=print, guard_cls=None):
 
 
 def guard_facts(guard, facts: dict) -> dict:
-    """What the guard saw in one launch: DEP faults repaired (each one would have been a Word crash) and an
-    unrepaired crash it terminated Word for."""
+    """What the guard saw in one launch: DEP faults repaired (each one would have been a Word crash), an
+    unrepaired crash it terminated Word for, and its debug event counts."""
     out = dict(facts)
     if guard is not None:
         out["dep_repairs"] = list(guard.repairs)
         out["crash"] = guard.crash
+        out["events"] = dict(getattr(guard, "events", {}))
+    return out
+
+
+def pre_quit_guard_facts(guard, pid: int, restart_command=None) -> dict:
+    """Just before Quit (bex review I3, M5): the guard still running (a guard that died silently would leave
+    the rest of the launch unguarded) with its event counts, and Word's WER restart still unregistered."""
+    if restart_command is None:
+        from wordsession import restart_command
+    out: dict = {"wer_restart_still_removed": restart_command(pid) is None}
+    if guard is not None:
+        out["alive_before_quit"] = guard.alive()
+        out["events_before_quit"] = dict(guard.events)
+    return out
+
+
+def judge_crashguard(facts: dict | None) -> dict:
+    """Per-launch status of the crash guard (bex review I1; pure). fail: the guard terminated Word for an
+    unrepaired crash, or repaired a DEP fault (each repair is a crash a user would have seen; a repair never
+    leaves the run "all pass"). unmeasured: not attached, the WER restart not removed (or registered again
+    before Quit), or the guard no longer running before Quit. pass otherwise."""
+    f = facts or {}
+    repairs = list(f.get("dep_repairs") or [])
+    base = {"debugger_attached": bool(f.get("attached")), "dep_repairs": repairs}
+    if f.get("crash"):
+        return {"status": "fail", "why": f"guard terminated Word: {f['crash']}", **base}
+    if repairs:
+        return {"status": "fail", "why": f"{len(repairs)} DEP fault(s) repaired (each would have crashed Word)",
+                **base}
+    if not f.get("attached"):
+        return {"status": "unmeasured", "why": f"crash guard not attached: {f.get('why', '?')}", **base}
+    if f.get("wer_restart_removed") is not True or f.get("wer_restart_still_removed") is False:
+        return {"status": "unmeasured", "why": "Word's WER restart registration not removed", **base}
+    if f.get("alive_before_quit") is False:
+        return {"status": "unmeasured", "why": "crash guard not running before Quit", **base}
+    return {"status": "pass", **base}
+
+
+def crashguard_lines(checks: dict) -> list[str]:
+    """Console lines for every repaired DEP fault, with its caller (bex review I1)."""
+    out = []
+    for tag, v in checks.items():
+        cg = v.get("crashguard") if isinstance(v, dict) else None
+        for r in (cg or {}).get("dep_repairs") or []:
+            out.append(f"  REPAIRED   {tag}.crashguard: {r}")
     return out
 
 
@@ -1169,6 +1217,10 @@ class RealWord:
         if not ws:
             raise vq.AbortRun("no Word window within 90 s")
         self.main = ws[0][0]
+        if self.guard is None and self.guard_facts.get("why") != "SK_NO_CRASHGUARD":
+            first = self.guard_facts                    # review M4: Word may still have been initialising
+            self.guard, self.guard_facts = attach_guard(self.pid, log=self.log)
+            self.guard_facts["first_attempt"] = first
         time.sleep(15)
         from wordsession import unregister_restart        # registered during startup: a crash of ours never
         self.guard_facts["wer_restart_removed"] = unregister_restart(self.pid)   # comes back as "Recovered"
@@ -1245,6 +1297,10 @@ class RealWord:
                     except Exception:  # noqa: BLE001
                         pass
                 a.NormalTemplate.Saved = True
+                try:
+                    self.guard_facts.update(pre_quit_guard_facts(self.guard, self.pid))
+                except Exception as exc:  # noqa: BLE001
+                    self.guard_facts["pre_quit_error"] = repr(exc)
                 a.Quit(0)
                 self.res["quit"] = "ok"
             except Exception as exc:  # noqa: BLE001
@@ -2086,6 +2142,8 @@ def real_run(args, out: Path) -> int:
     for path, st in flatten(verdict):
         if st in ("fail", "unmeasured"):
             print(f"  {st.upper():<10} {path}")
+    for line in crashguard_lines(verdict.get("checks", {})):
+        print(line)
     print(f"exit {code}")
     return code
 
@@ -2094,10 +2152,14 @@ def _judge_runs(verdict: dict, results: dict) -> None:
     v: dict = {}
     for tag, res in results.items():
         sc = res.get("scenarios", {})
+        for k in ("A", "B"):                            # review M6: timings and focus measured under a debugger
+            if isinstance(sc.get(k), dict):
+                sc[k]["measured_under_debugger"] = bool((res.get("crashguard") or {}).get("attached"))
         v[tag] = {"startup_copy_loaded": {"status": "pass" if res.get("startup_copy_loaded") else "fail"},
                   "quit_saved": {"status": "pass" if res.get("quit") == "ok" and res.get("exited") else "fail"},
                   "options_restored": {"status": "pass" if all(o.get("restored", False) for o in
                                                                  res.get("options", {}).values()) else "fail"},
+                  "crashguard": judge_crashguard(res.get("crashguard")),
                   **sc}
         if "B" in sc and sc["B"].get("foreign_input_after_wait"):
             verdict["void"] = True

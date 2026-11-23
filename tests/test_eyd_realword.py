@@ -614,3 +614,107 @@ def test_crashguard_names_the_caller_module():
     assert crashguard.module_of(mods, 0x7FF800392368) == "VBE7.DLL+0x392368"
     assert crashguard.module_of(mods, 0x7FF900001000) == "USER32.dll+0x1000"
     assert crashguard.module_of(mods, 0x1DCB7509584) == "0x1dcb7509584"
+
+
+# ------------------------------------------------------------------ bex review round 2 (I1-I3, M4, M5)
+def test_crashguard_judge_repair_fails_and_is_printed():
+    """I1: a repaired DEP fault is a crash a user would have seen: the launch's crashguard check fails, the
+    exit code is not OK and the console prints the repair with its caller."""
+    rep = "19:52:16 repaired DEP fault at 0x1bcda21b874 (page protect 0x4, ..., caller VBE7.DLL+0x392368)"
+    facts = {"attached": True, "wer_restart_removed": True, "wer_restart_still_removed": True,
+             "alive_before_quit": True, "dep_repairs": [rep], "crash": None}
+    j = rw.judge_crashguard(facts)
+    assert j["status"] == "fail" and j["debugger_attached"] is True and j["dep_repairs"] == [rep]
+    verdict = {"checks": {"L3": {"crashguard": j, "quit_saved": {"status": "pass"}}}}
+    assert rw.exit_code(verdict) == rw.EXIT_FAIL
+    assert rw.crashguard_lines(verdict["checks"]) == [f"  REPAIRED   L3.crashguard: {rep}"]
+
+
+@pytest.mark.parametrize("facts,status,needle", [
+    ({"attached": True, "wer_restart_removed": True, "wer_restart_still_removed": True, "alive_before_quit": True,
+      "dep_repairs": [], "crash": None}, "pass", None),
+    ({"attached": True, "crash": "unhandled exception 0xc0000005 ... (DEP, not repaired; caller at first chance "
+      "VBE7.DLL+0x392368)", "dep_repairs": []}, "fail", "guard terminated Word"),
+    ({"attached": False, "why": "RuntimeError('error 87')"}, "unmeasured", "not attached"),
+    (None, "unmeasured", "not attached"),
+    ({"attached": True, "wer_restart_removed": False}, "unmeasured", "WER restart"),
+    ({"attached": True, "wer_restart_removed": True, "wer_restart_still_removed": False}, "unmeasured", "WER restart"),
+    ({"attached": True, "wer_restart_removed": True, "wer_restart_still_removed": True, "alive_before_quit": False,
+      "dep_repairs": []}, "unmeasured", "not running before Quit"),
+])
+def test_crashguard_judge_statuses(facts, status, needle):
+    j = rw.judge_crashguard(facts)
+    assert j["status"] == status
+    if needle:
+        assert needle in j["why"]
+    code = rw.exit_code({"checks": {"L1": {"crashguard": j}}})
+    assert code == {"pass": rw.EXIT_OK, "fail": rw.EXIT_FAIL, "unmeasured": rw.EXIT_UNMEASURED}[status]
+
+
+def test_judge_runs_adds_the_crashguard_check_and_debugger_flag():
+    results = {"L1": {"startup_copy_loaded": True, "quit": "ok", "exited": True, "options": {},
+                      "crashguard": {"attached": True, "wer_restart_removed": True, "dep_repairs": ["r"]},
+                      "scenarios": {"A": {"bubble": {"status": "pass"}}}}}
+    verdict: dict = {}
+    rw._judge_runs(verdict, results)
+    assert verdict["checks"]["L1"]["crashguard"]["status"] == "fail"
+    assert verdict["checks"]["L1"]["A"]["measured_under_debugger"] is True        # M6
+
+
+class _AliveGuard(_FakeGuard):
+    def __init__(self, pid, log=None, alive=True):
+        super().__init__(pid, log)
+        self._alive, self.events = alive, {"exc 0xe06d7363": 12, "6": 234}
+
+    def alive(self):
+        return self._alive
+
+
+def test_pre_quit_guard_facts_alive_events_and_restart():
+    """I3/M5: just before Quit the guard's liveness and event counts are recorded, and the WER restart is
+    checked again."""
+    f = rw.pre_quit_guard_facts(_AliveGuard(5), 5, restart_command=lambda pid: None)
+    assert f == {"wer_restart_still_removed": True, "alive_before_quit": True,
+                 "events_before_quit": {"exc 0xe06d7363": 12, "6": 234}}
+    f = rw.pre_quit_guard_facts(_AliveGuard(5, alive=False), 5, restart_command=lambda pid: "/restore")
+    assert f["wer_restart_still_removed"] is False and f["alive_before_quit"] is False
+    assert rw.judge_crashguard({"attached": True, "wer_restart_removed": True, **f})["status"] == "unmeasured"
+
+
+def test_real_word_retries_the_guard_and_checks_before_quit():
+    """M4: one more attach after the Word window appeared, both attempts recorded; M5/I3: pre-quit facts."""
+    import inspect
+    start = inspect.getsource(rw.RealWord.start)
+    assert start.index("self.main = ws[0][0]") < start.rindex("attach_guard(self.pid") < start.index("time.sleep(15)")
+    assert 'self.guard_facts["first_attempt"] = first' in start
+    close = inspect.getsource(rw.RealWord.close)
+    assert close.index("pre_quit_guard_facts(self.guard, self.pid)") < close.index("a.Quit(0)")
+
+
+def test_crashguard_finds_the_thunk_around_a_fault():
+    """I3: the 17:22:24 crash of the guarded hidden Word (pid 3208): the thunk at ...efe4 was repaired twice,
+    then the instruction at ...effc (thunk + 0x18) ran into the next page and the fault was not at a thunk
+    start, so it was not repaired. thunk_start finds the thunk for a fault inside it; thunk_pages covers the
+    next page."""
+    import crashguard as cg
+    base = 0x23B06D7EF00
+    buf = bytes(0xE4) + cg.THUNK_PROLOGUE + bytes(0x60)
+    start = base + 0xE4
+    assert cg.thunk_start(buf, base, start) == start                       # fault at the thunk start
+    assert cg.thunk_start(buf, base, start + 0x18) == start                # inside (the effc instruction)
+    assert cg.thunk_start(buf, base, start + cg.THUNK_MAX) is None         # too far: another allocation
+    assert cg.thunk_start(bytes(0x100), base, start) is None               # no thunk at all
+    assert cg.thunk_pages(start, start + 0x18) == [0x23B06D7E000, 0x23B06D7F000]
+    assert cg.thunk_pages(0x2000010, 0x2000010) == [0x2000000]
+
+
+def test_crashguard_unrepaired_dep_keeps_the_first_chance_caller():
+    """I2: at second chance [RSP] is inside the exception dispatcher; the crash text uses the caller read
+    at first chance."""
+    import inspect
+    import crashguard as cg
+    src = inspect.getsource(cg.CrashGuard._handle)
+    first = src.index("if info.dwFirstChance:")
+    assert first < src.index("self.unrepaired_dep[ev.dwThreadId] = caller_of(") < src.index("# second chance")
+    tail = src[src.index("# second chance"):]
+    assert "caller_of(" not in tail and "self.unrepaired_dep.get(ev.dwThreadId" in tail
