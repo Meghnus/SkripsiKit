@@ -786,3 +786,11 @@ def test_crashguard_judge_missing_pre_quit_facts_are_unmeasured(extra, needle):
     j = rw.judge_crashguard({"attached": True, "wer_restart_removed": True, "dep_repairs": [], "crash": None,
                              **extra})
     assert j["status"] == "unmeasured" and needle in j["why"]
+
+
+def test_launch4_text_holds_the_lex_words():
+    """Run 6: launch 4 inserted TEXT_C (dimana) while judging LEX_WORDS (analisa), so it could never pass."""
+    import inspect
+    assert all(w in rw.TEXT_C4.split(" ") or w + "." in rw.TEXT_C4 for w in rw.LEX_WORDS)
+    src = inspect.getsource(rw.scenario_c4)
+    assert "TEXT_C4" in src and "TEXT_C +" not in src

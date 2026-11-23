@@ -1840,7 +1840,7 @@ def scenario_c4(rw: RealWord, at_launch: dict, removed_l3: int | None = None) ->
     if os.path.normcase(str(info.get("path") or LEX)) != os.path.normcase(str(LEX)):
         raise vq.AbortRun(f"the add-in's .lex is {info.get('path')}, not the snapshotted {LEX}")
     doc = app.ActiveDocument
-    doc.Content.Text = TEXT_C + "\r" + CONTROL_WORD
+    doc.Content.Text = TEXT_C4 + "\r" + CONTROL_WORD
     doc.Content.LanguageID = LANG_ID
     guard_ok = app.Languages(LANG_ID).ActiveSpellingDictionary is not None and \
         bool(rw.run("SK_EYD_SpellAllowed", LANG_ID))
