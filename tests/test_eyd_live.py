@@ -891,6 +891,49 @@ def test_live_typing_still_shifts_later_entries(live, eyd, new_doc):
     assert sorted(f["teks"] for f in a["findings"]) == ["dimana", "kedepan"]
 
 
+def test_edit_back_to_the_same_text_keeps_the_entry_usable(live, new_doc):
+    """RW1-3 (real-Word run 3): "x" typed inside "resiko", then Backspace, restores the paragraph's text. When
+    no tick saw the "x", the entry is fresh as it is: the findings at the caret (the bubble's lookup) are back
+    at once and the next tick has nothing to re-check. When a tick re-checked the "x" text, the entry is stale
+    for the restored text (F52: nothing at the caret) only until the next tick re-checks it. Either way the
+    paragraph never stays without its findings."""
+    warm(live)
+    clock = Clock(live)
+    s = "Hasil resiko tinggi dan data di analisis ."
+    d = live_doc(new_doc, [s])
+    cursor(d, 1)
+    assert tick(live)["scanned"] == 1
+    inside = d.Paragraphs(1).Range.Start + s.index("resiko") + 3
+
+    def at(pos):
+        d.Range(pos, pos).Select()
+        return [f["teks"] for f in json.loads(live.Run("SK_EYD_FindingsAtJson"))]
+
+    assert "resiko" in at(inside)
+    for seen in (False, True):
+        d.Range(inside, inside).Select()
+        live.Selection.TypeText("x")
+        assert d.Paragraphs(1).Range.Text.startswith("Hasil resxiko")
+        assert at(inside + 1) == []                                   # stale for the "x" text
+        if seen:
+            clock.advance()
+            assert tick(live)["scanned"] == 1                         # the tick re-checked the "x" text
+        d.Range(inside + 1, inside + 1).Select()
+        live.Selection.TypeBackspace()
+        assert d.Paragraphs(1).Range.Text == s + "\r"
+        if seen:
+            assert at(inside) == []                                   # stale until the next re-check
+            clock.advance()
+            assert tick(live)["scanned"] == 1
+        else:
+            assert "resiko" in at(inside)                             # identical text: fresh without a re-check
+            clock.advance()
+            assert tick(live)["scanned"] == 0
+        assert "resiko" in at(inside), seen
+        rows = assert_model_in_place(live)["findings"]
+        assert "resiko" in [f["teks"] for f in rows]
+
+
 def test_lex_refresh_runs_without_live_document(live, eyd, new_doc):
     """Final review I2: Periksa EYD on a document that is not live (no profile; also with eyd.live off) arms
     the tick that refreshes Word's underline, also when nothing new is written to the .lex; that tick runs
