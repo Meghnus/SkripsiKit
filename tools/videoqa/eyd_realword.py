@@ -214,6 +214,13 @@ def file_snapshot(paths) -> dict[str, str | None]:
             for p in paths}
 
 
+def files_match(snap: dict[str, str | None]) -> bool:
+    """Every file is byte for byte as in its snapshot (None = absent). Review M4: an empty file (base64 "")
+    is present, not absent."""
+    return all(sha(Path(p)) == (hashlib.sha256(base64.b64decode(b)).hexdigest() if b is not None else None)
+               for p, b in snap.items())
+
+
 def file_restore(snap: dict[str, str | None]) -> list[str]:
     """Write every file back byte for byte (delete one that was absent); returns what was changed. Raises
     when a file does not read back identical."""
@@ -455,18 +462,40 @@ def judge_bubble_ms(at_b1: int, earlier_gone: bool, pos: int, teks: str | None, 
 LEX_WORDS = ("dimana", "Dimana")
 
 
+def consent_path(facts: dict | None) -> str:
+    """Who listed the words after the consent (pure, ruling RW1-4): "refresh" when the add-in's refresh was
+    armed by the click and had run when they were first seen listed; "word" when Word listed them before or
+    without that refresh."""
+    f = facts or {}
+    rms, lms = f.get("refresh_ms"), f.get("listed_ms")
+    if f.get("refresh_armed") and rms is not None and lms is not None and rms <= lms:
+        return "refresh"
+    return "word"
+
+
 def judge_no_restart(before: list[str] | None, after: list[str] | None, control: str,
-                     forced: list[str] | None = None) -> dict:
-    """Scenario C, launch 4 (ruling RW1-2): the ADD direction without a Word restart. Word started with a .lex
-    holding none of the add-in's entries: before the consent "dimana" and "Dimana" are not flagged while the
-    control word is. After the consent from the add-in (eyd.lexToggle, the product's own underline refresh)
-    both forms are listed again and the control still is. forced: SpellingErrors after the harness's own
-    SpellingChecked = False, taken only when the product path did not list them (diagnosis: that is a fail
-    too). No pass without the control and the "not flagged before" observation."""
-    out = {"before": before, "errors": after, "forced": forced}
+                     forced: list[str] | None = None, facts: dict | None = None,
+                     at_launch: dict | None = None) -> dict:
+    """Scenario C, launch 4 (rulings RW1-2, RW1-4): the underline appears without a Word restart and without
+    harness help. Word started with a .lex holding none of the add-in's entries (at_launch, read from the file
+    before the launch, must agree): before the consent "dimana" and "Dimana" are not flagged while the control
+    word is. After the consent from the add-in (eyd.lexToggle) both forms and the control are listed within
+    the wait with no harness SpellingChecked: pass, by Word itself or by the add-in's refresh (path, from
+    facts: refresh_armed, refresh_ran, refresh_ms, listed_ms). The refresh is recorded, not required. forced:
+    SpellingErrors after the harness's own SpellingChecked = False, taken only when nothing listed them:
+    listed then is a fail. No pass without the control and the "not flagged before" observation."""
+    f = facts or {}
+    out = {"before": before, "errors": after, "forced": forced, "refresh_armed": f.get("refresh_armed"),
+           "refresh_ran": f.get("refresh_ran"), "refresh_ms": f.get("refresh_ms"), "listed_ms": f.get("listed_ms")}
+    if at_launch is not None and not at_launch.get("exists"):
+        out["lex_new_in_session"] = True
     if before is None or after is None:
         return {"status": "unmeasured", "why": "SpellingErrors not called: the range is not id-ID (speller guard)",
                 **out}
+    held = [w for w in LEX_WORDS if (at_launch or {}).get(w)]
+    if held:
+        return {"status": "unmeasured", "why": f"the .lex held {held} at launch: no start state without the "
+                                               "add-in's entries", **out}
     if control not in before:
         return {"status": "unmeasured", "why": "control word not listed before the consent (not proofed)", **out}
     early = [w for w in LEX_WORDS if w in before]
@@ -474,10 +503,15 @@ def judge_no_restart(before: list[str] | None, after: list[str] | None, control:
         return {"status": "unmeasured", "why": f"{early} already flagged before the consent: the launch did not "
                                                "start without the add-in's entries", **out}
     if control in after and all(w in after for w in LEX_WORDS):
-        return {"status": "pass", "path": "product", **out}
+        path = consent_path(f)
+        how = ("the add-in's refresh (EydLexRecheckDue) had run" if path == "refresh"
+               else "Word listed them before or without the add-in's refresh")
+        return {"status": "pass", "path": path, "path_used": f"eyd.lexToggle, no harness SpellingChecked; {how}",
+                **out}
     if forced is not None and control in forced and all(w in forced for w in LEX_WORDS):
-        return {"status": "fail", "path": "forced", "why": "listed only after the harness's own re-proof "
-                "(SpellingChecked = False): the add-in's refresh did not show them", **out}
+        return {"status": "fail", "path": "forced", "path_used": "eyd.lexToggle, then harness SpellingChecked = False",
+                "why": "listed only after the harness's own re-proof (SpellingChecked = False): neither Word nor "
+                       "the add-in's refresh listed them", **out}
     if control not in after and (forced is None or control not in forced):
         return {"status": "unmeasured", "why": "control word not listed after the consent (not proofed)", **out}
     missing = [w for w in LEX_WORDS if w not in after]
@@ -640,9 +674,11 @@ Plan (each launch: no foreign WINWORD; /x /w; 15 s; exactly one blank Document; 
      C  last: SK_EYD_LexRemoveOwned, so launch 4 starts without the add-in's entries
   4  launch 4  C (no restart, the ADD direction; RW1-2) settings.json eyd.lexConsent = "tidak" (the launch
         writes nothing); no real input: text + control word over COM, id-ID; before: dimana / Dimana not
-        flagged, control flagged; eyd.lexToggle (the consent from the add-in) -> the add-in's refresh tick
-        -> dimana, Dimana and the control listed (<= {aw:g} s, no harness SpellingChecked); eyd.lexToggle
-        off -> what Word does with the removal in the session is recorded (info: needs a Word restart)
+        flagged, control flagged (and not in the .lex at launch); eyd.lexToggle (the consent from the
+        add-in) -> dimana, Dimana and the control listed (<= {aw:g} s, no harness SpellingChecked; path
+        "refresh" or "word" recorded with refresh_armed / refresh_ran / ms; a forced re-proof is a fail);
+        stopped (unmeasured) when the L3 removal failed; eyd.lexToggle off -> what Word does with the
+        removal in the session is recorded (info: needs a Word restart)
   5  restore files byte for byte (settings.json, .lex); registry when no Word is alive; house checks;
      verdict.json
 """
@@ -1007,21 +1043,25 @@ def wait_recheck(rw, scanned0: int, word: str, timeout: float, caret_inside=lamb
 
 
 def wait_consent_add(rw, app, rng, want, timeout: float):
-    """(errors, facts) after the consent from the add-in: SpellingErrors polled until it lists every word of
-    want and the add-in's own underline refresh ran (SK_EYD_LexRecheckInfo due False; EydLexRecheckDue, armed
-    by the click), or the timeout. facts: listed_ms (first time listed), refresh_ran, ms."""
+    """(errors, facts) after the consent from the add-in, with no harness re-proof: SpellingErrors polled until
+    it lists every word of want and the add-in's own underline refresh ran (SK_EYD_LexRecheckInfo due False;
+    EydLexRecheckDue, armed by the click), or the timeout. Each poll reads the refresh state BEFORE
+    SpellingErrors, so refresh_ms <= listed_ms means the refresh had run when the words were first seen listed.
+    facts: listed_ms (first poll that listed them), refresh_ran, refresh_ms (first poll with due False), ms."""
     t0 = time.perf_counter()
-    listed_ms = None
+    listed_ms = refresh_ms = None
     while True:
-        errs = spelling_errors(app, rng)
         info = json.loads(rw.run("SK_EYD_LexRecheckInfo") or "null") or {}
+        errs = spelling_errors(app, rng)
         ms = round((time.perf_counter() - t0) * 1000)
+        ran = info.get("due") is False
+        if ran and refresh_ms is None:
+            refresh_ms = ms
         listed = spelling_settled(errs, present=want)
         if listed and listed_ms is None:
             listed_ms = ms
-        ran = info.get("due") is False
         if (listed and ran) or errs is None or time.perf_counter() - t0 > timeout:
-            return errs, {"listed_ms": listed_ms, "refresh_ran": ran, "ms": ms}
+            return errs, {"listed_ms": listed_ms, "refresh_ran": ran, "refresh_ms": refresh_ms, "ms": ms}
         time.sleep(0.5)
 
 
@@ -1622,7 +1662,8 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
         # its own (inserted over COM, not typed), so an empty not-yet-proofed result never counts as "gone"
         doc.Content.InsertAfter("\r" + CONTROL_WORD)
         doc.Content.LanguageID = LANG_ID
-        doc.SpellingChecked = False
+        if guard_ok:                                     # review M2: a speller trigger only behind the guard
+            doc.SpellingChecked = False
         C["lang_after_retag"] = int(doc.Content.LanguageID)                  # read only (M6)
         try:
             C["check_language"] = bool(app.CheckLanguage)                    # "Detect language automatically"
@@ -1661,7 +1702,7 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
     if "C" in args.only:
         # launch 4 must start with a .lex that holds none of the add-in's entries: the product removes them
         # now (D needed the "Dimana" underline first); the run's file restore puts the .lex back at the end
-        V["C"]["owned_removed_for_l4"] = rw.run("SK_EYD_LexRemoveOwned")
+        V["C"]["owned_removed_for_l4"] = int(rw.run("SK_EYD_LexRemoveOwned"))   # -1: write failed (L4 stops)
     return V
 
 
@@ -1671,17 +1712,25 @@ def lex_facts(path: Path = LEX) -> dict:
     return {"exists": path.exists(), "entries": len(entries), **{w: w in entries for w in LEX_WORDS}}
 
 
-def scenario_c4(rw: RealWord, at_launch: dict) -> dict:
-    """Launch 4 (ruling RW1-2): the consent given in the session underlines without a Word restart. Word
-    started with a .lex holding none of the add-in's entries (launch 3 removed them before its Quit) and
-    settings.json says lexConsent "tidak", so the launch writes nothing by itself. No real input: the text and
-    the control word are inserted over COM and tagged id-ID. Product path: eyd.lexToggle (Lainnya > Garis
-    bawah Word untuk kata tidak baku: consent "ya", the .lex written, the underline refresh armed) and the
-    add-in's own refresh tick (EydLexRecheckDue); the harness does not set SpellingChecked unless that path
-    did not list the words (then "forced", a fail). Then the consent is withdrawn the same way and what Word
-    does is recorded (info: removals need a Word restart)."""
+def scenario_c4(rw: RealWord, at_launch: dict, removed_l3: int | None = None) -> dict:
+    """Launch 4 (rulings RW1-2, RW1-4): the consent given in the session underlines without a Word restart and
+    without harness help. Word started with a .lex holding none of the add-in's entries (launch 3 removed them
+    before its Quit) and settings.json says lexConsent "tidak", so the launch writes nothing by itself. No real
+    input: the text and the control word are inserted over COM and tagged id-ID. The click: eyd.lexToggle
+    (Lainnya > Garis bawah Word untuk kata tidak baku: consent "ya", the .lex written, the add-in's underline
+    refresh armed). From then on the harness sets no SpellingChecked: the words must be listed within
+    ADD_WAIT_S by Word itself or by the add-in's refresh (path recorded); only when they are not, a forced
+    re-proof is taken for the diagnosis (a fail). Then the consent is withdrawn the same way and what Word does
+    is recorded (info: removals need a Word restart)."""
     app = rw.app
-    C: dict = {"lex_at_launch": at_launch}
+    C: dict = {"lex_at_launch": at_launch, "owned_removed_in_l3": removed_l3}
+    if not at_launch.get("exists"):
+        C["lex_at_launch"]["note"] = ("no .lex at launch (the add-in had created it, the L3 removal deleted it): "
+                                      "L4 tests a .lex newly created in the session")
+    if removed_l3 is not None and removed_l3 < 0:               # review M1: no clean start state
+        C["no_restart"] = {"status": "unmeasured", "why": "the end-of-L3 removal (SK_EYD_LexRemoveOwned) "
+                                                          "returned -1: the .lex was not written; L4 stopped"}
+        return C
     rw.set_option("Options.CheckSpellingAsYouType", lambda: bool(app.Options.CheckSpellingAsYouType),
                   lambda v: setattr(app.Options, "CheckSpellingAsYouType", v), True)
     rw.check_modal()
@@ -1691,30 +1740,29 @@ def scenario_c4(rw: RealWord, at_launch: dict) -> dict:
     doc = app.ActiveDocument
     doc.Content.Text = TEXT_C + "\r" + CONTROL_WORD
     doc.Content.LanguageID = LANG_ID
-    doc.SpellingChecked = False
     guard_ok = app.Languages(LANG_ID).ActiveSpellingDictionary is not None and \
         bool(rw.run("SK_EYD_SpellAllowed", LANG_ID))
     C["speller_guard"] = guard_ok
-    if not guard_ok:
+    if not guard_ok:                                            # review M2: no speller trigger without it
         C["no_restart"] = {"status": "unmeasured", "why": "no Indonesian proofing tools (speller guard): not called"}
         return C
+    doc.SpellingChecked = False                                 # proofs the new text, before the consent
     want = list(LEX_WORDS) + [CONTROL_WORD]
     before, ms = wait_spelling(app, doc.Content, present=[CONTROL_WORD], absent=list(LEX_WORDS))
     C["before_ms"] = ms
     rw.shot("C4-before")
     rw.run("SK_Run", "eyd.lexToggle")                    # the student's click; its notice is closed by run()
     C["lex_after_consent"] = lex_facts()
-    C["consent_recheck"] = json.loads(rw.run("SK_EYD_LexRecheckInfo") or "null")
+    rc = json.loads(rw.run("SK_EYD_LexRecheckInfo") or "null") or {}
+    C["consent_recheck"] = rc                            # right after the click: due True = refresh armed
     after, facts = wait_consent_add(rw, app, doc.Content, want, ADD_WAIT_S)
+    facts["refresh_armed"] = rc.get("due") is True
     C["consent_wait"] = facts
     forced = None
     if not spelling_settled(after, present=want):
-        doc.SpellingChecked = False                      # diagnosis only: the product path did not list them
+        doc.SpellingChecked = False                      # diagnosis only: neither Word nor the add-in listed them
         forced, _ = wait_spelling(app, doc.Content, present=want)
-    C["no_restart"] = judge_no_restart(before, after, CONTROL_WORD, forced)
-    C["no_restart"].update(path_used="eyd.lexToggle + EydLexRecheckDue (no harness SpellingChecked)"
-                           if forced is None else "eyd.lexToggle, then harness SpellingChecked = False",
-                           listed_ms=facts["listed_ms"], refresh_ran=facts["refresh_ran"])
+    C["no_restart"] = judge_no_restart(before, after, CONTROL_WORD, forced, facts=facts, at_launch=at_launch)
     rw.shot("C4-consent")
     # withdrawal in the session (eyd.lexToggle off: owned entries removed, refresh armed): recorded only
     rw.run("SK_Run", "eyd.lexToggle")
@@ -1858,9 +1906,7 @@ def house_checks(snap: dict, start: float, ours_alive: bool) -> dict:
     h["normal_unchanged"] = {"status": "pass" if sha(NORMAL) == snap["normal"]["sha"] and
                              (NORMAL.stat().st_mtime if NORMAL.exists() else None) == snap["normal"]["mtime"]
                              else "fail"}
-    h["files_restored"] = {"status": "pass" if all(
-        (sha(Path(p)) == (hashlib.sha256(base64.b64decode(b)).hexdigest() if b else None))
-        for p, b in snap["files"].items()) else "fail"}
+    h["files_restored"] = {"status": "pass" if files_match(snap["files"]) else "fail"}
     regs = {k: reg_snapshot(k) == v for k, v in snap["reg"].items()}
     h["registry_restored"] = {"status": "pass" if all(regs.values()) else "fail", "keys": regs}
     h["vbom_absent"] = {"status": "pass" if not vbom_present() else "fail"}
@@ -1972,7 +2018,9 @@ def real_run(args, out: Path) -> int:
                     raw = SETTINGS.read_bytes() if SETTINGS.exists() else b""
                     SETTINGS.write_bytes(consent_settings(raw, "tidak"))
                     at_launch = lex_facts()
-                    launch("L4", lambda rw: {"C": scenario_c4(rw, at_launch)})
+                    removed_l3 = (results.get("L3", {}).get("scenarios", {}).get("C", {})
+                                  .get("owned_removed_for_l4"))
+                    launch("L4", lambda rw: {"C": scenario_c4(rw, at_launch, removed_l3)})
             except vq.AbortRun as exc:
                 verdict["aborted"] = str(exc)
             finally:

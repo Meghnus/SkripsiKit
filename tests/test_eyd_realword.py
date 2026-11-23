@@ -149,6 +149,21 @@ def test_file_round_trip_byte_for_byte(tmp_path):
     assert rw.file_restore(snap) == []
 
 
+def test_files_match_counts_an_empty_file_as_present(tmp_path):
+    """Review M4: a 0-byte file (base64 "") is present; only None means absent."""
+    e, gone = tmp_path / "empty.lex", tmp_path / "absent.tsv"
+    e.write_bytes(b"")
+    snap = rw.file_snapshot([e, gone])
+    assert snap[str(e)] == "" and snap[str(gone)] is None
+    assert rw.files_match(snap) is True
+    e.unlink()
+    assert rw.files_match(snap) is False                       # an empty file that went missing
+    rw.file_restore(snap)
+    assert rw.files_match(snap) is True and e.read_bytes() == b""
+    gone.write_text("x")
+    assert rw.files_match(snap) is False
+
+
 def test_crash_backup_states_and_restore(tmp_path, temp_key):
     path = tmp_path / "backup.json"
     assert rw.crash_backup_state(path, word_alive=False) == "none"
@@ -282,13 +297,59 @@ def test_bubble_ms_judge():
     assert rw.judge_bubble_ms(13, True, 12, "resiko", None, b)["status"] == "fail"     # never shown
 
 
+CLEAN = {"exists": True, "entries": 3, "dimana": False, "Dimana": False}
+VIA_REFRESH = {"refresh_armed": True, "refresh_ran": True, "refresh_ms": 6100, "listed_ms": 6100, "ms": 6100}
+VIA_WORD = {"refresh_armed": True, "refresh_ran": True, "refresh_ms": 6100, "listed_ms": 520, "ms": 6100}
+
+
+def test_no_restart_pass_via_refresh_or_word():
+    """RW1-4: the underline appears without a restart and without harness help; the refresh is recorded, not
+    required. path "refresh" when the armed refresh had run at the first listing, else "word"."""
+    c = rw.CONTROL_WORD
+    both = ["dimana", "Dimana", c]
+    r = rw.judge_no_restart([c], both, c, facts=VIA_REFRESH, at_launch=CLEAN)
+    assert r["status"] == "pass" and r["path"] == "refresh" and "refresh" in r["path_used"]
+    assert r["refresh_armed"] is True and r["refresh_ran"] is True and r["listed_ms"] == 6100
+    r = rw.judge_no_restart([c], both, c, facts=VIA_WORD, at_launch=CLEAN)
+    assert r["status"] == "pass" and r["path"] == "word" and "without the add-in's refresh" in r["path_used"]
+    # refresh never armed, or never ran within the wait: Word listed them by itself, still a pass
+    for f in ({**VIA_REFRESH, "refresh_armed": False},
+              {"refresh_armed": True, "refresh_ran": False, "refresh_ms": None, "listed_ms": 800, "ms": 25000}):
+        r = rw.judge_no_restart([c], both, c, facts=f, at_launch=CLEAN)
+        assert r["status"] == "pass" and r["path"] == "word"
+    assert "lex_new_in_session" not in r
+    r = rw.judge_no_restart([c], both, c, facts=VIA_WORD, at_launch={**CLEAN, "exists": False, "entries": 0})
+    assert r["status"] == "pass" and r["lex_new_in_session"] is True
+
+
+def test_no_restart_fail_or_unmeasured_without_a_listing():
+    c = rw.CONTROL_WORD
+    both = ["dimana", "Dimana", c]
+    none_listed = {"refresh_armed": True, "refresh_ran": True, "refresh_ms": 6100, "listed_ms": None, "ms": 25000}
+    r = rw.judge_no_restart([c], [c], c, forced=both, facts=none_listed, at_launch=CLEAN)
+    assert r["status"] == "fail" and r["path"] == "forced" and "harness" in r["path_used"]
+    r = rw.judge_no_restart([c], [c], c, forced=[c], facts=none_listed, at_launch=CLEAN)
+    assert r["status"] == "fail" and r["missing"] == ["dimana", "Dimana"]
+    r = rw.judge_no_restart([c], [], c, forced=[], facts=none_listed, at_launch=CLEAN)
+    assert r["status"] == "unmeasured"                               # nothing proofed at all
+    r = rw.judge_no_restart([c], both, c, facts=VIA_REFRESH, at_launch={**CLEAN, "Dimana": True})
+    assert r["status"] == "unmeasured" and "held" in r["why"]          # review M1: the file disagrees
+
+
+def test_consent_path():
+    assert rw.consent_path(VIA_REFRESH) == "refresh"
+    assert rw.consent_path(VIA_WORD) == "word"
+    assert rw.consent_path(None) == "word"
+    assert rw.consent_path({**VIA_REFRESH, "refresh_ms": None}) == "word"
+
+
 def test_no_restart_judge_add_direction():
     """RW1-2: launch 4 starts without the add-in's entries. Pass only with the control listed before and
-    after, both forms not flagged before and both listed after the consent, by the product path."""
+    after, both forms not flagged before and both listed after the consent, without harness help."""
     c = rw.CONTROL_WORD
     both = ["dimana", "Dimana", c]
     r = rw.judge_no_restart([c], both, c)
-    assert r["status"] == "pass" and r["path"] == "product"
+    assert r["status"] == "pass" and r["path"] == "word"
     assert rw.judge_no_restart(["analisa", c], ["analisa"] + both, c)["status"] == "pass"
     # not written / not re-read: fail
     r = rw.judge_no_restart([c], [c], c)
@@ -414,7 +475,12 @@ def test_wait_consent_add_waits_for_listing_and_refresh():
     rng = _Rng(1057, [[c], want, want, want])                 # listed on poll 2, refresh runs on poll 3
     errs, facts = rw.wait_consent_add(_LexRw(3), _App(), rng, want, 5)
     assert errs == want and facts["refresh_ran"] is True and facts["listed_ms"] is not None
-    assert rng.calls == 3
+    assert rng.calls == 3 and facts["refresh_ms"] > facts["listed_ms"]
+    assert rw.consent_path({**facts, "refresh_armed": True}) == "word"       # Word listed them first
+    rng = _Rng(1057, [[c], [c], want])                        # refresh on poll 2, listed on poll 3
+    errs, facts = rw.wait_consent_add(_LexRw(2), _App(), rng, want, 5)
+    assert facts["refresh_ms"] < facts["listed_ms"]
+    assert rw.consent_path({**facts, "refresh_armed": True}) == "refresh"
     errs, facts = rw.wait_consent_add(_LexRw(99), _App(), _Rng(1057, [[c]]), want, 0.6)
     assert errs == [c] and facts["listed_ms"] is None and facts["refresh_ran"] is False
     errs, _ = rw.wait_consent_add(_LexRw(1), _App(), _Rng(1033, [want]), want, 5)
