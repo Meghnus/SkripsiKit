@@ -101,6 +101,66 @@ k32.ReadProcessMemory.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_voi
 k32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
 k32.CloseHandle.argtypes = [wintypes.HANDLE]
 k32.FlushInstructionCache.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.c_size_t]
+k32.OpenThread.restype = wintypes.HANDLE
+k32.OpenThread.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+k32.GetThreadContext.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+
+_psapi = ctypes.WinDLL("psapi", use_last_error=True)
+_psapi.EnumProcessModulesEx.argtypes = [wintypes.HANDLE, ctypes.POINTER(ctypes.c_void_p), wintypes.DWORD,
+                                        ctypes.POINTER(wintypes.DWORD), wintypes.DWORD]
+_psapi.GetModuleBaseNameW.argtypes = [wintypes.HANDLE, ctypes.c_void_p, wintypes.LPWSTR, wintypes.DWORD]
+
+
+class _MODINFO(ctypes.Structure):
+    _fields_ = [("base", ctypes.c_void_p), ("size", wintypes.DWORD), ("entry", ctypes.c_void_p)]
+
+
+_psapi.GetModuleInformation.argtypes = [wintypes.HANDLE, ctypes.c_void_p, ctypes.POINTER(_MODINFO), wintypes.DWORD]
+
+
+def module_of(modules, addr: int) -> str:
+    """'NAME+0xoff' for an address inside one of modules [(base, size, name)], else the bare hex address."""
+    for base, size, name in modules:
+        if base <= addr < base + size:
+            return f"{name}+{addr - base:#x}"
+    return f"{addr:#x}"
+
+
+def caller_of(h, tid: int) -> str:
+    """Who called the faulting thunk: the return address at [RSP] (a DEP fault hits the thunk's first
+    instruction, so nothing is pushed yet), as module+offset. VBE7.DLL = VBA calling native code through
+    the thunk; USER32/COMCTL32 = a Windows callback (AddressOf: hook, task dialog); OLEAUT32/WWLIB = an
+    entry into VBA (Application.Run, an event). Diagnostics only; "" when it cannot be read."""
+    try:
+        raw = ctypes.create_string_buffer(1232 + 16)                     # AMD64 CONTEXT, 16-byte aligned
+        base = (ctypes.addressof(raw) + 15) & ~15
+        ctypes.c_uint32.from_address(base + 0x30).value = 0x100001         # ContextFlags = CONTEXT_CONTROL
+        th = k32.OpenThread(0x0008 | 0x0040, False, tid)                   # GET_CONTEXT | QUERY_INFORMATION
+        if not th:
+            return ""
+        try:
+            if not k32.GetThreadContext(th, ctypes.c_void_p(base)):
+                return ""
+            rsp = ctypes.c_uint64.from_address(base + 0x98).value
+        finally:
+            k32.CloseHandle(th)
+        ret = ctypes.c_uint64()
+        n = ctypes.c_size_t()
+        if not k32.ReadProcessMemory(h, ctypes.c_void_p(rsp), ctypes.byref(ret), 8, ctypes.byref(n)):
+            return ""
+        arr = (ctypes.c_void_p * 1024)()
+        need = wintypes.DWORD()
+        mods = []
+        if _psapi.EnumProcessModulesEx(h, arr, ctypes.sizeof(arr), ctypes.byref(need), 3):
+            for i in range(min(need.value // ctypes.sizeof(ctypes.c_void_p), 1024)):
+                mi = _MODINFO()
+                name = ctypes.create_unicode_buffer(260)
+                _psapi.GetModuleBaseNameW(h, arr[i], name, 260)
+                if _psapi.GetModuleInformation(h, arr[i], ctypes.byref(mi), ctypes.sizeof(mi)):
+                    mods.append((mi.base or 0, mi.size, name.value))
+        return module_of(mods, ret.value)
+    except Exception:  # noqa: BLE001 - diagnostics must never break the guard
+        return ""
 
 
 class CrashGuard:
@@ -199,18 +259,20 @@ class CrashGuard:
             return DBG_CONTINUE
         if info.dwFirstChance:
             if exc == STATUS_ACCESS_VIOLATION and rec.NumberParameters >= 2 \
-                    and rec.ExceptionInformation[0] == 8 and self._repair(rec.ExceptionInformation[1]):
+                    and rec.ExceptionInformation[0] == 8 and self._repair(rec.ExceptionInformation[1], ev.dwThreadId):
                 return DBG_CONTINUE
             return DBG_EXCEPTION_NOT_HANDLED
         # second chance: Word would crash now -> describe and terminate before WER sees it
         self.crash = (f"unhandled exception {exc:#010x} at {rec.ExceptionAddress or 0:#x} "
                       f"params={[hex(rec.ExceptionInformation[i]) for i in range(min(rec.NumberParameters, 3))]}"
                       f" tid={ev.dwThreadId}")
+        if exc == STATUS_ACCESS_VIOLATION and rec.NumberParameters >= 2 and rec.ExceptionInformation[0] == 8:
+            self.crash += f" (DEP, not repaired; caller {caller_of(self._h, ev.dwThreadId) or '?'})"
         self.log("crashguard: " + self.crash + " -> terminating automation Word " + str(self.pid))
         k32.TerminateProcess(self._h, 0xDEAD)
         return DBG_CONTINUE
 
-    def _repair(self, addr: int) -> bool:
+    def _repair(self, addr: int, tid: int = 0) -> bool:
         mbi = MBI()
         if not k32.VirtualQueryEx(self._h, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
             return False
@@ -228,7 +290,8 @@ class CrashGuard:
             return False
         k32.FlushInstructionCache(self._h, ctypes.c_void_p(page), 0x1000)
         msg = (f"{time.strftime('%H:%M:%S')} repaired DEP fault at {addr:#x} (page protect {old.value:#x}, "
-               f"alloc protect {mbi.AllocationProtect:#x}, alloc base {mbi.AllocationBase or 0:#x})")
+               f"alloc protect {mbi.AllocationProtect:#x}, alloc base {mbi.AllocationBase or 0:#x}"
+               f"{', caller ' + caller_of(self._h, tid) if tid else ''})")
         self.repairs.append(msg)
         self.log("crashguard: " + msg)
         return True

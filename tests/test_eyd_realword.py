@@ -559,3 +559,58 @@ def test_dummy_ontime_module_is_ascii_crlf():
     data.decode("ascii")
     assert b"\r\n" in data and b"\n" not in data.replace(b"\r\n", b"")
     assert b"Public Sub SKRW_Dummy()" in data
+
+
+# ------------------------------------------------------------------ crash guard on our real Word (bex report)
+class _FakeGuard:
+    started: list = []
+
+    def __init__(self, pid, log=None):
+        self.pid, self.repairs, self.crash = pid, [], None
+
+    def start(self):
+        _FakeGuard.started.append(self.pid)
+        return self
+
+
+class _FailingGuard(_FakeGuard):
+    def start(self):
+        raise RuntimeError("crashguard: DebugActiveProcess(7) failed, error 87")
+
+
+def test_real_word_gets_the_crash_guard(monkeypatch):
+    monkeypatch.delenv("SK_NO_CRASHGUARD", raising=False)
+    g, facts = rw.attach_guard(4242, log=lambda m: None, guard_cls=_FakeGuard)
+    assert g is not None and facts == {"attached": True} and 4242 in _FakeGuard.started
+    g.repairs.append("19:18:18 repaired DEP fault at 0x1dcb7509584 (..., caller VBE7.DLL+0x392368)")
+    out = rw.guard_facts(g, {**facts, "wer_restart_removed": True})
+    assert out["dep_repairs"] == g.repairs and out["crash"] is None and out["wer_restart_removed"] is True
+
+
+def test_real_word_guard_failure_or_opt_out_is_recorded(monkeypatch):
+    monkeypatch.delenv("SK_NO_CRASHGUARD", raising=False)
+    g, facts = rw.attach_guard(7, log=lambda m: None, guard_cls=_FailingGuard)
+    assert g is None and facts["attached"] is False and "error 87" in facts["why"]
+    assert rw.guard_facts(None, facts) == facts
+    monkeypatch.setenv("SK_NO_CRASHGUARD", "1")
+    g, facts = rw.attach_guard(7, guard_cls=_FakeGuard)
+    assert g is None and facts == {"attached": False, "why": "SK_NO_CRASHGUARD"}
+
+
+def test_real_word_start_attaches_the_guard_before_anything_else():
+    """The guard is attached right after Popen (Word's own start-up runs VBA: AutoExec, the ribbon load), the WER
+    restart is removed after the start wait, and close() records the guard's facts in every launch."""
+    import inspect
+    start = inspect.getsource(rw.RealWord.start)
+    assert start.index("subprocess.Popen") < start.index("attach_guard(self.pid") < start.index("wait_for(")
+    assert start.index("time.sleep(15)") < start.index("unregister_restart(self.pid)")
+    close = inspect.getsource(rw.RealWord.close)
+    assert "self.guard.stop()" in close and 'self.res["crashguard"] = guard_facts(' in close
+
+
+def test_crashguard_names_the_caller_module():
+    import crashguard
+    mods = [(0x7FF800000000, 0x400000, "VBE7.DLL"), (0x7FF900000000, 0x200000, "USER32.dll")]
+    assert crashguard.module_of(mods, 0x7FF800392368) == "VBE7.DLL+0x392368"
+    assert crashguard.module_of(mods, 0x7FF900001000) == "USER32.dll+0x1000"
+    assert crashguard.module_of(mods, 0x1DCB7509584) == "0x1dcb7509584"

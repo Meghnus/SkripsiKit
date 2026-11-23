@@ -25,6 +25,10 @@ Safety (house rules, brief of Tasks 39/40):
   in scenarios C and D; both are put back over COM before Quit (and by the registry restore after it).
 * Word is started from the shell with /x /w; 15 s after its window appears it must have exactly one blank
   document and no modal window, else the launch aborts. Only that Word (its pid) is ever touched.
+* That Word gets the hidden harness's crash guard (tools/crashguard.py, attach_guard) and its WER restart is
+  removed: the intermittent VBE7 DEP fault of this machine is repaired and recorded per launch
+  (crashguard.dep_repairs, with the thunk's caller) instead of a BEX64 crash, an abort and a "Recovered"
+  Word (bex report 2026-11-23). SK_NO_CRASHGUARD=1 runs unguarded.
 * Keys and mouse go only through vq.Input (foreground must be our Word), via spike1.Keys / spike2.Acts,
   which stop on input we did not send; the first send of a launch waits for idle >= 60 s unless the last
   input of the session was our own send.
@@ -1104,6 +1108,35 @@ def foreign_input_since(last: int) -> bool:
     return 250 < newer < 0x80000000
 
 
+def attach_guard(pid: int, log=print, guard_cls=None):
+    """The hidden harness's crash guard (tools/crashguard.py) on OUR shell-started Word (bex report 2026-11-23).
+    64-bit VBA on this machine intermittently loses PAGE_EXECUTE on a live VBE7 thunk page (an Office/Windows
+    heap race, not SkripsiKit code); unguarded, that is a BEX64 crash, a run abort and a WER-restarted
+    "Document1 - Recovered" Word. The guard repairs that one fault (recorded, so it stays visible) and
+    terminates a Word that really crashes before WER restarts it; kill-on-exit ends our Word if this script
+    dies. SK_NO_CRASHGUARD=1 runs unguarded. Returns (guard or None, facts)."""
+    if os.environ.get("SK_NO_CRASHGUARD"):
+        return None, {"attached": False, "why": "SK_NO_CRASHGUARD"}
+    if guard_cls is None:
+        from crashguard import CrashGuard as guard_cls
+    try:
+        guard = guard_cls(pid, log=lambda m: log(m))
+        guard.start()
+        return guard, {"attached": True}
+    except Exception as exc:  # noqa: BLE001 - the run goes on unguarded, and says so
+        return None, {"attached": False, "why": repr(exc)}
+
+
+def guard_facts(guard, facts: dict) -> dict:
+    """What the guard saw in one launch: DEP faults repaired (each one would have been a Word crash) and an
+    unrepaired crash it terminated Word for."""
+    out = dict(facts)
+    if guard is not None:
+        out["dep_repairs"] = list(guard.repairs)
+        out["crash"] = guard.crash
+    return out
+
+
 class RealWord:
     """One shell-started Word (/x /w) and everything the script changed in it."""
 
@@ -1120,6 +1153,8 @@ class RealWord:
         self.rec: list = []
         self.acts = None
         self.dummy_due: float | None = None
+        self.guard = None
+        self.guard_facts: dict = {"attached": False}
 
     # ---------------------------------------------------------------- start / stop
     def start(self) -> dict:
@@ -1129,11 +1164,14 @@ class RealWord:
             raise vq.AbortRun(f"WINWORD running before launch {self.tag}: {sorted(foreign)}")
         self.proc = subprocess.Popen([realword.EXE, "/x", "/w"])
         self.pid = self.proc.pid
+        self.guard, self.guard_facts = attach_guard(self.pid, log=self.log)
         ws, _ = wait_for(lambda: [x for x in vq.word_windows(self.pid) if x[1] == "OpusApp"], 90, 0.5)
         if not ws:
             raise vq.AbortRun("no Word window within 90 s")
         self.main = ws[0][0]
         time.sleep(15)
+        from wordsession import unregister_restart        # registered during startup: a crash of ours never
+        self.guard_facts["wer_restart_removed"] = unregister_restart(self.pid)   # comes back as "Recovered"
         self.app = realword.app_of(self.main)
         docs = [(d.Name, d.Content.Text) for d in self.app.Documents]
         modal = vq.modal_windows(self.pid, self.main)
@@ -1221,6 +1259,9 @@ class RealWord:
                 self.proc.kill()                                # our own Word only
                 self.res["exited"] = False
                 self.res["killed"] = True
+        if self.guard is not None:
+            self.guard.stop()
+        self.res["crashguard"] = guard_facts(self.guard, self.guard_facts)
         if self.acts is not None:
             self.ledger.last = self.acts.last
         self.res["input_sent"] = self.rec
@@ -2000,6 +2041,7 @@ def real_run(args, out: Path) -> int:
                     finally:
                         rw.close()
                         ours_alive |= not rw.res.get("exited", True)
+                        verdict.setdefault("crashguard", {})[tag] = rw.res.get("crashguard")
                     results[tag] = rw.res
                     return rw.res
 
