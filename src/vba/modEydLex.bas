@@ -739,7 +739,9 @@ Public Sub EydLexToggle()
         SetEydSetting "lexConsent", "tidak"
         n = EydLexRemoveOwned()
         If n < 0 Then Notify T("msg.err.command", "eyd.lexToggle", mLexError, SK_HomeDir()), True
-        If n > 0 Then EydArmRefresh                     ' I2: the removed words lose their underline
+        ' I2: the refresh is armed, but Word keeps excluding the removed words (underlined) until it is
+        ' restarted: it does not re-read removals from the .lex in a session (real-Word run 3, RW1-2)
+        If n > 0 Then EydArmRefresh
         SK_InvalidateRibbon
         Exit Sub
     End If
