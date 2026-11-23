@@ -270,6 +270,62 @@ class _App:
         return type("L", (), {"ActiveSpellingDictionary": object() if self.d else None})()
 
 
+def test_bubble_ms_judge():
+    """Review I1: timed from the key that reaches the word's end b, only after the earlier bubble went."""
+    b = 12
+    assert rw.judge_bubble_ms(13, True, 12, "resiko", 80, b)["status"] == "pass"
+    assert rw.judge_bubble_ms(13, True, 12, "resiko", 350, b)["status"] == "fail"
+    r = rw.judge_bubble_ms(13, False, 12, "resiko", 5, b)
+    assert r["status"] == "fail" and r["why"] == "earlier bubble still shown at b+1"
+    assert rw.judge_bubble_ms(14, True, 13, "resiko", 50, b)["status"] == "fail"       # walk off by one
+    assert rw.judge_bubble_ms(13, True, 12, " .", 50, b)["status"] == "fail"           # another finding
+    assert rw.judge_bubble_ms(13, True, 12, "resiko", None, b)["status"] == "fail"     # never shown
+
+
+def test_no_restart_judge_needs_removal_and_return():
+    """Review I3: no_restart passes only when both case forms left the list (control still listed) and
+    "dimana" came back."""
+    c = rw.CONTROL_WORD
+    assert rw.judge_no_restart([c], ["dimana", "Dimana", c], c)["status"] == "pass"
+    r = rw.judge_no_restart(["dimana", "Dimana", c], ["dimana", "Dimana", c], c)    # .lex never re-read
+    assert r["status"] == "fail" and r["why"] == "removal not observed (.lex not re-read)"
+    assert rw.judge_no_restart([c], [c], c)["status"] == "fail"                    # not written back
+    assert rw.judge_no_restart([], ["dimana", c], c)["status"] == "unmeasured"      # not proofed yet
+    assert rw.judge_no_restart(None, ["dimana"], c)["status"] == "unmeasured"
+
+
+def test_abaikan_judge_has_controls():
+    """Review I3: Abaikan needs "dimana" listed before and "Dimana" still listed after."""
+    assert rw.judge_abaikan(["dimana", "Dimana"], ["Dimana"])["status"] == "pass"
+    assert rw.judge_abaikan(["dimana", "Dimana"], ["dimana", "Dimana"])["status"] == "fail"
+    assert rw.judge_abaikan(["dimana", "Dimana"], [])["status"] == "unmeasured"     # empty: not proofed
+    assert rw.judge_abaikan(["Dimana"], ["Dimana"])["status"] == "unmeasured"       # no starting state
+    assert rw.judge_abaikan(None, ["Dimana"])["status"] == "unmeasured"
+
+
+class _FakeRw:
+    """counters() and run("SK_EYD_EntryFindings", 1) of a session whose re-check lands on the third poll."""
+
+    def __init__(self, scans):
+        self.scans, self.n = list(scans), 0
+
+    def counters(self):
+        self.n += 1
+        return {"ticksScanned": self.scans[min(self.n, len(self.scans)) - 1]}
+
+    def run(self, macro, *args):
+        assert macro == "SK_EYD_EntryFindings" and args == (1,)
+        return json.dumps([{"teks": "resiko"}, {"teks": " ."}])
+
+
+def test_wait_recheck_polls_for_a_new_scan():
+    """Review I2: a scan after the edit and a "resiko" finding; unmeasured on timeout."""
+    r = rw.wait_recheck(_FakeRw([4, 4, 5]), 4, "resiko", 5)
+    assert r["status"] == "pass" and r["ticksScanned"] == 5
+    r = rw.wait_recheck(_FakeRw([4]), 4, "resiko", 0.6)
+    assert r["status"] == "unmeasured" and "within" in r["why"]
+
+
 def test_spelling_errors_guard_and_polling():
     """Only an id-ID range (not a mixed one: wdUndefined) with an Indonesian dictionary is asked; wait_spelling
     polls until Word's background speller lists the words."""

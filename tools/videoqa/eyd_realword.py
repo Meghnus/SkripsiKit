@@ -101,7 +101,9 @@ BUBBLE_MS = 300
 X_AFTER_LEFT_MS = 100
 HIDE_MS = 1500
 TICK_MAX_MS = 50.0
-SETTLE_S = 3.0          # after an edit: idle 700 ms + the 1 s tick + the 1.5 s scan gap, then the model is fresh
+SETTLE_MAX_S = 8.0      # after an edit: wait at most this long for the live re-check (idle 700 ms, 1 s OnTime
+                        # ticks with whole-second resolution, 1.5 s scan gap; polled, not slept)
+CONTROL_WORD = "qxzvwk"  # scenario C: a word the id-ID speller always flags (positive control, inserted over COM)
 PROOF_S = 15.0          # Word's background speller: SpellingErrors is polled this long for the expected words
 LANG_ID = 1057          # wdIndonesian
 
@@ -430,6 +432,53 @@ def judge_spelling(errors: list[str] | None, present=(), absent=()) -> dict:
             "missing": missing, "unexpected": unexpected}
 
 
+def judge_bubble_ms(at_b1: int, earlier_gone: bool, pos: int, teks: str | None, ms: int | None, b: int,
+                    limit: int = BUBBLE_MS) -> dict:
+    """Scenario A: the walk stood just right of the word (b + 1) with no bubble left from an earlier finding,
+    the next Left put the caret on the word's end (b) where the product sees "resiko", and the bubble showed
+    within limit ms of that key's tick."""
+    base = {"at_b1": at_b1, "sel": pos, "teks": teks, "ms_after_entering_key": ms, "limit": limit}
+    if at_b1 != b + 1 or pos != b:
+        return {"status": "fail", "why": "the walk did not stop just before and on the word's end", **base}
+    if not earlier_gone:
+        return {"status": "fail", "why": "earlier bubble still shown at b+1", **base}
+    if teks != "resiko":
+        return {"status": "fail", "why": "no 'resiko' finding at the caret", **base}
+    if ms is None:
+        return {"status": "fail", "why": "bubble not shown after the key that entered the word", **base}
+    return {"status": "pass" if ms <= limit else "fail", **base}
+
+
+def judge_no_restart(removed: list[str] | None, again: list[str] | None, control: str) -> dict:
+    """Scenario C: after the add-in removed its entries both case forms are gone while the control word is
+    still listed (the .lex was re-read), and after the consent "ya" "dimana" is listed again; no Word restart
+    in between."""
+    if removed is None or again is None:
+        return {"status": "unmeasured", "why": "SpellingErrors not called: the range is not id-ID (speller guard)",
+                "after_remove": removed, "errors": again}
+    rm = judge_spelling(removed, present=[control], absent=["dimana", "Dimana"])
+    out = {"after_remove": removed, "errors": again}
+    if control not in removed:
+        return {"status": "unmeasured", "why": "control word not listed after the removal (not proofed)", **out}
+    if rm["status"] != "pass":
+        return {"status": "fail", "why": "removal not observed (.lex not re-read)", **out}
+    back = judge_spelling(again, present=["dimana"])
+    return {**back, "after_remove": removed}
+
+
+def judge_abaikan(before: list[str] | None, after: list[str] | None) -> dict:
+    """Scenario C: Abaikan on the lowercase "dimana" removes it from SpellingErrors while "Dimana" stays
+    listed. Unmeasured when the step before did not list "dimana" (no starting state) or "Dimana" is missing
+    (not proofed yet)."""
+    if before is None or "dimana" not in before:
+        return {"status": "unmeasured", "why": "'dimana' was not listed before Abaikan (no starting state)",
+                "errors": after}
+    if after is None or "Dimana" not in after:
+        return {"status": "unmeasured", "why": "control 'Dimana' not listed after Abaikan (not proofed)",
+                "errors": after}
+    return judge_spelling(after, absent=["dimana"])
+
+
 def judge_typing_ticks(counters: dict, starts: int = 1, max_ms: float = TICK_MAX_MS) -> dict:
     """Scenario B: ticks ran while typing, every one skipped (no engine scan), none over max_ms, armCalls at
     most one per tick plus one per start. skippedTyping / scanned / per-tick ms need the counters
@@ -548,7 +597,7 @@ Plan (each launch: no foreign WINWORD; /x /w; 15 s; exactly one blank Document; 
         dummy cancelled (record); foreign-input re-check after the final wait (void)
   2  launch 2  C1 settings.json eyd.lexConsent = "ya"; eyd.check (worker thread); .lex has dimana/Dimana
   3  launch 3  C2 spell-as-you-type on; type "Hasil dimana ini. Dimana lagi."; tag it id-ID (the input
-        language tags typed text); SpellingErrors polled (speller guard);
+        language tags typed text) plus a control word; SpellingErrors polled (speller guard);
         no-restart: remove owned entries -> recheck -> consent from the add-in -> 5 s -> recheck lists it;
         Abaikan (SK_EYD_Ignore) removes "dimana"
      D  right-click (real mouse at Window.GetPoint): plain, underlined Dimana (spelling block first, ours
@@ -877,6 +926,32 @@ def wait_spelling(app, rng, present=(), absent=(), timeout: float = PROOF_S):
         if spelling_settled(errs, present, absent) or errs is None or time.perf_counter() - t0 > timeout:
             return errs, ms
         time.sleep(0.5)
+
+
+def wait_recheck(rw, scanned0: int, word: str, timeout: float) -> dict:
+    """After an edit: the live tick scanned again (ticksScanned above scanned0) and the model entry of paragraph
+    1 holds a finding on word. Polled; "unmeasured" on timeout (the dependent checks then are too)."""
+    t0 = time.perf_counter()
+    last = {}
+    while time.perf_counter() - t0 <= timeout:
+        c = rw.counters()
+        ent = json.loads(rw.run("SK_EYD_EntryFindings", 1) or "null") or []
+        last = {"ticksScanned": c.get("ticksScanned"), "teks": [e.get("teks") for e in ent]}
+        if int(c.get("ticksScanned") or 0) > scanned0 and word in last["teks"]:
+            return {"status": "pass", "ms": round((time.perf_counter() - t0) * 1000), **last}
+        time.sleep(0.25)
+    return {"status": "unmeasured", "why": f"no live re-check with a '{word}' finding within {timeout:.0f} s",
+            "scanned_before": scanned0, **last}
+
+
+def keyboard_facts(main_hwnd: int) -> dict:
+    """Caps Lock (toggle bit of GetKeyState) and the input layout of Word's UI thread, read only."""
+    u32.GetKeyboardLayout.argtypes = [wintypes.DWORD]
+    u32.GetKeyboardLayout.restype = ctypes.c_void_p                       # an HKL: pointer-sized
+    caps = bool(u32.GetKeyState(0x14) & 1)
+    tid = u32.GetWindowThreadProcessId(main_hwnd, None) if main_hwnd else 0
+    hkl = u32.GetKeyboardLayout(tid) if tid else 0
+    return {"caps_lock": caps, "layout": "0x%08X" % (int(hkl or 0) & 0xFFFFFFFF)}
 
 
 def typed_language(doc) -> dict:
@@ -1211,42 +1286,41 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
         h, ms = wait_for(rw.bubble, 1.5)
         return h, ms
 
-    if "A" in args.only:
-        A: dict = {}
+    fresh = True
+    kb = keyboard_facts(rw.main)
+    V["keyboard"] = kb
+    if "A" in args.only and kb["caps_lock"]:
+        # the real "x" key would type "X": the run never toggles Caps Lock, so A is not measured
+        V["A"] = {"caps_lock": {"status": "unmeasured", "why": "Caps Lock is on (the run does not toggle it)",
+                                **kb}}
+    elif "A" in args.only:
+        A: dict = {"keyboard": kb}
         acts.text(s, delay=0.06)
         time.sleep(3)
         rw.shot("A1-typed")
         rw.assert_typed(s)
         A["typed_lang"] = typed_language(app.ActiveDocument)
         # Left until the caret is inside "resiko". TEXT_A has findings nearer the end (" .", "di analisis"):
-        # their bubbles may show on the way (2026-11-23 run: the walk stopped on " ."), so the timing is taken
-        # only from the key that reaches "resiko" (the caret touches it at its end, b), after any earlier
-        # bubble has gone.
-        presses, entered, walked = [], None, []
-        for _ in range(len(s)):
-            t = acts.key("left")
-            pos = sel()
-            if pos > b:
-                walked.append(pos)
-                if pos == b + 1:
-                    wait_for(lambda: not rw.bubble(), 1.5)
-                continue
-            h, ms = wait_for(rw.bubble, 0.45)
-            probe = json.loads(rw.run("SK_EYD_BubbleProbe") or "null") or {}     # the product's finding at the caret
-            presses.append({"t": t, "sel": pos, "visible_ms": ms, "teks": probe.get("teks")})
-            if entered is None and probe.get("teks") == "resiko":
-                entered = presses[-1]
-            if pos < b:
-                break
-        A["walked"] = walked
-        A["presses"] = presses
-        first = next((p for p in presses if p["visible_ms"] is not None), None)
-        if entered and first is entered:
-            A["bubble_ms"] = {"status": "pass" if entered["visible_ms"] <= BUBBLE_MS else "fail",
-                              "ms_after_entering_key": entered["visible_ms"], "limit": BUBBLE_MS}
-        else:
-            A["bubble_ms"] = {"status": "fail", "why": "bubble not shown after the key that entered the word",
-                              "entered": entered, "first_visible": first}
+        # their bubbles may show on the way (2026-11-23 run: the walk stopped on " ."). One Left moves one
+        # character, so the walk goes to b + 1 (just right of "resiko") without timing; there any earlier
+        # bubble must have gone. The next Left reaches "resiko" (a caret at its end b is on it): the bubble is
+        # awaited right after that key, before any COM call (a COM call waits for Word's selection handler,
+        # which shows the bubble), and timed from the key's tick.
+        start = sel()
+        for _ in range(max(0, start - (b + 1))):
+            acts.key("left")
+        at_b1 = sel()
+        gone, _ = wait_for(lambda: not rw.bubble(), 1.5)
+        t = acts.key("left")
+        h_seen, _ = wait_for(rw.bubble, 0.45)
+        ms = ((tick() - t) & 0xFFFFFFFF) if h_seen else None
+        pos = sel()
+        probe = json.loads(rw.run("SK_EYD_BubbleProbe") or "null") or {}     # the product's finding at the caret
+        A["presses"] = {"start": start, "at_b1": at_b1, "earlier_gone": bool(gone), "sel": pos,
+                        "visible_ms": ms, "teks": probe.get("teks")}
+        A["bubble_ms"] = judge_bubble_ms(at_b1, bool(gone), pos, probe.get("teks"), ms, b)
+        acts.key("left")                                 # strictly inside the word for the next steps
+        time.sleep(0.2)
         h = rw.bubble()
         if h:
             brect, crect = vq.win_rect(h), caret_rect(rw.main)
@@ -1280,12 +1354,15 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
                                 "gap_ms": gap, "text": got, "want": want}
             A["first_key_hides"] = {"status": "pass" if hidden else "fail", "ms": hide_ms}
             rw.shot("A3-x")
+            scanned0 = int(rw.counters().get("ticksScanned") or 0)
             acts.key("backspace")
             time.sleep(0.5)
             A["x_removed"] = {"status": "pass" if rw.text().rstrip("\r") == s else "fail"}
             # the paragraph changed twice: until the live tick re-checked it (after an idle pause) the model
-            # holds no finding there (F52), and entering the word shows nothing (2026-11-23 run: esc)
-            time.sleep(SETTLE_S)
+            # holds no finding there (F52), and entering the word shows nothing (2026-11-23 run: esc). Wait
+            # for a scan after the Backspace and a "resiko" finding in the paragraph's model entry.
+            A["settle"] = wait_recheck(rw, scanned0, "resiko", SETTLE_MAX_S)
+            fresh = A["settle"]["status"] == "pass"
         else:
             for k in ("geometry", "focus", "title", "x_after_key", "first_key_hides"):
                 A[k] = {"status": "fail", "why": "no bubble"}
@@ -1302,63 +1379,68 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
         if app.Selection.ExtendMode:
             app.Selection.ExtendMode = False
         A["f8_extend"] = {"status": "info", "extend_after_f8": ext, "hook_installed": hook}
-        # Esc hides the bubble and still reaches Word (ExtendMode set over COM goes off)
-        h, _ = enter_word()
-        if h:
-            app.Selection.ExtendMode = True
-            still = bool(rw.bubble())
-            acts.key("esc")
-            hidden, ms = wait_for(lambda: not rw.bubble(), 1.0)
-            ext_after = bool(app.Selection.ExtendMode)
-            if ext_after:
-                app.Selection.ExtendMode = False
-            A["esc"] = {"status": "pass" if hidden and still and not ext_after else "fail", "hide_ms": ms,
-                        "shown_before": still, "extend_after": ext_after}
-            rw.shot("A4-esc")
+        if not fresh:
+            why = "the live re-check after the x / Backspace edit did not come within %.0f s" % SETTLE_MAX_S
+            for k in ("esc", "move_out", "apply_click", "undo"):
+                A[k] = {"status": "unmeasured", "why": why}
         else:
-            A["esc"] = {"status": "fail", "why": "bubble did not show on entering the word"}
-        # moving out of the word hides it: Home (no finding at the start of the line). Not End: the caret at
-        # the end touches the " ." finding (a caret at a finding's end is on it), whose bubble then shows.
-        h, _ = enter_word()
-        if h:
-            acts.key("home")
-            hidden, ms = wait_for(lambda: not rw.bubble(), HIDE_MS / 1000)
-            A["move_out"] = {"status": "pass" if hidden else "fail", "hide_ms": ms}
-        else:
-            A["move_out"] = {"status": "fail", "why": "bubble did not show on entering the word"}
-        # Terapkan with the real mouse, then one Ctrl+Z
-        h, _ = enter_word()
-        if h:
-            elems = run_ps(UIA_WIN_PS, rw.out / "A-uia-bubble2.json", rw.out / "tmp", "-Hwnd", h) or []
-            btn = next((e for e in elems if isinstance(e, dict) and e.get("n") == rw.labels["apply"]
-                        and e.get("w", 0) > 0), None)
-            if btn:
-                x, y, how = btn["x"] + btn["w"] // 2, btn["y"] + btn["h"] // 2, "uia"
+            # Esc hides the bubble and still reaches Word (ExtendMode set over COM goes off)
+            h, _ = enter_word()
+            if h:
+                app.Selection.ExtendMode = True
+                still = bool(rw.bubble())
+                acts.key("esc")
+                hidden, ms = wait_for(lambda: not rw.bubble(), 1.0)
+                ext_after = bool(app.Selection.ExtendMode)
+                if ext_after:
+                    app.Selection.ExtendMode = False
+                A["esc"] = {"status": "pass" if hidden and still and not ext_after else "fail", "hide_ms": ms,
+                            "shown_before": still, "extend_after": ext_after}
+                rw.shot("A4-esc")
             else:
-                (x, y), how = apply_button_point(client_rect_screen(h), dpi_of(h)), "layout"
-            target = u32.WindowFromPoint(wintypes.POINT(x, y))
-            if root_of(target) != h:
-                A["apply_click"] = {"status": "fail", "why": f"point ({x},{y}) via {how} is not on the bubble"}
+                A["esc"] = {"status": "fail", "why": "bubble did not show on entering the word"}
+            # moving out of the word hides it: Home (no finding at the start of the line). Not End: the caret at
+            # the end touches the " ." finding (a caret at a finding's end is on it), whose bubble then shows.
+            h, _ = enter_word()
+            if h:
+                acts.key("home")
+                hidden, ms = wait_for(lambda: not rw.bubble(), HIDE_MS / 1000)
+                A["move_out"] = {"status": "pass" if hidden else "fail", "hide_ms": ms}
             else:
-                acts.click(x, y)
-                time.sleep(1.0)
-                got = rw.text().rstrip("\r")
-                rw.shot("A5-applied")
-                f = spike1.focus_of(rw.main)
-                applied = got == s.replace("resiko", "risiko")
-                A["apply_click"] = {"status": "pass" if applied else "fail", "how": how, "point": (x, y),
-                                    "text": got, "focus_after": f}
-                if f["focus"] == "_WwG":
-                    acts.key("ctrl+z")
-                    time.sleep(0.8)
-                    back = rw.text().rstrip("\r")
-                    A["undo"] = {"status": "pass" if back == s else "fail", "text": back}
+                A["move_out"] = {"status": "fail", "why": "bubble did not show on entering the word"}
+            # Terapkan with the real mouse, then one Ctrl+Z
+            h, _ = enter_word()
+            if h:
+                elems = run_ps(UIA_WIN_PS, rw.out / "A-uia-bubble2.json", rw.out / "tmp", "-Hwnd", h) or []
+                btn = next((e for e in elems if isinstance(e, dict) and e.get("n") == rw.labels["apply"]
+                            and e.get("w", 0) > 0), None)
+                if btn:
+                    x, y, how = btn["x"] + btn["w"] // 2, btn["y"] + btn["h"] // 2, "uia"
                 else:
-                    app.ActiveDocument.Undo(1)
-                    A["undo"] = {"status": "fail", "why": f"focus after Terapkan is {f['focus']}, not _WwG"}
-                rw.shot("A6-undo")
-        else:
-            A["apply_click"] = {"status": "fail", "why": "bubble did not show on entering the word"}
+                    (x, y), how = apply_button_point(client_rect_screen(h), dpi_of(h)), "layout"
+                target = u32.WindowFromPoint(wintypes.POINT(x, y))
+                if root_of(target) != h:
+                    A["apply_click"] = {"status": "fail", "why": f"point ({x},{y}) via {how} is not on the bubble"}
+                else:
+                    acts.click(x, y)
+                    time.sleep(1.0)
+                    got = rw.text().rstrip("\r")
+                    rw.shot("A5-applied")
+                    f = spike1.focus_of(rw.main)
+                    applied = got == s.replace("resiko", "risiko")
+                    A["apply_click"] = {"status": "pass" if applied else "fail", "how": how, "point": (x, y),
+                                        "text": got, "focus_after": f}
+                    if f["focus"] == "_WwG":
+                        acts.key("ctrl+z")
+                        time.sleep(0.8)
+                        back = rw.text().rstrip("\r")
+                        A["undo"] = {"status": "pass" if back == s else "fail", "text": back}
+                    else:
+                        app.ActiveDocument.Undo(1)
+                        A["undo"] = {"status": "fail", "why": f"focus after Terapkan is {f['focus']}, not _WwG"}
+                    rw.shot("A6-undo")
+            else:
+                A["apply_click"] = {"status": "fail", "why": "bubble did not show on entering the word"}
         V["A"] = A
 
     if "B" in args.only:
@@ -1452,29 +1534,37 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
         # spelling_errors skipped the call (errors []). The document is Indonesian: the typed text gets id-ID
         # again (as the add-in's proofing.language does), then Word proofs it anew.
         C["typed_lang"] = typed_language(doc)
+        # positive control for every absence check: a word the id-ID speller always flags, in a paragraph of
+        # its own (inserted over COM, not typed), so an empty not-yet-proofed result never counts as "gone"
+        doc.Content.InsertAfter("\r" + CONTROL_WORD)
         doc.Content.LanguageID = LANG_ID
         doc.SpellingChecked = False
+        C["lang_after_retag"] = int(doc.Content.LanguageID)                  # read only (M6)
+        try:
+            C["check_language"] = bool(app.CheckLanguage)                    # "Detect language automatically"
+        except Exception as exc:  # noqa: BLE001
+            C["check_language"] = repr(exc)
         want = ["dimana", "Dimana"] + (["analisa"] if analisa else [])
         if not guard_ok:
             for k in ("underline", "no_restart", "abaikan"):
                 C[k] = {"status": "unmeasured", "why": "no Indonesian proofing tools (speller guard): not called"}
         else:
-            errs, ms = wait_spelling(app, doc.Content, present=want)
+            errs, ms = wait_spelling(app, doc.Content, present=want + [CONTROL_WORD])
             C["underline"] = judge_spelling(errs, present=want)
             C["underline"]["proof_ms"] = ms
             rw.shot("C2-underline")
-            # no restart: the add-in removes its entries, then writes them again from a consent "ya"
+            # no restart: the add-in removes its entries (both case forms leave the list while the control
+            # stays), then writes them again from a consent "ya" (listed again), all without a Word restart
             rw.run("SK_EYD_LexRemoveOwned")
             time.sleep(5)
             doc.SpellingChecked = False
-            removed, _ = wait_spelling(app, doc.Content, absent=["dimana"])
+            removed, _ = wait_spelling(app, doc.Content, present=[CONTROL_WORD], absent=["dimana", "Dimana"])
             rw.run("SK_EYD_SetLexConsent", "ya")
             rw.run("SK_EYD_LexSync")
             time.sleep(5)
             doc.SpellingChecked = False
-            again, ms = wait_spelling(app, doc.Content, present=["dimana"])
-            C["no_restart"] = judge_spelling(again, present=["dimana"])
-            C["no_restart"]["after_remove"] = removed
+            again, ms = wait_spelling(app, doc.Content, present=["dimana", CONTROL_WORD])
+            C["no_restart"] = judge_no_restart(removed, again, CONTROL_WORD)
             C["no_restart"]["proof_ms"] = ms
             # Abaikan over COM removes it
             found = json.loads(rw.run("SK_EYD_CheckDoc") or "null") or {}
@@ -1485,8 +1575,9 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
                 ok = rw.run("SK_EYD_Ignore", f["id"], False)
                 time.sleep(1)
                 doc.SpellingChecked = False
-                after, _ = wait_spelling(app, doc.Content, absent=["dimana"])
-                C["abaikan"] = judge_spelling(after, absent=["dimana"])
+                # only this "dimana" is ignored: "Dimana" stays listed (the control of this check)
+                after, _ = wait_spelling(app, doc.Content, present=["Dimana"], absent=["dimana"])
+                C["abaikan"] = judge_abaikan(again, after)
                 C["abaikan"]["ignore_returned"] = ok
             rw.shot("C3-abaikan")
         V["C"] = C
