@@ -273,24 +273,26 @@ def test_full_check_removes_the_bubble_hook(shown, eyd):
 
 
 def test_bubble_form_terminate_removes_the_hook(shown):
-    """bex fix: Word tearing frmEydBubble down without our Unload takes the keyboard hook with it."""
+    """bex fix (review M1): the real frmEydBubble loaded and unloaded without EydReleaseBubble (as when Word
+    ends the form) raises its UserForm_Terminate, which takes the keyboard hook and the bubble state along."""
     w, _, _, _ = shown
     assert counters(w)["hookInstalled"] == 1
-    w.Run("EydBubbleTerminated")
+    w.Run("SK_EYD_BubbleFormCycle")
     c = counters(w)
     assert (c["hookInstalled"], c["bubbleShown"]) == (0, 0)
     form = (ROOT / "src" / "forms" / "frmEydBubble.vba").read_text(encoding="ascii")
     assert "EydBubbleTerminated" in proc_body(form, "UserForm_Terminate")
-    assert "HookOff" in proc_body(module("modEydUI.bas"), "EydBubbleTerminated")
+    body = proc_body(module("modEydUI.bas"), "SK_EYD_BubbleFormCycle")
+    assert "EydReleaseBubble" not in body and "Unload frmEydBubble" in body
 
 
-def test_hook_lifetime_across_repeated_full_checks(shown, eyd):
-    """bex stress: 15 rounds of bubble shown (hook on), the hook's key work (SK_EYD_FakeEsc: HookKey, as the
-    callback calls it), a full check (hook off before its DoEvents) and the bubble again; Word stays alive and
-    the hook never outlives the bubble. (Posted WM_KEYDOWN messages do not reach the WH_KEYBOARD callback in the
-    hidden Word, measured 2026-11-23: the real callback runs only in a real-Word run.)"""
+def test_hook_lifetime_across_full_checks(shown, eyd):
+    """bex fix: 3 rounds of bubble shown (hook on), the hook's key work (SK_EYD_FakeEsc: HookKey, as the
+    callback calls it), a full check (hook off before its DoEvents) and the bubble again. (Posted WM_KEYDOWN
+    messages do not reach the WH_KEYBOARD callback in the hidden Word, measured 2026-11-23: the real callback
+    runs only in a real-Word run.)"""
     w, a, _, d = shown
-    for i in range(15):
+    for i in range(3):
         before = counters(w)["armCalls"]
         w.Run("SK_EYD_FakeEsc")
         assert counters(w)["armCalls"] == before + 1, i

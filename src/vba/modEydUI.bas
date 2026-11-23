@@ -362,6 +362,14 @@ Public Sub EydReleaseBubble()
     mFormHwnd = 0
 End Sub
 
+' test hook (bex review M1): the real form loaded and unloaded behind modEydUI's back (no EydReleaseBubble),
+' as when Word ends it; its UserForm_Terminate must take the keyboard hook along.
+Public Sub SK_EYD_BubbleFormCycle()
+    If Not SK_IsTestMode() Then Exit Sub             ' test hook: refused outside test mode
+    Load frmEydBubble
+    Unload frmEydBubble
+End Sub
+
 ' frmEydBubble's UserForm_Terminate (also after our own Unload): no hook, no shown bubble, not loaded.
 Public Sub EydBubbleTerminated()
     On Error Resume Next

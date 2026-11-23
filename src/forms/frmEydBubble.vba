@@ -205,8 +205,8 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
     If Cancel = 0 Then ThemeRelease Me                 ' drop the theme handlers (modTheme)
 End Sub
 
-' Word tears the form down without our Unload (Word quits, the add-in is reset): the keyboard hook and the
-' bubble state go with it, so no hook outlives the form (bex fix).
+' The form ends without EydReleaseBubble (Word quits or unloads the form): the keyboard hook and the bubble
+' state go with it, so no hook outlives the form (bex fix). A VBA project reset raises no Terminate.
 Private Sub UserForm_Terminate()
     EydBubbleTerminated
 End Sub
