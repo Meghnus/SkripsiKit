@@ -1079,6 +1079,26 @@ class RealWord:
     def counters(self) -> dict:
         return json.loads(self.run("SK_EYD_Counters"))
 
+    def focus_body(self, acts) -> None:
+        """Keyboard focus back to the document body: the gate's UIA Select leaves it on the ribbon tab, where
+        typed letters act as KeyTips (2026-11-23 run: "H", "SO" opened Sort Text). Esc twice, then a real
+        click at the caret (Window.GetPoint)."""
+        acts.key("esc")
+        acts.key("esc")
+        time.sleep(0.3)
+        pt = get_point(self.app.ActiveWindow, self.app.Selection.Range)
+        if pt is not None:
+            left, top, _w, h = pt
+            acts.click(left + 1, top + max(1, h // 2))
+            time.sleep(0.4)
+        self.check_modal()
+
+    def assert_typed(self, s: str) -> None:
+        """A harness check, not a product one: typed text that never reached the body makes every later
+        check meaningless, so the run stops instead of reporting product failures."""
+        if s not in self.text():
+            raise vq.AbortRun("harness: typed text did not reach the document body (keyboard focus elsewhere)")
+
     def prepare_doc(self, live: bool = True) -> None:
         doc = self.app.ActiveDocument
         doc.Content.LanguageID = 1057
@@ -1129,6 +1149,7 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
         rw.load_addin(dummy)
     rw.check_modal()
     acts = rw.make_acts()
+    rw.focus_body(acts)
     tick = spike1.tick
 
     s = TEXT_A
@@ -1154,6 +1175,7 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
         acts.text(s, delay=0.06)
         time.sleep(3)
         rw.shot("A1-typed")
+        rw.assert_typed(s)
         presses, entered = [], None
         for _ in range(len(s)):
             t = acts.key("left")
@@ -1355,6 +1377,7 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
     rw.prepare_doc(live=True)
     rw.check_modal()
     acts = rw.make_acts()
+    rw.focus_body(acts)
     doc = app.ActiveDocument
     lex_path = Path(json.loads(rw.run("SK_EYD_LexPathInfo") or "{}").get("path") or LEX)
     analisa = "analisa" in (lex_entries(lex_path.read_bytes()) if lex_path.exists() else [])
@@ -1366,6 +1389,7 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
         acts.text(line, delay=0.06)
         time.sleep(3)
         rw.shot("C2-underline")
+        rw.assert_typed(line)
         want = ["dimana", "Dimana"] + (["analisa"] if analisa else [])
         if not guard_ok:
             for k in ("underline", "no_restart", "abaikan"):
