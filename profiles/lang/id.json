@@ -319,7 +319,7 @@
  "msg.eyd.clearAllAsk": "Dokumen ini tidak punya catatan tanda abaikan SkripsiKit, tetapi ada {0} bagian teks bertanda 'Jangan periksa ejaan' (misalnya dari teks yang ditempel).\r\rHapus semua tanda itu di isi dokumen agar teksnya diperiksa lagi?",
  "msg.eyd.marksCleared": "Tanda abaikan EYD dihapus dari {0} bagian teks.",
  "msg.eyd.lexConsent": "SkripsiKit dapat memasukkan kata tidak baku dari daftarnya (misalnya analisa, dimana) ke kamus pengecualian Word. Word lalu menggarisbawahi kata itu dengan garis merah saat Anda mengetik, di semua dokumen. Pilihan ini dapat dimatikan lagi kapan saja.\nTambahkan kata tidak baku ke kamus Word?",
- "msg.eyd.lexDone": "Selesai. Garis bawah untuk kata tidak baku muncul dalam beberapa detik. Kalau belum muncul, klik Periksa EYD.",
+ "msg.eyd.lexDone": "Selesai. Garis bawah merah Word untuk kata tidak baku muncul setelah Word ditutup dan dibuka lagi. Sampai saat itu, Periksa EYD, gelembung, dan panel SkripsiKit tetap menandai kata-kata itu.",
  "msg.eyd.noIdProofing": "Garis bawah Word untuk kata tidak baku butuh alat pemeriksa bahasa Indonesia di Office. Gelembung dan panel SkripsiKit tetap jalan.",
  "msg.eyd.lexSpellOff": "Pemeriksaan ejaan saat mengetik di Word sedang mati. Tanpa itu Word tidak menampilkan garis bawah, tetapi gelembung, panel, dan menu klik kanan SkripsiKit tetap jalan.",
  "msg.eyd.lexSpellBox": "Nyalakan pemeriksaan ejaan saat mengetik",

@@ -794,3 +794,10 @@ def test_launch4_text_holds_the_lex_words():
     assert all(w in rw.TEXT_C4.split(" ") or w + "." in rw.TEXT_C4 for w in rw.LEX_WORDS)
     src = inspect.getsource(rw.scenario_c4)
     assert "TEXT_C4" in src and "TEXT_C +" not in src
+
+
+def test_launch4_add_is_info_only():
+    """RW1-5: the in-session add is recorded (judged kept), never pass or fail."""
+    import inspect
+    src = inspect.getsource(rw.scenario_c4)
+    assert 'C["no_restart"]["status"] = "info"' in src and '["judged"]' in src

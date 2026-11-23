@@ -1865,6 +1865,10 @@ def scenario_c4(rw: RealWord, at_launch: dict, removed_l3: int | None = None) ->
         doc.SpellingChecked = False                      # diagnosis only: neither Word nor the add-in listed them
         forced, _ = wait_spelling(app, doc.Content, present=want)
     C["no_restart"] = judge_no_restart(before, after, CONTROL_WORD, forced, facts=facts, at_launch=at_launch)
+    # RW1-5 (runs 7, 8: not listed in the session, replace and in-place writes alike): the product promises the
+    # Word underline after a Word restart (msg.eyd.lexDone); the in-session add is recorded, never judged
+    C["no_restart"]["judged"] = C["no_restart"]["status"]
+    C["no_restart"]["status"] = "info"
     rw.shot("C4-consent")
     # withdrawal in the session (eyd.lexToggle off: owned entries removed, refresh armed): recorded only
     rw.run("SK_Run", "eyd.lexToggle")

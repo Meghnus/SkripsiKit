@@ -250,7 +250,7 @@ def test_missing_proofing_tells_user_once(lex, new_doc):
     assert not lex.path.exists()
 
 
-def test_lex_write_message_has_no_restart(lex, new_doc):
+def test_lex_write_message_names_the_word_restart(lex, new_doc):
     id_doc(new_doc, ["Data dimana diolah."])
     lex.consent("")
     run(lex.word, "eyd.check")
@@ -259,8 +259,12 @@ def test_lex_write_message_has_no_restart(lex, new_doc):
     for ui in ("id", "en"):
         for key in ("msg.eyd.lexConsent", "msg.eyd.lexDone", "msg.eyd.noIdProofing", "msg.eyd.lexSpellOff"):
             text = lang(key, ui).lower()
-            assert not any(w in text for w in RESTART_WORDS), (ui, key)
+            if key != "msg.eyd.lexDone":
+                assert not any(w in text for w in RESTART_WORDS), (ui, key)
+        # RW1-5 (real-Word runs 7, 8): Word reads the exclusion .lex when it starts, not in the session
         assert "Periksa EYD" in lang("msg.eyd.lexDone", ui)
+    assert "ditutup dan dibuka lagi" in lang("msg.eyd.lexDone", "id")
+    assert "closed and opened again" in lang("msg.eyd.lexDone", "en")
 
 
 # ---------- what is written ----------
