@@ -101,6 +101,9 @@ BUBBLE_MS = 300
 X_AFTER_LEFT_MS = 100
 HIDE_MS = 1500
 TICK_MAX_MS = 50.0
+SETTLE_S = 3.0          # after an edit: idle 700 ms + the 1 s tick + the 1.5 s scan gap, then the model is fresh
+PROOF_S = 15.0          # Word's background speller: SpellingErrors is polled this long for the expected words
+LANG_ID = 1057          # wdIndonesian
 
 
 # ====================================================================== registry snapshot / restore
@@ -415,8 +418,12 @@ def judge_menu(names: list[str], ours: list[str], mode: str, spell_pairs=SPELL_P
     return res
 
 
-def judge_spelling(errors: list[str], present=(), absent=()) -> dict:
-    """SpellingErrors expectations, case sensitive (the .lex holds both case forms)."""
+def judge_spelling(errors: list[str] | None, present=(), absent=()) -> dict:
+    """SpellingErrors expectations, case sensitive (the .lex holds both case forms). None: the speller was not
+    called (the text is not id-ID), so nothing was measured (an empty list would pass any "absent")."""
+    if errors is None:
+        return {"status": "unmeasured", "why": "SpellingErrors not called: the range is not id-ID (speller guard)",
+                "errors": None}
     missing = [w for w in present if w not in errors]
     unexpected = [w for w in absent if w in errors]
     return {"status": "pass" if not missing and not unexpected else "fail", "errors": errors,
@@ -536,11 +543,12 @@ Plan (each launch: no foreign WINWORD; /x /w; 15 s; exactly one blank Document; 
      A  DocVar SkripsiKit.Profile; type "{a}"; Left until the bubble shows in "resiko" (<= {bms} ms);
         bubble below caret (GetGUIThreadInfo rcCaret, <= one line); focus _WwG; title resiko -> risiko;
         Left + "x" within {xms} ms: x lands, first key hides the bubble; F8 ExtendMode (record);
-        Esc hides (and reaches Word); End (out of the word) hides; Terapkan by real mouse; one Ctrl+Z
+        Esc hides (and reaches Word); Home (out of the word) hides; Terapkan by real mouse; one Ctrl+Z
      B  dummy OnTime armed; 200 characters; ticksRun > 0, all skipped, scanned 0, <= {tms} ms, armCalls;
         dummy cancelled (record); foreign-input re-check after the final wait (void)
   2  launch 2  C1 settings.json eyd.lexConsent = "ya"; eyd.check (worker thread); .lex has dimana/Dimana
-  3  launch 3  C2 spell-as-you-type on; type "Hasil dimana ini. Dimana lagi."; SpellingErrors (speller guard);
+  3  launch 3  C2 spell-as-you-type on; type "Hasil dimana ini. Dimana lagi."; tag it id-ID (the input
+        language tags typed text); SpellingErrors polled (speller guard);
         no-restart: remove owned entries -> recheck -> consent from the add-in -> 5 s -> recheck lists it;
         Abaikan (SK_EYD_Ignore) removes "dimana"
      D  right-click (real mouse at Window.GetPoint): plain, underlined Dimana (spelling block first, ours
@@ -842,13 +850,46 @@ def find_in(rng, word: str):
 
 def spelling_errors(app, rng) -> list[str] | None:
     """rng.SpellingErrors after the speller guard (Spike 3): the range is id-ID and Word has Indonesian
-    proofing tools and the add-in's guard agrees; None (not called) otherwise."""
-    if int(rng.LanguageID) != 1057:
+    proofing tools and the add-in's guard agrees; None (not called) otherwise. A range of mixed languages
+    reads LanguageID 9999999 (wdUndefined): not called either."""
+    if int(rng.LanguageID) != LANG_ID:
         return None
-    if app.Languages(1057).ActiveSpellingDictionary is None:
+    if app.Languages(LANG_ID).ActiveSpellingDictionary is None:
         return None
     errs = rng.SpellingErrors
     return [errs(i).Text for i in range(1, errs.Count + 1)]
+
+
+def spelling_settled(errors: list[str] | None, present=(), absent=()) -> bool:
+    """The speller result shows what is waited for (pure: offline test)."""
+    if errors is None:
+        return False
+    return all(w in errors for w in present) and not any(w in errors for w in absent)
+
+
+def wait_spelling(app, rng, present=(), absent=(), timeout: float = PROOF_S):
+    """(errors, ms): SpellingErrors polled until it lists every word of present and none of absent, or the
+    timeout (Word proofs in the background); the last result either way (None: the speller was not called)."""
+    t0 = time.perf_counter()
+    while True:
+        errs = spelling_errors(app, rng)
+        ms = round((time.perf_counter() - t0) * 1000)
+        if spelling_settled(errs, present, absent) or errs is None or time.perf_counter() - t0 > timeout:
+            return errs, ms
+        time.sleep(0.5)
+
+
+def typed_language(doc) -> dict:
+    """The language Word gave the typed text (first paragraph; 9999999 = mixed) and what the first word and
+    the paragraph mark carry: the evidence for an input-language tag."""
+    p = doc.Paragraphs(1).Range
+    out = {"paragraph": int(p.LanguageID)}
+    try:
+        out["first_word"] = int(doc.Range(p.Start, p.Start + 1).LanguageID)
+        out["paragraph_mark"] = int(doc.Range(p.End - 1, p.End).LanguageID)
+    except Exception as exc:  # noqa: BLE001
+        out["error"] = repr(exc)
+    return out
 
 
 # ====================================================================== real Word session
@@ -1176,17 +1217,28 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
         time.sleep(3)
         rw.shot("A1-typed")
         rw.assert_typed(s)
-        presses, entered = [], None
+        A["typed_lang"] = typed_language(app.ActiveDocument)
+        # Left until the caret is inside "resiko". TEXT_A has findings nearer the end (" .", "di analisis"):
+        # their bubbles may show on the way (2026-11-23 run: the walk stopped on " ."), so the timing is taken
+        # only from the key that reaches "resiko" (the caret touches it at its end, b), after any earlier
+        # bubble has gone.
+        presses, entered, walked = [], None, []
         for _ in range(len(s)):
             t = acts.key("left")
-            h, ms = wait_for(rw.bubble, 0.45)
             pos = sel()
-            at = (rw.run("SK_EYD_BubbleProbe") or "null") != "null"     # the product: a finding at the caret
-            presses.append({"t": t, "sel": pos, "visible_ms": ms, "finding_at_caret": at})
-            if at and entered is None:
+            if pos > b:
+                walked.append(pos)
+                if pos == b + 1:
+                    wait_for(lambda: not rw.bubble(), 1.5)
+                continue
+            h, ms = wait_for(rw.bubble, 0.45)
+            probe = json.loads(rw.run("SK_EYD_BubbleProbe") or "null") or {}     # the product's finding at the caret
+            presses.append({"t": t, "sel": pos, "visible_ms": ms, "teks": probe.get("teks")})
+            if entered is None and probe.get("teks") == "resiko":
                 entered = presses[-1]
-            if h or pos <= a:
+            if pos < b:
                 break
+        A["walked"] = walked
         A["presses"] = presses
         first = next((p for p in presses if p["visible_ms"] is not None), None)
         if entered and first is entered:
@@ -1212,11 +1264,12 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
             A["title"] = {"status": "pass" if (uia_title or probe_ok) else "fail", "uia": uia_title,
                           "probe": {"teks": probe.get("teks"), "saran": sar}, "uia_names": names[:20]}
             rw.shot("A2-bubble")
-            # "x" straight after a Left inside the word: no lost character, the first key hides the bubble
+            # "x" straight after a Left inside the word: no lost character, the first key hides the bubble.
+            # The x is a real key (VK "X", as a keyboard sends it), not a Unicode character (VK_PACKET).
             pos = sel()
             key = "left" if pos - 1 > a else "right"
             t_key = acts.key(key)
-            t_x = acts.text("x", delay=0)
+            t_x = acts.key("x")
             gap = (t_x - t_key) & 0xFFFFFFFF
             newpos = pos - 1 if key == "left" else pos + 1
             hidden, hide_ms = wait_for(lambda: not rw.bubble(), HIDE_MS / 1000)
@@ -1230,6 +1283,9 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
             acts.key("backspace")
             time.sleep(0.5)
             A["x_removed"] = {"status": "pass" if rw.text().rstrip("\r") == s else "fail"}
+            # the paragraph changed twice: until the live tick re-checked it (after an idle pause) the model
+            # holds no finding there (F52), and entering the word shows nothing (2026-11-23 run: esc)
+            time.sleep(SETTLE_S)
         else:
             for k in ("geometry", "focus", "title", "x_after_key", "first_key_hides"):
                 A[k] = {"status": "fail", "why": "no bubble"}
@@ -1261,10 +1317,11 @@ def scenario_ab(rw: RealWord, args, dummy: Path | None) -> dict:
             rw.shot("A4-esc")
         else:
             A["esc"] = {"status": "fail", "why": "bubble did not show on entering the word"}
-        # moving out of the word hides it
+        # moving out of the word hides it: Home (no finding at the start of the line). Not End: the caret at
+        # the end touches the " ." finding (a caret at a finding's end is on it), whose bubble then shows.
         h, _ = enter_word()
         if h:
-            acts.key("end")
+            acts.key("home")
             hidden, ms = wait_for(lambda: not rw.bubble(), HIDE_MS / 1000)
             A["move_out"] = {"status": "pass" if hidden else "fail", "hide_ms": ms}
         else:
@@ -1388,26 +1445,37 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
         line = "Hasil dimana ini. Dimana lagi." + (" Hasil analisa ini." if analisa else "")
         acts.text(line, delay=0.06)
         time.sleep(3)
-        rw.shot("C2-underline")
+        rw.shot("C2-typed")
         rw.assert_typed(line)
+        # 2026-11-23 run: Word tags typed text with the input language (an ENG keyboard: en-US), whatever
+        # prepare_doc set before, so the English speller drew the squiggles and the id-ID guard of
+        # spelling_errors skipped the call (errors []). The document is Indonesian: the typed text gets id-ID
+        # again (as the add-in's proofing.language does), then Word proofs it anew.
+        C["typed_lang"] = typed_language(doc)
+        doc.Content.LanguageID = LANG_ID
+        doc.SpellingChecked = False
         want = ["dimana", "Dimana"] + (["analisa"] if analisa else [])
         if not guard_ok:
             for k in ("underline", "no_restart", "abaikan"):
                 C[k] = {"status": "unmeasured", "why": "no Indonesian proofing tools (speller guard): not called"}
         else:
-            C["underline"] = judge_spelling(spelling_errors(app, doc.Content) or [], present=want)
+            errs, ms = wait_spelling(app, doc.Content, present=want)
+            C["underline"] = judge_spelling(errs, present=want)
+            C["underline"]["proof_ms"] = ms
+            rw.shot("C2-underline")
             # no restart: the add-in removes its entries, then writes them again from a consent "ya"
             rw.run("SK_EYD_LexRemoveOwned")
             time.sleep(5)
             doc.SpellingChecked = False
-            removed = spelling_errors(app, doc.Content) or []
+            removed, _ = wait_spelling(app, doc.Content, absent=["dimana"])
             rw.run("SK_EYD_SetLexConsent", "ya")
             rw.run("SK_EYD_LexSync")
             time.sleep(5)
             doc.SpellingChecked = False
-            again = spelling_errors(app, doc.Content) or []
+            again, ms = wait_spelling(app, doc.Content, present=["dimana"])
             C["no_restart"] = judge_spelling(again, present=["dimana"])
             C["no_restart"]["after_remove"] = removed
+            C["no_restart"]["proof_ms"] = ms
             # Abaikan over COM removes it
             found = json.loads(rw.run("SK_EYD_CheckDoc") or "null") or {}
             f = next((x for x in found.get("findings", []) if x.get("teks") == "dimana"), None)
@@ -1417,7 +1485,7 @@ def scenario_c2_d(rw: RealWord, args) -> dict:
                 ok = rw.run("SK_EYD_Ignore", f["id"], False)
                 time.sleep(1)
                 doc.SpellingChecked = False
-                after = spelling_errors(app, doc.Content) or []
+                after, _ = wait_spelling(app, doc.Content, absent=["dimana"])
                 C["abaikan"] = judge_spelling(after, absent=["dimana"])
                 C["abaikan"]["ignore_returned"] = ok
             rw.shot("C3-abaikan")

@@ -232,6 +232,57 @@ def test_spelling_expectations_case_sensitive():
     assert rw.judge_spelling(["dimana"], absent=["dimana"])["status"] == "fail"
 
 
+def test_spelling_not_called_is_unmeasured():
+    """2026-11-23 run: typed text tagged en-US made the guard skip SpellingErrors; [] then failed "present" and
+    passed "absent" (Abaikan) without measuring anything. None is "unmeasured" now."""
+    for kw in ({"present": ["dimana"]}, {"absent": ["dimana"]}):
+        assert rw.judge_spelling(None, **kw)["status"] == "unmeasured"
+    assert rw.spelling_settled(None) is False
+    assert rw.spelling_settled(["dimana", "Dimana"], present=["dimana"], absent=["analisa"]) is True
+    assert rw.spelling_settled(["Dimana"], present=["dimana"]) is False
+    assert rw.spelling_settled(["dimana"], absent=["dimana"]) is False
+
+
+class _Errs:
+    def __init__(self, words):
+        self.words = words
+        self.Count = len(words)
+
+    def __call__(self, i):
+        return type("E", (), {"Text": self.words[i - 1]})()
+
+
+class _Rng:
+    def __init__(self, lang, results):
+        self.LanguageID, self.results, self.calls = lang, list(results), 0
+
+    @property
+    def SpellingErrors(self):
+        self.calls += 1
+        return _Errs(self.results.pop(0) if len(self.results) > 1 else self.results[0])
+
+
+class _App:
+    def __init__(self, dictionary=True):
+        self.d = dictionary
+
+    def Languages(self, lid):
+        return type("L", (), {"ActiveSpellingDictionary": object() if self.d else None})()
+
+
+def test_spelling_errors_guard_and_polling():
+    """Only an id-ID range (not a mixed one: wdUndefined) with an Indonesian dictionary is asked; wait_spelling
+    polls until Word's background speller lists the words."""
+    assert rw.spelling_errors(_App(), _Rng(9999999, [["dimana"]])) is None
+    assert rw.spelling_errors(_App(), _Rng(1033, [["dimana"]])) is None
+    assert rw.spelling_errors(_App(False), _Rng(1057, [["dimana"]])) is None
+    rng = _Rng(1057, [[], ["dimana", "Dimana"]])
+    errs, ms = rw.wait_spelling(_App(), rng, present=["dimana", "Dimana"], timeout=5)
+    assert errs == ["dimana", "Dimana"] and rng.calls == 2 and ms >= 400
+    errs, _ = rw.wait_spelling(_App(), _Rng(1033, [["dimana"]]), present=["dimana"], timeout=5)
+    assert errs is None
+
+
 def test_typing_ticks_judge():
     c = {"ticksRun": 4, "armCalls": 5, "ticksSkippedTyping": 4, "ticksScanned": 0, "tickMaxMs": 3.2}
     r = rw.judge_typing_ticks(c)
