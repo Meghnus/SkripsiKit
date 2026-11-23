@@ -187,6 +187,8 @@ Public Function EydCheckDocument(ByVal doc As Document) As Object
     If gEydBusy Then Exit Function
     If doc Is Nothing Then Exit Function
     gEydBusy = True
+    EydHideBubble                                       ' bex fix: the model is replaced (the shown finding goes
+                                                        ' stale) and no keyboard hook stays across this DoEvents
     EydRecoverReset                                     ' re-review: no carried recovery state (the model is new)
     EnsureState
     t0 = Timer

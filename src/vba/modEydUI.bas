@@ -13,8 +13,9 @@ Option Explicit
 '     _WwG) gives the focus back to the text in 0 to 16 ms with no lost character. The OpusApp handle is
 '     read late-bound (Window.Hwnd exists from Word 2013; an early-bound call does not compile on Word
 '     2010); Word 2010 takes the foreground window or a FindWindow of this process.
-'   - Esc and typing: a thread-local WH_KEYBOARD hook lives only while the bubble shows (removed on hide
-'     and on EydShutdown). Its callback never swallows a key (CallNextHookEx), is not re-entrant, shows no
+'   - Esc and typing: a thread-local WH_KEYBOARD hook lives only while the bubble shows (removed on hide,
+'     at the start of a full check (EydCheckDocument), on the form's Terminate and on EydShutdown).
+'     Its callback never swallows a key (CallNextHookEx), is not re-entrant, shows no
 '     dialog and touches no form: on Esc or a typed character key it sets a flag and calls EydArmTick 0,
 '     so the EYD tick itself (SK_EYD_LiveTick, Word's one OnTime slot, Task 27 coexistence rule) hides
 '     the bubble. Typing raises no selection event (Spike 1 finding 5), hence the hook.
@@ -357,6 +358,17 @@ Public Sub EydReleaseBubble()
     EydHideBubble
     HookOff
     If mLoaded Then Unload frmEydBubble
+    mLoaded = False
+    mFormHwnd = 0
+End Sub
+
+' frmEydBubble's UserForm_Terminate (also after our own Unload): no hook, no shown bubble, not loaded.
+Public Sub EydBubbleTerminated()
+    On Error Resume Next
+    HookOff
+    mShown = False
+    mShownId = ""
+    mHideDue = False
     mLoaded = False
     mFormHwnd = 0
 End Sub

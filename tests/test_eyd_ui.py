@@ -260,6 +260,52 @@ def test_hook_only_while_bubble_shows(shown):
     assert (counters(w)["hookInstalled"], counters(w)["bubbleShown"]) == (0, 0)
 
 
+def test_full_check_removes_the_bubble_hook(shown, eyd):
+    """bex fix: a full check replaces the model (the shown finding goes stale) and runs DoEvents; the bubble
+    and its WH_KEYBOARD hook are gone before it, so no hook callback runs nested in the check."""
+    w, _, _, _ = shown
+    assert counters(w)["hookInstalled"] == 1
+    eyd.doc_check()
+    c = counters(w)
+    assert (c["hookInstalled"], c["bubbleShown"]) == (0, 0)
+    body = proc_body(module("modEyd.bas"), "EydCheckDocument")
+    assert body.index("gEydBusy = True") < body.index("EydHideBubble") < body.index("ColdLoad")
+
+
+def test_bubble_form_terminate_removes_the_hook(shown):
+    """bex fix: Word tearing frmEydBubble down without our Unload takes the keyboard hook with it."""
+    w, _, _, _ = shown
+    assert counters(w)["hookInstalled"] == 1
+    w.Run("EydBubbleTerminated")
+    c = counters(w)
+    assert (c["hookInstalled"], c["bubbleShown"]) == (0, 0)
+    form = (ROOT / "src" / "forms" / "frmEydBubble.vba").read_text(encoding="ascii")
+    assert "EydBubbleTerminated" in proc_body(form, "UserForm_Terminate")
+    assert "HookOff" in proc_body(module("modEydUI.bas"), "EydBubbleTerminated")
+
+
+def test_hook_lifetime_across_repeated_full_checks(shown, eyd):
+    """bex stress: 15 rounds of bubble shown (hook on), the hook's key work (SK_EYD_FakeEsc: HookKey, as the
+    callback calls it), a full check (hook off before its DoEvents) and the bubble again; Word stays alive and
+    the hook never outlives the bubble. (Posted WM_KEYDOWN messages do not reach the WH_KEYBOARD callback in the
+    hidden Word, measured 2026-11-23: the real callback runs only in a real-Word run.)"""
+    w, a, _, d = shown
+    for i in range(15):
+        before = counters(w)["armCalls"]
+        w.Run("SK_EYD_FakeEsc")
+        assert counters(w)["armCalls"] == before + 1, i
+        found = eyd.doc_check()["findings"]
+        c = counters(w)
+        assert (c["hookInstalled"], c["bubbleShown"]) == (0, 0), i
+        a = next(f for f in found if f["teks"] == "resiko")
+        d.Range(8, 8).Select()
+        w.Run("EydHideBubble")
+        assert w.Run("SK_EYD_ShowBubbleFor", a["id"]) is True, i
+        assert counters(w)["hookInstalled"] == 1, i
+    w.Run("EydHideBubble")
+    assert counters(w)["hookInstalled"] == 0
+
+
 def test_esc_hook_arms_only_the_eyd_tick(shown):
     w, _, _, _ = shown
     before = counters(w)["armCalls"]

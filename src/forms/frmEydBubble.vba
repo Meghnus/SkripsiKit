@@ -205,6 +205,12 @@ Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
     If Cancel = 0 Then ThemeRelease Me                 ' drop the theme handlers (modTheme)
 End Sub
 
+' Word tears the form down without our Unload (Word quits, the add-in is reset): the keyboard hook and the
+' bubble state go with it, so no hook outlives the form (bex fix).
+Private Sub UserForm_Terminate()
+    EydBubbleTerminated
+End Sub
+
 ' Title bar colours and the focus ring of the form theme (modTheme), once the form is shown.
 Private Sub UserForm_Activate()
     ThemeActivate Me
