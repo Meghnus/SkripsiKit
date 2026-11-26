@@ -1,4 +1,5 @@
 import base64
+import json
 import gc
 import os
 import shutil
@@ -219,6 +220,7 @@ class _Session:
             _try_run(w, "SK_SetHome", str(home))
             # F11: every .lex write of the session goes to the temp home, never to Word's real file
             _try_run(w, "SK_EYD_SetLexPath", str(home / "lex.lex"))
+            self.home = home
             w.Run("SK_ResetStartedFlag")
             w.Run("SK_Startup")
         except BaseException:
@@ -313,6 +315,29 @@ def word(tmp_path_factory):
         pytest.exit("VBA dialog: " + " || ".join(_DOG.messages), returncode=3)
 
 
+def _live_on_unless_set(sess):
+    """eyd.live is off by default since 2026-11-26 (owner: VBE7 crash risk). The suite was written with it on,
+    and Word or several tests (re)write settings.json, so before each test eyd.live is set to true. Tests of
+    the defaults or of live off write their own settings inside the test."""
+    home = getattr(sess, "home", None)
+    if home is None:
+        return
+    path = Path(home) / "settings.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig")) if path.exists() else {}
+    except (OSError, ValueError):
+        return                                   # a test left a broken file on purpose: leave it
+    if not isinstance(data, dict):
+        return
+    eyd = data.get("eyd")
+    if isinstance(eyd, dict) and eyd.get("live") is True:
+        return
+    data["eyd"] = dict(eyd) if isinstance(eyd, dict) else {}
+    data["eyd"]["live"] = True
+    path.write_text(json.dumps(data), encoding="utf-8")
+    _try_run(sess.app, "SK_ReloadSettings")
+
+
 @pytest.fixture(autouse=True)
 def _no_vba_dialog(request):
     if _SESSION is not None and _SESSION.dead():   # crashed during an earlier test: fresh Word
@@ -322,6 +347,7 @@ def _no_vba_dialog(request):
         # a test's Ask / old-document answer (SK_SetTestAnswer False, SK_SetTestChoice) must not
         # leak into the next test: it cancelled the next styling action (test_keys after test_forms)
         _try_run(_SESSION.app, "SK_SetTestMode", True)
+        _live_on_unless_set(_SESSION)
     yield
     _STALL.disarm()
     if _DOG is not None and _DOG.messages:

@@ -323,6 +323,7 @@
  "msg.eyd.clearAllAsk": "This document has no SkripsiKit record of ignore marks, but {0} parts of its text are marked 'Do not check spelling' (for example pasted text).\r\rRemove all those marks in the document body so the text is checked again?",
  "msg.eyd.marksCleared": "EYD ignore marks removed from {0} parts of the text.",
  "msg.eyd.lexConsent": "SkripsiKit can add the non-standard words from its list (for example analisa, dimana) to Word's exclusion dictionary. Word then underlines those words in red as you type, in every document. You can switch this off again at any time.\nAdd the non-standard words to Word's dictionary?",
+ "msg.eyd.liveOn": "Check as you type is on.\rOn some computers with 64-bit Word, checking as you type can make Word close suddenly. Save your document often and set AutoRecover to every minute: File > Options > Save. Switch it off with the same button if Word keeps closing.",
  "msg.eyd.lexDone": "Done. Word's red underline for non-standard words appears after Word is closed and opened again. Until then, Check EYD (Periksa EYD), the bubble and the panel still mark these words.",
  "msg.eyd.noIdProofing": "Word's underline for non-standard words needs the Indonesian proofing tools of Office. The SkripsiKit bubble and panel still work.",
  "msg.eyd.lexSpellOff": "Word's check spelling as you type is off. Without it Word shows no underline, but the SkripsiKit bubble, panel and right-click menu still work.",

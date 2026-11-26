@@ -985,6 +985,18 @@ def test_eyd_setting_toggles(eyd, new_doc):
             assert json.loads(eyd.word.Run("SK_EYD_Setting", name)) is want, action
 
 
+def test_live_is_off_by_default_and_switching_it_on_warns(eyd, new_doc):
+    """Owner 2026-11-26: eyd.live off by default (VBE7 crash risk); switching it on says so and advises
+    AutoRecover."""
+    new_doc(["x"])
+    eyd.word.Run("SK_ClearLastMessage")
+    with eyd_setting(eyd, "live", "false"):
+        msg = run(eyd.word, "eyd.toggleLive")                    # run() returns the action's message
+        assert json.loads(eyd.word.Run("SK_EYD_Setting", "live")) is True
+        assert "AutoRecover" in msg and "tertutup mendadak" in msg
+        assert run(eyd.word, "eyd.toggleLive") == ""             # off again: no warning
+
+
 def test_doc_language_from_last_full_check(eyd, new_doc):
     b = DocBuilder(new_doc())
     for _ in range(3):

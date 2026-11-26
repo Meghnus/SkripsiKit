@@ -1224,7 +1224,7 @@ End Function
 Public Function EydDefaultSettings() As Object
     Dim d As Object
     Set d = NewDict()
-    d("live") = True
+    d("live") = False                       ' owner 2026-11-26: off by default (VBE7 crash risk on 64-bit Word)
     d("advanced") = False
     d("skipItalic") = False
     Set d("disabledRules") = New Collection

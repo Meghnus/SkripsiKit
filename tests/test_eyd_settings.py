@@ -251,19 +251,19 @@ def test_default_settings_values(word, zz):
                                         "lexOwned", "lexCreated", "lexDataVersion", "tickSeconds",
                                         "pendingUserName", "enabledRules", "shortcut", "shortcutChosen",
                                         "noIdNotice")] == \
-        [True, False, False, [], "", [], False, "", 1, "", [], "", "", False]
+        [False, False, False, [], "", [], False, "", 1, "", [], "", "", False]   # live off (owner, 2026-11-26)
     assert _setting(word, "kbbiUrl") == "https://kbbi.kemendikdasmen.go.id/entri/{0}"
 
 
 def test_partial_eyd_settings_fall_back(word, zz):
-    _put_settings(word, {"eyd": {"live": False}})
-    assert _setting(word, "live") is False
+    _put_settings(word, {"eyd": {"live": True}})
+    assert _setting(word, "live") is True
     assert _setting(word, "kbbiUrl") == "https://kbbi.kemendikdasmen.go.id/entri/{0}"
     assert _setting(word, "lexCreated") is False
     assert _setting(word, "disabledRules") == []
     word.Run("SK_EYD_SetSetting", "advanced", "true")
     assert _setting(word, "advanced") is True
-    assert _setting(word, "live") is False                      # the partial block is kept
+    assert _setting(word, "live") is True                       # the partial block is kept
 
 
 def test_disabled_rule_hidden(word, zz):
@@ -332,14 +332,14 @@ def test_kamus_saya_suppresses_word_findings(word, zz):
 def test_reset_keeps_lex_keys(word, zz):
     from conftest import run
     _put_settings(word, {"keysProfile": "alt",
-                         "eyd": {"lexConsent": "ya", "lexOwned": ["id.lex"], "lexCreated": True, "live": False}})
+                         "eyd": {"lexConsent": "ya", "lexOwned": ["id.lex"], "lexCreated": True, "live": True}})
     word.Run("SK_SetTestAnswer", True)
     run(word, "settings.reset")
     assert word.Run("SK_GetSetting", "keysProfile") == "ctrl"
     assert _setting(word, "lexConsent") == "ya"
     assert _setting(word, "lexOwned") == ["id.lex"]
     assert _setting(word, "lexCreated") is True
-    assert _setting(word, "live") is True                                        # everything else is reset
+    assert _setting(word, "live") is False                                       # everything else is reset
 
 
 # ---------------------------------------------------------------- Task 13 fix round 2 (M2)

@@ -333,6 +333,7 @@ Public Sub EydToggleLive()
     isOn = Not LiveOn()
     SetEydSetting "live", isOn
     If isOn Then
+        Notify T("msg.eyd.liveOn")               ' crash risk + AutoRecover advice, each time it is switched on
         EydScheduleTick
     Else
         CancelTick
