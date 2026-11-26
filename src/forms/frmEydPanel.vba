@@ -3,18 +3,26 @@ Option Explicit
 ' Task 31: the EYD findings panel (spec 3.2). Modeless, at the right edge of Word's window, movable;
 ' modEydUI opens, places, refreshes and closes it (EydOpenPanel, EydPanelChanged, EydClosePanel). It lists
 ' the findings of the active document's model; it never reads the document text itself.
-'   lblSummary   the count per group; or a block of "Terapkan semua yang aman" (R2), the confirm text, or
+'   lblSummary   the count per group; or a block of "Terapkan yang dipilih" (R2), the confirm text, or
 '                a note (the result of the last run, a changed list) in front of the counts
 '   cboGroup     filter: "Semua (n)", then "<group> (n)"; hidden second column: the group key ("" = all)
+'   chkAll       "Pilih semua": ticks every tickable row (A and B), or unticks all
 '   lstFindings  quote (at most 40 chars) | suggestion (the bubble's text: "Hapus" for "") | category |
 '                hidden finding id. A click selects the finding's text and shows the bubble on it.
+'                ListStyle Option + MultiSelect Multi draws a tick on every row: MSForms has no separate
+'                hit area, so one click both navigates and toggles the row's tick (GuardTick unticks what
+'                may never be picked); a tick is lstFindings.Selected(i).
+'                Tickable (EydBulkEligible): category A or B, a first suggestion, not mixed formatting,
+'                not refused by the Task 22 rule; hint rows and C rows are never tickable. After every
+'                fill the A rows are ticked, the B rows are not.
 '   row buttons  Terapkan, Abaikan, Abaikan semua, Lihat di KBBI, Kaidah EYD, Matikan aturan ini, Tambah ke
 '                kamus saya: through the bubble's own actions (EydPanelAct); shown only when they apply
-'   btnApplySafe "Terapkan semua yang aman (n)", hidden below Word 2010 (P13): ApplySafeAllowed (2
-'                arguments; the Track Changes question is SK_EYD_ApplySafe's own), then the confirm mode:
-'                the same list shows SK_EYD_SafeList, with chkTrack, btnConfirm "Terapkan (n)", btnCancel.
-'                Terapkan applies only when the safe list is still exactly the one shown (review C1).
-'   chkLiveDoc   EydLiveFor (P1); a click runs eyd.toggleLiveDoc; disabled while eyd.live is off
+'   btnApplySafe "Terapkan yang dipilih (n)" (n = ticked rows; disabled at 0), hidden below Word 2010
+'                (P13): ApplySafeAllowed (2 arguments; the Track Changes question is SK_EYD_ApplyPicked's
+'                own), then the confirm mode: the same list shows SK_EYD_PickedList of the ticked ids,
+'                with chkTrack, btnConfirm "Terapkan (n)", btnCancel. chkTrack starts ticked when a picked
+'                finding is category B (the user can reject each change later). Terapkan applies only when
+'                the picked list is still exactly the one shown (review C1).
 '   lblProfile   the rules the campus profile lowered (P3); hidden when none
 ' Task 32: a paragraph that looks like a data quote (DataHint) shows one row "Sepertinya ini kutipan data" (its
 ' text in the second column) instead of its findings, in the "Semua" filter only; its one row button btnData
@@ -24,10 +32,11 @@ Option Explicit
 ' DoEvents, and the modeless panel stays clickable meanwhile.
 
 Private mFilling As Boolean     ' the code fills or selects: the change handlers do nothing
-Private mConfirm As Boolean     ' confirm mode: the list holds SK_EYD_SafeList
+Private mConfirm As Boolean     ' confirm mode: the list holds SK_EYD_PickedList of mPickIds
 Private mDocKey As String       ' the document (FullName) the confirm list belongs to
 Private mNote As String         ' shown once in front of the counts (the result of the last run, ...)
 Private mGroup As String        ' the group filter ("" = all)
+Private mPickIds As String      ' confirm mode: the ticked ids ("|" joined) the shown list came from
 
 Private Sub UserForm_Initialize()
     ApplyFormCaptions Me
@@ -49,7 +58,7 @@ End Sub
 ' The list mode, filled from the model of the active document.
 Public Sub Refill()
     Dim doc As Document, fs As Collection, f As Variant, counts As Object, groups As Collection, g As Variant
-    Dim sel As Long, n As Long, s As String, parts As String, k As String, nf As Long, nh As Long
+    Dim sel As Long, s As String, parts As String, k As String, nf As Long, nh As Long
     mFilling = True
     EydPanelFilled                                      ' modEydUI: no refill pending any more
     On Error GoTo Fail
@@ -94,9 +103,6 @@ Public Sub Refill()
     If Len(mNote) > 0 Then s = mNote & " " & s
     mNote = ""
     lblSummary.Caption = s
-    n = EydSafeCount(doc)
-    btnApplySafe.Caption = T("eyd.panel.applySafe", n)
-    btnApplySafe.Enabled = (n > 0)
     chkLiveDoc.Value = EydLiveFor(doc)
     chkLiveDoc.Enabled = EydLiveGlobalOn()
     If chkLiveDoc.Enabled Then chkLiveDoc.ControlTipText = "" Else chkLiveDoc.ControlTipText = T("ribbon.tEydLive.screentip")
@@ -158,7 +164,136 @@ Private Sub FillRows(ByVal fs As Collection)
         lstFindings.List = a
     End If
     lstFindings.ListIndex = -1
+    TickDefaults                                        ' A rows ticked, B rows not, refused rows never
     ShowRowButtons Nothing
+End Sub
+
+' The default ticks after a fill: every tickable A row ticked, every B row not ticked, refused rows (C,
+' "tanpa saran", mixed, hint rows) never ticked. The mFilling guard of the caller keeps the change
+' handlers out; the button and chkAll follow (SyncPickTicks).
+Private Sub TickDefaults()
+    Dim i As Long, f As Object
+    For i = 0 To lstFindings.ListCount - 1
+        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
+        If RowTickable(f) Then
+            lstFindings.Selected(i) = (f("kategori") = "A")
+        Else
+            lstFindings.Selected(i) = False
+        End If
+    Next i
+    SyncPickTicks
+End Sub
+
+' True when the row's finding may be ticked for "Terapkan yang dipilih" (EydBulkEligible; a hint row's
+' id resolves to no finding).
+Private Function RowTickable(ByVal f As Object) As Boolean
+    If f Is Nothing Then Exit Function
+    RowTickable = EydBulkEligible(f)
+End Function
+
+' Counts the ticked and the tickable rows, unticks what may never be picked (a C row, a row without a
+' usable suggestion, a hint row, anything in the confirm mode), then sets chkAll and the button.
+Private Sub GuardTick()
+    Dim i As Long, f As Object
+    For i = 0 To lstFindings.ListCount - 1
+        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
+        If lstFindings.Selected(i) Then
+            If mConfirm Or Not RowTickable(f) Then
+                mFilling = True
+                lstFindings.Selected(i) = False          ' never tickable: unticked again, nothing shown
+                mFilling = False
+            End If
+        End If
+    Next i
+    SyncPickTicks
+End Sub
+
+' chkAll and btnApplySafe follow the ticks: "Terapkan yang dipilih (n)", disabled at 0; chkAll ticked
+' when every tickable row is ticked.
+Private Sub SyncPickTicks()
+    Dim i As Long, f As Object, n As Long, tickable As Long
+    For i = 0 To lstFindings.ListCount - 1
+        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
+        If RowTickable(f) Then
+            tickable = tickable + 1
+            If lstFindings.Selected(i) Then n = n + 1
+        End If
+    Next i
+    mFilling = True
+    chkAll.Value = (n > 0 And n = tickable)
+    mFilling = False
+    btnApplySafe.Caption = T("eyd.panel.applyPicked", n)
+    btnApplySafe.Enabled = (n > 0)
+End Sub
+
+' The ids of the ticked rows, "|" joined in row order (the confirm list orders them itself).
+Private Function TickedIds() As String
+    Dim i As Long, s As String
+    For i = 0 To lstFindings.ListCount - 1
+        If lstFindings.Selected(i) Then
+            If Len(s) > 0 Then s = s & "|"
+            s = s & CStr(lstFindings.List(i, 3))
+        End If
+    Next i
+    TickedIds = s
+End Function
+
+' Every row unticked (the confirm list carries no ticks).
+Private Sub UntickRows()
+    Dim i As Long
+    For i = 0 To lstFindings.ListCount - 1
+        lstFindings.Selected(i) = False
+    Next i
+End Sub
+
+' Test hooks: the ticked ids, one row's tick, every tickable row's tick.
+Public Function PanelTicks() As String
+    PanelTicks = TickedIds()
+End Function
+
+Public Sub PanelTick(ByVal id As String, ByVal tickOn As Boolean)
+    Dim i As Long
+    For i = 0 To lstFindings.ListCount - 1
+        If CStr(lstFindings.List(i, 3)) = id Then
+            mFilling = True
+            lstFindings.Selected(i) = tickOn And RowTickable(EydFinding(id))
+            mFilling = False
+        End If
+    Next i
+    GuardTick
+End Sub
+
+Public Sub PanelTickAll(ByVal tickOn As Boolean)
+    Dim i As Long, f As Object
+    mFilling = True
+    For i = 0 To lstFindings.ListCount - 1
+        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
+        lstFindings.Selected(i) = tickOn And RowTickable(f)
+    Next i
+    mFilling = False
+    GuardTick
+End Sub
+
+' Test hook helper: KeepTicks True remembers the tick state, False restores it. Moving ListIndex in a
+' MultiSelect list can mark the row selected, and a probe's row=<i> is a navigation, not a tick.
+Private mKeepTicks() As Boolean
+Private mKeepN As Long
+
+Private Sub KeepTicks(ByVal keep As Boolean)
+    Dim i As Long
+    If keep Then
+        mKeepN = lstFindings.ListCount
+        If mKeepN > 0 Then
+            ReDim mKeepTicks(0 To mKeepN - 1)
+            For i = 0 To mKeepN - 1
+                mKeepTicks(i) = lstFindings.Selected(i)
+            Next i
+        End If
+    Else
+        For i = 0 To mKeepN - 1
+            If i < lstFindings.ListCount Then lstFindings.Selected(i) = mKeepTicks(i)
+        Next i
+    End If
 End Sub
 
 Private Function InFilter(ByVal f As Object) As Boolean
@@ -194,6 +329,7 @@ Private Sub ShowMode(ByVal confirm As Boolean)
     mConfirm = confirm
     cboGroup.Visible = Not confirm
     btnApplySafe.Visible = (Not confirm) And EydWordVersion() >= 14
+    chkAll.Visible = btnApplySafe.Visible                 ' ticks are for "Terapkan yang dipilih" only
     btnRecheck.Visible = Not confirm
     btnClose.Visible = Not confirm
     chkLiveDoc.Visible = Not confirm
@@ -233,6 +369,7 @@ Public Sub lstFindings_Click()
     Dim id As String
     If gEydBusy Then Exit Sub
     If mFilling Then Exit Sub
+    GuardTick                                           ' the click also toggled a tick: keep only pickable
     id = SelectedId()
     If Len(id) = 0 Then Exit Sub
     If EydIsHintId(id) Then                             ' Task 32: the paragraph of a data-quote hint
@@ -266,6 +403,14 @@ Public Sub cboGroup_Change()
     mGroup = CStr(cboGroup.List(cboGroup.ListIndex, 1))
     Refill
     FocusList True
+End Sub
+
+' "Pilih semua": every tickable row (A and B) ticked, or every row unticked; refused rows never tick.
+Public Sub chkAll_Click()
+    If gEydBusy Then Exit Sub
+    If mFilling Then Exit Sub
+    If mConfirm Then Exit Sub
+    PanelTickAll CBool(chkAll.Value)
 End Sub
 
 ' P1: the document's own "Periksa saat mengetik" (eyd.toggleLiveDoc); the box then shows EydLiveFor again.
@@ -339,9 +484,9 @@ Public Sub btnData_Click()
 End Sub
 
 ' R2: ApplySafeAllowed before the confirm mode (2 arguments: no Track Changes question here); a block shows
-' its message in lblSummary and stays in the list mode.
+' its message in lblSummary and stays in the list mode. The confirm list holds the ticked findings.
 Public Sub btnApplySafe_Click()
-    Dim doc As Document, why As String
+    Dim doc As Document, why As String, ids As String
     If gEydBusy Then Exit Sub
     Set doc = EydPanelDoc()
     If doc Is Nothing Then Exit Sub
@@ -349,30 +494,38 @@ Public Sub btnApplySafe_Click()
         lblSummary.Caption = why
         Exit Sub
     End If
-    If Not ShowSafeList(doc, "") Then lblSummary.Caption = T("eyd.panel.noSafe")
+    ids = TickedIds()
+    If Not ShowSafeList(doc, ids, "") Then lblSummary.Caption = T("eyd.panel.noSafe")
 End Sub
 
-' The confirm mode with the current SK_EYD_SafeList of doc, in document order (the JSON is in apply order,
-' end to start); note goes in front of the confirm text. False (nothing changed) when the list is empty.
-Private Function ShowSafeList(ByVal doc As Document, ByVal note As String) As Boolean
+' The confirm mode with the current SK_EYD_PickedList of the ticked ids, in document order (the JSON is in
+' apply order, end to start); note goes in front of the confirm text. False (nothing changed) when the list
+' is empty (nothing ticked, or nothing picked is still pickable).
+Private Function ShowSafeList(ByVal doc As Document, ByVal idsPipe As String, ByVal note As String) As Boolean
     Dim safe As Object, s As Object, i As Long, r As Long, a() As Variant, track As Boolean
     On Error GoTo Fail
-    Set safe = JsonConverter.ParseJson(SK_EYD_SafeList())
+    Set safe = JsonConverter.ParseJson(SK_EYD_PickedList(idsPipe))
     If safe.Count = 0 Then Exit Function
-    track = mConfirm And CBool(chkTrack.Value)          ' a re-shown list keeps the user's choice
+    If mConfirm Then
+        track = CBool(chkTrack.Value)                    ' a re-shown list keeps the user's choice
+    Else
+        track = AnyCategory(safe, "B")                   ' a B is a suggestion: rejectable change by change
+    End If
     mFilling = True
     ReDim a(0 To safe.Count - 1, 0 To 3)
     For i = safe.Count To 1 Step -1
         Set s = safe(i)
-        PutRow a, r, CStr(s("teks")), EydSaranText(CStr(s("saran"))), "A", CStr(s("id"))
+        PutRow a, r, CStr(s("teks")), EydSaranText(CStr(s("saran"))), CStr(s("kategori")), CStr(s("id"))
         r = r + 1
     Next i
     lstFindings.Clear
     lstFindings.List = a
     lstFindings.ListIndex = -1
+    UntickRows                                           ' the confirm rows carry no ticks
     chkTrack.Value = track
     btnConfirm.Caption = T("eyd.panel.confirm", safe.Count)
     lblSummary.Caption = Trim$(note & " " & T("eyd.panel.confirmInfo", safe.Count))
+    mPickIds = idsPipe
     mDocKey = doc.FullName
     ShowMode True
     mFilling = False
@@ -387,10 +540,21 @@ Fail:
     ShowSafeList = True                                 ' handled: the caller shows no "nothing safe" text
 End Function
 
-' The ids of SK_EYD_SafeList now, in document order, joined with "|" (the shown list's order).
+' True when any entry of a picked list holds kategori kat.
+Private Function AnyCategory(ByVal safe As Object, ByVal kat As String) As Boolean
+    Dim i As Long
+    For i = 1 To safe.Count
+        If safe(i)("kategori") = kat Then
+            AnyCategory = True
+            Exit Function
+        End If
+    Next i
+End Function
+
+' The ids of SK_EYD_PickedList(mPickIds) now, in document order, joined with "|" (the shown list's order).
 Private Function SafeIdsNow() As String
     Dim safe As Object, i As Long, s As String
-    Set safe = JsonConverter.ParseJson(SK_EYD_SafeList())
+    Set safe = JsonConverter.ParseJson(SK_EYD_PickedList(mPickIds))
     For i = safe.Count To 1 Step -1
         If Len(s) > 0 Then s = s & "|"
         s = s & CStr(safe(i)("id"))
@@ -408,9 +572,10 @@ Private Function ShownIds() As String
 End Function
 
 ' Terapkan (n), review C1: only the list the user saw. On the document it belongs to, and only while
-' SK_EYD_SafeList is still exactly the shown ids (set and order); otherwise nothing is applied and the
-' current list is shown again with a note (or the list mode when nothing safe is left). Then
-' SK_EYD_ApplySafe, as tracked changes when chkTrack is ticked, and the list mode with the result.
+' SK_EYD_PickedList of the shown pick is still exactly the shown ids (set and order); otherwise nothing is
+' applied and the current pick is shown again with a note: the list is refilled first, so the ticks are
+' read against the current model (a full re-check gives every finding a new id). Then SK_EYD_ApplyPicked,
+' as tracked changes when chkTrack is ticked, and the list mode with the result.
 Public Sub btnConfirm_Click()
     Dim doc As Document, n As Long
     If gEydBusy Then Exit Sub
@@ -425,14 +590,15 @@ Public Sub btnConfirm_Click()
         Exit Sub
     End If
     If SafeIdsNow() <> ShownIds() Then
-        If Not ShowSafeList(doc, T("eyd.panel.listChanged")) Then
+        Refill                                          ' fresh rows; the ticks of the current model
+        If Not ShowSafeList(doc, TickedIds(), T("eyd.panel.listChanged")) Then
             mNote = T("eyd.panel.listChanged")
             Refill
         End If
         Exit Sub
     End If
     EydHideBubble
-    n = SK_EYD_ApplySafe(CBool(chkTrack.Value))
+    n = SK_EYD_ApplyPicked(mPickIds, CBool(chkTrack.Value))
     If n >= 0 Then mNote = T("eyd.panel.applied", n)
     Refill
     FocusList True
@@ -458,7 +624,8 @@ Public Sub btnClose_Click()
 End Sub
 
 ' Test hook (SK_FormProbe "eydpanel:<ops>"): runs ";"-separated operations as the user would (row=<i>,
-' btn=<name>, safe, track=<0|1>, confirm, cancel, live, group=<i>), then returns what the form shows (JSON).
+' btn=<name>, safe, track=<0|1>, confirm, cancel, live, group=<i>, tick=<id>:<0|1>, tickall=<0|1>), then
+' returns what the form shows (JSON; ticks = the ticked ids, chkAll, pick = the confirm mode's ids).
 ' Model changes from outside while the form is open: bubble=<apply|ignore|ignoreAll>:<id> (the bubble's own
 ' action), add=<text> (a new paragraph, then a full check), other=<document name> (that document becomes
 ' active, then the sync of EydPanelChanged), sync (the sync of EydPanelChanged on its own).
@@ -476,9 +643,11 @@ Public Function ProbeOps(ByVal ops As String) As String
             End If
             Select Case k
                 Case "row"
+                    KeepTicks True                       ' a navigation only: the ticks stay as they were
                     mFilling = True
                     lstFindings.ListIndex = CLng(v)
                     mFilling = False
+                    KeepTicks False
                     lstFindings_Click
                 Case "group"
                     mFilling = True
@@ -491,6 +660,9 @@ Public Function ProbeOps(ByVal ops As String) As String
                 Case "confirm": btnConfirm_Click
                 Case "cancel": btnCancel_Click
                 Case "live": chkLiveDoc_Click
+                Case "tick"
+                    If InStr(v, ":") > 0 Then PanelTick Left$(v, InStr(v, ":") - 1), (Right$(v, 1) = "1")
+                Case "tickall": PanelTickAll (v = "1")
                 Case "bubble"
                     EydBubbleAction Left$(v, InStr(v, ":") - 1), Mid$(v, InStr(v, ":") + 1), 0
                 Case "add"
@@ -510,7 +682,7 @@ End Function
 
 Private Function ProbeJson() As String
     Dim d As Object, rows As New Collection, ids As New Collection, groups As New Collection, r As Collection
-    Dim b As Object, nm As Variant, i As Long
+    Dim ticks As New Collection, b As Object, nm As Variant, i As Long
     Set d = CreateObject("Scripting.Dictionary")
     d("summary") = lblSummary.Caption
     For i = 0 To cboGroup.ListCount - 1
@@ -525,10 +697,14 @@ Private Function ProbeJson() As String
         r.Add CStr(lstFindings.List(i, 2))
         rows.Add r
         ids.Add CStr(lstFindings.List(i, 3))
+        If lstFindings.Selected(i) Then ticks.Add CStr(lstFindings.List(i, 3))
     Next i
     Set d("rows") = rows
     Set d("ids") = ids
     d("selected") = lstFindings.ListIndex
+    d("chkAll") = Array(chkAll.Visible, CBool(chkAll.Value))
+    Set d("ticks") = ticks
+    d("pick") = mPickIds
     d("confirm") = mConfirm
     d("applySafe") = Array(btnApplySafe.Visible, btnApplySafe.Enabled, btnApplySafe.Caption)
     d("live") = Array(CBool(chkLiveDoc.Value), chkLiveDoc.Enabled, chkLiveDoc.ControlTipText)

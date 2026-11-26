@@ -2,8 +2,10 @@ Attribute VB_Name = "modEydApply"
 Option Explicit
 
 ' EYD checker, the actions that change a document or the user's lists (Task 24): Terapkan
-' (SK_EYD_Apply), "Terapkan semua yang aman" (SK_EYD_SafeList, SK_EYD_ApplySafe), Abaikan / Abaikan semua
-' (SK_EYD_Ignore, DocVar SkripsiKit.EYD.Ignore), kamus saya (SK_EYD_AddToDict), rule off / on
+' (SK_EYD_Apply), the bulk applies "Terapkan semua yang aman" (SK_EYD_SafeList, SK_EYD_ApplySafe) and
+' "Terapkan yang dipilih" (SK_EYD_PickedList, SK_EYD_ApplyPicked, the panel's ticked A and B findings,
+' one pipeline: ApplyBulk / SafeFindings), Abaikan / Abaikan semua (SK_EYD_Ignore, DocVar
+' SkripsiKit.EYD.Ignore), kamus saya (SK_EYD_AddToDict), rule off / on
 ' (SK_EYD_DisableRule, eyd.enableRules). The findings model, the check and the model upkeep after an
 ' edit (EydUpdateModel) live in modEyd. Every edit re-verifies its finding first (EydResolve, one seg, no
 ' placeholder, no field / content control / OMath, no field-result edge) and replaces only the part of
@@ -269,18 +271,19 @@ End Function
 
 ' ---------- Terapkan semua yang aman (Task 24) ----------
 
-' The A findings of doc's model that apply-safe would change, in apply order (end to start of each
+' The findings of doc's model that a bulk apply would change, in apply order (end to start of each
 ' story): not lowered for mixed formatting, with a suggestion, fixable by the Task 22 rule. only =
 ' Nothing for every entry, else a Dictionary ObjPtr -> entry; want (later passes, review M1): only the
 ' re-checked findings of a deferred one (DeferredMatch), never a finding the shown list did not hold.
-' Final review I1: only findings of entries that still describe their paragraph (EydEntryFresh, read once
-' per entry), so the confirm list never shows a row apply-safe would skip; fresh (optional) receives that
-' cache (ObjPtr of the entry -> True / False) for the pass that follows. approx (the button's count only,
-' controller ruling): no freshness read, so a stale paragraph may still be counted; the confirm list and the
-' apply always read it.
+' pick (Nothing = apply-safe): the panel's ticked ids; a finding then needs category A or B (never C)
+' and its id in pick on the first pass (BulkKat). Final review I1: only findings of entries that still
+' describe their paragraph (EydEntryFresh, read once per entry), so the confirm list never shows a row
+' the apply would skip; fresh (optional) receives that cache (ObjPtr of the entry -> True / False) for
+' the pass that follows. approx (the button's count only, controller ruling): no freshness read, so a
+' stale paragraph may still be counted; the confirm list and the apply always read it.
 Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optional ByVal want As Collection, _
-                              Optional ByVal fresh As Object = Nothing, Optional ByVal approx As Boolean = False) _
-                              As Collection
+                              Optional ByVal fresh As Object = Nothing, Optional ByVal approx As Boolean = False, _
+                              Optional ByVal pick As Object = Nothing) As Collection
     Dim m As Object, it As Variant, f As Variant, s As String, a As Long, b As Long, n As Long
     Dim keys() As Double, objs() As Object, i As Long, j As Long, kv As Double, ov As Object
     Dim out As New Collection, began As Boolean, en As Long, es As String, ed As String
@@ -299,7 +302,7 @@ Private Function SafeFindings(ByVal doc As Document, ByVal only As Object, Optio
         End If
         If DataHint(it) Then GoTo NextEntry             ' Task 32: a likely data quote is never changed in bulk
         For Each f In it("findings")
-            If f("kategori") = "A" And Not CBool(f("campur")) Then
+            If BulkKat(f, pick, only) And Not CBool(f("campur")) Then
                 If SaranAt(f, 0, s) Then
                     If FixAllowed(it, f) Then
                         If Not EydSpanOf(it, CLng(f("paraOffset")), CLng(f("panjang")), a, b) Then
@@ -347,6 +350,20 @@ Fail:
     ed = Err.Description
     If began Then EydScanTickEnd
     Err.Raise en, es, ed
+End Function
+
+' The category gate of the bulk pipelines: A only for "Terapkan semua yang aman" (pick = Nothing); with
+' pick (the panel's ticked ids) A or B, never C, and the id must be picked on the first pass. Later
+' passes (only = the re-checked entries, want = the deferred windows) already narrow to what was picked,
+' and the re-checked findings carry new ids, so the id is not read there.
+Private Function BulkKat(ByVal f As Object, ByVal pick As Object, ByVal only As Object) As Boolean
+    If pick Is Nothing Then
+        BulkKat = (f("kategori") = "A")
+    ElseIf only Is Nothing Then
+        BulkKat = (f("kategori") = "A" Or f("kategori") = "B") And pick.Exists(CStr(f("id")))
+    Else
+        BulkKat = (f("kategori") = "A" Or f("kategori") = "B")
+    End If
 End Function
 
 ' FreshCached, or True without reading when approx (the button's count).
@@ -453,6 +470,23 @@ Public Function SK_EYD_SafeCount() As Long
     If Documents.Count > 0 Then SK_EYD_SafeCount = EydSafeCount(ActiveDocument)
 End Function
 
+' The panel's tick rule: may this finding be ticked for "Terapkan yang dipilih"? Category A or B, not
+' lowered for mixed formatting, a first suggestion, and fixable by the Task 22 rule (the same gates as
+' SafeFindings, minus freshness and span, which the confirm list SK_EYD_PickedList reads itself). A
+' finding whose document is gone is never tickable.
+Public Function EydBulkEligible(ByVal f As Object) As Boolean
+    Dim doc As Document, it As Object, s As String
+    If f Is Nothing Then Exit Function
+    If Not (f("kategori") = "A" Or f("kategori") = "B") Then Exit Function
+    If CBool(f("campur")) Then Exit Function
+    If Not SaranAt(f, 0, s) Then Exit Function
+    Set doc = EydDocOf(f)
+    If doc Is Nothing Then Exit Function
+    Set it = EydEntryOf(doc, f)
+    If it Is Nothing Then Exit Function
+    EydBulkEligible = FixAllowed(it, f)
+End Function
+
 Private Function WordVersion() As Long
     If mFakeVer > 0 Then
         WordVersion = mFakeVer
@@ -474,24 +508,37 @@ Private Function CoAuthors(ByVal doc As Document) As Long
     If Err.Number <> 0 Then CoAuthors = 0
 End Function
 
-' Applies the SK_EYD_SafeList findings of the active document end to start, each re-verified right
-' before its replacement (a finding that fails is skipped and not counted). A finding that overlaps one
-' already applied is taken again after its paragraph is re-checked (only its own re-checked form, M1),
-' at most SAFE_PASSES passes. Everything is one undo record; without one (StartCustomRecord failed) the
-' run is refused (M3). asTracked: Track Changes on and Application.UserName = "SkripsiKit EYD" while it
-' runs (kept in eyd.pendingUserName until it is back, EydInit). The author is best effort: a signed-in
-' Office 2013+ may write its account name instead (controller ruling; no Office option is touched).
-' Returns the number applied, or -1 when blocked or cancelled (ApplySafeAllowed; the reason is in
-' SK_LastMessage) or when it failed: then the undo record is reverted (the text is exactly as before),
-' msg.eyd.batchFailed is shown, and the user name and Track Changes are restored.
+' The bulk applies: SK_EYD_ApplySafe (every A finding, the SK_EYD_SafeList list) and SK_EYD_ApplyPicked
+' (the panel's ticked ids, category A or B). ApplyBulk applies the SafeFindings(doc, ..., pick) findings
+' of the active document end to start, each re-verified right before its replacement (a finding that
+' fails is skipped and not counted). A finding that overlaps one already applied is taken again after
+' its paragraph is re-checked (only its own re-checked form, M1), at most SAFE_PASSES passes. Everything
+' is one undo record; without one (StartCustomRecord failed) the run is refused (M3). asTracked: Track
+' Changes on and Application.UserName = "SkripsiKit EYD" while it runs (kept in eyd.pendingUserName
+' until it is back, EydInit). The author is best effort: a signed-in Office 2013+ may write its account
+' name instead (controller ruling; no Office option is touched). Returns the number applied, or -1 when
+' blocked or cancelled (ApplySafeAllowed; the reason is in SK_LastMessage) or when it failed: then the
+' undo record is reverted (the text is exactly as before), msg.eyd.batchFailed is shown, and the user
+' name and Track Changes are restored.
 Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
+    SK_EYD_ApplySafe = ApplyBulk(Nothing, asTracked)
+End Function
+
+' "Terapkan yang dipilih": the same pipeline with the panel's ticked findings (idsPipe = ids joined with
+' "|", in any order; an empty pipe applies nothing, never everything).
+Public Function SK_EYD_ApplyPicked(ByVal idsPipe As String, ByVal asTracked As Boolean) As Long
+    SK_EYD_ApplyPicked = ApplyBulk(PickOf(idsPipe), asTracked)
+End Function
+
+' pick: Nothing = apply-safe; else a Dictionary of the ticked finding ids (possibly empty).
+Private Function ApplyBulk(ByVal pick As Object, ByVal asTracked As Boolean) As Long
     Dim doc As Document, todo As Collection, why As String, applied As Long, pass As Long
     Dim undoOpen As Boolean, changed As Boolean, swapped As Boolean, oldUser As String, oldTrack As Boolean
     Dim trackSet As Boolean, edits As Collection, spans As Collection, redo As Object, touched As Object
     Dim f As Variant, it As Object, a As Long, b As Long, x As Long, y As Long, rep As String, fEnd As Long
     Dim story As String, delta As Long, failed As Boolean, deferred As Collection, want As Collection
     Dim fresh As Object
-    SK_EYD_ApplySafe = -1
+    ApplyBulk = -1
     If gEydBusy Then
         Notify T("msg.eyd.busy")
         Exit Function
@@ -499,13 +546,13 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
     If Documents.Count = 0 Then Exit Function
     Set doc = ActiveDocument
     Set fresh = NewDict()                               ' I1: read before any edit of pass 1 (no typing under
-    Set todo = SafeFindings(doc, Nothing, Nothing, fresh)   ' the modal question in between)
+    Set todo = SafeFindings(doc, Nothing, Nothing, fresh, False, pick)   ' the modal question in between)
     If Not ApplySafeAllowed(doc, why, asTracked Or todo.Count = 0, todo.Count) Then   ' M2: no question for 0
         If Len(why) > 0 Then Notify why
         Exit Function
     End If
     If todo.Count = 0 Then
-        SK_EYD_ApplySafe = 0
+        ApplyBulk = 0
         Exit Function
     End If
     gEydBusy = True
@@ -520,7 +567,7 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
         doc.TrackRevisions = True
     End If
     If mFakeNoUndo Then undoOpen = False Else undoOpen = BeginUndo(UNDO_NAME)   ' N1: no real record left open
-    If Not undoOpen Then Err.Raise vbObjectError + 624, "SK_EYD_ApplySafe", "no undo record"   ' M3
+    If Not undoOpen Then Err.Raise vbObjectError + 624, "ApplyBulk", "no undo record"   ' M3
     FailPoint "eyd.applysafe"
     For pass = 1 To SAFE_PASSES
         Set edits = New Collection
@@ -553,15 +600,15 @@ Public Function SK_EYD_ApplySafe(ByVal asTracked As Boolean) As Long
         EydUpdateModel doc, edits, touched
         If redo.Count = 0 Then Exit For
         Set fresh = NewDict()                           ' I1: the next pass reads it again, before its first edit
-        Set todo = SafeFindings(doc, redo, want, fresh)
+        Set todo = SafeFindings(doc, redo, want, fresh, False, pick)
         If todo.Count = 0 Then Exit For
     Next pass
     If undoOpen Then EndUndo
     undoOpen = False
-    SK_EYD_ApplySafe = applied
+    ApplyBulk = applied
     GoTo Restore
 Fail:
-    WriteLog "ERROR EYD: Terapkan semua yang aman stopped after " & applied & " (" & Err.Number & " " & _
+    WriteLog "ERROR EYD: bulk apply stopped after " & applied & " (" & Err.Number & " " & _
              Err.Description & "); reverted"
     failed = True
     Resume Restore
@@ -578,7 +625,7 @@ Restore:
     End If
     EydEndBusy
     If failed Then
-        SK_EYD_ApplySafe = -1
+        ApplyBulk = -1
         Notify T("msg.eyd.batchFailed", applied), True
         If changed Then EydCheckDocument doc             ' the undo made the updated model stale: rebuild it
     ElseIf applied > 0 Then
@@ -644,15 +691,42 @@ End Function
 ' JSON array of the findings SK_EYD_ApplySafe would change in the active document, in apply order:
 ' [{id, aturan, teks, saran, story, mulai, panjang}] (saran = the first suggestion; story positions).
 Public Function SK_EYD_SafeList() As String
+    SK_EYD_SafeList = SafeListJson(Nothing)
+End Function
+
+' The same list for "Terapkan yang dipilih": only the ticked findings (category A or B, never C, plus
+' every other gate of SafeFindings), each with its kategori; an unknown or untickable id is simply not
+' listed. Empty pipe -> "[]".
+Public Function SK_EYD_PickedList(ByVal idsPipe As String) As String
+    SK_EYD_PickedList = SafeListJson(PickOf(idsPipe))
+End Function
+
+' The ids of idsPipe ("|" joined) as a Dictionary; an empty pipe gives an empty Dictionary (not Nothing,
+' so an empty pick never falls back to "every safe finding").
+Private Function PickOf(ByVal idsPipe As String) As Object
+    Dim out As Object, id As Variant
+    Set out = NewDict()
+    If Len(idsPipe) > 0 Then
+        For Each id In Split(idsPipe, "|")
+            If Len(id) > 0 Then out(CStr(id)) = True
+        Next id
+    End If
+    Set PickOf = out
+End Function
+
+' The body of the two list hooks (pick Nothing = apply-safe). With pick, each entry also carries its
+' kategori ("A" or "B"), which the panel reads to pre-tick Track Changes for a B.
+Private Function SafeListJson(ByVal pick As Object) As String
     Dim out As New Collection, f As Variant, d As Object, it As Object, a As Long, b As Long, s As String
     If Documents.Count > 0 Then
-        For Each f In SafeFindings(ActiveDocument, Nothing)
+        For Each f In SafeFindings(ActiveDocument, Nothing, Nothing, Nothing, False, pick)
             Set d = NewDict()
             d("id") = f("id")
             d("aturan") = f("aturan")
             d("teks") = f("teks")
             SaranAt f, 0, s
             d("saran") = s
+            If Not pick Is Nothing Then d("kategori") = f("kategori")
             d("story") = f("story")
             Set it = EydEntryOf(ActiveDocument, f)
             If Not it Is Nothing Then
@@ -664,7 +738,7 @@ Public Function SK_EYD_SafeList() As String
             out.Add d
         Next f
     End If
-    SK_EYD_SafeList = JsonConverter.ConvertToJson(out)
+    SafeListJson = JsonConverter.ConvertToJson(out)
 End Function
 
 ' ---------- Abaikan, kamus saya, rules (Task 24) ----------

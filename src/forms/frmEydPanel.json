@@ -2,7 +2,10 @@
   "controls": [
     { "type": "Label", "name": "lblSummary", "left": 12, "top": 9, "width": 312, "height": 36, "props": { "WordWrap": true } },
     { "type": "ComboBox", "name": "cboGroup", "left": 12, "top": 49, "width": 200, "height": 18, "props": { "Style": 2 } },
-    { "type": "ListBox", "name": "lstFindings", "left": 12, "top": 73, "width": 312, "height": 140, "props": {} },
+    { "type": "ListBox", "name": "lstFindings", "left": 12, "top": 73, "width": 312, "height": 140,
+      "props": { "ListStyle": 1, "MultiSelect": 1 } },
+    { "type": "CheckBox", "name": "chkAll", "left": 216, "top": 49, "width": 108, "height": 18,
+      "props": { "Caption": "Pilih semua" } },
     { "type": "CommandButton", "name": "btnApply", "left": 12, "top": 219, "width": 98, "height": 21, "props": {} },
     { "type": "CommandButton", "name": "btnIgnore", "left": 116, "top": 219, "width": 98, "height": 21, "props": {} },
     { "type": "CommandButton", "name": "btnIgnoreAll", "left": 220, "top": 219, "width": 104, "height": 21, "props": {} },

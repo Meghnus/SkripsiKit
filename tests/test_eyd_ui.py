@@ -771,8 +771,9 @@ def test_wbrc_handler_never_invalidates(eyd, word, new_doc):
 # The panel is modeless; in the hidden test Word it is never shown (quiet mode). SK_FormProbe "eydpanel"
 # loads the form, which fills itself from the active document's model, runs the probe operations after
 # "eydpanel:" (";" separated: row=<i> = a click on row i, btn=<name> = a click on that button, safe =
-# "Terapkan semua yang aman", track=<0|1>, confirm, cancel, live = a click on chkLiveDoc, group=<i>) and
-# returns what the form shows as JSON; "eydpanelconfirm" = "eydpanel:safe".
+# "Terapkan yang dipilih", track=<0|1>, confirm, cancel, live = a click on chkLiveDoc, group=<i>,
+# tick=<id>:<0|1>, tickall=<0|1>) and returns what the form shows as JSON; "eydpanelconfirm" =
+# "eydpanel:safe".
 
 GROUP_ORDER = ["tidakBaku", "kataDepan", "penulisanKata", "tandaBaca", "hurufKapital", "angka", "hurufMiring"]
 CAT_LABEL = {"A": "A aman", "B": "B saran", "C": "C lanjutan"}
@@ -837,7 +838,8 @@ def test_panel_probe_lists_and_counts(eyd, word, new_doc):
                                 ", ".join(f"{lang('eyd.group.' + g)} {counts[g]}" for g in order))
     safe = json.loads(word.Run("SK_EYD_SafeList"))
     assert safe
-    assert p["applySafe"] == [True, True, f"Terapkan semua yang aman ({len(safe)})"]
+    assert p["ticks"] == [f["id"] for f in safe]                     # the A rows are ticked by default
+    assert p["applySafe"] == [True, True, fill(lang("eyd.panel.applyPicked"), len(safe))]
     assert not any(p["buttons"][b] for b in ROW_BUTTONS)            # no row chosen yet
     g = panel(word, "eydpanel:group=1")                              # the filter: one group only
     assert g["group"] == 1
@@ -1065,7 +1067,7 @@ def test_panel_source_rules():
 
 # ---------- panel, review fix round 1 ----------
 
-PANEL_HANDLERS = ["lstFindings_Click", "cboGroup_Change", "chkLiveDoc_Click"] + [
+PANEL_HANDLERS = ["lstFindings_Click", "cboGroup_Change", "chkLiveDoc_Click", "chkAll_Click"] + [
     f"{b}_Click" for b in ROW_BUTTONS + ["btnApplySafe", "btnConfirm", "btnCancel", "btnRecheck", "btnClose", "btnData"]]
 
 
@@ -1187,6 +1189,87 @@ def test_panel_focus_only_on_user_actions(eyd, word, new_doc):
     ssl = proc_body(code, "ShowSafeList")
     assert "On Error GoTo Fail" in ssl and "mFilling = False" in ssl.split("Fail:", 1)[1]
 
+
+# ---------- panel, "Terapkan yang dipilih" (owner request) ----------
+# Every row carries a tick box (ListStyle Option + MultiSelect Multi): after every fill the A rows are
+# ticked, the B rows are not, and C rows or rows that cannot be applied (no suggestion, mixed formatting,
+# data-quote hint rows) are never tickable. "Pilih semua" ticks every tickable row. The confirm mode lists
+# SK_EYD_PickedList of the ticked ids (chkTrack starts ticked when a B is picked) and Terapkan runs
+# SK_EYD_ApplyPicked: the same pipeline as apply-safe, one undo record.
+
+
+def test_panel_ticks_a_rows_by_default_and_never_c(eyd, word, new_doc):
+    run(word, "settings.langId")
+    set_baku(eyd, "resiko", "B", "")
+    with eyd_advanced(eyd):                                   # TK-04b is C: it shows with Saran lanjutan only
+        new_doc(["Data dimana diolah.", "Hasil resiko tinggi.", "Nilai meningkat, sehingga dapat diterima."])
+        found = eyd.doc_check()["findings"]
+        at = {f["teks"]: f for f in found}
+        a, b = at["dimana"]["id"], at["resiko"]["id"]
+        c = [f for f in found if f["aturan"] == "TK-04b"][0]["id"]
+        assert (at["dimana"]["kategori"], at["resiko"]["kategori"]) == ("A", "B")
+        p = panel(word)
+        assert p["ticks"] == [a] and p["chkAll"] == [True, False]
+        assert p["applySafe"][2] == fill(lang("eyd.panel.applyPicked"), 1)
+        summary = p["summary"]
+        p = panel(word, f"eydpanel:tick={c}:1")               # a C row: unticked again, nothing else shown
+        assert p["ticks"] == [a] and p["summary"] == summary
+        p = panel(word, f"eydpanel:tick={b}:1")               # a B row is tickable, just not by default
+        assert p["ticks"] == [a, b] and p["chkAll"] == [True, True]
+        p = panel(word, "eydpanel:tickall=1")                 # "Pilih semua": A and B only, never C
+        assert p["ticks"] == [a, b] and p["chkAll"] == [True, True]
+        assert p["applySafe"] == [True, True, fill(lang("eyd.panel.applyPicked"), 2)]
+
+
+def test_apply_picked_applies_a_and_b_in_one_undo(eyd, word, new_doc):
+    run(word, "settings.langId")
+    set_baku(eyd, "resiko", "B", "")
+    d = new_doc(["Data dimana diolah.", "Hasil resiko tinggi."])
+    before = d.Content.Text
+    found = eyd.doc_check()["findings"]
+    kd = {f["teks"]: f["id"] for f in found}
+    assert word.Run("SK_EYD_ApplyPicked", kd["dimana"] + "|" + kd["resiko"], False) == 2
+    assert "di mana" in d.Paragraphs(1).Range.Text and "risiko" in d.Paragraphs(2).Range.Text
+    d.Undo(1)                                                 # one undo record: both edits gone at once
+    assert d.Content.Text == before
+
+
+def test_picked_list_refuses_c_and_unknown_ids(eyd, word, new_doc):
+    run(word, "settings.langId")
+    set_baku(eyd, "resiko", "B", "")
+    with eyd_advanced(eyd):
+        new_doc(["Data dimana diolah.", "Hasil resiko tinggi.", "Nilai meningkat, sehingga dapat diterima."])
+        found = eyd.doc_check()["findings"]
+        c = [f for f in found if f["aturan"] == "TK-04b"][0]["id"]
+        a = [f for f in found if f["teks"] == "dimana"][0]["id"]
+        assert json.loads(word.Run("SK_EYD_PickedList", c + "|fictitious-id")) == []
+        lst = json.loads(word.Run("SK_EYD_PickedList", a))
+        assert [x["id"] for x in lst] == [a] and lst[0]["kategori"] == "A"
+
+
+def test_track_changes_ticked_for_b(eyd, word, new_doc):
+    """A B is a suggestion, so the confirm mode starts with chkTrack ticked (every change rejectable
+    later); an all-A pick starts unticked (the old behaviour)."""
+    run(word, "settings.langId")
+    set_baku(eyd, "resiko", "B", "")
+    new_doc(["Hasil resiko tinggi."])
+    b = [f for f in eyd.doc_check()["findings"] if f["teks"] == "resiko"][0]["id"]
+    p = panel(word, f"eydpanel:tickall=0;tick={b}:1;safe")
+    assert p["confirm"] is True and p["track"] == [True, True]
+    assert p["confirmBtn"] == [True, "Terapkan (1)"]
+    assert p["pick"] == b
+    new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    assert panel(word, "eydpanel:safe")["track"] == [True, False]
+
+
+def test_apply_button_disabled_at_zero(eyd, word, new_doc):
+    run(word, "settings.langId")
+    new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    p = panel(word, "eydpanel:tickall=0")                     # nothing ticked: greyed, counted 0
+    assert p["applySafe"] == [True, False, fill(lang("eyd.panel.applyPicked"), 0)]
+    assert p["chkAll"] == [True, False]
 
 # ---------- data quotes (Task 32, spec 10.15, P7) ----------
 # A paragraph with at least dataHintCount (3) ragam words, or whose findings cover at least dataHintRatio (0.3)
