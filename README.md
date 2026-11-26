@@ -65,7 +65,10 @@ Notes:
 
 ## Lisensi
 
-PolyForm Noncommercial 1.0.0: gratis untuk keperluan nonkomersial (skripsi Anda sendiri, belajar, mengajar,
-riset, kampus). Penggunaan komersial, termasuk jasa joki, rental, atau jasa format skripsi berbayar, butuh
-lisensi komersial tertulis dari pemegang hak cipta. Lihat [LICENSE](LICENSE) dan ringkasannya di
-[NOTICE.md](NOTICE.md).
+- **Aplikasi** (installer, `SkripsiKit.dotm`, panduan): PolyForm Noncommercial 1.0.0
+  ([LICENSE-APP.txt](LICENSE-APP.txt)). Gratis untuk keperluan nonkomersial (skripsi Anda sendiri, belajar,
+  mengajar, riset, kampus) dan boleh dibagikan.
+- **Kode sumber** (repositori ini / paket Source Code): Lisensi Kode Sumber SkripsiKit ([LICENSE](LICENSE)).
+  Untuk pemakaian dan modifikasi pribadi; tidak boleh disebarkan.
+- Penggunaan komersial, termasuk jasa joki, rental, atau jasa format skripsi berbayar, butuh lisensi
+  komersial tertulis dari pemegang hak cipta. Ringkasan: [NOTICE.md](NOTICE.md).

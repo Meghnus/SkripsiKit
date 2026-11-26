@@ -1,79 +1,90 @@
+LISENSI KODE SUMBER SKRIPSIKIT
+SkripsiKit Source Code Licence (English text below)
+Versi 1.0, 26 November 2026
+
 Required Notice: Copyright (c) 2026 Meghnus
 
-SkripsiKit is licensed under the PolyForm Noncommercial License 1.0.0 below.
-Ringkasan dalam bahasa Indonesia dan contoh penggunaan yang dilarang ada di berkas NOTICE.md.
-Third-party parts keep their own licences: see NOTICE.md.
+Berkas ini berlaku untuk KODE SUMBER SkripsiKit: isi repositori ini atau paket "Source Code"
+(SkripsiKit-source-*.zip) yang Anda terima dari pemegang hak cipta, termasuk alat build, tes, data
+mentah, riset, dan dokumentasi pengembang. APLIKASI SkripsiKit (installer, SkripsiKit.dotm, dan panduan
+yang dibagikan bersamanya) berlisensi terpisah: PolyForm Noncommercial License 1.0.0, lihat
+LICENSE-APP.txt. Ringkasan keduanya ada di NOTICE.md.
 
-# PolyForm Noncommercial License 1.0.0
+1. Pemberi lisensi dan penerima
+   Pemberi lisensi adalah pemegang hak cipta SkripsiKit (Meghnus). Penerima adalah orang yang memperoleh
+   kode sumber ini secara sah langsung dari pemberi lisensi (misalnya membeli paket Source Code).
+   Lisensi ini pribadi: tidak dapat dialihkan dan tidak dapat disublisensikan.
 
-<https://polyformproject.org/licenses/noncommercial/1.0.0>
+2. Yang boleh
+   a. Memakai, mempelajari, dan mengubah kode sumber untuk tujuan nonkomersial.
+   b. Membangun (build) aplikasi dari kode sumber, termasuk versi yang Anda ubah, untuk dipakai sendiri
+      atau oleh lembaga nonkomersial tempat Anda belajar atau bekerja.
+   c. Membagikan aplikasi hasil build (berkas .dotm atau installer, bukan kode sumbernya) hanya di bawah
+      PolyForm Noncommercial License 1.0.0 (LICENSE-APP.txt), dengan baris "Required Notice" di atas,
+      dan dengan menyebut dengan jelas bila aplikasi itu sudah Anda ubah.
 
-## Acceptance
+3. Yang tidak boleh
+   a. Menyebarkan, mengunggah, menjual, atau membagikan kode sumber ini, seluruhnya atau sebagian yang
+      berarti (termasuk data dan alat build), kepada pihak lain, baik gratis maupun berbayar, di repositori
+      publik maupun privat yang dapat diakses orang lain.
+   b. Memakai kode sumber atau aplikasi hasil build untuk tujuan komersial, termasuk jasa joki, rental,
+      atau jasa pengetikan/format skripsi, tesis, makalah, atau tugas yang berbayar, serta memasukkannya
+      ke produk atau layanan berbayar, tanpa lisensi komersial tertulis dari pemberi lisensi.
+   c. Menghapus atau mengubah pemberitahuan hak cipta dan lisensi.
 
-In order to get any license under these terms, you must agree to them as both strict obligations and conditions to all your licenses.
+4. Komponen pihak ketiga
+   Komponen pihak ketiga tetap memakai lisensinya sendiri dan tidak dibatasi oleh pasal 3: VBA-JSON
+   (src/vba/JsonConverter.bas, MIT), hunspell-id (data/eyd/id_ID.dic dan id_ID.aff, LGPL-3.0, teks di
+   data/eyd/LICENSE-hunspell-id.txt), dan daftar kata turunan SCOWL (data/eyd/en_US.txt, teks di
+   data/eyd/LICENSE-SCOWL.txt).
 
-## Copyright License
+5. Kontribusi
+   Bila Anda mengirim perubahan kepada pemberi lisensi, berlaku CONTRIBUTING.md (DCO dan CLA).
 
-The licensor grants you a copyright license for the software to do everything you might do with the software that would otherwise infringe the licensor's copyright in it for any permitted purpose.  However, you may only distribute the software according to [Distribution License](#distribution-license) and make changes or new works based on the software according to [Changes and New Works License](#changes-and-new-works-license).
+6. Berakhirnya lisensi
+   Lisensi ini berakhir otomatis bila Anda melanggar pasal 3. Lisensi pulih bila pelanggaran pertama
+   dihentikan dalam 30 hari sejak Anda diberi tahu, dan salinan yang tersebar sudah ditarik sejauh yang
+   dapat Anda lakukan.
 
-## Distribution License
+7. Tanpa jaminan
+   Sejauh diizinkan hukum, kode sumber dan aplikasi diberikan "apa adanya", tanpa jaminan apa pun, dan
+   pemberi lisensi tidak bertanggung jawab atas kerugian apa pun, termasuk kehilangan data, yang timbul
+   dari pemakaiannya.
 
-The licensor grants you an additional copyright license to distribute copies of the software.  Your license to distribute covers distributing the software with changes and new works permitted by [Changes and New Works License](#changes-and-new-works-license).
+8. Hukum yang berlaku
+   Lisensi ini tunduk pada hukum Republik Indonesia.
 
-## Notices
+---------------------------------------------------------------------------------------------------
 
-You must ensure that anyone who gets a copy of any part of the software from you also gets a copy of these terms or the URL for them above, as well as copies of any plain-text lines beginning with `Required Notice:` that the licensor provided with the software.  For example:
+SKRIPSIKIT SOURCE CODE LICENCE, version 1.0, 26 November 2026
+(The Indonesian text above prevails if the two differ.)
 
-> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+Required Notice: Copyright (c) 2026 Meghnus
 
-## Changes and New Works License
+This licence covers the SkripsiKit SOURCE CODE: this repository or the "Source Code" package
+(SkripsiKit-source-*.zip) you received from the copyright holder, including build tools, tests, raw data,
+research and developer documentation. The SkripsiKit APPLICATION (installer, SkripsiKit.dotm and the guide
+shipped with it) is licensed separately under the PolyForm Noncommercial License 1.0.0, see
+LICENSE-APP.txt. NOTICE.md summarises both.
 
-The licensor grants you an additional copyright license to make changes and new works based on the software for any permitted purpose.
-
-## Patent License
-
-The licensor grants you a patent license for the software that covers patent claims the licensor can license, or becomes able to license, that you would infringe by using the software.
-
-## Noncommercial Purposes
-
-Any noncommercial purpose is a permitted purpose.
-
-## Personal Uses
-
-Personal use for research, experiment, and testing for the benefit of public knowledge, personal study, private entertainment, hobby projects, amateur pursuits, or religious observance, without any anticipated commercial application, is use for a permitted purpose.
-
-## Noncommercial Organizations
-
-Use by any charitable organization, educational institution, public research organization, public safety or health organization, environmental protection organization, or government institution is use for a permitted purpose regardless of the source of funding or obligations resulting from the funding.
-
-## Fair Use
-
-You may have "fair use" rights for the software under the law. These terms do not limit them.
-
-## No Other Rights
-
-These terms do not allow you to sublicense or transfer any of your licenses to anyone else, or prevent the licensor from granting licenses to anyone else.  These terms do not imply any other licenses.
-
-## Patent Defense
-
-If you make any written claim that the software infringes or contributes to infringement of any patent, your patent license for the software granted under these terms ends immediately. If your company makes such a claim, your patent license ends immediately for work on behalf of your company.
-
-## Violations
-
-The first time you are notified in writing that you have violated any of these terms, or done anything with the software not covered by your licenses, your licenses can nonetheless continue if you come into full compliance with these terms, and take practical steps to correct past violations, within 32 days of receiving notice.  Otherwise, all your licenses end immediately.
-
-## No Liability
-
-***As far as the law allows, the software comes as is, without any warranty or condition, and the licensor will not be liable to you for any damages arising out of these terms or the use or nature of the software, under any kind of legal claim.***
-
-## Definitions
-
-The **licensor** is the individual or entity offering these terms, and the **software** is the software the licensor makes available under these terms.
-
-**You** refers to the individual or entity agreeing to these terms.
-
-**Your company** is any legal entity, sole proprietorship, or other kind of organization that you work for, plus all organizations that have control over, are under the control of, or are under common control with that organization.  **Control** means ownership of substantially all the assets of an entity, or the power to direct its management and policies by vote, contract, or otherwise.  Control can be direct or indirect.
-
-**Your licenses** are all the licenses granted to you for the software under these terms.
-
-**Use** means anything you do with the software requiring one of your licenses.
+1. The licensor is the copyright holder of SkripsiKit (Meghnus). The licensee is the person who lawfully
+   obtained this source code directly from the licensor (for example by buying the Source Code package).
+   This licence is personal, non-transferable and non-sublicensable.
+2. You may: (a) use, study and modify the source code for noncommercial purposes; (b) build the
+   application from it, modified or not, for your own use or for the noncommercial institution where you
+   study or work; (c) share builds of the application (.dotm or installer, never the source code) only
+   under the PolyForm Noncommercial License 1.0.0 (LICENSE-APP.txt), with the Required Notice above, and
+   clearly marked as modified when you changed them.
+3. You may not: (a) distribute, upload, sell or share this source code, in whole or in any meaningful part
+   (data and build tools included), with anyone else, free or paid, in public repositories or private ones
+   others can access; (b) use the source code or builds for any commercial purpose, including paid
+   thesis-writing ("joki"), rental, typing or formatting services and paid products or services, without a
+   written commercial licence from the licensor; (c) remove or change copyright and licence notices.
+4. Third-party components keep their own licences and are not restricted by section 3: VBA-JSON (MIT),
+   hunspell-id (LGPL-3.0) and the SCOWL-derived word list, see the files named above.
+5. Contributions sent to the licensor fall under CONTRIBUTING.md (DCO and CLA).
+6. This licence ends automatically if you breach section 3. It is reinstated if you stop a first breach
+   within 30 days of being notified and withdraw distributed copies as far as you can.
+7. To the extent the law allows, the source code and builds come "as is", without any warranty, and the
+   licensor is not liable for any damage, including data loss, arising from their use.
+8. This licence is governed by the laws of the Republic of Indonesia.

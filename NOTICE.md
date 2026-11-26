@@ -2,25 +2,35 @@
 
 Required Notice: Copyright (c) 2026 Meghnus
 
-SkripsiKit (kode, form, pita, data pemeriksa EYD milik sendiri, dan dokumentasi) berlisensi
-**PolyForm Noncommercial License 1.0.0**. Teks lengkapnya ada di berkas `LICENSE` dan di
-<https://polyformproject.org/licenses/noncommercial/1.0.0>. Ringkasan ini hanya penjelasan; bila ada
-perbedaan, teks lisensi yang berlaku.
+SkripsiKit memakai dua lisensi. Ringkasan ini hanya penjelasan; bila ada perbedaan, teks lisensi yang
+berlaku.
 
-## Yang boleh
+| Bagian | Lisensi | Berkas |
+|---|---|---|
+| **Aplikasi**: installer, `SkripsiKit.dotm`, data pemeriksa EYD yang ikut terpasang, panduan | PolyForm Noncommercial License 1.0.0 | `LICENSE-APP.txt` |
+| **Kode sumber**: repositori atau paket Source Code (`SkripsiKit-source-*.zip`): kode, form, alat build, tes, data mentah, riset | Lisensi Kode Sumber SkripsiKit 1.0 | `LICENSE` |
+
+## Aplikasi: yang boleh
 
 - Memakai SkripsiKit untuk menulis skripsi, tesis, disertasi, makalah, atau proposal **Anda sendiri**.
-- Memakainya untuk belajar, mengajar, dan riset.
-- Dipakai oleh kampus, sekolah, lembaga riset, dan organisasi nirlaba lain.
-- Menyebarkan salinannya secara gratis, termasuk versi yang Anda ubah, asal teks lisensi atau tautannya dan
-  baris `Required Notice:` di atas ikut disertakan.
+- Memakainya untuk belajar, mengajar, dan riset; dipakai oleh kampus, sekolah, dan lembaga nirlaba lain.
+- Membagikan aplikasinya secara gratis, asal teks lisensi atau tautannya dan baris `Required Notice:` di
+  atas ikut disertakan.
+
+## Kode sumber: yang boleh
+
+- Dipakai, dipelajari, dan diubah oleh pembelinya untuk keperluan nonkomersial.
+- Membangun aplikasi dari kode itu untuk dipakai sendiri atau di lembaga nonkomersial tempat Anda belajar
+  atau bekerja, dan membagikan hasil build-nya (bukan kodenya) di bawah lisensi aplikasi.
+
+**Kode sumber tidak boleh disebarkan** kepada orang lain, gratis maupun berbayar.
 
 ## Yang tidak boleh tanpa lisensi komersial tertulis dari pemegang hak cipta
 
 Setiap penggunaan untuk tujuan komersial, antara lain:
 
-- **jasa joki, rental, atau jasa format/pengetikan skripsi berbayar** yang memakai SkripsiKit untuk
-  mengerjakan dokumen orang lain;
+- **jasa joki, rental, atau jasa pengetikan/format skripsi, tesis, makalah, atau tugas yang berbayar** yang
+  memakai SkripsiKit untuk mengerjakan dokumen orang lain;
 - menjual SkripsiKit, salinannya, atau versi ubahannya, atau memasukkannya ke produk atau layanan berbayar;
 - memakai data pemeriksa EYD (`data/eyd/`) di produk atau layanan lain yang bersifat komersial.
 
@@ -38,9 +48,12 @@ Berkas hunspell-id disertakan apa adanya dan boleh diganti pemakai dengan versi 
 
 ## English
 
-SkripsiKit is licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE`). Any noncommercial use is
-allowed, including use by students for their own theses, teaching, research, and noncommercial
-organizations. Commercial use needs a written commercial licence from the copyright holder; this includes
-paid thesis-writing, typing or formatting services ("joki", "rental") that use SkripsiKit on other people's
-documents, selling SkripsiKit or modified versions, and using the EYD data in commercial products or
-services. Third-party components keep their own licences (table above).
+SkripsiKit uses two licences. The **application** (installer, SkripsiKit.dotm, the EYD data it installs and
+the guide) is licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE-APP.txt`): any
+noncommercial use and free sharing is allowed. The **source code** (this repository or the Source Code
+package) is licensed under the SkripsiKit Source Code Licence 1.0 (`LICENSE`): the buyer may use, study and
+modify it for noncommercial purposes and share builds of the application, but may not share the source
+code. Commercial use of either needs a written commercial licence from the copyright holder; this includes
+paid thesis-writing, typing or formatting services ("joki", "rental"), selling SkripsiKit or modified
+versions, and using the EYD data in commercial products or services. Third-party components keep their own
+licences (table above).

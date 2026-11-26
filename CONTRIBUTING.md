@@ -1,7 +1,8 @@
 # Berkontribusi pada SkripsiKit
 
-Terima kasih atas minat Anda. SkripsiKit berlisensi PolyForm Noncommercial 1.0.0 (berkas `LICENSE`,
-ringkasan di `NOTICE.md`), dan pemegang hak cipta juga memberi lisensi komersial. Karena itu setiap
+Terima kasih atas minat Anda. Aplikasi SkripsiKit berlisensi PolyForm Noncommercial 1.0.0
+(`LICENSE-APP.txt`), kode sumbernya berlisensi Lisensi Kode Sumber SkripsiKit (`LICENSE`), ringkasan di
+`NOTICE.md`, dan pemegang hak cipta juga memberi lisensi komersial. Karena itu setiap
 kontribusi (kode, form, data pemeriksa EYD di `data/eyd/`, `docs/research/eyd/baku-draft.tsv`, profil
 format, dan dokumentasi) memerlukan dua hal.
 

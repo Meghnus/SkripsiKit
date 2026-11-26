@@ -443,3 +443,20 @@ def test_existing_uninstall_tests_leave_real_lex_untouched():
     """F39 (last in this module): the real .lex sha256, or its absence, is what it was at module start."""
     assert _REAL_LEX_AT_START, "module fixture did not run"
     assert _real_lex_state() == _REAL_LEX_AT_START[0]
+
+
+def test_source_zip_carries_the_source_licence_and_no_private_folders():
+    """The paid Source Code add-on: tracked files only, source licence at the root, both licences named."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("package", ROOT / "tools" / "package.py")
+    package = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(package)
+    out = package.source_zip()
+    with zipfile.ZipFile(out) as z:
+        names = z.namelist()
+        top = names[0]
+        assert top == f"SkripsiKit-source-{package.app_version()}/"
+        assert z.read(top + "LICENSE").decode("utf-8").startswith("LISENSI KODE SUMBER SKRIPSIKIT")
+        assert "PolyForm Noncommercial" in z.read(top + "LICENSE-APP.txt").decode("utf-8")
+        assert top + "NOTICE.md" in names
+    assert not [n for n in names if "/.superpowers/" in n or "/dist/" in n or n.endswith((".docx", ".pdf"))]

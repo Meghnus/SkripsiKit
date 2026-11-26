@@ -14,7 +14,7 @@ OutputBaseFilename=SkripsiKit-Setup
 Compression=lzma2
 SolidCompression=yes
 UninstallDisplayName=SkripsiKit
-LicenseFile=..\LICENSE
+LicenseFile=..\LICENSE-APP.txt
 ; Brand assets: built by assets/brand/build_brand.py (logo B2). Wizard images follow the image-area
 ; sizes in the Inno Setup 6.7 help (100..250 % DPI); Setup picks the closest one.
 WizardStyle=modern
@@ -33,7 +33,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "..\dist\SkripsiKit.dotm"; DestDir: "{code:WordStartupDir}"; Flags: ignoreversion
 Source: "..\docs\panduan\*.html"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "SkripsiKit.ico"; DestDir: "{app}"; Flags: ignoreversion
-Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\LICENSE-APP.txt"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion
 ; EYD data: rules, word lists and their licences. The user's own lists in {app}\eyd are never shipped,
 ; so they are never overwritten and the uninstaller leaves them.
