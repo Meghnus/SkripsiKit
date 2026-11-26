@@ -1,4 +1,4 @@
-{ "name": "frmSetup", "caption": "Setup Dokumen SkripsiKit", "width": 460, "height": 562,
+{ "name": "frmSetup", "caption": "Setup Dokumen SkripsiKit", "width": 460, "height": 586,
   "controls": [
     {"type": "Label", "name": "secDoc", "left": 12, "top": 9, "width": 428, "height": 16, "props": {"Caption": "Dokumen", "Tag": "section"}},
     {"type": "Label", "name": "lblKind", "left": 12, "top": 33, "width": 114, "height": 15, "props": {"Caption": "Jenis dokumen"}},
@@ -30,9 +30,11 @@
     {"type": "TextBox", "name": "txtSize", "left": 132, "top": 373, "width": 48, "height": 18, "props": {}},
     {"type": "Label", "name": "lblHeadSize", "left": 12, "top": 399, "width": 114, "height": 15, "props": {"Caption": "Ukuran judul BAB (pt)"}},
     {"type": "TextBox", "name": "txtHeadSize", "left": 132, "top": 397, "width": 48, "height": 18, "props": {}},
-    {"type": "Label", "name": "lblChapterLabel", "left": 12, "top": 423, "width": 114, "height": 15, "props": {"Caption": "Label bab"}},
-    {"type": "TextBox", "name": "txtChapterLabel", "left": 132, "top": 421, "width": 96, "height": 18, "props": {}},
-    {"type": "Label", "name": "lblSource", "left": 12, "top": 449, "width": 428, "height": 40, "props": {"WordWrap": true, "Tag": "note"}},
-    {"type": "CommandButton", "name": "btnSaveProfile", "left": 12, "top": 504, "width": 150, "height": 21, "props": {"Caption": "Simpan sebagai Profil Saya"}},
-    {"type": "CommandButton", "name": "btnApply", "left": 284, "top": 504, "width": 75, "height": 21, "props": {"Caption": "Terapkan", "Default": true}},
-    {"type": "CommandButton", "name": "btnCancel", "left": 365, "top": 504, "width": 75, "height": 21, "props": {"Caption": "Batal", "Cancel": true}} ] }
+    {"type": "Label", "name": "lblHeadBold", "left": 12, "top": 423, "width": 114, "height": 15, "props": {"Caption": "Subjudul tebal"}},
+    {"type": "ComboBox", "name": "cboHeadBold", "left": 132, "top": 421, "width": 308, "height": 18, "props": {"Style": 2}},
+    {"type": "Label", "name": "lblChapterLabel", "left": 12, "top": 447, "width": 114, "height": 15, "props": {"Caption": "Label bab"}},
+    {"type": "TextBox", "name": "txtChapterLabel", "left": 132, "top": 445, "width": 96, "height": 18, "props": {}},
+    {"type": "Label", "name": "lblSource", "left": 12, "top": 473, "width": 428, "height": 40, "props": {"WordWrap": true, "Tag": "note"}},
+    {"type": "CommandButton", "name": "btnSaveProfile", "left": 12, "top": 528, "width": 150, "height": 21, "props": {"Caption": "Simpan sebagai Profil Saya"}},
+    {"type": "CommandButton", "name": "btnApply", "left": 284, "top": 528, "width": 75, "height": 21, "props": {"Caption": "Terapkan", "Default": true}},
+    {"type": "CommandButton", "name": "btnCancel", "left": 365, "top": 528, "width": 75, "height": 21, "props": {"Caption": "Batal", "Cancel": true}} ] }

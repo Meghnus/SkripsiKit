@@ -611,6 +611,7 @@ Public Function SetupFieldValues(ByVal base As String, ByVal presets As Object) 
     d("headSize") = CStr(PNum(p, "headings.1.size", 12))
     d("label") = PStr(p, "numbering.chapterLabel", "BAB")
     d("paper") = PStr(p, "page.paper", "A4")
+    d("headBold") = ""                                          ' "" = follow the profile (B2)
     Set SetupFieldValues = d
 End Function
 
@@ -619,7 +620,7 @@ End Function
 ' dialog does not show (e.g. chapterNumber from Ubah Format Bab) are kept while the base stays (M8).
 Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVal presets As Object, _
                                ByVal vals As Object) As Object
-    Dim old As Object, ov As Object, p As Object, path As Variant, s As String
+    Dim old As Object, ov As Object, p As Object, path As Variant, s As String, i As Long
     Set old = GetDocSpec(doc)
     If CStr(old("base")) = base Then
         If TypeName(old("overrides")) = "Dictionary" Then Set ov = CloneObj(old("overrides"))
@@ -628,6 +629,9 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
     For Each path In Array("body.font", "body.size", "headings.1.size", "page.paper", "numbering.chapterLabel")
         RemovePath ov, CStr(path)
     Next path
+    For i = 2 To 6                                        ' B2: the dialog owns levels 2-6 bold
+        RemovePath ov, "headings." & i & ".bold"
+    Next i
     If presets.Exists("numbering") Then RemovePath ov, "numbering.chapterNumber"
     Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing))
     s = Trim$(CStr(vals("font")))
@@ -644,6 +648,15 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
     If Len(s) > 0 And LCase$(s) <> LCase$(PStr(p, "page.paper", "A4")) Then SetPath ov, "page.paper", s
     s = Trim$(CStr(vals("label")))
     If s <> PStr(p, "numbering.chapterLabel", "BAB") Then SetPath ov, "numbering.chapterLabel", s
+    ' B2: "Subjudul tebal"; "" follows the profile. Italic stays the profile's (level 4 is italic).
+    If vals.Exists("headBold") Then s = Trim$(CStr(vals("headBold"))) Else s = ""
+    If s = "ya" Or s = "tidak" Then
+        For i = 2 To 6
+            If (s = "ya") <> PBool(p, "headings." & i & ".bold", True) Then
+                SetPath ov, "headings." & i & ".bold", (s = "ya")
+            End If
+        Next i
+    End If
     Set BuildSetupSpec = NewSpec(base, CloneObj(presets), ov)
 End Function
 
@@ -653,4 +666,34 @@ Public Function SK_SetupSpecFor(ByVal profileId As String) As String
     Set presets = CreateObject("Scripting.Dictionary")
     SK_SetupSpecFor = JsonConverter.ConvertToJson( _
         BuildSetupSpec(ActiveDocument, profileId, presets, SetupFieldValues(profileId, presets)))
+End Function
+
+' B2: the "Subjudul tebal" choice a document spec holds. BuildSetupSpec writes headings.2-6.bold only
+' where the choice differs from the profile, so any one of those overrides names the choice (a profile
+' with level 3 not bold gets only headings.3.bold for "ya"); none = "" (follow the profile).
+Public Function SetupHeadBoldChoice(ByVal spec As Object) As String
+    Dim v As Variant, i As Long
+    If Not spec.Exists("overrides") Then Exit Function
+    If TypeName(spec("overrides")) <> "Dictionary" Then Exit Function
+    For i = 2 To 6
+        v = ProfileGet(spec("overrides"), "headings." & i & ".bold")
+        If Not (IsEmpty(v) Or IsNull(v)) Then
+            If CBool(v) Then SetupHeadBoldChoice = "ya" Else SetupHeadBoldChoice = "tidak"
+            Exit Function
+        End If
+    Next i
+End Function
+
+Public Function SK_HeadBoldChoiceOf(ByVal specJson As String) As String
+    SK_HeadBoldChoiceOf = SetupHeadBoldChoice(JsonConverter.ParseJson(specJson))
+End Function
+
+' Test hook (B2): the same spec with headBold ("ya"/"tidak"/"" = follow) chosen, other fields default.
+Public Function SK_SetupSpecWith(ByVal profileId As String, ByVal headBold As String) As String
+    Dim presets As Object, vals As Object
+    Set presets = CreateObject("Scripting.Dictionary")
+    Set vals = SetupFieldValues(profileId, presets)
+    vals("headBold") = headBold
+    SK_SetupSpecWith = JsonConverter.ConvertToJson( _
+        BuildSetupSpec(ActiveDocument, profileId, presets, vals))
 End Function

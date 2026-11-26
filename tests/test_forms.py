@@ -260,6 +260,43 @@ def test_profile_search_filters_by_name_and_id(word):
     assert word.Run("SK_ProfileSearch", "skripsi", "zzzz") == ""
 
 
+def test_setup_head_bold_no_writes_overrides(word, new_doc):
+    """B2: "Tidak" writes bold=False for heading levels 2-6 and leaves level 1 alone."""
+    spec = json.loads(word.Run("SK_SetupSpecWith", "tugas-makalah", "tidak"))
+    heads = spec["overrides"]["headings"]
+    for lvl in ("2", "3", "4", "5", "6"):
+        assert heads[lvl]["bold"] is False, lvl
+    assert "1" not in heads
+
+
+def test_setup_head_bold_choice_survives_reopening(word, new_doc):
+    """B2: IPB has level 3 not bold, so "ya" writes only headings.3.bold; the reopened dialog still shows
+    "ya" (a "follow" there would drop the override on the next Apply)."""
+    new_doc(["x"])
+    spec = word.Run("SK_SetupSpecWith", "kampus-ipb", "ya")
+    heads = json.loads(spec)["overrides"]["headings"]
+    assert heads == {"3": {"bold": True}}
+    assert word.Run("SK_HeadBoldChoiceOf", spec) == "ya"
+    assert word.Run("SK_HeadBoldChoiceOf", word.Run("SK_SetupSpecWith", "kampus-ipb", "tidak")) == "tidak"
+    assert word.Run("SK_HeadBoldChoiceOf", word.Run("SK_SetupSpecWith", "kampus-ipb", "")) == ""
+
+
+def test_setup_head_bold_follow_writes_nothing(word, new_doc):
+    spec = json.loads(word.Run("SK_SetupSpecWith", "tugas-makalah", ""))
+    assert "headings" not in spec["overrides"]
+
+
+def test_setup_head_bold_applied_to_styles(word, new_doc):
+    """B2: applying the "tidak" spec makes the heading styles 2-6 not bold; level 1 stays bold."""
+    doc = new_doc(["x"])
+    spec = word.Run("SK_SetupSpecWith", "tugas-makalah", "tidak")
+    word.Run("SK_ApplySetup", spec)
+    assert doc.Styles(-2).Font.Bold
+    assert not doc.Styles(-3).Font.Bold and not doc.Styles(-4).Font.Bold
+    assert not doc.Styles(-5).Font.Bold and not doc.Styles(-6).Font.Bold and not doc.Styles(-7).Font.Bold
+    assert doc.Styles(-5).Font.Italic                   # heading level 4 stays bold+italic's italic
+
+
 def test_shortcut_search_filters_the_list(word):
     full = word.Run("SK_FormProbe", "shortcutsearch:").split("|")
     found = word.Run("SK_FormProbe", "shortcutsearch:caption gambar").split("|")

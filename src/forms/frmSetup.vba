@@ -55,6 +55,7 @@ Private Function FieldValues() As Object
     d("headSize") = txtHeadSize.Text
     d("label") = txtChapterLabel.Text
     d("paper") = ComboId(cboPaper)
+    d("headBold") = ComboId(cboHeadBold)
     Set FieldValues = d
 End Function
 
@@ -160,6 +161,8 @@ Private Sub UserForm_Initialize()
         "kananBawah - " & T("form.frmSetup.pagenum.kananBawah")), PresetOf(spec, "pagenum"), True
     FillCombo cboUnder, Array("margin - " & T("form.frmSetup.underHeading.margin"), _
         "headingText - " & T("form.frmSetup.underHeading.headingText")), PresetOf(spec, "underHeading"), True
+    FillCombo cboHeadBold, Array("ya - " & T("form.frmSetup.headBold.ya"), _
+        "tidak - " & T("form.frmSetup.headBold.tidak")), SetupHeadBoldChoice(spec), True
     FillCombo cboPaper, PaperItems(), PStr(p, "page.paper", "A4"), False
     ' current document values (its own overrides included); unchanged values write no override
     txtFont.Text = PStr(p, "body.font", "Times New Roman")
@@ -254,6 +257,7 @@ Public Sub btnSaveProfile_Click()
     cboCaption.ListIndex = 0
     cboPage.ListIndex = 0
     cboUnder.ListIndex = 0
+    cboHeadBold.ListIndex = 0
     mLoading = False
     UpdateSource
     LoadFields True
