@@ -1044,20 +1044,54 @@ Public Function EydPanelIsForeground(ByVal frm As Object) As Boolean
 #Else
     Dim h As Long
 #End If
-    Dim cap As String
     On Error GoTo Quit
     If SK_IsQuiet() Then Exit Function
     If Not frm.Visible Then Exit Function
+    h = PanelHwnd(frm)
+    If h = 0 Then Exit Function
+    EydPanelIsForeground = (GetForegroundWindow() = h)
+Quit:
+End Function
+
+' The ThunderDFrame window of frm (the panel) of this process; 0 when it does not exist (modTheme and
+' modWheel look their forms up the same way).
+#If VBA7 Then
+Private Function PanelHwnd(ByVal frm As Object) As LongPtr
+    Dim h As LongPtr
+#Else
+Private Function PanelHwnd(ByVal frm As Object) As Long
+    Dim h As Long
+#End If
+    Dim cap As String
+    On Error GoTo Quit
     cap = frm.Caption
     h = FindWindowExW(0, 0, StrPtr("ThunderDFrame"), StrPtr(cap))
     Do While h <> 0
         If OwnWindow(h) Then Exit Do
         h = FindWindowExW(0, h, StrPtr("ThunderDFrame"), StrPtr(cap))
     Loop
-    If h = 0 Then Exit Function
-    EydPanelIsForeground = (GetForegroundWindow() = h)
 Quit:
 End Function
+
+' The panel is resizable: a WS_THICKFRAME on its window, nothing else (no hook, no subclass, no timer -
+' the 64-bit VBE7 crash comes from callbacks, and none is added). Called from frmEydPanel's
+' UserForm_Activate, once the window exists; Word then sends the form UserForm_Resize while the user
+' drags the frame.
+Public Sub EydPanelResizable(ByVal frm As Object)
+#If VBA7 Then
+    Dim h As LongPtr, st As LongPtr
+#Else
+    Dim h As Long, st As Long
+#End If
+    On Error GoTo Quit
+    If SK_IsQuiet() Then Exit Sub
+    h = PanelHwnd(frm)
+    If h = 0 Then Exit Sub
+    st = GetWindowLongPtrW(h, GWL_STYLE)
+    SetWindowLongPtrW h, GWL_STYLE, st Or WS_THICKFRAME
+    SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_FRAMECHANGED
+Quit:
+End Sub
 
 ' True when frmEydPanel is loaded as the open panel (not in quiet mode).
 Public Function EydPanelIsLoaded() As Boolean

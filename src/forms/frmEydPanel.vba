@@ -27,6 +27,10 @@ Option Explicit
 ' Task 32: a paragraph that looks like a data quote (DataHint) shows one row "Sepertinya ini kutipan data" (its
 ' text in the second column) instead of its findings, in the "Semua" filter only; its one row button btnData
 ' "Tandai sebagai kutipan data" selects the paragraph and runs eyd.markData (EydPanelAct "data").
+' The panel is resizable and remembers its size: EydPanelResizable (UserForm_Activate) gives its window a
+' WS_THICKFRAME - a style change only, no hook, no subclass, no timer - and UserForm_Resize keeps the
+' design size as the minimum and re-lays out (ResizeLayout). The size (points) is stored in
+' eyd.panelWidth / panelHeight on close and applied before PlacePanel on the next open (RestoreSize).
 ' MSForms raises Change / Click for changes made by code too: mFilling makes those handlers do nothing.
 ' Every handler returns at once while the checker works (gEydBusy, R3; review I2): a full check calls
 ' DoEvents, and the modeless panel stays clickable meanwhile.
@@ -37,6 +41,12 @@ Private mDocKey As String       ' the document (FullName) the confirm list belon
 Private mNote As String         ' shown once in front of the counts (the result of the last run, ...)
 Private mGroup As String        ' the group filter ("" = all)
 Private mPickIds As String      ' confirm mode: the ticked ids ("|" joined) the shown list came from
+Private mSizing As Boolean      ' a size change is being applied: UserForm_Resize does nothing
+Private mMinW As Single         ' the design size is the smallest the form may take (points)
+Private mMinH As Single
+Private mDesignH As Single        ' the design inside height: the layout's reference
+Private mListH As Single          ' the list's design height
+Private mTops As Object           ' design Top of every control that sits under the list (name -> Top)
 
 Private Sub UserForm_Initialize()
     ApplyFormCaptions Me
@@ -52,7 +62,98 @@ Private Sub UserForm_Initialize()
     btnRule.Caption = EydLinkText(T("form.frmEydBubble.lblEyd"))
     btnConfirm.Caption = T("eyd.panel.confirm", 0)
     btnData.Caption = T("ribbon.bEydData.label")        ' Task 32: the ribbon's and the menu's text
+    CaptureDesign                                      ' the design size is the minimum and the layout base
+    RestoreSize                                        ' eyd.panelWidth / panelHeight, before PlacePanel
     Refill
+End Sub
+
+' The design size and the design tops, read before any restore (UserForm_Initialize).
+Private Sub CaptureDesign()
+    Dim nm As Variant
+    mMinW = Me.Width
+    mMinH = Me.Height
+    mDesignH = Me.InsideHeight
+    mListH = lstFindings.Height
+    Set mTops = CreateObject("Scripting.Dictionary")
+    For Each nm In Array("btnApply", "btnIgnore", "btnIgnoreAll", "btnKbbi", "btnRule", "btnDisable", _
+                         "btnAddDict", "btnData", "chkTrack", "lblProfile", "chkLiveDoc", "btnApplySafe", _
+                         "btnRecheck", "btnClose", "btnConfirm", "btnCancel")
+        mTops(CStr(nm)) = Me.Controls(CStr(nm)).Top
+    Next nm
+End Sub
+
+' The remembered size (eyd.panelWidth / panelHeight, points), clamped to the minimum; without one the
+' design size stays. modEydUI's PlacePanel then places the form with the restored size.
+Private Sub RestoreSize()
+    Dim w As Variant, h As Variant
+    mSizing = True                                     ' no layout from the restore itself
+    On Error Resume Next
+    w = EydSetting("panelWidth")
+    h = EydSetting("panelHeight")
+    If IsNumeric(w) Then
+        If CSng(w) >= mMinW Then Me.Width = CSng(w)
+    End If
+    If IsNumeric(h) Then
+        If CSng(h) >= mMinH Then Me.Height = CSng(h)
+    End If
+    mSizing = False
+    ResizeLayout
+End Sub
+
+' The user dragged the frame (EydPanelResizable): keep the minimum, then re-lay out. mSizing keeps the
+' Width / Height writes below from re-entering (MSForms raises Resize for code changes too).
+Private Sub UserForm_Resize()
+    If mSizing Then Exit Sub
+    mSizing = True
+    On Error Resume Next
+    If Me.Width < mMinW Then Me.Width = mMinW
+    If Me.Height < mMinH Then Me.Height = mMinH
+    ResizeLayout
+    mSizing = False
+End Sub
+
+' Deterministic: the full-width controls and the list follow the form's inside width, the list's height
+' follows its inside height, every control under the list moves down by the same distance, and the
+' right-aligned buttons stay at the right edge (design gap 6 between btnRecheck and btnClose).
+Private Sub ResizeLayout()
+    Dim w As Single, dy As Single, r As Single, nm As Variant
+    On Error Resume Next
+    If mTops Is Nothing Then Exit Sub                    ' CaptureDesign has not run yet
+    w = Me.InsideWidth
+    If w <= 0 Or Me.InsideHeight <= 0 Then Exit Sub
+    dy = Me.InsideHeight - mDesignH
+    r = w - 12
+    lblSummary.Width = w - 24
+    lstFindings.Width = w - 24
+    lblProfile.Width = w - 24
+    chkLiveDoc.Width = w - 24
+    chkTrack.Width = w - 24
+    chkAll.Left = 216
+    chkAll.Width = r - 216
+    lstFindings.Height = mListH + dy
+    For Each nm In mTops.Keys
+        Me.Controls(CStr(nm)).Top = mTops(CStr(nm)) + dy
+    Next nm
+    btnIgnoreAll.Left = r - btnIgnoreAll.Width
+    btnDisable.Left = r - btnDisable.Width
+    btnClose.Left = r - btnClose.Width
+    btnRecheck.Left = r - btnClose.Width - 6 - btnRecheck.Width
+    btnCancel.Left = btnRecheck.Left
+End Sub
+
+' The size is remembered on close (one settings write, not one per drag pixel).
+Private Sub SavePanelSize()
+    On Error Resume Next
+    SetEydSetting "panelWidth", Me.Width
+    SetEydSetting "panelHeight", Me.Height
+End Sub
+
+' Test hook: set the form's size as a drag would (points); the minimum still holds.
+Public Sub PanelResize(ByVal w As Single, ByVal h As Single)
+    On Error Resume Next
+    Me.Width = w
+    Me.Height = h
+    UserForm_Resize
 End Sub
 
 ' The list mode, filled from the model of the active document.
@@ -625,7 +726,8 @@ End Sub
 
 ' Test hook (SK_FormProbe "eydpanel:<ops>"): runs ";"-separated operations as the user would (row=<i>,
 ' btn=<name>, safe, track=<0|1>, confirm, cancel, live, group=<i>, tick=<id>:<0|1>, tickall=<0|1>), then
-' returns what the form shows (JSON; ticks = the ticked ids, chkAll, pick = the confirm mode's ids).
+' returns what the form shows (JSON; ticks = the ticked ids, chkAll, pick = the confirm mode's ids,
+' size = the form's width and height in points). size=<w>,<h> sets the size as a drag would.
 ' Model changes from outside while the form is open: bubble=<apply|ignore|ignoreAll>:<id> (the bubble's own
 ' action), add=<text> (a new paragraph, then a full check), other=<document name> (that document becomes
 ' active, then the sync of EydPanelChanged), sync (the sync of EydPanelChanged on its own).
@@ -663,6 +765,8 @@ Public Function ProbeOps(ByVal ops As String) As String
                 Case "tick"
                     If InStr(v, ":") > 0 Then PanelTick Left$(v, InStr(v, ":") - 1), (Right$(v, 1) = "1")
                 Case "tickall": PanelTickAll (v = "1")
+                Case "size"
+                    If InStr(v, ",") > 0 Then PanelResize Val(Left$(v, InStr(v, ",") - 1)), Val(Mid$(v, InStr(v, ",") + 1))
                 Case "bubble"
                     EydBubbleAction Left$(v, InStr(v, ":") - 1), Mid$(v, InStr(v, ":") + 1), 0
                 Case "add"
@@ -705,6 +809,7 @@ Private Function ProbeJson() As String
     d("chkAll") = Array(chkAll.Visible, CBool(chkAll.Value))
     Set d("ticks") = ticks
     d("pick") = mPickIds
+    d("size") = Array(CLng(Me.Width), CLng(Me.Height))
     d("confirm") = mConfirm
     d("applySafe") = Array(btnApplySafe.Visible, btnApplySafe.Enabled, btnApplySafe.Caption)
     d("live") = Array(CBool(chkLiveDoc.Value), chkLiveDoc.Enabled, chkLiveDoc.ControlTipText)
@@ -720,14 +825,17 @@ Private Function ProbeJson() As String
     ProbeJson = JsonConverter.ConvertToJson(d)
 End Function
 
-' Mouse wheel / touchpad scrolling of the list (modWheel); every close path removes it.
+' Mouse wheel / touchpad scrolling of the list (modWheel); every close path removes it. The resize
+' frame goes on here too (EydPanelResizable): the window exists only once the form shows.
 Private Sub UserForm_Activate()
     ThemeActivate Me
     WheelOn Me
+    EydPanelResizable Me
 End Sub
 
 Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
     WheelOff Me
+    SavePanelSize                                       ' the size is remembered across opens
     EydPanelClosed                                      ' modEydUI: the open panel is gone
     If Cancel = 0 Then ThemeRelease Me                 ' drop the theme handlers (modTheme)
 End Sub

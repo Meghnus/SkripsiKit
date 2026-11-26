@@ -772,8 +772,8 @@ def test_wbrc_handler_never_invalidates(eyd, word, new_doc):
 # loads the form, which fills itself from the active document's model, runs the probe operations after
 # "eydpanel:" (";" separated: row=<i> = a click on row i, btn=<name> = a click on that button, safe =
 # "Terapkan yang dipilih", track=<0|1>, confirm, cancel, live = a click on chkLiveDoc, group=<i>,
-# tick=<id>:<0|1>, tickall=<0|1>) and returns what the form shows as JSON; "eydpanelconfirm" =
-# "eydpanel:safe".
+# tick=<id>:<0|1>, tickall=<0|1>, size=<w>,<h>) and returns what the form shows as JSON;
+# "eydpanelconfirm" = "eydpanel:safe".
 
 GROUP_ORDER = ["tidakBaku", "kataDepan", "penulisanKata", "tandaBaca", "hurufKapital", "angka", "hurufMiring"]
 CAT_LABEL = {"A": "A aman", "B": "B saran", "C": "C lanjutan"}
@@ -1270,6 +1270,30 @@ def test_apply_button_disabled_at_zero(eyd, word, new_doc):
     p = panel(word, "eydpanel:tickall=0")                     # nothing ticked: greyed, counted 0
     assert p["applySafe"] == [True, False, fill(lang("eyd.panel.applyPicked"), 0)]
     assert p["chkAll"] == [True, False]
+
+
+# ---------- panel, resizable and remembered size ----------
+
+
+def test_panel_size_is_remembered(eyd, word, new_doc):
+    """The panel is resizable and remembers its size: a size set as a drag would (size=<w>,<h>) is stored
+    on close (eyd.panelWidth / panelHeight) and restored on the next open, before PlacePanel; smaller than
+    the design size gives the design size."""
+    run(word, "settings.langId")
+    new_doc(["Data dimana diolah."])
+    eyd.doc_check()
+    design = panel(word)["size"]
+    assert design == [340, 420]                                  # the design size is the minimum
+    try:
+        assert panel(word, "eydpanel:size=460,540")["size"] == [460, 540]
+        assert json.loads(word.Run("SK_EYD_Setting", "panelWidth")) == 460
+        assert panel(word)["size"] == [460, 540]                 # closed and reopened: remembered
+        assert panel(word, "eydpanel:size=200,100")["size"] == design   # the minimum holds
+    finally:
+        word.Run("SK_EYD_SetSetting", "panelWidth", "null")
+        word.Run("SK_EYD_SetSetting", "panelHeight", "null")
+    assert panel(word)["size"] == design
+
 
 # ---------- data quotes (Task 32, spec 10.15, P7) ----------
 # A paragraph with at least dataHintCount (3) ragam words, or whose findings cover at least dataHintRatio (0.3)
