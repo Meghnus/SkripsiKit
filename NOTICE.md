@@ -36,6 +36,14 @@ Setiap penggunaan untuk tujuan komersial, antara lain:
 
 Lisensi komersial: hubungi pemegang hak cipta (Meghnus).
 
+## Sikap kami tentang perjokian
+
+SkripsiKit dibuat untuk membantu mahasiswa merapikan **karyanya sendiri**. Perjokian akademik, yaitu
+menulis atau mengerjakan skripsi, tesis, makalah, atau tugas orang lain untuk diakui sebagai karyanya,
+melanggar integritas akademik dan tidak etis, **berbayar maupun gratis**. Kami tidak mengizinkan SkripsiKit
+dipakai untuk itu. Lisensi Kode Sumber melarangnya secara tegas; untuk aplikasi, perjokian berbayar sudah
+termasuk penggunaan komersial yang dilarang, dan perjokian gratis bertentangan dengan tujuan SkripsiKit.
+
 ## Komponen pihak ketiga (tetap memakai lisensinya sendiri)
 
 | Komponen | Lisensi | Teks lisensi |
@@ -55,5 +63,6 @@ package) is licensed under the SkripsiKit Source Code Licence 1.0 (`LICENSE`): t
 modify it for noncommercial purposes and share builds of the application, but may not share the source
 code. Commercial use of either needs a written commercial licence from the copyright holder; this includes
 paid thesis-writing, typing or formatting services ("joki", "rental"), selling SkripsiKit or modified
-versions, and using the EYD data in commercial products or services. Third-party components keep their own
-licences (table above).
+versions, and using the EYD data in commercial products or services. Academic ghostwriting ("joki"), paid
+or free, breaks academic integrity; the source licence forbids it outright and SkripsiKit is not made for
+it. Third-party components keep their own licences (table above).

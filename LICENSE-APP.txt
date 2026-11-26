@@ -2,6 +2,8 @@ Required Notice: Copyright (c) 2026 Meghnus
 
 The SkripsiKit application (installer, SkripsiKit.dotm, its EYD data and guide) is licensed under the
 PolyForm Noncommercial License 1.0.0 below. The source code package has its own licence (LICENSE).
+SkripsiKit dibuat untuk merapikan karya Anda sendiri. Perjokian akademik, berbayar maupun gratis, melanggar
+integritas akademik dan tidak boleh memakai SkripsiKit (lihat NOTICE.md).
 Ringkasan dalam bahasa Indonesia dan contoh penggunaan yang dilarang ada di berkas NOTICE.md.
 Third-party parts keep their own licences: see NOTICE.md.
 

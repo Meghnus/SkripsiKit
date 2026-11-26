@@ -72,3 +72,5 @@ Notes:
   Untuk pemakaian dan modifikasi pribadi; tidak boleh disebarkan.
 - Penggunaan komersial, termasuk jasa joki, rental, atau jasa format skripsi berbayar, butuh lisensi
   komersial tertulis dari pemegang hak cipta. Ringkasan: [NOTICE.md](NOTICE.md).
+- SkripsiKit untuk merapikan karya Anda sendiri. Perjokian akademik, berbayar maupun gratis, melanggar
+  integritas akademik dan tidak boleh memakai SkripsiKit.

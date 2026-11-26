@@ -31,6 +31,9 @@ LICENSE-APP.txt. Ringkasan keduanya ada di NOTICE.md.
       atau jasa pengetikan/format skripsi, tesis, makalah, atau tugas yang berbayar, serta memasukkannya
       ke produk atau layanan berbayar, tanpa lisensi komersial tertulis dari pemberi lisensi.
    c. Menghapus atau mengubah pemberitahuan hak cipta dan lisensi.
+   d. Memakai kode sumber atau aplikasi hasil build untuk perjokian akademik dalam bentuk apa pun, berbayar
+      maupun gratis: menulis atau mengerjakan skripsi, tesis, disertasi, makalah, atau tugas orang lain
+      untuk diakui sebagai karyanya.
 
 4. Komponen pihak ketiga
    Komponen pihak ketiga tetap memakai lisensinya sendiri dan tidak dibatasi oleh pasal 3: VBA-JSON
@@ -79,7 +82,9 @@ LICENSE-APP.txt. NOTICE.md summarises both.
    (data and build tools included), with anyone else, free or paid, in public repositories or private ones
    others can access; (b) use the source code or builds for any commercial purpose, including paid
    thesis-writing ("joki"), rental, typing or formatting services and paid products or services, without a
-   written commercial licence from the licensor; (c) remove or change copyright and licence notices.
+   written commercial licence from the licensor; (c) remove or change copyright and licence notices;
+   (d) use the source code or builds for academic ghostwriting ("joki") in any form, paid or free: writing
+   or doing another person's thesis, dissertation, paper or assignment for them to present as their own.
 4. Third-party components keep their own licences and are not restricted by section 3: VBA-JSON (MIT),
    hunspell-id (LGPL-3.0) and the SCOWL-derived word list, see the files named above.
 5. Contributions sent to the licensor fall under CONTRIBUTING.md (DCO and CLA).
