@@ -172,6 +172,32 @@ Private Function IsHeadingLike(ByVal doc As Document, ByVal para As Paragraph) A
     Next i
 End Function
 
+' A caption paragraph that already starts with another label ("Lampiran 1 ...") loses that label and number,
+' so the new caption replaces it instead of stacking "Tabel 1.1 Lampiran 1 ..." (owner test, 2026-11-26).
+' The prefix is a label word (at most 30 characters) then SEQ fields with at most one character between
+' them ("Tabel 1.1": chapter field, ".", number field), and the space, tab or line break after them.
+Private Sub StripCaptionPrefix(ByVal doc As Document, ByVal para As Paragraph)
+    Dim f As Field, startPos As Long, lastEnd As Long, fStart As Long, n As Long, nxt As String
+    If ParaStyleName(para) <> doc.Styles(wdStyleCaption).NameLocal Then Exit Sub
+    startPos = para.Range.Start
+    lastEnd = -1
+    For Each f In para.Range.Fields
+        If Left$(UCase$(Trim$(f.Code.Text)), 4) <> "SEQ " Then Exit For
+        fStart = f.Code.Start - 1                              ' the field's begin mark
+        If lastEnd < 0 Then
+            If fStart - startPos > 30 Then Exit For
+        ElseIf fStart - lastEnd > 1 Then
+            Exit For
+        End If
+        lastEnd = f.Result.End + 1                             ' after the field's end mark
+        n = n + 1
+    Next f
+    If n = 0 Then Exit Sub
+    nxt = doc.Range(lastEnd, lastEnd + 1).Text
+    If nxt = " " Or nxt = vbTab Or nxt = Chr$(11) Then lastEnd = lastEnd + 1
+    doc.Range(startPos, lastEnd).Delete
+End Sub
+
 Private Function ExistingCaption(ByVal doc As Document, ByVal id As String, ByVal above As Boolean) As Paragraph
     Dim cur As Paragraph, tbl As Table, s As Long, nb As Paragraph
     If Selection.Information(wdWithInTable) Then
@@ -242,6 +268,7 @@ Public Sub InsertCaption(ByVal kind As String, Optional ByVal customLabel As Str
 
     On Error GoTo Fail
     Set para = PrepareCaptionParagraph(doc, kind, p, keepNext)
+    StripCaptionPrefix doc, para                 ' another label already there: replace it, never stack two
     If mode = "perChapter" And Not ChapterBefore(doc, para.Range.Start) Then
         mode = "sequential"
         Notify T("msg.caption.noChapter", label)

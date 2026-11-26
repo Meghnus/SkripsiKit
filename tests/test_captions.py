@@ -392,3 +392,21 @@ def test_enter_after_table_caption_gives_body_text(word, new_doc):
     new = doc.Paragraphs(4)
     assert new.Range.Text.rstrip("\r") == "Teks lanjutan."
     assert new.Style.NameLocal == "SK Isi 1" and new.Alignment != 1
+
+
+@pytest.mark.parametrize("first,second,label", [("caption.appendix", "caption.table", "Tabel 1.1 "),
+                                                ("caption.table", "caption.appendix", "Lampiran 1 ")])
+def test_second_caption_label_replaces_the_first(word, new_doc, first, second, label):
+    """Owner test 2026-11-26: Lampiran then Tabel on one paragraph gave "Tabel 1.1 Lampiran 1 ...";
+    the second label now replaces the first (one number, one list)."""
+    doc = new_doc(["Bab 1", "Daftar responden"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    caption(word, doc, 2, first)
+    caption(word, doc, 2, second)
+    got = text(doc, 2)
+    assert got.startswith(label + "Daftar responden"), got
+    seqs = [f.Code.Text.split()[1].upper() for f in doc.Paragraphs(2).Range.Fields
+            if f.Code.Text.strip().upper().startswith("SEQ ")]
+    assert ("LAMPIRAN" in seqs) != ("TABEL" in seqs), seqs
