@@ -146,15 +146,32 @@ Private Sub RunCheckAction(ByVal withZones As Boolean)
         msg = msg & vbCr & vbCr & T("msg.eyd.mostlyNoProof")
         more = True
     End If
-    If withZones Or more Then Notify msg
+    If withZones And CheckOpensPanel(res("findings").Count, more) Then
+        NoteMessage msg                                 ' owner 2026-11-26: the box did not say where they are
+    ElseIf withZones Or more Then
+        Notify msg
+    End If
     SK_EydInvalidateCount                               ' Task 29: "Periksa EYD (n)"; an open panel refills
     If withZones Then
         EydLexRefresh
         EydLexEnsureConsent
+        ' the panel lists every finding; a row click goes to the text (not in test mode: the tests drive the
+        ' panel through eyd.panel and its hooks)
+        If CheckOpensPanel(res("findings").Count, more) And Not SK_IsQuiet() Then EydOpenPanel
     Else
         EydOpenPanel                                    ' Task 31
     End If
 End Sub
+
+' Periksa EYD with findings opens the panel instead of a "n temuan" box (owner 2026-11-26). An incomplete
+' check or a document mostly marked "do not check" keeps its box: that text must be read first.
+Public Function CheckOpensPanel(ByVal findings As Long, ByVal more As Boolean) As Boolean
+    CheckOpensPanel = (findings > 0 And Not more)
+End Function
+
+Public Function SK_EYD_CheckOpensPanel(ByVal findings As Long, ByVal more As Boolean) As Boolean
+    SK_EYD_CheckOpensPanel = CheckOpensPanel(findings, more)
+End Function
 
 ' Spec 10.6: Yes sets the proofing language of the whole document exactly as the proofing.language
 ' action does (SK_Run: Track Changes paused, one undo record); the selection is collapsed for it and

@@ -47,6 +47,13 @@ Public Sub SK_ClearLastAsk()
     mLastAsk = ""
 End Sub
 
+' The message is kept (SK_LastMessage) and logged, but no box is shown: the caller shows the result another
+' way (Periksa EYD opens the panel instead of a box that does not say where the findings are).
+Public Sub NoteMessage(ByVal msg As String)
+    mLastMessage = msg
+    WriteLog "INFO  " & Replace(msg, vbCr, " | ")
+End Sub
+
 Public Sub Notify(ByVal msg As String, Optional ByVal isError As Boolean = False)
     mLastMessage = msg
     WriteLog IIf(isError, "ERROR ", "INFO  ") & Replace(msg, vbCr, " | ")

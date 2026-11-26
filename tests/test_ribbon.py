@@ -341,3 +341,22 @@ def test_toggle_live_on_schedules_tick(word, eyd, new_doc):
             w.Run("SK_EYD_LiveReset")
     w.Run("EydInit")
     w.Run("SK_EYD_LiveReset")
+
+
+def test_every_group_has_an_image_for_its_collapsed_button():
+    """Owner 2026-11-26: on a narrow window Word collapses a group into one button; without an image it is a
+    plain circle that says nothing."""
+    import xml.etree.ElementTree as ET
+    ns = {"c": "http://schemas.microsoft.com/office/2006/01/customui"}
+    root = ET.parse(ROOT / "src" / "ribbon" / "customUI.xml").getroot()
+    groups = root.findall(".//c:group", ns)
+    assert groups
+    assert [g.get("id") for g in groups if not g.get("imageMso")] == []
+
+
+def test_check_with_findings_opens_the_panel(word):
+    """Owner 2026-11-26: Periksa EYD opens the panel when it finds something (the box did not say where);
+    no findings, an incomplete check or a mostly unchecked document keep the box."""
+    assert word.Run("SK_EYD_CheckOpensPanel", 1, False) is True
+    assert word.Run("SK_EYD_CheckOpensPanel", 0, False) is False
+    assert word.Run("SK_EYD_CheckOpensPanel", 3, True) is False
