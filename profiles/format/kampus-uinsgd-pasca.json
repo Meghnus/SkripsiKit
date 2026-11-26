@@ -1,0 +1,26 @@
+{
+  "id": "kampus-uinsgd-pasca",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Sunan Gunung Djati Bandung - Pascasarjana",
+  "nameEn": "UIN Sunan Gunung Djati Bandung - Graduate School",
+  "source": "Panduan Penulisan Tesis dan Disertasi Pascasarjana UIN Sunan Gunung Djati Bandung",
+  "page": {
+    "headerDistance": 3
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    },
+    "4": {
+      "case": "title"
+    }
+  },
+  "toc": {
+    "depth": 2
+  },
+  "research": "docs/research/pedoman/kampus-uinsgd-pasca.md"
+}

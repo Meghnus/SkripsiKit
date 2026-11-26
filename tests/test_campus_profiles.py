@@ -8,8 +8,8 @@ CAMPUS = sorted((ROOT / "profiles" / "format").glob("kampus-*.json"))
 POSITIONS = {"bottomCenter", "bottomRight", "topRight", "none"}
 
 
-def test_eleven_campus_profiles():
-    assert len(CAMPUS) == 11
+def test_thirteen_campus_profiles():
+    assert len(CAMPUS) == 13
 
 
 @pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)
@@ -106,6 +106,17 @@ RESOLVED = [
     ("kampus-uinsuka-pai", "body.lineSpacing", 2), ("kampus-uinsuka-pai", "footnote.size", 10),
     ("kampus-uinsuka-pai", "pageNumbers.body.position", "bottomRight"),
     ("kampus-uinsuka-pai", "pageNumbers.body.chapterFirstPage", "bottomRight"),
+    # UM Bandung FAI
+    ("kampus-umbandung-fai", "page.margin.top", 2.54), ("kampus-umbandung-fai", "page.margin.left", 2.54),
+    ("kampus-umbandung-fai", "page.margin.right", 2.54), ("kampus-umbandung-fai", "page.margin.bottom", 2.54),
+    ("kampus-umbandung-fai", "page.margin.gutter", 1), ("kampus-umbandung-fai", "page.margin.mirror", True),
+    ("kampus-umbandung-fai", "body.align", "left"), ("kampus-umbandung-fai", "headings.1.size", 14),
+    ("kampus-umbandung-fai", "pageNumbers.body.position", "bottomCenter"),
+    ("kampus-umbandung-fai", "pageNumbers.body.chapterFirstPage", "bottomCenter"),
+    # UIN SGD Pascasarjana
+    ("kampus-uinsgd-pasca", "numbering.preset", "huruf"), ("kampus-uinsgd-pasca", "numbering.chapterNumber", "roman"),
+    ("kampus-uinsgd-pasca", "headings.3.case", "title"), ("kampus-uinsgd-pasca", "headings.4.case", "title"),
+    ("kampus-uinsgd-pasca", "toc.depth", 2), ("kampus-uinsgd-pasca", "page.headerDistance", 3),
     # one inherited (not overridden) value per profile
     ("kampus-ui", "body.size", 12), ("kampus-ipb", "body.font", "Times New Roman"),
     ("kampus-ugm-fib", "body.size", 12), ("kampus-upi", "body.lineSpacing", 1.5),
@@ -113,6 +124,7 @@ RESOLVED = [
     ("kampus-unair-fst", "body.lineSpacing", 1.5), ("kampus-undip-fpik", "page.paper", "A4"),
     ("kampus-ub-ft", "body.size", 12), ("kampus-binus", "body.lineSpacing", 1.5),
     ("kampus-uinsuka-pai", "page.margin.left", 4),
+    ("kampus-umbandung-fai", "body.lineSpacing", 1.5), ("kampus-uinsgd-pasca", "page.margin.left", 4),
 ]
 
 

@@ -13,7 +13,7 @@ SkripsiKit is a Word global add-in for Indonesian thesis formatting. This is the
 - Caption gambar, tabel, lampiran, dan kustom; daftar isi, daftar gambar/tabel/lampiran.
 - Generator nomor halaman: Romawi untuk bagian awal, angka mulai BAB I, halaman pertama bab di bawah tengah,
   kanan atas, atau otomatis per bab.
-- Setup Dokumen: profil Umum plus 11 profil pedoman kampus; preset penomoran, spasi, margin, caption.
+- Setup Dokumen: profil Umum plus 13 profil pedoman kampus; preset penomoran, spasi, margin, caption.
 - Petakan Ulang judul untuk dokumen lama (dengan pratinjau), salin/tempel format, ubah format bab.
 - Ekspor PDF, bahasa pemeriksa ejaan, dua gaya shortcut (Ctrl dan Alt), tombol matikan/nyalakan (Alt+Shift+0).
 - `Normal.dotm` tidak pernah diubah; tidak butuh hak admin.

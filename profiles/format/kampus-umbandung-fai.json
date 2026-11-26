@@ -1,0 +1,33 @@
+{
+  "id": "kampus-umbandung-fai",
+  "extends": "umum",
+  "version": 1,
+  "name": "Universitas Muhammadiyah Bandung - Fakultas Agama Islam",
+  "nameEn": "Universitas Muhammadiyah Bandung - Faculty of Islamic Studies",
+  "source": "Petunjuk Teknis Penyusunan Tugas Akhir/Skripsi FAI UM Bandung 2024",
+  "page": {
+    "margin": {
+      "top": 2.54,
+      "bottom": 2.54,
+      "left": 2.54,
+      "right": 2.54,
+      "gutter": 1,
+      "mirror": true
+    }
+  },
+  "body": {
+    "align": "left"
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter",
+      "chapterFirstPage": "bottomCenter"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-umbandung-fai.md"
+}

@@ -33,7 +33,7 @@ def test_every_binding_is_listed_with_its_label():
 def test_all_campus_profiles_listed():
     text = _guide()
     files = list((ROOT / "profiles" / "format").glob("kampus-*.json"))
-    assert len(files) == 11
+    assert len(files) == 13
     for p in files:
         d = json.loads(p.read_text(encoding="utf-8"))
         assert d["source"] in text and d["name"] in text
