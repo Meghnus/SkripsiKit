@@ -1,32 +1,33 @@
 LISENSI KODE SUMBER SKRIPSIKIT
 SkripsiKit Source Code Licence (English text below)
-Versi 1.0, 26 November 2026
+Versi 1.1, 26 November 2026
 
 Required Notice: Copyright (c) 2026 Meghnus
 
 Berkas ini berlaku untuk KODE SUMBER SkripsiKit: isi repositori ini atau paket "Source Code"
-(SkripsiKit-source-*.zip) yang Anda terima dari pemegang hak cipta, termasuk alat build, tes, data
-mentah, riset, dan dokumentasi pengembang. APLIKASI SkripsiKit (installer, SkripsiKit.dotm, dan panduan
-yang dibagikan bersamanya) berlisensi terpisah: PolyForm Noncommercial License 1.0.0, lihat
-LICENSE-APP.txt. Ringkasan keduanya ada di NOTICE.md.
+(SkripsiKit-source-*.zip), termasuk alat build, tes, data mentah, riset, dan dokumentasi pengembang, serta
+versi ubahannya. APLIKASI SkripsiKit (installer, SkripsiKit.dotm, dan panduan yang dibagikan bersamanya)
+berlisensi terpisah: PolyForm Noncommercial License 1.0.0, lihat LICENSE-APP.txt. Ringkasan keduanya ada di
+NOTICE.md.
 
 1. Pemberi lisensi dan penerima
-   Pemberi lisensi adalah pemegang hak cipta SkripsiKit (Meghnus). Penerima adalah orang yang memperoleh
-   kode sumber ini secara sah langsung dari pemberi lisensi (misalnya membeli paket Source Code).
-   Lisensi ini pribadi: tidak dapat dialihkan dan tidak dapat disublisensikan.
+   Pemberi lisensi adalah pemegang hak cipta SkripsiKit (Meghnus). Penerima adalah setiap orang yang
+   memperoleh salinan kode sumber ini secara sah, langsung dari pemberi lisensi atau dari penerima lain
+   yang membagikannya sesuai lisensi ini. Setiap penerima mendapat lisensi ini langsung dari pemberi
+   lisensi.
 
-2. Yang boleh
-   a. Memakai, mempelajari, dan mengubah kode sumber untuk tujuan nonkomersial.
-   b. Membangun (build) aplikasi dari kode sumber, termasuk versi yang Anda ubah, untuk dipakai sendiri
-      atau oleh lembaga nonkomersial tempat Anda belajar atau bekerja.
-   c. Membagikan aplikasi hasil build (berkas .dotm atau installer, bukan kode sumbernya) hanya di bawah
-      PolyForm Noncommercial License 1.0.0 (LICENSE-APP.txt), dengan baris "Required Notice" di atas,
-      dan dengan menyebut dengan jelas bila aplikasi itu sudah Anda ubah.
+2. Yang boleh, untuk tujuan nonkomersial
+   a. Memakai, mempelajari, dan mengubah kode sumber.
+   b. Membangun (build) aplikasi dari kode sumber, termasuk versi yang diubah.
+   c. Membagikan kode sumber, diubah atau tidak, secara gratis, asal teks lisensi ini dan baris
+      "Required Notice" di atas ikut disertakan, dan perubahan Anda disebut dengan jelas.
+   d. Membagikan aplikasi hasil build (berkas .dotm atau installer) di bawah PolyForm Noncommercial
+      License 1.0.0 (LICENSE-APP.txt), dengan baris "Required Notice" di atas, dan dengan menyebut dengan
+      jelas bila aplikasi itu sudah diubah.
 
 3. Yang tidak boleh
-   a. Menyebarkan, mengunggah, menjual, atau membagikan kode sumber ini, seluruhnya atau sebagian yang
-      berarti (termasuk data dan alat build), kepada pihak lain, baik gratis maupun berbayar, di repositori
-      publik maupun privat yang dapat diakses orang lain.
+   a. Menjual kode sumber atau versi ubahannya, atau memungut bayaran untuk membagikannya, tanpa lisensi
+      komersial tertulis dari pemberi lisensi.
    b. Memakai kode sumber atau aplikasi hasil build untuk tujuan komersial, termasuk jasa joki, rental,
       atau jasa pengetikan/format skripsi, tesis, makalah, atau tugas yang berbayar, serta memasukkannya
       ke produk atau layanan berbayar, tanpa lisensi komersial tertulis dari pemberi lisensi.
@@ -34,6 +35,8 @@ LICENSE-APP.txt. Ringkasan keduanya ada di NOTICE.md.
    d. Memakai kode sumber atau aplikasi hasil build untuk perjokian akademik dalam bentuk apa pun, berbayar
       maupun gratis: menulis atau mengerjakan skripsi, tesis, disertasi, makalah, atau tugas orang lain
       untuk diakui sebagai karyanya.
+   e. Membagikan kode sumber dengan lisensi lain, atau dengan syarat tambahan yang membatasi hak penerima
+      berikutnya.
 
 4. Komponen pihak ketiga
    Komponen pihak ketiga tetap memakai lisensinya sendiri dan tidak dibatasi oleh pasal 3: VBA-JSON
@@ -45,9 +48,9 @@ LICENSE-APP.txt. Ringkasan keduanya ada di NOTICE.md.
    Bila Anda mengirim perubahan kepada pemberi lisensi, berlaku CONTRIBUTING.md (DCO dan CLA).
 
 6. Berakhirnya lisensi
-   Lisensi ini berakhir otomatis bila Anda melanggar pasal 3. Lisensi pulih bila pelanggaran pertama
-   dihentikan dalam 30 hari sejak Anda diberi tahu, dan salinan yang tersebar sudah ditarik sejauh yang
-   dapat Anda lakukan.
+   Lisensi ini berakhir otomatis bagi penerima yang melanggar pasal 3. Lisensi pulih bila pelanggaran
+   pertama dihentikan dalam 30 hari sejak penerima diberi tahu. Lisensi orang yang menerima salinan dari
+   penerima itu tidak ikut berakhir selama mereka sendiri mematuhinya.
 
 7. Tanpa jaminan
    Sejauh diizinkan hukum, kode sumber dan aplikasi diberikan "apa adanya", tanpa jaminan apa pun, dan
@@ -59,37 +62,39 @@ LICENSE-APP.txt. Ringkasan keduanya ada di NOTICE.md.
 
 ---------------------------------------------------------------------------------------------------
 
-SKRIPSIKIT SOURCE CODE LICENCE, version 1.0, 26 November 2026
+SKRIPSIKIT SOURCE CODE LICENCE, version 1.1, 26 November 2026
 (The Indonesian text above prevails if the two differ.)
 
 Required Notice: Copyright (c) 2026 Meghnus
 
 This licence covers the SkripsiKit SOURCE CODE: this repository or the "Source Code" package
-(SkripsiKit-source-*.zip) you received from the copyright holder, including build tools, tests, raw data,
-research and developer documentation. The SkripsiKit APPLICATION (installer, SkripsiKit.dotm and the guide
-shipped with it) is licensed separately under the PolyForm Noncommercial License 1.0.0, see
-LICENSE-APP.txt. NOTICE.md summarises both.
+(SkripsiKit-source-*.zip), including build tools, tests, raw data, research and developer documentation,
+and modified versions of it. The SkripsiKit APPLICATION (installer, SkripsiKit.dotm and the guide shipped
+with it) is licensed separately under the PolyForm Noncommercial License 1.0.0, see LICENSE-APP.txt.
+NOTICE.md summarises both.
 
-1. The licensor is the copyright holder of SkripsiKit (Meghnus). The licensee is the person who lawfully
-   obtained this source code directly from the licensor (for example by buying the Source Code package).
-   This licence is personal, non-transferable and non-sublicensable.
-2. You may: (a) use, study and modify the source code for noncommercial purposes; (b) build the
-   application from it, modified or not, for your own use or for the noncommercial institution where you
-   study or work; (c) share builds of the application (.dotm or installer, never the source code) only
-   under the PolyForm Noncommercial License 1.0.0 (LICENSE-APP.txt), with the Required Notice above, and
-   clearly marked as modified when you changed them.
-3. You may not: (a) distribute, upload, sell or share this source code, in whole or in any meaningful part
-   (data and build tools included), with anyone else, free or paid, in public repositories or private ones
-   others can access; (b) use the source code or builds for any commercial purpose, including paid
-   thesis-writing ("joki"), rental, typing or formatting services and paid products or services, without a
-   written commercial licence from the licensor; (c) remove or change copyright and licence notices;
-   (d) use the source code or builds for academic ghostwriting ("joki") in any form, paid or free: writing
-   or doing another person's thesis, dissertation, paper or assignment for them to present as their own.
+1. The licensor is the copyright holder of SkripsiKit (Meghnus). A licensee is anyone who lawfully obtains
+   a copy of this source code, from the licensor or from another licensee sharing it under this licence.
+   Every licensee receives this licence directly from the licensor.
+2. For noncommercial purposes you may: (a) use, study and modify the source code; (b) build the application
+   from it, modified or not; (c) share the source code, modified or not, free of charge, with this licence
+   text and the Required Notice above, and with your changes clearly marked; (d) share builds of the
+   application (.dotm or installer) under the PolyForm Noncommercial License 1.0.0 (LICENSE-APP.txt), with
+   the Required Notice above, clearly marked as modified when changed.
+3. You may not: (a) sell the source code or modified versions, or charge for sharing them, without a written
+   commercial licence from the licensor; (b) use the source code or builds for any commercial purpose,
+   including paid thesis-writing ("joki"), rental, typing or formatting services and paid products or
+   services, without a written commercial licence from the licensor; (c) remove or change copyright and
+   licence notices; (d) use the source code or builds for academic ghostwriting ("joki") in any form, paid
+   or free: writing or doing another person's thesis, dissertation, paper or assignment for them to present
+   as their own; (e) share the source code under another licence or with added terms that restrict the
+   next recipient's rights.
 4. Third-party components keep their own licences and are not restricted by section 3: VBA-JSON (MIT),
    hunspell-id (LGPL-3.0) and the SCOWL-derived word list, see the files named above.
 5. Contributions sent to the licensor fall under CONTRIBUTING.md (DCO and CLA).
-6. This licence ends automatically if you breach section 3. It is reinstated if you stop a first breach
-   within 30 days of being notified and withdraw distributed copies as far as you can.
+6. This licence ends automatically for a licensee who breaches section 3. It is reinstated if a first breach
+   is stopped within 30 days of notice. People who received copies from that licensee keep their licence as
+   long as they comply themselves.
 7. To the extent the law allows, the source code and builds come "as is", without any warranty, and the
    licensor is not liable for any damage, including data loss, arising from their use.
 8. This licence is governed by the laws of the Republic of Indonesia.

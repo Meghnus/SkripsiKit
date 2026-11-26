@@ -69,7 +69,7 @@ Notes:
   ([LICENSE-APP.txt](LICENSE-APP.txt)). Gratis untuk keperluan nonkomersial (skripsi Anda sendiri, belajar,
   mengajar, riset, kampus) dan boleh dibagikan.
 - **Kode sumber** (repositori ini / paket Source Code): Lisensi Kode Sumber SkripsiKit ([LICENSE](LICENSE)).
-  Untuk pemakaian dan modifikasi pribadi; tidak boleh disebarkan.
+  Boleh dipakai, diubah, dan dibagikan ulang secara gratis untuk keperluan nonkomersial; tidak boleh dijual.
 - Penggunaan komersial, termasuk jasa joki, rental, atau jasa format skripsi berbayar, butuh lisensi
   komersial tertulis dari pemegang hak cipta. Ringkasan: [NOTICE.md](NOTICE.md).
 - SkripsiKit untuk merapikan karya Anda sendiri. Perjokian akademik, berbayar maupun gratis, melanggar

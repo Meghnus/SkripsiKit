@@ -8,7 +8,7 @@ berlaku.
 | Bagian | Lisensi | Berkas |
 |---|---|---|
 | **Aplikasi**: installer, `SkripsiKit.dotm`, data pemeriksa EYD yang ikut terpasang, panduan | PolyForm Noncommercial License 1.0.0 | `LICENSE-APP.txt` |
-| **Kode sumber**: repositori atau paket Source Code (`SkripsiKit-source-*.zip`): kode, form, alat build, tes, data mentah, riset | Lisensi Kode Sumber SkripsiKit 1.0 | `LICENSE` |
+| **Kode sumber**: repositori atau paket Source Code (`SkripsiKit-source-*.zip`): kode, form, alat build, tes, data mentah, riset | Lisensi Kode Sumber SkripsiKit 1.1 | `LICENSE` |
 
 ## Aplikasi: yang boleh
 
@@ -19,11 +19,11 @@ berlaku.
 
 ## Kode sumber: yang boleh
 
-- Dipakai, dipelajari, dan diubah oleh pembelinya untuk keperluan nonkomersial.
-- Membangun aplikasi dari kode itu untuk dipakai sendiri atau di lembaga nonkomersial tempat Anda belajar
-  atau bekerja, dan membagikan hasil build-nya (bukan kodenya) di bawah lisensi aplikasi.
+- Dipakai, dipelajari, diubah, dan dibangun (build) untuk keperluan nonkomersial.
+- **Dibagikan ulang secara gratis**, diubah atau tidak, dengan teks lisensinya dan baris `Required Notice:`,
+  dan dengan perubahan yang disebut dengan jelas. Hasil build-nya dibagikan di bawah lisensi aplikasi.
 
-**Kode sumber tidak boleh disebarkan** kepada orang lain, gratis maupun berbayar.
+Kode sumber **tidak boleh dijual** atau dibagikan dengan memungut bayaran tanpa lisensi komersial.
 
 ## Yang tidak boleh tanpa lisensi komersial tertulis dari pemegang hak cipta
 
@@ -59,9 +59,9 @@ Berkas hunspell-id disertakan apa adanya dan boleh diganti pemakai dengan versi 
 SkripsiKit uses two licences. The **application** (installer, SkripsiKit.dotm, the EYD data it installs and
 the guide) is licensed under the PolyForm Noncommercial License 1.0.0 (`LICENSE-APP.txt`): any
 noncommercial use and free sharing is allowed. The **source code** (this repository or the Source Code
-package) is licensed under the SkripsiKit Source Code Licence 1.0 (`LICENSE`): the buyer may use, study and
-modify it for noncommercial purposes and share builds of the application, but may not share the source
-code. Commercial use of either needs a written commercial licence from the copyright holder; this includes
+package) is licensed under the SkripsiKit Source Code Licence 1.1 (`LICENSE`): anyone who lawfully gets it
+may use, study, modify and build it and share it free of charge, modified or not, for noncommercial
+purposes, but may not sell it or charge for sharing it. Commercial use of either needs a written commercial licence from the copyright holder; this includes
 paid thesis-writing, typing or formatting services ("joki", "rental"), selling SkripsiKit or modified
 versions, and using the EYD data in commercial products or services. Academic ghostwriting ("joki"), paid
 or free, breaks academic integrity; the source licence forbids it outright and SkripsiKit is not made for
