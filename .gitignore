@@ -12,3 +12,6 @@ build/full-run.txt
 build/build-out.txt
 build/probe-dist/
 eyd-nyata-*/
+
+# Word lock of the test harness (tools/wordsession.py)
+.superpowers/word.lock
