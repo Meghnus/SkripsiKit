@@ -443,6 +443,10 @@ def test_hand_made_landscape_section_after_ours_is_left_alone(word, new_doc):
     own = sec_of_page(doc, 4)
     assert own.Index == sec_of_page(doc, 3).Index + 1
     own.PageSetup.Orientation = LANDSCAPE                  # turned by hand, Word's own margin swap
+    # Word 16.0.20625 swaps the margins the same way our rotation does, so with umum's 4-3-4-3 margins a
+    # hand-turned section looks exactly like a split piece (treated as ours). Older builds swapped them the
+    # other way; set that geometry so the rule "only our exact rotated setup counts" is tested on any build.
+    own.PageSetup.LeftMargin, own.PageSetup.RightMargin = cm(4), cm(3)
     word.Run("SK_RecomputePageNumbers")
     own = sec_of_page(doc, 4)
     assert all_boxes(doc)[own.Index] == []
