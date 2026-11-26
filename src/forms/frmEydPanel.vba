@@ -47,6 +47,8 @@ Private mMinH As Single
 Private mDesignH As Single        ' the design inside height: the layout's reference
 Private mListH As Single          ' the list's design height
 Private mTops As Object           ' design Top of every control that sits under the list (name -> Top)
+Private mKeepTicks() As Boolean   ' KeepTicks (test hook helper): the remembered tick state
+Private mKeepN As Long
 
 Private Sub UserForm_Initialize()
     ApplyFormCaptions Me
@@ -295,14 +297,15 @@ End Function
 ' Counts the ticked and the tickable rows, unticks what may never be picked (a C row, a row without a
 ' usable suggestion, a hint row, anything in the confirm mode), then sets chkAll and the button.
 Private Sub GuardTick()
-    Dim i As Long, f As Object
+    Dim i As Long, f As Object, was As Boolean
     For i = 0 To lstFindings.ListCount - 1
         Set f = EydFinding(CStr(lstFindings.List(i, 3)))
         If lstFindings.Selected(i) Then
             If mConfirm Or Not RowTickable(f) Then
+                was = mFilling                           ' Refill calls this while filling: keep its guard
                 mFilling = True
                 lstFindings.Selected(i) = False          ' never tickable: unticked again, nothing shown
-                mFilling = False
+                mFilling = was
             End If
         End If
     Next i
@@ -312,7 +315,7 @@ End Sub
 ' chkAll and btnApplySafe follow the ticks: "Terapkan yang dipilih (n)", disabled at 0; chkAll ticked
 ' when every tickable row is ticked.
 Private Sub SyncPickTicks()
-    Dim i As Long, f As Object, n As Long, tickable As Long
+    Dim i As Long, f As Object, n As Long, tickable As Long, was As Boolean
     For i = 0 To lstFindings.ListCount - 1
         Set f = EydFinding(CStr(lstFindings.List(i, 3)))
         If RowTickable(f) Then
@@ -320,9 +323,10 @@ Private Sub SyncPickTicks()
             If lstFindings.Selected(i) Then n = n + 1
         End If
     Next i
-    mFilling = True
+    was = mFilling                                      ' Refill calls this while filling: keep its guard
+    mFilling = True                                     ' (else chkLiveDoc.Value there runs its Click)
     chkAll.Value = (n > 0 And n = tickable)
-    mFilling = False
+    mFilling = was
     btnApplySafe.Caption = T("eyd.panel.applyPicked", n)
     btnApplySafe.Enabled = (n > 0)
 End Sub
@@ -377,9 +381,6 @@ End Sub
 
 ' Test hook helper: KeepTicks True remembers the tick state, False restores it. Moving ListIndex in a
 ' MultiSelect list can mark the row selected, and a probe's row=<i> is a navigation, not a tick.
-Private mKeepTicks() As Boolean
-Private mKeepN As Long
-
 Private Sub KeepTicks(ByVal keep As Boolean)
     Dim i As Long
     If keep Then

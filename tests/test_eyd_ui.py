@@ -838,7 +838,7 @@ def test_panel_probe_lists_and_counts(eyd, word, new_doc):
                                 ", ".join(f"{lang('eyd.group.' + g)} {counts[g]}" for g in order))
     safe = json.loads(word.Run("SK_EYD_SafeList"))
     assert safe
-    assert p["ticks"] == [f["id"] for f in safe]                     # the A rows are ticked by default
+    assert p["ticks"] == [i for i in p["ids"] if i in {f["id"] for f in safe}]   # the A rows, in row order
     assert p["applySafe"] == [True, True, fill(lang("eyd.panel.applyPicked"), len(safe))]
     assert not any(p["buttons"][b] for b in ROW_BUTTONS)            # no row chosen yet
     g = panel(word, "eydpanel:group=1")                              # the filter: one group only
