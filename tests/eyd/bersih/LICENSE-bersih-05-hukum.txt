@@ -1,5 +1,5 @@
 Berkas: bersih-05-hukum.txt
-Lisensi: Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+Lisensi: Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
 Sumber: tulisan sendiri pengembang SkripsiKit untuk pemilik (Task 37, korpus bersih), ditulis langsung dalam gaya skripsi.
 URL sumber: tidak ada untuk teksnya (tidak berasal dari skripsi nyata, KBBI, atau contoh EYD). Sebagian isi bab 2.1-2.4 adalah parafrase ketentuan UU Nomor 8 Tahun 1999 tentang Perlindungan Konsumen (pengertian konsumen dan pelaku usaha, asas, tujuan, hak dan kewajiban); undang-undang bukan objek hak cipta (UU Nomor 28 Tahun 2014, Pasal 42).
 Isi: nama tempat, lembaga, tokoh, data, dan rujukan di dalamnya fiktif.

@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
 # sumber: kalimat buatan sendiri (Task 19, keluarga leksikal: LX-A, LX-B, LX-R, US-01, US-03, US-08, HM-03). Kata positif US-01/US-03/US-08 dan LX-K tidak boleh ada di baku.tsv (F31).
 kalimat	zona	harapan	catatan
 Hasil analisa data menunjukkan resiko yang rendah.		LX-A:"analisa"→"analisis" | LX-A:"resiko"→"risiko"

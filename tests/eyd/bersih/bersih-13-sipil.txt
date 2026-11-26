@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
 # sumber: tulisan sendiri (Task 37), korpus bersih gaya skripsi; ruas jalan, tokoh, data, dan rujukan fiktif.
 == BAB II
 == TINJAUAN PUSTAKA

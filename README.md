@@ -4,7 +4,7 @@ Add-in Microsoft Word (`.dotm`, makro VBA) untuk merapikan format skripsi Indone
 caption, daftar isi, dan nomor halaman, lewat shortcut atau tab ribbon. Hasilnya dokumen Word biasa; format
 tetap ada walau add-in dihapus.
 
-SkripsiKit is a Word global add-in for Indonesian thesis formatting. This is the open-source core (GPL-3.0).
+SkripsiKit is a Word global add-in for Indonesian thesis formatting. Source-available, free for noncommercial use (PolyForm Noncommercial 1.0.0).
 
 ## Fitur
 
@@ -65,4 +65,7 @@ Notes:
 
 ## Lisensi
 
-GPL-3.0. Lihat [LICENSE](LICENSE).
+PolyForm Noncommercial 1.0.0: gratis untuk keperluan nonkomersial (skripsi Anda sendiri, belajar, mengajar,
+riset, kampus). Penggunaan komersial, termasuk jasa joki, rental, atau jasa format skripsi berbayar, butuh
+lisensi komersial tertulis dari pemegang hak cipta. Lihat [LICENSE](LICENSE) dan ringkasannya di
+[NOTICE.md](NOTICE.md).

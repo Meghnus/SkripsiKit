@@ -1,5 +1,5 @@
 Berkas: bersih-12-manajemen.txt
-Lisensi: Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+Lisensi: Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
 Sumber: tulisan sendiri pengembang SkripsiKit untuk pemilik (Task 37, korpus bersih), ditulis langsung dalam gaya skripsi.
 URL sumber: tidak ada (bukan salinan atau suntingan teks lain; tidak berasal dari skripsi nyata, KBBI, atau contoh EYD).
 Isi: nama tempat, lembaga, tokoh, data, dan rujukan di dalamnya fiktif.

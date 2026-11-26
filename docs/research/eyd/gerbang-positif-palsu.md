@@ -15,7 +15,7 @@ Gerbang: setiap aturan kategori A, sendiri-sendiri (bukan agregat), paling banya
   farmasi, pariwisata, statistika, sosiologi, akuntansi): bab pendahuluan, kajian pustaka, metode, hasil,
   pembahasan, simpulan, judul bab dan subbab, butir rincian, angka, persentase, rupiah, desimal, sitasi
   (nama, tahun), kutipan wawancara, istilah asing bercetak miring.
-- Lisensi: setiap berkas punya `LICENSE-<nama>.txt`: © 2026 Meghnus, GPL-3.0 atau lisensi komersial dari
+- Lisensi: setiap berkas punya `LICENSE-<nama>.txt`: © 2026 Meghnus, PolyForm Noncommercial 1.0.0 atau lisensi komersial dari
   pemilik (`data/eyd/LICENSE-DATA.md`); sumber: tulisan asli, tanpa URL sumber. Tidak ada teks berlisensi
   terbuka yang dipakai, tidak ada skripsi nyata, contoh EYD, atau data KBBI. Tempat, lembaga, tokoh, data,
   dan rujukan fiktif.

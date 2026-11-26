@@ -3,7 +3,7 @@
 Berkas ini mencatat asal setiap berkas di `data/eyd/`, versinya, sidik sha256 berkas pihak ketiga, dan
 lisensinya. Lisensi data milik sendiri ada di `LICENSE-DATA.md`.
 
-## Data milik sendiri (© Meghnus, lisensi ganda GPL-3.0 atau komersial)
+## Data milik sendiri (© Meghnus, PolyForm Noncommercial 1.0.0 atau lisensi komersial)
 
 | Berkas | Asal | Cara dibuat |
 |---|---|---|

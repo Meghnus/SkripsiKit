@@ -1,7 +1,7 @@
 {
   "version": 1,
   "eydBase": "https://ejaan.kemendikdasmen.go.id/eyd/",
-  "licence": "Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.",
+  "licence": "Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.",
   "settings": {
     "englishRatio": 0.6,
     "shortParaWords": 8,

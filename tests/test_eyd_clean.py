@@ -56,7 +56,7 @@ def test_clean_corpus_files_have_licence_notes():
             bad.append(f"{p.name}: no {lic.name}")
             continue
         note = lic.read_text(encoding="utf-8")
-        if not re.search(r"^Lisensi: .*(GPL|CC)", note, re.M) or not re.search(r"^URL sumber: \S", note, re.M):
+        if not re.search(r"^Lisensi: .*(GPL|CC|PolyForm)", note, re.M) or not re.search(r"^URL sumber: \S", note, re.M):
             bad.append(f"{lic.name}: needs 'Lisensi:' and 'URL sumber:' lines")
         if not p.read_text(encoding="utf-8").startswith("# Copyright"):
             bad.append(f"{p.name}: licence header missing")

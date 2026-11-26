@@ -27,6 +27,7 @@ def portable_zip() -> Path:
             if f.is_file() and f.name not in USER_EYD_FILES:
                 z.write(f, f"SkripsiKit/eyd/{f.name}")
         z.write(ROOT / "LICENSE", "SkripsiKit/LICENSE.txt")
+        z.write(ROOT / "NOTICE.md", "SkripsiKit/NOTICE.md")
     return out
 
 

@@ -33,6 +33,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Source: "..\dist\SkripsiKit.dotm"; DestDir: "{code:WordStartupDir}"; Flags: ignoreversion
 Source: "..\docs\panduan\*.html"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "SkripsiKit.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+Source: "..\NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion
 ; EYD data: rules, word lists and their licences. The user's own lists in {app}\eyd are never shipped,
 ; so they are never overwritten and the uninstaller leaves them.
 Source: "..\data\eyd\*"; DestDir: "{app}\eyd"; Excludes: "kamus-saya.tsv,kandidat.tsv"; Flags: ignoreversion

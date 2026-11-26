@@ -14,7 +14,8 @@ Copyright (c) 2026 Meghnus
 
 Berkas-berkas di atas boleh dipakai dengan salah satu dari dua lisensi berikut, sesuai pilihan pemakai:
 
-1. **GNU General Public License versi 3.0 (GPL-3.0)**, teksnya ada di berkas `LICENSE` di akar repositori; atau
+1. **PolyForm Noncommercial License 1.0.0**, teksnya ada di berkas `LICENSE` di akar repositori (ringkasan di
+   `NOTICE.md`): hanya untuk tujuan nonkomersial; atau
 2. **lisensi komersial** dari pemegang hak cipta. Hubungi pemegang hak cipta untuk syaratnya.
 
 Setiap berkas data milik sendiri mencantumkan hal ini di kepalanya (baris `#` pada TSV, kunci `licence`
@@ -37,9 +38,9 @@ Asal, versi, dan sidik sha256 semua berkas ada di `SUMBER.md`. Kontribusi pada d
 
 ## English
 
-The files listed above are Copyright (c) 2026 Meghnus. You may use them under the GNU General Public
-License version 3.0 (GPL-3.0, text in the repository `LICENSE`) or under a commercial licence from the
-copyright holder, at your choice. KBBI content is not included: the data holds only a standard/non-standard
+The files listed above are Copyright (c) 2026 Meghnus. You may use them under the PolyForm Noncommercial
+License 1.0.0 (text in the repository `LICENSE`, noncommercial purposes only) or under a commercial licence
+from the copyright holder. KBBI content is not included: the data holds only a standard/non-standard
 status per word and a link to the KBBI Daring entry, never a definition or other entry text. Third-party
 files keep their own licences and are not covered by the dual licence: `id_ID.dic` and `id_ID.aff`
 (hunspell-id, LGPL-3.0, see `LICENSE-hunspell-id.txt`) and `en_US.txt` (derived from SCOWL, see

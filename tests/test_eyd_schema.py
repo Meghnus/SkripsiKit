@@ -14,7 +14,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "eyd"
 RULES = DATA / "rules.json"
-LICENCE = ("Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; "
+LICENCE = ("Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; "
            "lihat data/eyd/LICENSE-DATA.md.")
 
 TOP_KEYS = {"version", "eydBase", "licence", "settings", "lists", "rules"}

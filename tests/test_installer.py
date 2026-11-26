@@ -213,7 +213,8 @@ def test_portable_zip_contents():
     with zipfile.ZipFile(ROOT / "dist" / "SkripsiKit-portable.zip") as z:
         names = set(z.namelist())
     for n in ["SkripsiKit/SkripsiKit.dotm", "SkripsiKit/install.bat", "SkripsiKit/uninstall.bat",
-              "SkripsiKit/install.ps1", "SkripsiKit/uninstall.ps1", "SkripsiKit/LICENSE.txt"]:
+              "SkripsiKit/install.ps1", "SkripsiKit/uninstall.ps1", "SkripsiKit/LICENSE.txt",
+              "SkripsiKit/NOTICE.md"]:
         assert n in names
 
 

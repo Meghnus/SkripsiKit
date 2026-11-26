@@ -1,4 +1,4 @@
-# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
+# Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; lihat data/eyd/LICENSE-DATA.md.
 # sumber: tulisan sendiri (Task 37), korpus bersih gaya skripsi; kota, tokoh, arsip, dan rujukan fiktif.
 == BAB III
 == PERKEMBANGAN PASAR TRADISIONAL KOTA SUKAMAJU TAHUN 1950–1980

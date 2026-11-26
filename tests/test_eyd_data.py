@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 import eyd_data  # noqa: E402
 
-LICENCE_LINE = ("# Copyright (c) 2026 Meghnus. GPL-3.0 atau lisensi komersial dari pemilik; "
+LICENCE_LINE = ("# Copyright (c) 2026 Meghnus. PolyForm Noncommercial 1.0.0 atau lisensi komersial dari pemilik; "
                 "lihat data/eyd/LICENSE-DATA.md.")
 LICENCE_SENTENCE = LICENCE_LINE[2:]
 
@@ -405,7 +405,7 @@ def test_data_licence_headers():
         assert lines[1].startswith("# sumber: ") and len(lines[1]) > len("# sumber: "), p.name
         assert not lines[2].startswith("#"), p.name
     lic = (DATA / "LICENSE-DATA.md").read_text(encoding="utf-8")
-    assert "GPL-3.0" in lic and "komersial" in lic and "Copyright (c) 2026 Meghnus" in lic
+    assert "PolyForm Noncommercial" in lic and "komersial" in lic and "Copyright (c) 2026 Meghnus" in lic
     contrib = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
     assert "Signed-off-by" in contrib and "CLA" in contrib
     rules = DATA / "rules.json"
