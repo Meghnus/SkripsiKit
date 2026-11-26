@@ -1,6 +1,6 @@
 # Tinjauan pemilik: korpus pemeriksa EYD
 
-<!-- versi-data: 147e3b85 -->
+<!-- versi-data: 62a4a3c8 -->
 Dibuat dengan `python tools/eyd_review.py make --seed 20261024`. Semua kalimat di sini adalah kalimat buatan
 sendiri dari korpus uji (`tests/eyd/korpus/*.tsv`), bukan kalimat skripsi nyata.
 
