@@ -75,7 +75,17 @@ Private Function IsTimeUnit(ByVal title As String) As Boolean
     IsTimeUnit = (w = "WIB" Or w = "WITA" Or w = "WIT")
 End Function
 
-Private Function LetterLevel(ByVal kind As String) As Long
+' Title level of a lettered/numbered marker; 0 = the preset has no such level (angka has no "A.").
+Private Function LetterLevel(ByVal kind As String, ByVal preset As String) As Long
+    If preset = "angka" Then
+        Select Case kind
+            Case "NUMDOT": LetterLevel = 2
+            Case "LOWLETTER": LetterLevel = 3
+            Case "NUMPAREN": LetterLevel = 4
+            Case "LETPAREN": LetterLevel = 5
+        End Select
+        Exit Function
+    End If
     Select Case kind
         Case "UPLETTER": LetterLevel = 2
         Case "NUMDOT": LetterLevel = 3
@@ -190,9 +200,10 @@ Public Function RemapPreview(ByVal doc As Document) As Collection
                     If Not IsTimeUnit(rest) Then c.Add i & "|" & depth & "|DEC|" & Trim$(t)
                 End If
             Case "UPLETTER", "NUMDOT", "LOWLETTER", "NUMPAREN", "LETPAREN"
-                If preset = "huruf" And seenChapter Then
-                    If para.Range.ListFormat.ListType = 0 And TitleOk(rest) Then
-                        c.Add i & "|" & LetterLevel(info(0)) & "|LETTER|" & Trim$(t)
+                If (preset = "huruf" Or preset = "angka") And seenChapter Then
+                    If para.Range.ListFormat.ListType = 0 And TitleOk(rest) _
+                       And LetterLevel(info(0), preset) > 0 Then
+                        c.Add i & "|" & LetterLevel(info(0), preset) & "|LETTER|" & Trim$(t)
                     End If
                 End If
             Case "NONE"

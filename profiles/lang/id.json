@@ -350,6 +350,7 @@
  "form.frmSetup.follow": "(ikuti profil)",
  "form.frmSetup.numbering.desimal": "BAB I / 1.1 / 1.1.1",
  "form.frmSetup.numbering.huruf": "BAB I / A. / 1. / a.",
+ "form.frmSetup.numbering.angka": "BAB I / 1. / a. / 1) (tanpa A.)",
  "form.frmSetup.numbering.bab-arab": "BAB 1 / 1.1 / 1.1.1",
  "form.frmSetup.numbering.ipb": "I JUDUL dalam satu baris",
  "form.frmSetup.numbering.romawi-huruf": "I. / A. / 1. (proposal kegiatan)",

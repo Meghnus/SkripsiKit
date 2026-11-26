@@ -350,6 +350,7 @@
  "form.frmSetup.follow": "(follow guideline)",
  "form.frmSetup.numbering.desimal": "CHAPTER I / 1.1 / 1.1.1",
  "form.frmSetup.numbering.huruf": "CHAPTER I / A. / 1. / a.",
+ "form.frmSetup.numbering.angka": "CHAPTER I / 1. / a. / 1) (no A.)",
  "form.frmSetup.numbering.bab-arab": "CHAPTER 1 / 1.1 / 1.1.1",
  "form.frmSetup.numbering.ipb": "I TITLE on a single line",
  "form.frmSetup.numbering.romawi-huruf": "I. / A. / 1. (event proposal)",

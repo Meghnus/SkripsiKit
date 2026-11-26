@@ -2,6 +2,7 @@
   "numbering": {
     "desimal": { "numbering": { "preset": "desimal", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true } },
     "huruf": { "numbering": { "preset": "huruf", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true } },
+    "angka": { "numbering": { "preset": "angka", "chapterLabel": "BAB", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": true } },
     "bab-arab": { "numbering": { "preset": "bab-arab", "chapterLabel": "BAB", "chapterNumber": "arabic", "chapterSuffix": "", "chapterTitleOnNewLine": true } },
     "ipb": {
       "numbering": { "preset": "ipb", "chapterLabel": "", "chapterNumber": "roman", "chapterSuffix": "", "chapterTitleOnNewLine": false },

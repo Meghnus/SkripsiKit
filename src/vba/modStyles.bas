@@ -400,7 +400,7 @@ End Function
 ' ---------- positions (cm) per numbering preset ----------
 
 Public Function NumPos(ByVal preset As String, ByVal level As Long) As Double
-    If preset = "huruf" Then
+    If preset = "huruf" Or preset = "angka" Then
         If level <= 1 Then NumPos = 0 Else NumPos = 0.63 * (level - 2)
     ElseIf preset = "tanpa-nomor" Then
         NumPos = 0
@@ -414,7 +414,7 @@ End Function
 
 Public Function TextPos(ByVal preset As String, ByVal level As Long) As Double
     If level <= 1 Then TextPos = 0: Exit Function
-    If preset = "huruf" Then
+    If preset = "huruf" Or preset = "angka" Then
         TextPos = NumPos(preset, level) + 0.63
     ElseIf preset = "tanpa-nomor" Then
         TextPos = 0
@@ -804,6 +804,16 @@ Private Sub HeadingLevelFormat(ByVal p As Object, ByVal preset As String, ByVal 
             Case 7: fmt = "(%7)": sty = 0
             Case 8: fmt = "(%8)": sty = 4
             Case Else: fmt = "%9.": sty = 2
+        End Select
+    ElseIf preset = "angka" Then                                ' Mode Tugas: BAB I / 1. / a. / 1) / a) (backlog B1)
+        Select Case level
+            Case 2: fmt = "%2.": sty = 0
+            Case 3: fmt = "%3.": sty = 4
+            Case 4: fmt = "%4)": sty = 0
+            Case 5: fmt = "%5)": sty = 4
+            Case 6: fmt = "(%6)": sty = 0
+            Case 7: fmt = "(%7)": sty = 4
+            Case Else: fmt = "%" & level & ".": sty = 2
         End Select
     Else
         Select Case level

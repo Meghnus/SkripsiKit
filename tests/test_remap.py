@@ -49,6 +49,16 @@ def test_remap_letter_preset(word, new_doc):
     assert [ls(doc, i) for i in range(1, 5)] == ["BAB I", "A.", "1.", "a."]
 
 
+def test_remap_angka_preset(word, new_doc):
+    """Backlog B1: angka has no A. level; 1. / a. / 1) map to levels 2-4 and A. stays body text."""
+    doc = new_doc(["BAB I PENDAHULUAN", "1. Latar Belakang", "a. Sub", "1) Subsub", "A. Bukan Judul"])
+    setup(word, "angka")
+    cursor_in_para(doc, 1)
+    run(word, "remap.headings")
+    assert [ls(doc, i) for i in range(1, 5)] == ["BAB I", "1.", "a.", "1)"]
+    assert doc.Paragraphs(5).Style.NameLocal == doc.Styles(-1).NameLocal
+
+
 def test_letters_ignored_in_decimal_preset(word, new_doc):
     doc = new_doc(["BAB I PENDAHULUAN", "A. Latar Belakang"])
     setup(word)

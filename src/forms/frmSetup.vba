@@ -121,6 +121,7 @@ Private Sub UserForm_Initialize()
     FillProfiles ComboId(cboKind), CStr(spec("base"))
     FillCombo cboNumbering, Array("desimal - " & T("form.frmSetup.numbering.desimal"), _
         "huruf - " & T("form.frmSetup.numbering.huruf"), _
+        "angka - " & T("form.frmSetup.numbering.angka"), _
         "bab-arab - " & T("form.frmSetup.numbering.bab-arab"), _
         "ipb - " & T("form.frmSetup.numbering.ipb"), _
         "romawi-huruf - " & T("form.frmSetup.numbering.romawi-huruf"), _

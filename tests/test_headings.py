@@ -73,6 +73,7 @@ def test_subchapters_are_arabic_under_roman_chapter(word, new_doc):
 
 @pytest.mark.parametrize("preset,l1,l2,l3", [
     ("huruf", "BAB I", "A.", "1."),
+    ("angka", "BAB I", "1.", "a."),                     # Mode Tugas without A. (backlog B1)
     ("bab-arab", "BAB 1", "1.1", "1.1.1"),
     ("chapter", "CHAPTER I", "1.1", "1.1.1"),
     ("ipb", "I", "1.1", "1.1.1"),
