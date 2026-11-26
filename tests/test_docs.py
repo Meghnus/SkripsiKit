@@ -80,14 +80,14 @@ def test_eyd_section_documents_limits():
     exclusion-list underline after it is reopened (RW1-5, real-Word runs 7 and 8)."""
     sec = _eyd_section()
     for needle in ("Periksa EYD", "Hapus tanda abaikan", "Tandai sebagai kutipan data",
-                   "Periksa saat mengetik di dokumen ini", "Ganti shortcut Periksa EYD", "Terapkan semua yang aman",
+                   "Periksa saat mengetik di dokumen ini", "Ganti shortcut Periksa EYD", "Terapkan yang dipilih",
                    "Lewati teks miring", "kamus saya", "Matikan aturan ini", "Daftar Shortcut", "Diturunkan profil",
                    "A aman", "B saran", "C lanjutan", "Header, footer", "dilindungi", "Word 2007",
                    "kamus pengecualian", "semua</em> dokumen", "ditutup dan dibuka lagi", "Nyalakan pemeriksaan ejaan saat mengetik"):
         assert needle in sec, needle
     w2007 = sec[sec.index("<strong>Word 2007</strong>"):]
     w2007 = w2007[:w2007.index("</li>")]
-    assert "Terapkan semua yang aman" in w2007 and "klik kanan" in w2007
+    assert "Terapkan yang dipilih" in w2007 and "klik kanan" in w2007
     live = sec[sec.index("<code>OnTime</code>") - 400:sec.index("<code>OnTime</code>") + 400]
     assert "Periksa saat mengetik" in live and "2 detik" in live
     low = sec.lower()
@@ -101,7 +101,7 @@ def test_eyd_section_documents_limits():
     assert "Buka proteksinya dulu" in prot and "Terapkan satu per satu" in prot and "satu per satu." not in prot
     coauth = sec[sec.index("<strong>Dokumen yang sedang disunting bersama orang lain</strong>"):]
     coauth = coauth[:coauth.index("</li>")]
-    assert "Terapkan semua yang aman" in coauth and "Terapkan satu per satu." in coauth
+    assert "Terapkan yang dipilih" in coauth and "Terapkan satu per satu." in coauth
     assert "proteksi" not in coauth
     # review M4: Hapus tanda abaikan may also offer to clear stray Word "Jangan periksa ejaan" marks
     assert "Jangan periksa ejaan" in sec
