@@ -86,3 +86,7 @@ Ia membaca buku Learning Analytics Handbook kemarin.			neg:HM-03 judul karya asi
 Mereka menulis Analisa Data Lanjutan di bab tiga.			neg:LX-A judul karya berkapital di tengah kalimat
 Bulan Nopember tahun itu sangat hujan.		LX-B:"Nopember"→"November"	kata pertama biasa (KnownWord) bukan nama
 Rizky Ramadhan memimpin rapat.			neg:LX-B nama di awal kalimat (rizky bukan KnownWord)
+Ibu menjual bakwan jagung di depan sekolah.			neg:US-03 tinjauan pemilik 2026-11-26, bakwan baku di KBBI V
+Mahasiswa itu memesan kwetiau goreng.			neg:US-03 tinjauan pemilik 2026-11-26, kwetiau (kuetiau tidak baku) baku di KBBI V
+Ia berlatih taekwondo dua kali sepekan.			neg:US-03 tinjauan pemilik 2026-11-26, taekwondo baku di KBBI V
+Rapat diadakan di kantor kwartir cabang.			neg:US-03 tinjauan pemilik 2026-11-26, kwartir (kuartir tidak baku) baku di KBBI V

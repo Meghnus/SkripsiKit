@@ -76,8 +76,9 @@ Laju KT-01 korpus bersih (F54): 0 temuan, 0,00 per 1.000 kata (168 konteks "di +
    - Hakim membacakan dakwaan kepada terdakwa di ruang sidang.
    - Ulama itu menulis takwil atas ayat tersebut.
 
-   Kata lain yang baku dan mengandung kw (*bakwan*, *kwetiau*, *taekwondo*, *kwartir*) tidak ditambahkan karena
-   belum muncul di korpus; bila muncul di korpus nyata, tambahkan ke `notLike` dengan cara yang sama.
+   Kata lain yang baku dan mengandung kw (*bakwan*, *kwetiau*, *taekwondo*, *kwartir*) ditambahkan ke `notLike`
+   sesudah tinjauan pemilik 2026-11-26: KBBI V mencatat keempatnya sebagai bentuk baku, sedangkan *kuetiau* dan
+   *kuartir* (yang ada di leksikon) adalah bentuk tidak baku. Baris regresinya ada di akhir `leksikal.tsv`.
 2. Tidak ada `turun.tsv` baru (LX-A tanpa positif palsu), tidak ada tambahan `kt01Bukan` (KT-01 tanpa
    temuan), LX-R tetap menyala bawaan.
 
