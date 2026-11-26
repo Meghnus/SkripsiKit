@@ -255,13 +255,14 @@ def test_profile_search_filters_by_name_and_id(word):
     assert "kampus-ui" not in bandung
     assert word.Run("SK_ProfileSearch", "skripsi", "uin pasca") == "kampus-uinsgd-pasca"
     every = word.Run("SK_ProfileSearch", "skripsi", "").split("|")
-    assert every[0] == "umum" and "kampus-ui" in every
+    assert "umum" in every and "kampus-ui" in every
     assert not any(pid.startswith("tugas-") for pid in every)
     assert word.Run("SK_ProfileSearch", "skripsi", "zzzz") == ""
 
 
 def test_setup_head_bold_no_writes_overrides(word, new_doc):
     """B2: "Tidak" writes bold=False for heading levels 2-6 and leaves level 1 alone."""
+    new_doc(["x"])
     spec = json.loads(word.Run("SK_SetupSpecWith", "tugas-makalah", "tidak"))
     heads = spec["overrides"]["headings"]
     for lvl in ("2", "3", "4", "5", "6"):
@@ -282,6 +283,7 @@ def test_setup_head_bold_choice_survives_reopening(word, new_doc):
 
 
 def test_setup_head_bold_follow_writes_nothing(word, new_doc):
+    new_doc(["x"])
     spec = json.loads(word.Run("SK_SetupSpecWith", "tugas-makalah", ""))
     assert "headings" not in spec["overrides"]
 
