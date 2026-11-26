@@ -522,6 +522,40 @@ Public Function ProfileName(ByVal id As String) As String
     ProfileName = ShownName(ResolveFormatProfile(id), id)
 End Function
 
+' Setup "Pedoman" search box (B4): case-insensitive, and every typed word must appear in the profile's
+' shown name or its id. An empty query matches every profile.
+Public Function ProfileMatches(ByVal id As String, ByVal shown As String, ByVal query As String) As Boolean
+    Dim words() As String, i As Long, w As String, hayId As String, hayShown As String
+    query = LCase$(Trim$(query))
+    If Len(query) = 0 Then ProfileMatches = True: Exit Function
+    hayId = LCase$(id)
+    hayShown = LCase$(shown)
+    words = Split(query, " ")
+    For i = 0 To UBound(words)
+        w = words(i)
+        If Len(w) > 0 Then
+            If InStr(1, hayId, w) = 0 And InStr(1, hayShown, w) = 0 Then Exit Function
+        End If
+    Next i
+    ProfileMatches = True
+End Function
+
+' Test hook: the profile ids of document type kind whose name or id matches query, in list order ("|").
+Public Function SK_ProfileSearch(ByVal kind As String, ByVal query As String) As String
+    Dim ids As Collection, i As Long, id As String, out As String
+    Set ids = ListFormatProfiles()
+    For i = 1 To ids.Count
+        id = CStr(ids(i))
+        If ProfileDocType(id) = kind Then
+            If ProfileMatches(id, ProfileName(id), query) Then
+                If Len(out) > 0 Then out = out & "|"
+                out = out & id
+            End If
+        End If
+    Next i
+    SK_ProfileSearch = out
+End Function
+
 ' Combo boxes show the human text and keep the id in a hidden first column (B14): AddIdItem fills,
 ' ComboChoiceId reads the id of the chosen row ("" when nothing is chosen).
 Public Sub AddIdItem(ByVal cbo As Object, ByVal id As String, ByVal shown As String)

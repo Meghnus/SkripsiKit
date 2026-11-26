@@ -248,6 +248,18 @@ def test_setup_dropdowns_show_every_row_and_paper_names_its_size(word, new_doc):
     assert paper == "A4 (21 x 29,7 cm)"
 
 
+def test_profile_search_filters_by_name_and_id(word):
+    """B4: every word in the Pedoman search box must appear in the profile name or its id."""
+    bandung = word.Run("SK_ProfileSearch", "skripsi", "bandung").split("|")
+    assert "kampus-umbandung-fai" in bandung and "kampus-uinsgd-pasca" in bandung
+    assert "kampus-ui" not in bandung
+    assert word.Run("SK_ProfileSearch", "skripsi", "uin pasca") == "kampus-uinsgd-pasca"
+    every = word.Run("SK_ProfileSearch", "skripsi", "").split("|")
+    assert every[0] == "umum" and "kampus-ui" in every
+    assert not any(pid.startswith("tugas-") for pid in every)
+    assert word.Run("SK_ProfileSearch", "skripsi", "zzzz") == ""
+
+
 def test_shortcut_search_filters_the_list(word):
     full = word.Run("SK_FormProbe", "shortcutsearch:").split("|")
     found = word.Run("SK_FormProbe", "shortcutsearch:caption gambar").split("|")

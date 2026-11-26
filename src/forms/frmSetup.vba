@@ -90,18 +90,34 @@ Private Sub UpdateSource()
 End Sub
 
 ' Mode Tugas (owner round 4): the "Pedoman" list shows the profiles of the chosen document type only.
+' B4: the search box narrows that list further; every typed word must appear in the name or the id.
 Private Sub FillProfiles(ByVal kind As String, ByVal current As String)
-    Dim ids As Collection, i As Long
+    Dim ids As Collection, i As Long, id As String, q As String
     cboProfile.Clear
+    q = txtProfileSearch.Text
     Set ids = ListFormatProfiles()
     For i = 1 To ids.Count
-        If ProfileDocType(CStr(ids(i))) = kind Then
-            AddIdItem cboProfile, CStr(ids(i)), ProfileName(CStr(ids(i)))
-            If ids(i) = current Then cboProfile.ListIndex = cboProfile.ListCount - 1
+        id = CStr(ids(i))
+        If ProfileDocType(id) = kind Then
+            If ProfileMatches(id, ProfileName(id), q) Then
+                AddIdItem cboProfile, id, ProfileName(id)
+                If id = current Then cboProfile.ListIndex = cboProfile.ListCount - 1
+            End If
         End If
     Next i
     If cboProfile.ListIndex < 0 And cboProfile.ListCount > 0 Then cboProfile.ListIndex = 0
     FitListRows cboProfile
+End Sub
+
+Private Sub txtProfileSearch_Change()
+    Dim current As String
+    If mLoading Then Exit Sub
+    mLoading = True
+    current = ComboId(cboProfile)
+    FillProfiles ComboId(cboKind), current
+    mLoading = False
+    If Len(ComboId(cboProfile)) > 0 And ComboId(cboProfile) <> current Then LoadFields True
+    UpdateSource
 End Sub
 
 Private Sub UserForm_Initialize()
@@ -183,6 +199,11 @@ Public Sub btnApply_Click()
     Dim specText As String, problem As String
     Dim lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
+    ' B4: a search with no match leaves the combo empty; refuse before anything is built or saved
+    If Len(ComboId(cboProfile)) = 0 Then
+        ShowMessage T("msg.setup.noProfile")
+        Exit Sub
+    End If
     ' validate before anything is built or saved; the form stays open on invalid input
     problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
     If Len(problem) > 0 Then
@@ -207,6 +228,10 @@ End Sub
 Public Sub btnSaveProfile_Click()
     Dim profName As String, id As String, problem As String, i As Long
     On Error GoTo Fail
+    If Len(ComboId(cboProfile)) = 0 Then
+        ShowMessage T("msg.setup.noProfile")
+        Exit Sub
+    End If
     problem = SetupInputError(txtSize.Text, txtHeadSize.Text, txtChapterLabel.Text)
     If Len(problem) > 0 Then
         ShowMessage problem
