@@ -9,6 +9,12 @@ Private Const COVER_VAR As String = "SK_Cover"
 
 ' ---------- primitives ----------
 
+' LAST_TO_FIRST: every loop that rewrites the headers / footers of several sections runs from the last
+' section to the first. Once the Word session has read an InlineShape.Range (the EYD extraction does),
+' formatting a section can quietly link the previous section's footer to its own again; the page
+' generator then lost the front-matter number (2026-11-26, test_pagemarks then test_pagenum in one
+' worker). From the end, that previous section is formatted afterwards and keeps its own footer.
+
 Public Sub UnlinkSection(ByVal sec As Section)
     Dim i As Long
     If sec.Index = 1 Then Exit Sub
@@ -22,22 +28,31 @@ End Sub
 ' Word session has read an InlineShape.Range (the EYD extraction does; so may another add-in), Word
 ' refuses the second unlink of the same section within one macro with 4605 "there is no previous
 ' section" until it has processed its pending messages (a few ms later, longer on a busy machine);
-' visible and hidden Word alike (hang-and-bench-report.md). So on 4605: DoEvents and try again, for at
-' most UNLINK_WAIT seconds; any other error, or 4605 after that, is raised as before.
+' visible and hidden Word alike (hang-and-bench-report.md). The same state can also make Word accept
+' the assignment without an error and leave the story linked (the Page Generator lost its front-matter
+' numbers after test_pagemarks' inline-shape test, 2026-11-26). So while 4605 comes back or the story is
+' still linked: DoEvents and try again, for at most UNLINK_WAIT seconds; any other error, or 4605 after
+' that, is raised as before.
 Private Sub UnlinkStory(ByVal hf As HeaderFooter)
     Const UNLINK_WAIT As Single = 3
-    Dim n As Long, src As String, desc As String, t0 As Single
+    Dim n As Long, src As String, desc As String, t0 As Single, retry As Boolean
     On Error Resume Next
     hf.LinkToPrevious = False
     n = Err.Number
-    If n = 4605 Then
+    retry = (n = 4605)
+    If n = 0 Then retry = StillLinked(hf)                         ' (StillLinked clears Err: only when n = 0)
+    If retry Then
         t0 = Timer
         Do
             Err.Clear
             DoEvents
             hf.LinkToPrevious = False
             n = Err.Number
-            If n <> 4605 Then Exit Do
+            If n = 0 Then
+                If Not StillLinked(hf) Then Exit Do
+            ElseIf n <> 4605 Then
+                Exit Do
+            End If
         Loop While Timer >= t0 And Timer - t0 < UNLINK_WAIT        ' Timer >= t0: midnight wrap ends it
     End If
     src = Err.Source
@@ -45,6 +60,11 @@ Private Sub UnlinkStory(ByVal hf As HeaderFooter)
     On Error GoTo 0
     If n <> 0 Then Err.Raise n, src, desc
 End Sub
+
+Private Function StillLinked(ByVal hf As HeaderFooter) As Boolean
+    On Error Resume Next
+    StillLinked = hf.LinkToPrevious
+End Function
 
 Public Function HasPageField(ByVal r As Range) As Boolean
     Dim f As Field
@@ -451,7 +471,7 @@ Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothi
         RecomputePageNumbers doc, True
         Exit Sub
     End If
-    For i = 1 To chapters.Count
+    For i = chapters.Count To 1 Step -1                ' last to first: see LAST_TO_FIRST
         FormatBodySection chapters(i).Range.Sections(1), p, (i = 1)
     Next i
     LandscapeNumbers doc
@@ -799,7 +819,8 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
     ReDim marked(1 To doc.Sections.Count)
     oddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
     wasOddEven = oddEven
-    For Each sec In doc.Sections
+    For k = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
+        Set sec = doc.Sections(k)
         gov = GoverningMark(m, sec.Index)
         If Not IsEmpty(gov) Then
             marked(sec.Index) = True
@@ -810,9 +831,10 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
             SetNumbering sec, "arabic", False
         End If
-    Next sec
+    Next k
     If oddEven Then
-        For Each sec In doc.Sections
+        For k = doc.Sections.Count To 1 Step -1
+            Set sec = doc.Sections(k)
             If Not wasOddEven Then CopyPrimaryTo sec, HF_EVEN     ' even pages keep header / footer text
             sec.PageSetup.OddAndEvenPagesHeaderFooter = True
             If PrimaryPosition(sec) <> "none" Then
@@ -823,7 +845,7 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
                     PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
                 End If
             End If
-        Next sec
+        Next k
     End If
     ' the cover never shows a number: hide it on the first page of section 1 only
     If CoverState(doc) = "1" Then
@@ -1087,7 +1109,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
                         ByVal oddEven As Boolean) As Boolean
     Dim doc As Document, p As Object, spec As Object
     Dim titles As Collection, chapters As Collection, startPara As Paragraph, biblioPara As Paragraph
-    Dim romanIdx As Long, chapIdx As Long, biblioIdx As Long, sec As Section, firstPos As String
+    Dim romanIdx As Long, chapIdx As Long, biblioIdx As Long, sec As Section, firstPos As String, i As Long
     Set doc = ActiveDocument
 
     ' validate first: a rejected request must not change the saved layout
@@ -1145,7 +1167,8 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
     End If
     firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
 
-    For Each sec In doc.Sections
+    For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
+        Set sec = doc.Sections(i)
         If sec.Index < romanIdx Then
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
@@ -1165,14 +1188,15 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         Else
             FormatContinuationSection sec, p
         End If
-    Next sec
+    Next i
 
-    For Each sec In doc.Sections
+    For i = doc.Sections.Count To 1 Step -1
+        Set sec = doc.Sections(i)
         sec.PageSetup.OddAndEvenPagesHeaderFooter = oddEven
         If oddEven And sec.Index >= romanIdx Then
             PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
         End If
-    Next sec
+    Next i
     LandscapeNumbers doc
     PageGen = True
 End Function
@@ -1202,14 +1226,15 @@ Fail:
 End Function
 
 Public Sub PageReset(ByVal doc As Document)
-    Dim sec As Section
+    Dim sec As Section, i As Long
     DeletePageMarks doc, True
-    For Each sec In doc.Sections
+    For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
+        Set sec = doc.Sections(i)
         ClearSectionNumbers sec
         sec.PageSetup.DifferentFirstPageHeaderFooter = False
         sec.PageSetup.OddAndEvenPagesHeaderFooter = False
         SetNumbering sec, "arabic", False
-    Next sec
+    Next i
 End Sub
 
 Public Sub SK_PageReset()

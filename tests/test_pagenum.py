@@ -586,3 +586,18 @@ def test_section_break_after_centred_title_continues_in_body_text(word, new_doc)
     assert caret.Alignment != 1 and not caret.PageBreakBefore
     assert doc.Paragraphs(1).Style.NameLocal == "SK Judul Non-Bab"
     assert doc.Paragraphs(1).Range.Text.startswith("KATA PENGANTAR")
+
+
+def test_generator_and_auto_chapter_after_an_inline_shape_range(word, new_doc, tmp_path):
+    """Once the session has read an InlineShape.Range (EYD extraction does), formatting a section could
+    link the previous section's footer again: the front matter lost its number (2026-11-26). The
+    page-number loops run last to first (LAST_TO_FIRST in modPageNum)."""
+    from test_pagemarks import _touch_inline_shape_range
+    _touch_inline_shape_range(word, new_doc, tmp_path)
+    doc = gen_doc(word, new_doc)
+    word.Run("SK_PageGen", 1, "kananAtas", True, False)
+    assert fields_by_section(doc) == [0, 1, 2, 2, 1]
+    assert not any(s.Footers(1).LinkToPrevious or s.Headers(1).LinkToPrevious for s in doc.Sections)
+    doc = chapter_doc(word, new_doc)
+    apply(word, doc, [(2, "page.autoChapter")])
+    check_auto_chapter(doc)
