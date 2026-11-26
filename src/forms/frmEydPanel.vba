@@ -111,6 +111,7 @@ Private Sub UserForm_Resize()
     If Me.Width < mMinW Then Me.Width = mMinW
     If Me.Height < mMinH Then Me.Height = mMinH
     ResizeLayout
+    ThemeRefit Me                                      ' the flat button faces follow their buttons
     mSizing = False
 End Sub
 

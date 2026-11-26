@@ -1070,13 +1070,14 @@ Private Function PanelHwnd(ByVal frm As Object) As Long
         If OwnWindow(h) Then Exit Do
         h = FindWindowExW(0, h, StrPtr("ThunderDFrame"), StrPtr(cap))
     Loop
+    PanelHwnd = h
 Quit:
 End Function
 
 ' The panel is resizable: a WS_THICKFRAME on its window, nothing else (no hook, no subclass, no timer -
 ' the 64-bit VBE7 crash comes from callbacks, and none is added). Called from frmEydPanel's
 ' UserForm_Activate, once the window exists; Word then sends the form UserForm_Resize while the user
-' drags the frame.
+' drags the frame. Logged when it fails (PanelLog); SK_EYD_PanelFrameInfo shows the result.
 Public Sub EydPanelResizable(ByVal frm As Object)
 #If VBA7 Then
     Dim h As LongPtr, st As LongPtr
@@ -1090,8 +1091,27 @@ Public Sub EydPanelResizable(ByVal frm As Object)
     st = GetWindowLongPtrW(h, GWL_STYLE)
     SetWindowLongPtrW h, GWL_STYLE, st Or WS_THICKFRAME
     SetWindowPos h, 0, 0, 0, 0, 0, SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER Or SWP_FRAMECHANGED
+    Exit Sub
 Quit:
+    PanelLog "resizable"
 End Sub
+
+' Diagnostics: the open panel's window and style as VBA sees them ("hwnd|style hex|thick 0/1").
+Public Function SK_EYD_PanelFrameInfo() As String
+#If VBA7 Then
+    Dim h As LongPtr, st As LongPtr
+#Else
+    Dim h As Long, st As Long
+#End If
+    On Error GoTo Fail
+    If Not mPanelLoaded Then Exit Function
+    h = PanelHwnd(frmEydPanel)
+    If h <> 0 Then st = GetWindowLongPtrW(h, GWL_STYLE)
+    SK_EYD_PanelFrameInfo = CStr(h) & "|" & Hex$(st) & "|" & IIf((st And WS_THICKFRAME) <> 0, 1, 0)
+    Exit Function
+Fail:
+    SK_EYD_PanelFrameInfo = "err " & Err.Number & " " & Err.Description
+End Function
 
 ' True when frmEydPanel is loaded as the open panel (not in quiet mode).
 Public Function EydPanelIsLoaded() As Boolean

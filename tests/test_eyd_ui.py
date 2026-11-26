@@ -1295,6 +1295,22 @@ def test_panel_size_is_remembered(eyd, word, new_doc):
     assert panel(word)["size"] == design
 
 
+def test_panel_frame_reaches_the_real_window():
+    """Owner report: the panel edge did not resize in real Word although the size hook passed. PanelHwnd
+    found the window but never returned it (0), so EydPanelResizable and EydPanelIsForeground did
+    nothing; and the theme's flat button faces stayed where the buttons had been. Quiet mode has no
+    window, so this guards the code; the real-Word check is SK_EYD_PanelFrameInfo (hwnd|style|thick)."""
+    ui = module("modEydUI.bas")
+    assert re.search(r"^\s*PanelHwnd = h\s*$", proc_body(ui, "PanelHwnd"), re.M)
+    res = proc_body(ui, "EydPanelResizable")
+    assert "Or WS_THICKFRAME" in res and "SWP_FRAMECHANGED" in res and 'PanelLog "resizable"' in res
+    assert "WS_THICKFRAME) <> 0" in proc_body(ui, "SK_EYD_PanelFrameInfo")
+    code = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    assert "EydPanelResizable Me" in proc_body(code, "UserForm_Activate")
+    rs = proc_body(code, "UserForm_Resize")
+    assert rs.index("ResizeLayout") < rs.index("ThemeRefit Me")
+
+
 # ---------- data quotes (Task 32, spec 10.15, P7) ----------
 # A paragraph with at least dataHintCount (3) ragam words, or whose findings cover at least dataHintRatio (0.3)
 # of its words (and at least 3 of them) in a paragraph of at least dataHintMinWords (15) words, shows one hint
