@@ -153,3 +153,13 @@ def test_screenshots_are_inlined_with_alt_text():
         assert 'src="data:image/webp;base64,' in tag and re.search(r'alt="[^"]{12,}"', tag), tag[:80]
     assert text.count("<figcaption>") == len(used)
 
+
+def test_pages_carry_the_app_icon_in_the_browser_tab():
+    """Owner 2026-11-27: the browser tab shows the SkripsiKit icon (docs/src/favicon.png, the 64 px image of
+    installer/SkripsiKit.ico), inlined so the page stays one offline file."""
+    import base64
+    icon = base64.b64encode((gen_docs.SRC / "favicon.png").read_bytes()).decode("ascii")
+    for name in gen_docs.PAGES:
+        text = (PANDUAN / f"{name}.html").read_text(encoding="utf-8")
+        assert f'<link rel="icon" type="image/png" href="data:image/png;base64,{icon}">' in text
+

@@ -116,6 +116,7 @@ def build(name: str = "cara-pakai") -> str:
         "{{LOGO}}": (SRC / "logo-band.svg").read_text(encoding="utf-8").rstrip("\n"),
         "{{SHEET}}": (SRC / "sheet.svg").read_text(encoding="utf-8").rstrip("\n"),
         "{{GRAIN}}": GRAIN,
+        "{{FAVICON}}": "data:image/png;base64," + base64.b64encode((SRC / "favicon.png").read_bytes()).decode("ascii"),
         "{{VERSION}}": app_version(),
         "{{CTRL}}": key_table("ctrl", labels),
         "{{ALT}}": key_table("alt", labels),
