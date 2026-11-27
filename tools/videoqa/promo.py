@@ -17,7 +17,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run  # noqa: E402
 from drv import AbortRun, Drv  # noqa: E402
-from guide_shots import answer_lex_not_now  # noqa: E402
 from vq import Recorder, win_rect  # noqa: E402
 
 WORK = run.WORK
