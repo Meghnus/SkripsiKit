@@ -137,3 +137,19 @@ def test_drive_hotkey_and_native_shortcut_notes():
     for needle in ("Google Drive", "Ctrl+Alt+G", "Alt+G", "Quick Access Toolbar"):
         assert needle in guide, needle
     assert "Quick Access Toolbar" in remove
+
+
+def test_screenshots_are_inlined_with_alt_text():
+    """The Word screenshots (tools/videoqa/guide_shots.py, guide_crop.py) sit in the page as WebP data URIs,
+    each with an alt text and a caption; every image in docs/src/img is used."""
+    import re
+    template = (gen_docs.SRC / "cara-pakai.template.html").read_text(encoding="utf-8")
+    used = set(re.findall(r"\{\{IMG:([a-z-]+)\}\}", template))
+    assert used == {p.stem for p in (gen_docs.SRC / "img").glob("*.webp")}
+    text = _guide()
+    imgs = re.findall(r"<img [^>]*>", text)
+    assert len(imgs) == len(used)
+    for tag in imgs:
+        assert 'src="data:image/webp;base64,' in tag and re.search(r'alt="[^"]{12,}"', tag), tag[:80]
+    assert text.count("<figcaption>") == len(used)
+

@@ -6,6 +6,7 @@ logo and the formatted-page drawing, inlined: the pages stay single self-contain
 
 Run: python tools/gen_docs.py
 """
+import base64
 import html
 import json
 import re
@@ -123,7 +124,14 @@ def build(name: str = "cara-pakai") -> str:
     }
     for key, value in parts.items():
         text = text.replace(key, value)
-    return text
+    return re.sub(r"\{\{IMG:([a-z-]+)\}\}", lambda m: image_uri(m.group(1)), text)
+
+
+def image_uri(name: str) -> str:
+    """A screenshot from docs/src/img (tools/videoqa/guide_shots.py + guide_crop.py), inlined as a data URI:
+    the guide stays one self-contained file."""
+    data = (SRC / "img" / f"{name}.webp").read_bytes()
+    return "data:image/webp;base64," + base64.b64encode(data).decode("ascii")
 
 
 if __name__ == "__main__":

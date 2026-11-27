@@ -149,6 +149,20 @@ li::marker { color: var(--brand-soft); }
 }
 .note > strong:first-child { display: block; margin-bottom: 2px; color: var(--brand-deep); }
 
+/* screenshots from Word itself */
+.shot { margin: 24px 0 28px; }
+.shot img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 6px;
+  box-shadow: 0 2px 3px rgba(20, 40, 70, .22);
+}
+.shot figcaption { margin-top: 8px; font-size: .88rem; color: var(--muted); }
+.shot-pair { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 20px; }
+.shot-pair .shot { margin: 0; flex: 1 1 260px; }
+.shots { margin: 24px 0 28px; }
+
 /* tables: rows ruled in the page's own tone */
 table { border-collapse: collapse; width: 100%; margin: 12px 0 24px; font-size: .95rem; }
 th, td { padding: 8px 12px 8px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
@@ -214,6 +228,7 @@ kbd {
 @media print {
   .band { background: none; color: #000; }
   .band .grain, .band .logo, .sheet, .toc { display: none; }
+  .shot img { box-shadow: none; border: 1px solid #999; }
   .band .lede, .band .meta { color: #333; }
   .page { display: block; }
   .note { clip-path: none; border: 1px solid #999; }

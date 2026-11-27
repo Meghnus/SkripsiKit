@@ -25,7 +25,12 @@ RECTS: dict[str, dict] = {}
 
 
 def snap(D, name, form=None):
-    """Full-screen shot; with form= the title part of a dialog, its rectangle is kept for the crop."""
+    """Full-screen shot; with form= the title part of a dialog, its rectangle is kept for the crop. The
+    mouse is parked on Word's status bar first (no hover highlight or tooltip in the shot)."""
+    import ctypes
+    l, t, r, b = win_rect(D.v.hwnd)
+    ctypes.windll.user32.SetCursorPos(l + 40, b - 40)
+    time.sleep(0.6)
     p = D.snap(name, state=False)
     entry = {"file": p.name, "word": list(win_rect(D.v.hwnd))}
     if form is not None:
