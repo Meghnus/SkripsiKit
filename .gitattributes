@@ -17,3 +17,5 @@ data/eyd/en_US.txt -text
 data/eyd/id_ID.dic -text
 data/eyd/id_ID.aff -text
 tests/eyd/korpus/*.tsv text eol=lf
+*.css text eol=lf
+*.svg text eol=lf
