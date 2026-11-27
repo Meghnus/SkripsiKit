@@ -875,6 +875,8 @@ def test_panel_live_doc_checkbox(eyd, word, new_doc, kept):
     assert panel(word)["live"][0] is True
     word.Run("SK_EYD_SetSetting", "live", "false")
     assert panel(word)["live"] == [False, False, lang("ribbon.tEydLive.screentip")]
+    code = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    assert "chkLiveDoc.Visible = Not confirm And chkLiveDoc.Enabled" in proc_body(code, "ShowMode")   # hidden, not etched
 
 
 def test_panel_lists_profile_overrides(eyd, word, new_doc, kept):

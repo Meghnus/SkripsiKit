@@ -458,7 +458,8 @@ Private Sub ShowMode(ByVal confirm As Boolean)
     chkAll.Visible = btnApplySafe.Visible                 ' ticks are for "Terapkan yang dipilih" only
     btnRecheck.Visible = Not confirm
     btnClose.Visible = Not confirm
-    chkLiveDoc.Visible = Not confirm
+    chkLiveDoc.Visible = Not confirm And chkLiveDoc.Enabled   ' hidden while the global toggle is off: a
+                                                              ' disabled box draws its caption etched (doubled)
     lblProfile.Visible = (Not confirm) And Len(lblProfile.Caption) > 0
     chkTrack.Visible = confirm
     btnConfirm.Visible = confirm

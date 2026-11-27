@@ -129,13 +129,15 @@ def st_eyd(D):
         D.inp.click(r[0] + 120, r[1] + 205)     # first finding: Word selects it, the bubble shows
         D.pause(2.5)
         snap(D, "eyd-bubble", form="Panel Periksa EYD")
+    D.com(lambda: D.app.Run("EydClosePanel"))   # the modeless panel would count as an open form below
+    D.pause(1.0)
 
 
 def st_forms(D):
     D.key("alt+shift+/", 2.0)
     if D.wait_modal(5):
         D.pause(1.5)
-        snap(D, "shortcuts", form="")
+        snap(D, "shortcuts", form="Shortcut")
         D.key("esc", 1.0)
         D.wait_gone(5)
     for button, title in (("Kerangka", "Kerangka"), ("Generator", "Generator")):
