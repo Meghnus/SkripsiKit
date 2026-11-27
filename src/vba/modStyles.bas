@@ -208,10 +208,13 @@ End Function
 Public Sub RemapFromChoice()
     Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
     On Error GoTo Fail
-    If RemapPreview(ActiveDocument).Count = 0 Then
+    Dim c As Collection
+    Set c = RemapPreview(ActiveDocument)
+    If c.Count = 0 Then
         Notify T("msg.oldDoc.noTitles")
         Exit Sub
     End If
+    RemapKeep ActiveDocument, c                         ' DoRemap and its form use this scan
     mRemapChosen = True
     DoRemap
     mRemapChosen = False

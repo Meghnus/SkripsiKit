@@ -296,6 +296,28 @@ def test_choice_a_opens_the_preview_and_numbers_nothing_before_apply(word, old_d
             assert a == b, (i, b, a)
 
 
+def test_choice_a_scans_the_document_once(word, old_doc):
+    """Owner 2026-11-27: on a 1,900-paragraph book choice (a) scanned the whole document three times
+    (RemapFromChoice, DoRemap, frmRemap; about 7 s each, no repaint) and Word showed "Not Responding".
+    The scan is now kept for the next step (same document, same length, within 120 s) and shows its
+    progress on the status bar with DoEvents while gRemapBusy keeps other document commands out."""
+    from pathlib import Path
+    doc = old_doc()
+    doc.Paragraphs(I_BODY).Range.InsertBefore("BAB I PENDAHULUAN\r")
+    word.Run("SK_SetTestChoice", "a")
+    word.Run("SK_SetTestAnswer", False)
+    cursor_in_para(doc, I_BODY + 1)
+    n0 = word.Run("SK_RemapScanCount")
+    run(word, "body.1")
+    assert word.Run("SK_RemapScanCount") - n0 == 1
+    src = Path(__file__).resolve().parents[1] / "src"
+    remap = (src / "vba" / "modRemap.bas").read_text(encoding="ascii")
+    assert "Set c = RemapTake(ActiveDocument)" in remap and "RemapKeep ActiveDocument, c" in remap
+    assert "mKeptEnd = doc.Content.End And age < 120" in remap and "DoEvents" in remap
+    assert "Set mItems = RemapTake(ActiveDocument)" in (src / "forms" / "frmRemap.vba").read_text(encoding="ascii")
+    assert "gRemapBusy Then" in (src / "vba" / "modDispatch.bas").read_text(encoding="ascii")
+
+
 def test_choice_a_without_titles_says_so(word, old_doc):
     doc = old_doc()
     before = state(doc)

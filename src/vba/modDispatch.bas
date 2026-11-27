@@ -17,6 +17,10 @@ Public Sub SK_Run(ByVal actionId As String)
         Notify T("msg.eyd.busy")
         Exit Sub
     End If
+    If NeedsDocument(actionId) And gRemapBusy Then          ' a remap scan is working (its DoEvents)
+        Notify T("msg.remap.busy")
+        Exit Sub
+    End If
     If Not PreCheck(actionId) Then Exit Sub
     gStep = "prepare"
     ' the EYD checker respects Track Changes and the field-code view and opens its own undo records

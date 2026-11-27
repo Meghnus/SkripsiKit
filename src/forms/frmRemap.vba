@@ -65,7 +65,7 @@ Private Sub UserForm_Initialize()
     Dim i As Long
     ApplyFormCaptions Me
     On Error GoTo Fail
-    Set mItems = RemapPreview(ActiveDocument)
+    Set mItems = RemapTake(ActiveDocument)              ' the scan DoRemap kept, else a fresh one
     If mItems.Count > 0 Then ReDim mOn(0 To mItems.Count - 1)
     For i = 0 To mItems.Count - 1
         mOn(i) = True

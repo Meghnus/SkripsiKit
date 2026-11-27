@@ -420,6 +420,8 @@
  "msg.remap.ask": "Ditemukan {0} judul yang bisa dirapikan otomatis. Rapikan judul-judul itu sekarang?",
  "msg.remap.done": "{0} judul sudah dirapikan. Periksa sekilas hasilnya; Ctrl+Z membatalkan.",
  "msg.remap.none": "Tidak ditemukan judul bertulisan manual (BAB I, 1.1, A., dst.) yang bisa dipetakan.",
+ "msg.remap.scanning": "SkripsiKit: memindai judul... {0}%",
+ "msg.remap.busy": "Petakan Ulang sedang memindai judul. Tunggu sampai selesai, lalu ulangi perintah ini.",
  "msg.reset.ask": "Kembalikan semua pengaturan SkripsiKit ke bawaan?\rProfil format buatan Anda juga akan dihapus.",
  "msg.reset.done": "Pengaturan SkripsiKit sudah kembali ke bawaan.",
  "msg.settings.answersReset": "Jawaban \"Jangan tanya lagi\" yang tersimpan sudah dihapus ({0}). Pertanyaannya akan muncul lagi.",

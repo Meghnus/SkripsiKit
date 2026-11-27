@@ -420,6 +420,8 @@
  "msg.remap.ask": "Found {0} headings that can be tidied up automatically. Tidy up these headings now?",
  "msg.remap.done": "{0} headings were tidied up. Take a quick look at the result; Ctrl+Z undoes it.",
  "msg.remap.none": "No manually typed headings (BAB I, 1.1, A., etc.) were found that can be remapped.",
+ "msg.remap.scanning": "SkripsiKit: scanning titles... {0}%",
+ "msg.remap.busy": "Petakan Ulang is scanning the titles. Wait until it finishes, then run the command again.",
  "msg.reset.ask": "Reset all SkripsiKit settings to the defaults?\rFormat profiles you created will be deleted too.",
  "msg.reset.done": "SkripsiKit settings are back to the defaults.",
  "msg.settings.answersReset": "Saved \"Don't ask again\" answers were cleared ({0}). The questions will appear again.",

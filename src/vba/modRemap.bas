@@ -1,6 +1,13 @@
 Attribute VB_Name = "modRemap"
 Option Explicit
 
+Public gRemapBusy As Boolean      ' a remap scan runs (its DoEvents): document commands wait
+Private mKept As Collection       ' RemapKeep: one scan handed to the next step
+Private mKeptDoc As String        ' ... of this document (FullName)
+Private mKeptEnd As Long          ' ... while its text is this long
+Private mKeptAt As Single         ' ... taken at this Timer (used within 120 s)
+Private mScans As Long            ' test hook: full scans run (SK_RemapScanCount)
+
 Private Const MAX_LEN As Long = 200
 
 Private Function IsNonChapterTitle(ByVal t As String) As Boolean
@@ -154,10 +161,55 @@ Private Function HeadingItem(ByVal doc As Document, ByVal para As Paragraph, ByV
     HeadingItem = idx & "|" & level & "|HNUM|" & t
 End Function
 
+' Owner 2026-11-27: on a 1,900-paragraph book "Rapikan judul lama dulu" scanned the whole document three
+' times in a row (RemapFromChoice, DoRemap, frmRemap), about 7 s each with no repaint, and Word showed
+' "Not Responding". One scan is kept for the next step (RemapKeep / RemapTake), and the scan shows its
+' progress on the status bar with DoEvents; gRemapBusy keeps the other document commands out meanwhile.
+Public Sub RemapKeep(ByVal doc As Document, ByVal items As Collection)
+    Set mKept = items
+    mKeptDoc = doc.FullName
+    mKeptEnd = doc.Content.End
+    mKeptAt = Timer
+End Sub
+
+' The kept scan of doc (used once; only for the same document, unchanged in length, within 120 s), else
+' a fresh scan: a kept scan never outlives the step it was taken for.
+Public Function RemapTake(ByVal doc As Document) As Collection
+    Dim age As Single
+    If Not mKept Is Nothing Then
+        age = Timer - mKeptAt
+        If age < 0 Then age = age + 86400
+        If mKeptDoc = doc.FullName And mKeptEnd = doc.Content.End And age < 120 Then
+            Set RemapTake = mKept
+            Set mKept = Nothing
+            Exit Function
+        End If
+    End If
+    Set mKept = Nothing
+    Set RemapTake = RemapPreview(doc)
+End Function
+
+Public Function SK_RemapScanCount() As Long
+    SK_RemapScanCount = mScans
+End Function
+
+Private Sub ScanProgress(ByVal i As Long, ByVal n As Long)
+    If SK_IsQuiet() Or n < 200 Then Exit Sub
+    If i Mod 100 <> 0 Then Exit Sub
+    On Error Resume Next
+    Application.StatusBar = T("msg.remap.scanning", CLng(100 * i / n))
+    DoEvents                                            ' Word repaints: no "Not Responding" on a long document
+End Sub
+
 Public Function RemapPreview(ByVal doc As Document) As Collection
     Dim c As New Collection, para As Paragraph, i As Long, t As String, info() As String
     Dim preset As String, depth As Long, rest As String, marker As String, seenChapter As Boolean
-    Dim h1 As String, names(1 To 9) As String, k As Long, lvl As Long, itm As String
+    Dim h1 As String, names(1 To 9) As String, k As Long, lvl As Long, itm As String, n As Long
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    On Error GoTo Fail
+    gRemapBusy = True
+    mScans = mScans + 1
+    n = doc.Paragraphs.Count
     preset = PStr(GetDocProfile(doc), "numbering.preset", "desimal")
     h1 = doc.Styles(-2).NameLocal
     For k = 1 To 9
@@ -165,6 +217,7 @@ Public Function RemapPreview(ByVal doc As Document) As Collection
     Next k
     For Each para In doc.Paragraphs
         i = i + 1
+        ScanProgress i, n
         lvl = HeadingLevelOf(para, names)
         If lvl > 0 Then
             itm = HeadingItem(doc, para, i, lvl, names)
@@ -212,7 +265,20 @@ Public Function RemapPreview(ByVal doc As Document) As Collection
 NextPara:
     Next para
     Set RemapPreview = c
+    ScanDone
+    Exit Function
+Fail:
+    lErrNum = Err.Number: sErrDesc = Err.Description: sErrSrc = Err.Source
+    ScanDone
+    Err.Raise lErrNum, sErrSrc, sErrDesc
 End Function
+
+Private Sub ScanDone()
+    gRemapBusy = False
+    If SK_IsQuiet() Then Exit Sub
+    On Error Resume Next
+    Application.StatusBar = ""
+End Sub
 
 Public Sub RemapApply(ByVal doc As Document, ByVal items As Collection)
     Dim k As Long, parts() As String, idx As Long, level As Long, p As Object, para As Paragraph
@@ -298,7 +364,7 @@ End Function
 
 Public Sub DoRemap()
     Dim c As Collection
-    Set c = RemapPreview(ActiveDocument)
+    Set c = RemapTake(ActiveDocument)
     If c.Count = 0 Then
         Notify T("msg.remap.none")
         Exit Sub
@@ -310,6 +376,7 @@ Public Sub DoRemap()
             End If
         End If
     Else
+        RemapKeep ActiveDocument, c                     ' the form shows this scan (no second scan)
         frmRemap.Show
     End If
 End Sub
