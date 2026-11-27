@@ -325,8 +325,9 @@ FFMPEG = r"C:\ProgramData\chocolatey\bin\ffmpeg.exe"
 
 
 class Recorder:
-    def __init__(self, path: Path, fps=15):
-        self.path, self.fps = path, fps
+    def __init__(self, path: Path, fps=15, region=None):
+        """region=(left, top, width, height) on the desktop: only that part is recorded (one window)."""
+        self.path, self.fps, self.region = path, fps, region
         self.proc = None
         self.t0 = None
 
@@ -335,7 +336,11 @@ class Recorder:
         if self.path.exists():
             self.path.unlink()
         cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error", "-f", "gdigrab", "-framerate", str(self.fps),
-               "-draw_mouse", "1", "-i", "desktop", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
+               "-draw_mouse", "1"]
+        if self.region:
+            x, y, w, h = self.region
+            cmd += ["-offset_x", str(x), "-offset_y", str(y), "-video_size", f"{w - w % 2}x{h - h % 2}"]
+        cmd += ["-i", "desktop", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "24",
                "-pix_fmt", "yuv420p", str(self.path)]
         self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL,
                                      stderr=subprocess.PIPE)
