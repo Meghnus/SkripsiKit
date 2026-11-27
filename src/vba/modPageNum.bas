@@ -268,18 +268,22 @@ End Sub
 ' ---------- chapter detection ----------
 
 Public Function ChapterParagraphs(ByVal doc As Document) As Collection
-    Dim c As New Collection, para As Paragraph, h1 As String
+    Dim c As New Collection, para As Paragraph, h1 As String, i As Long
     h1 = doc.Styles(wdStyleHeading1).NameLocal
     For Each para In doc.Paragraphs
+        i = i + 1
+        BusyBreathe i                                ' whole-document loop: let Word repaint
         If ParaStyleName(para) = h1 Then c.Add para
     Next para
     Set ChapterParagraphs = c
 End Function
 
 Public Function TitleParagraphs(ByVal doc As Document) As Collection
-    Dim c As New Collection, para As Paragraph, h1 As String, nm As String
+    Dim c As New Collection, para As Paragraph, h1 As String, nm As String, i As Long
     h1 = doc.Styles(wdStyleHeading1).NameLocal
     For Each para In doc.Paragraphs
+        i = i + 1
+        BusyBreathe i                                ' whole-document loop: let Word repaint
         nm = ParaStyleName(para)
         If nm = h1 Then
             c.Add para
@@ -324,7 +328,9 @@ End Function
 ' A paragraph holding only blanks and manual page breaks (Ctrl+Enter), no field, picture or shape.
 Public Function IsBreakFiller(ByVal para As Paragraph) As Boolean
     Dim n As Long, rg As Object
-    If para.Range.Information(wdWithInTable) Then Exit Function
+    ' Tables.Count, not Range.Information(wdWithInTable): in a visible Word Information lays out the
+    ' pages on every call, minutes on a long document (owner 2026-11-27, see InTable in modRemap)
+    If para.Range.Tables.Count > 0 Then Exit Function
     If Not IsBlankText(Replace(para.Range.Text, Chr$(12), "")) Then Exit Function
     If para.Range.Fields.Count > 0 Or para.Range.InlineShapes.Count > 0 Then Exit Function
     If para.Range.Bookmarks.Count > 0 Then Exit Function    ' m6: a REF / hyperlink target must survive
@@ -387,7 +393,7 @@ Public Sub EnsureSectionStart(ByVal doc As Document, ByVal para As Paragraph)
     End If
     Set prev = para.Previous
     If Not prev Is Nothing Then
-        If Not prev.Range.Information(wdWithInTable) Then
+        If prev.Range.Tables.Count = 0 Then     ' Tables.Count, not Information (see IsBreakFiller)
             StripTrailingPageBreaks doc, prev
             start = para.Range.Start
             doc.Range(start - 1, start - 1).InsertBreak wdSectionBreakNextPage
@@ -566,13 +572,15 @@ End Function
 ' stops at the first paragraph past page 1 (Range.Information, not Document.GoTo, see PageStartPos).
 ' True when a paragraph changed.
 Public Function SyncCoverTitles(ByVal doc As Document, ByVal toCover As Boolean) As Boolean
-    Dim para As Paragraph, src As String, dst As String
+    Dim para As Paragraph, src As String, dst As String, i As Long
     If toCover Then
         src = ST_NONCHAPTER: dst = ST_COVER
     Else
         src = ST_COVER: dst = ST_NONCHAPTER
     End If
     For Each para In doc.Paragraphs
+        i = i + 1
+        BusyBreathe i                                ' whole-document loop: let Word repaint
         If PageOf(para.Range) > 1 Then Exit For
         If ParaStyleName(para) = src Then
             If toCover Then EnsureCoverStyle doc
@@ -704,7 +712,7 @@ Private Function PageStartPara(ByVal doc As Document, ByVal pageNo As Long, _
         If PageOf(q.Range) <> pageNo Then Exit Do
         If Not IsBreakFiller(q) Then Set para = q
     Loop
-    If para.Range.Information(wdWithInTable) Then
+    If para.Range.Tables.Count > 0 Then              ' Tables.Count, not Information (see IsBreakFiller)
         If Not quiet Then Notify T("msg.page.startsWithTable", pageNo)
         Exit Function
     End If
@@ -821,6 +829,7 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
     wasOddEven = oddEven
     For k = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
         Set sec = doc.Sections(k)
+        BusyBreathe k                                ' every section renumbered: let Word repaint
         gov = GoverningMark(m, sec.Index)
         If Not IsEmpty(gov) Then
             marked(sec.Index) = True
@@ -835,6 +844,7 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
     If oddEven Then
         For k = doc.Sections.Count To 1 Step -1
             Set sec = doc.Sections(k)
+            BusyBreathe k                                ' let Word repaint
             If Not wasOddEven Then CopyPrimaryTo sec, HF_EVEN     ' even pages keep header / footer text
             sec.PageSetup.OddAndEvenPagesHeaderFooter = True
             If PrimaryPosition(sec) <> "none" Then
@@ -1169,6 +1179,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
 
     For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
         Set sec = doc.Sections(i)
+        BusyBreathe i                                ' every section rewritten: let Word repaint
         If sec.Index < romanIdx Then
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
@@ -1192,6 +1203,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
 
     For i = doc.Sections.Count To 1 Step -1
         Set sec = doc.Sections(i)
+        BusyBreathe i                                ' let Word repaint
         sec.PageSetup.OddAndEvenPagesHeaderFooter = oddEven
         If oddEven And sec.Index >= romanIdx Then
             PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
@@ -1206,6 +1218,7 @@ Public Function SK_PageGen(ByVal startIndex As Long, ByVal layout As String, ByV
     Dim undoOpen As Boolean, screenWas As Boolean, codesHidden As Boolean
     Dim lErrNum As Long, sErrDesc As String
     On Error GoTo Fail
+    BusyStart "msg.busy.pagegen"                     ' walks every section of the document
     codesHidden = HideFieldCodes()
     screenWas = Application.ScreenUpdating
     Application.ScreenUpdating = False
@@ -1216,6 +1229,7 @@ Done:
     If undoOpen Then EndUndo
     Application.ScreenUpdating = screenWas
     RestoreFieldCodes codesHidden
+    BusyEnd
     Exit Function
 Fail:
     lErrNum = Err.Number
@@ -1230,6 +1244,7 @@ Public Sub PageReset(ByVal doc As Document)
     DeletePageMarks doc, True
     For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
         Set sec = doc.Sections(i)
+        BusyBreathe i                                ' every section cleared: let Word repaint
         ClearSectionNumbers sec
         sec.PageSetup.DifferentFirstPageHeaderFooter = False
         sec.PageSetup.OddAndEvenPagesHeaderFooter = False

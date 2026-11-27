@@ -95,8 +95,10 @@ End Sub
 ' ("No table of figures entries found."); SkripsiKit's message says why it is empty. It fills in on
 ' the next update once a caption exists.
 Private Sub BlankEmptyCaptionLists(ByVal doc As Document)
-    Dim f As Field, code As String, p As Long, q As Long
+    Dim f As Field, code As String, p As Long, q As Long, n As Long
     For Each f In doc.Fields
+        n = n + 1
+        BusyBreathe n                                ' a long document holds hundreds of fields
         If f.Type = wdFieldTOC Then
             code = f.Code.Text
             p = InStr(1, code, "\c """, vbTextCompare)
@@ -155,7 +157,7 @@ Private Function TocLocked(ByVal doc As Document, ByVal toc As Object) As Boolea
 End Function
 
 Public Sub UpdateAllFields(ByVal doc As Document)
-    Dim story As Range, cur As Range, f As Field, toc As Object
+    Dim story As Range, cur As Range, f As Field, toc As Object, n As Long
     Dim skipped As Long, failed As Long, wasUpd As Boolean, ok As Boolean
     wasUpd = Application.ScreenUpdating
     Application.ScreenUpdating = False
@@ -166,6 +168,8 @@ Public Sub UpdateAllFields(ByVal doc As Document)
         Do While Not cur Is Nothing
             On Error Resume Next
             For Each f In cur.Fields
+                n = n + 1
+                BusyBreathe n                            ' every field updated: let Word repaint
                 If f.Locked Then
                     skipped = skipped + 1
                 ElseIf UpdatableField(f.Type) Then

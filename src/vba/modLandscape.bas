@@ -113,6 +113,7 @@ Private Sub TagPieces(ByVal doc As Document)
     Dim keys() As String, i As Long, nm As String, s As Long
     keys = LsKeys(doc)
     For i = 1 To doc.Sections.Count
+        BusyBreathe i                                ' every section checked: let Word repaint
         If Len(keys(i)) > 0 Then
             If Len(OwnKey(doc, doc.Sections(i))) = 0 Then
                 nm = NewKey(doc)
@@ -337,6 +338,7 @@ Public Sub LandscapeNumbers(ByVal doc As Document)
     keys = LsKeys(doc)
     For i = 1 To doc.Sections.Count
         Set sec = doc.Sections(i)
+        BusyBreathe i                                ' every section reworked: let Word repaint
         If Len(keys(i)) > 0 Then
             ' unlink before the boxes go in: a linked next section would show them too
             UnlinkSection sec
@@ -363,6 +365,7 @@ Public Function LandscapeSuspend(ByVal doc As Document) As Collection
     TagPieces doc
     keys = LsKeys(doc)
     For i = 1 To doc.Sections.Count
+        BusyBreathe i                                ' let Word repaint
         If Len(keys(i)) > 0 Then
             ApplyPortrait doc.Sections(i), DocVar(doc, keys(i))
             c.Add keys(i)
@@ -372,9 +375,11 @@ Public Function LandscapeSuspend(ByVal doc As Document) As Collection
 End Function
 
 Public Sub LandscapeResume(ByVal doc As Document, ByVal suspended As Collection)
-    Dim k As Variant, sec As Section, hf As Long, pos As String, rec As String
+    Dim k As Variant, sec As Section, hf As Long, pos As String, rec As String, n As Long
     If suspended.Count = 0 Then Exit Sub
     For Each k In suspended
+        n = n + 1
+        BusyBreathe n                                ' let Word repaint
         If doc.Bookmarks.Exists(CStr(k)) Then
             Set sec = doc.Bookmarks(CStr(k)).Range.Sections(1)
             rec = PortraitGeometry(sec)
@@ -467,7 +472,9 @@ Private Function BoundaryPara(ByVal doc As Document, ByVal pageNo As Long, ByVal
     errMsg = ""
     pos = PageStartPos(doc, pageNo)
     Set para = doc.Range(pos, pos).Paragraphs(1)
-    If Not atStart And para.Range.Start < pos And Not para.Range.Information(wdWithInTable) Then
+    ' Tables.Count, not Range.Information(wdWithInTable): in a visible Word Information lays out the
+    ' pages on every call, minutes on a long document (owner 2026-11-27, see InTable in modRemap)
+    If Not atStart And para.Range.Start < pos And para.Range.Tables.Count = 0 Then
         Set para = para.Next
         If para Is Nothing Then Exit Function
     End If
@@ -478,7 +485,7 @@ Private Function BoundaryPara(ByVal doc As Document, ByVal pageNo As Long, ByVal
         If PageOfPos(doc, q.Range.Start) <> pageNo Then Exit Do
         If Not IsBreakFiller(q) Then Set para = q
     Loop
-    If para.Range.Information(wdWithInTable) Then
+    If para.Range.Tables.Count > 0 Then               ' Tables.Count, not Information (see above)
         Set tbl = para.Range.Tables(1)
         If tbl.Range.Start < pos Then
             lastPg = PageOfPos(doc, tbl.Range.End - 1)
@@ -584,6 +591,7 @@ Private Sub LandscapeParts(ByVal doc As Document, ByVal a As Long, ByVal b As Lo
     Dim keys() As String, i As Long, p1 As Long, p2 As Long, sec As Section, prev As Variant
     keys = LsKeys(doc)
     For i = 1 To doc.Sections.Count
+        BusyBreathe i                                ' every section checked: let Word repaint
         If Len(keys(i)) > 0 Then
             Set sec = doc.Sections(i)
             p1 = PageOfPos(doc, sec.Range.Start)
