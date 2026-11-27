@@ -125,6 +125,11 @@ def _quiet_word(w):
         d = w.Documents.Add()
         _VIEW_SAVED["ShowFieldCodes"] = d.ActiveWindow.View.ShowFieldCodes
         d.ActiveWindow.View.ShowFieldCodes = False
+        # Likewise "hidden text" shown (ShowHiddenText, persisted): with it on, a hidden Word answered
+        # Range.Information(wdActiveEndPageNumber) with -1 after a page-number action (2026-11-27,
+        # test_pagemarks::test_toggle_position_keeps_a_chapter_pattern) and read tracked text wrong.
+        _VIEW_SAVED["ShowHiddenText"] = d.ActiveWindow.View.ShowHiddenText
+        d.ActiveWindow.View.ShowHiddenText = False
         d.Close(WD_DO_NOT_SAVE)
     except Exception:
         _VIEW_SAVED.clear()
@@ -177,6 +182,8 @@ def _unquiet_word(w):
         try:
             d = w.Documents.Add()
             d.ActiveWindow.View.ShowFieldCodes = _VIEW_SAVED["ShowFieldCodes"]
+            if "ShowHiddenText" in _VIEW_SAVED:
+                d.ActiveWindow.View.ShowHiddenText = _VIEW_SAVED["ShowHiddenText"]
             d.Close(WD_DO_NOT_SAVE)
         except Exception:
             pass
