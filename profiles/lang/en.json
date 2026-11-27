@@ -588,6 +588,7 @@
  "eyd.panel.confirmInfo": "These {0} changes will be applied. Check the list, then click Apply.",
  "eyd.panel.noSafe": "There is no safe fix to apply.",
  "eyd.panel.applied": "{0} fixes applied.",
+ "eyd.panel.appliedTracked": "{0} fixes recorded as tracked changes. Their revision marks stay visible, also in a PDF, until you accept them: Review > Accept > Accept All Changes.",
  "eyd.panel.profile": "Lowered by the campus profile: {0}",
  "eyd.cat.A": "A safe",
  "eyd.cat.B": "B suggestion",

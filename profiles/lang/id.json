@@ -588,6 +588,7 @@
  "eyd.panel.confirmInfo": "{0} perubahan berikut akan diterapkan. Periksa daftarnya, lalu klik Terapkan.",
  "eyd.panel.noSafe": "Tidak ada perbaikan aman yang bisa diterapkan.",
  "eyd.panel.applied": "{0} perbaikan diterapkan.",
+ "eyd.panel.appliedTracked": "{0} perbaikan dicatat sebagai Track Changes. Tanda revisinya tetap tampil, juga di PDF, sampai Anda menerimanya: Review > Accept > Accept All Changes.",
  "eyd.panel.profile": "Diturunkan profil kampus: {0}",
  "eyd.cat.A": "A aman",
  "eyd.cat.B": "B saran",

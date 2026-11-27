@@ -1296,6 +1296,23 @@ def test_track_changes_ticked_for_b(eyd, word, new_doc):
     assert panel(word, "eydpanel:safe")["track"] == [True, False]
 
 
+def test_tracked_apply_says_the_marks_stay(eyd, word, new_doc):
+    """Owner 2026-11-27: after "Terapkan yang dipilih" as tracked changes the text kept its revision marks
+    (and the PDF showed them) with only "n perbaikan diterapkan" said; the panel now says they are tracked
+    changes and how to accept them."""
+    run(word, "settings.langId")
+    set_baku(eyd, "resiko", "B", "")
+    d = new_doc(["Hasil resiko tinggi."])
+    b = [f for f in eyd.doc_check()["findings"] if f["teks"] == "resiko"][0]["id"]
+    try:
+        p = panel(word, f"eydpanel:tickall=0;tick={b}:1;safe;track=1;confirm")
+        assert d.Revisions.Count > 0
+        assert p["summary"].startswith(fill(lang("eyd.panel.appliedTracked"), 1))
+        assert "Accept All Changes" in p["summary"]
+    finally:
+        d.Revisions.AcceptAll()
+
+
 def test_apply_button_disabled_at_zero(eyd, word, new_doc):
     run(word, "settings.langId")
     new_doc(["Data dimana diolah."])

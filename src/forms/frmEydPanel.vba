@@ -750,7 +750,11 @@ Public Sub btnConfirm_Click()
     End If
     EydHideBubble
     n = SK_EYD_ApplyPicked(mPickIds, CBool(chkTrack.Value))
-    If n >= 0 Then mNote = T("eyd.panel.applied", n)
+    If n > 0 And CBool(chkTrack.Value) Then
+        mNote = T("eyd.panel.appliedTracked", n)       ' owner 2026-11-27: the marks stay (and go into a PDF)
+    ElseIf n >= 0 Then
+        mNote = T("eyd.panel.applied", n)
+    End If
     Refill
     FocusList True
 End Sub
