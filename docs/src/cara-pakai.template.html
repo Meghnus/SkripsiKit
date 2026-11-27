@@ -5,25 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cara Pakai SkripsiKit</title>
 <style>
-body { font-family: Segoe UI, Arial, sans-serif; max-width: 860px; margin: 2rem auto; padding: 0 1rem; line-height: 1.55; color: #1b1b1b; }
-h1 { border-bottom: 3px solid #2b579a; padding-bottom: .3rem; }
-h2 { margin-top: 2.2rem; color: #2b579a; }
-table { border-collapse: collapse; width: 100%; margin: .6rem 0 1.2rem; }
-th, td { border: 1px solid #c8c8c8; padding: .3rem .6rem; text-align: left; vertical-align: top; }
-th { background: #eef2f8; }
-kbd { background: #f3f3f3; border: 1px solid #bbb; border-radius: 3px; padding: 0 .35rem; font-family: Consolas, monospace; white-space: nowrap; }
-.note { background: #fff8e1; border-left: 4px solid #f0b400; padding: .6rem .9rem; margin: 1rem 0; }
-small { color: #555; }
-.brand { display: block; margin-bottom: .6rem; }
+{{STYLE}}
 </style>
 </head>
 <body>
-<header><svg class="brand" width="144" height="40" viewBox="0 0 173 48" role="img" aria-label="SkripsiKit"><title>SkripsiKit</title><g transform="translate(4 4) scale(1.25)"><mask id="sk-lockup-light" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect x="0" y="0" width="32" height="32" fill="#fff"/><path d="M17 2H27V20L22 16.5L17 20Z" fill="#000" stroke="#000" stroke-width="3" stroke-linejoin="round"/></mask><g mask="url(#sk-lockup-light)"><rect x="4" y="6" width="20" height="23" rx="2.5" fill="none" stroke="#5677B0" stroke-width="2"/><rect x="7.5" y="11" width="6" height="3.5" rx="1" fill="#E3A21A"/><rect x="7.5" y="18" width="13" height="2" rx="1" fill="#9FB7DA"/><rect x="9.5" y="22" width="11" height="2" rx="1" fill="#9FB7DA"/></g><path d="M17 2H27V20L22 16.5L17 20Z" fill="#2B579A" stroke="#2B579A" stroke-width="1" stroke-linejoin="round"/><path d="M19.5 8.5L21.5 10.5L24.5 7" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></g><path fill="#1F1F1F" d="M59.81 33.84Q57.87 33.84 56.15 33.13Q54.42 32.42 53.08 31.11L54.88 28.94Q55.88 29.91 57.2 30.44Q58.53 30.96 59.87 30.96Q61.46 30.96 62.29 30.31Q63.12 29.65 63.12 28.57Q63.12 27.8 62.74 27.33Q62.37 26.86 61.73 26.52Q61.09 26.18 60.24 25.83L57.67 24.72Q56.76 24.32 55.89 23.68Q55.02 23.04 54.47 22.09Q53.91 21.13 53.91 19.76Q53.91 18.28 54.72 17.1Q55.53 15.92 56.94 15.22Q58.36 14.52 60.18 14.52Q61.86 14.52 63.36 15.13Q64.85 15.74 65.91 16.8L64.17 18.96Q63.26 18.22 62.26 17.81Q61.26 17.4 60.18 17.4Q58.87 17.4 58.06 17.98Q57.24 18.57 57.24 19.59Q57.24 20.3 57.66 20.77Q58.07 21.24 58.77 21.57Q59.47 21.9 60.21 22.21L62.74 23.27Q63.86 23.75 64.71 24.41Q65.57 25.06 66.04 26Q66.51 26.95 66.51 28.31Q66.51 29.82 65.71 31.08Q64.91 32.33 63.41 33.09Q61.92 33.84 59.81 33.84ZM69.36 33.5V13.38H72.61V25.92H72.7L77.83 19.51H81.45L76.69 25.23L81.93 33.5H78.37L74.78 27.43L72.61 29.91V33.5ZM83.99 33.5V19.51H86.7L86.93 21.99H87.04Q87.78 20.62 88.82 19.89Q89.86 19.16 91 19.16Q91.54 19.16 91.91 19.22Q92.28 19.28 92.6 19.45L91.94 22.24Q91.6 22.16 91.31 22.11Q91.03 22.07 90.57 22.07Q89.75 22.07 88.84 22.71Q87.92 23.35 87.27 24.95V33.5ZM94.37 33.5V19.51H97.65V33.5ZM95.99 17.06Q95.14 17.06 94.58 16.54Q94.03 16.03 94.03 15.17Q94.03 14.32 94.58 13.82Q95.14 13.32 95.99 13.32Q96.88 13.32 97.42 13.82Q97.96 14.32 97.96 15.17Q97.96 16.03 97.42 16.54Q96.88 17.06 95.99 17.06ZM101.59 39.03V19.51H104.29L104.52 20.99H104.64Q105.52 20.22 106.6 19.69Q107.69 19.16 108.85 19.16Q110.59 19.16 111.82 20.05Q113.04 20.93 113.7 22.53Q114.36 24.12 114.36 26.29Q114.36 28.68 113.5 30.37Q112.65 32.05 111.29 32.94Q109.94 33.84 108.37 33.84Q107.46 33.84 106.55 33.44Q105.63 33.04 104.78 32.3L104.86 34.64V39.03ZM107.69 31.13Q108.63 31.13 109.37 30.59Q110.11 30.05 110.54 28.98Q110.96 27.91 110.96 26.32Q110.96 24.92 110.65 23.92Q110.34 22.93 109.67 22.4Q109 21.87 107.94 21.87Q107.17 21.87 106.43 22.26Q105.69 22.64 104.86 23.44V29.97Q105.63 30.59 106.36 30.86Q107.09 31.13 107.69 31.13ZM121.2 33.84Q119.75 33.84 118.34 33.3Q116.93 32.76 115.9 31.79L117.35 29.91Q118.29 30.68 119.26 31.02Q120.23 31.36 121.32 31.36Q122.46 31.36 123 30.88Q123.54 30.39 123.54 29.68Q123.54 29.11 123.13 28.71Q122.71 28.31 122.06 28.03Q121.4 27.74 120.6 27.46Q119.58 27.09 118.69 26.56Q117.81 26.03 117.25 25.25Q116.7 24.47 116.7 23.35Q116.7 21.5 118.07 20.33Q119.43 19.16 121.77 19.16Q123.2 19.16 124.39 19.63Q125.59 20.1 126.45 20.85L124.99 22.7Q124.25 22.16 123.48 21.9Q122.71 21.64 121.86 21.64Q120.8 21.64 120.29 22.1Q119.78 22.56 119.78 23.18Q119.78 23.7 120.1 24.05Q120.43 24.41 121.06 24.68Q121.69 24.95 122.57 25.23Q123.65 25.61 124.59 26.13Q125.53 26.66 126.09 27.47Q126.65 28.28 126.65 29.51Q126.65 30.71 126.02 31.69Q125.39 32.67 124.18 33.26Q122.97 33.84 121.2 33.84ZM129.33 33.5V19.51H132.61V33.5ZM130.96 17.06Q130.1 17.06 129.54 16.54Q128.99 16.03 128.99 15.17Q128.99 14.32 129.54 13.82Q130.1 13.32 130.96 13.32Q131.84 13.32 132.38 13.82Q132.92 14.32 132.92 15.17Q132.92 16.03 132.38 16.54Q131.84 17.06 130.96 17.06Z"/><path fill="#2B579A" d="M136.83 33.5V14.86H140.14V23.33H140.22L146.87 14.86H150.54L144.81 22.13L151.51 33.5H147.86L142.82 24.72L140.14 28.06V33.5ZM153.31 33.5V19.51H156.59V33.5ZM154.94 17.06Q154.08 17.06 153.53 16.54Q152.97 16.03 152.97 15.17Q152.97 14.32 153.53 13.82Q154.08 13.32 154.94 13.32Q155.82 13.32 156.36 13.82Q156.9 14.32 156.9 15.17Q156.9 16.03 156.36 16.54Q155.82 17.06 154.94 17.06ZM165.46 33.78Q163.04 33.78 162.03 32.37Q161.01 30.96 161.01 28.71V22.1H159.02V19.65L161.19 19.51L161.58 15.12H164.32V19.51H167.88V22.1H164.32V28.71Q164.32 29.94 164.8 30.55Q165.29 31.16 166.29 31.16Q166.66 31.16 167.03 31.11Q167.4 31.05 167.74 30.88L168.34 33.19Q167.8 33.44 167.06 33.61Q166.32 33.78 165.46 33.78Z"/></svg>
-<h1>Cara Pakai SkripsiKit</h1></header>
-<p>SkripsiKit adalah tambahan (add-in) untuk Microsoft Word yang merapikan format skripsi, makalah, dan proposal:
-judul bab, sub-bab, caption, daftar isi, dan nomor halaman, cukup dengan satu shortcut. Hasilnya tetap berupa dokumen Word biasa.</p>
+<header class="band">
+{{GRAIN}}
+<div class="band-inner">
+<div>
+{{LOGO}}
+<h1>Cara Pakai SkripsiKit</h1>
+<p class="lede">Rapikan skripsi, makalah, dan proposal sesuai pedoman kampus, langsung dari tab SkripsiKit di Word.</p>
+<p class="meta"><strong>Versi {{VERSION}}</strong> &middot; Word 2010 ke atas di Windows &middot; tanpa internet</p>
+</div>
+{{SHEET}}
+</div>
+</header>
+<div class="page">
+<nav class="toc" aria-label="Isi panduan">
+<p class="toc-title">Isi panduan</p>
+<ol>
+<li><a href="#mulai-cepat"><span class="toc-num">1</span>Mulai cepat</a></li>
+<li><a href="#peta-tab"><span class="toc-num">2</span>Peta tab SkripsiKit</a></li>
+<li><a href="#shortcut"><span class="toc-num">3</span>Daftar shortcut</a></li>
+<li><a href="#urutan"><span class="toc-num">4</span>Urutan kerja</a></li>
+<li><a href="#dokumen-lama"><span class="toc-num">5</span>Dokumen lama</a></li>
+<li><a href="#kampus"><span class="toc-num">6</span>Pedoman kampus</a></li>
+<li><a href="#tugas"><span class="toc-num">7</span>Makalah dan proposal</a></li>
+<li><a href="#periksa-eyd"><span class="toc-num">8</span>Periksa EYD</a></li>
+<li><a href="#tidak-jalan"><span class="toc-num">9</span>Bila shortcut tidak jalan</a></li>
+<li><a href="#catatan"><span class="toc-num">10</span>Hal yang perlu diketahui</a></li>
+<li><a href="#hapus"><span class="toc-num">11</span>Menghapus</a></li>
+<li><a href="#lisensi"><span class="toc-num">12</span>Lisensi dan etika</a></li>
+</ol>
+</nav>
+<main>
+<p>SkripsiKit adalah add-in Microsoft Word untuk merapikan format skripsi, makalah, dan proposal: judul bab,
+sub-bab, caption, daftar isi, nomor halaman, dan ejaan EYD. Hasilnya tetap dokumen Word biasa, yang tetap rapi
+walaupun SkripsiKit dihapus.</p>
 
-<h2 id="mulai-cepat">1. Mulai cepat</h2>
+<h2 id="mulai-cepat"><span class="num">1</span>Mulai cepat</h2>
 <ol>
 <li><strong>Pasang</strong> SkripsiKit (jalankan <code>SkripsiKit-Setup.exe</code>, atau ekstrak ZIP lalu klik dua kali <code>install.bat</code>). Tidak perlu hak administrator.</li>
 <li><strong>Buka Word.</strong> Bila Word sudah terbuka saat memasang, tutup lalu buka lagi.</li>
@@ -37,25 +58,36 @@ ubah hanya bila prodi Anda berbeda.</li>
 (<kbd>Ctrl+1</kbd> pada Gaya Ctrl, <kbd>Alt+1</kbd> pada Gaya Alt). Baris itu menjadi
 &ldquo;BAB I PENDAHULUAN&rdquo; dengan format yang benar.</li>
 </ol>
-<div class="note"><strong>Pertama kali di sebuah dokumen.</strong> Perintah SkripsiKit pertama pada dokumen yang
-sudah berisi teks menerapkan format dokumen ke <em>seluruh</em> dokumen (gaya teks biasa, judul, caption, catatan
-kaki, daftar isi). SkripsiKit bertanya dulu, sekali saja per dokumen, apa yang dilakukan dengan judul dan nomor
-yang sudah ada:
-<strong>Rapikan judul lama dulu (pratinjau)</strong> membuka pratinjau Petakan Ulang; Anda mencentang sendiri
-judul yang diberi nomor otomatis, dan perintah tadi belum dijalankan.
-<strong>Pakai tanpa nomor judul otomatis</strong> merapikan format tetapi tidak pernah menambah atau mengubah nomor
-yang tidak dibuat SkripsiKit: nomor ketikan, daftar bernomor, dan gaya judul buatan Anda tetap seperti semula;
-semua fitur lain tetap jalan (caption diberi nomor berurutan: Gambar 1, 2, 3). Nomor judul otomatis bisa
-diaktifkan nanti lewat Setup Dokumen (Penomoran judul).
-<strong>Batal</strong> tidak mengubah apa pun (misalnya surat atau dokumen lain). Pedoman yang dipakai saat itu disimpan di dalam dokumen, jadi dokumen tidak berubah
-format walaupun pedoman bawaan diganti, pengaturan di-reset, atau dokumen dibuka di komputer lain.</div>
-<div class="note"><strong>Izin makro.</strong> SkripsiKit berisi makro. Pemasang menaruhnya di folder STARTUP Word,
+<p>Baru pertama memakai? Buka <strong>Tutorial</strong> di tab SkripsiKit, menu <strong>Pengaturan</strong>. Panduan
+ini selalu ada di menu Start: <strong>SkripsiKit &gt; Cara Pakai SkripsiKit</strong>.</p>
+<div class="note"><strong>Pertama kali di sebuah dokumen</strong>
+Perintah SkripsiKit pertama pada dokumen yang sudah berisi teks menerapkan format dokumen ke <em>seluruh</em>
+dokumen (gaya teks biasa, judul, caption, catatan kaki, daftar isi). SkripsiKit bertanya dulu, sekali saja per
+dokumen, apa yang dilakukan dengan judul dan nomor yang sudah ada:
+<ul>
+<li><strong>Rapikan judul lama dulu (pratinjau)</strong> membuka pratinjau Petakan Ulang. Anda mencentang sendiri
+judul yang diberi nomor otomatis, dan perintah tadi belum dijalankan.</li>
+<li><strong>Pakai tanpa nomor judul otomatis</strong> merapikan format tetapi tidak pernah menambah atau mengubah
+nomor yang tidak dibuat SkripsiKit: nomor ketikan, daftar bernomor, dan gaya judul buatan Anda tetap seperti
+semula. Fitur lain tetap jalan (caption diberi nomor berurutan: Gambar 1, 2, 3). Nomor judul otomatis bisa
+diaktifkan nanti lewat Setup Dokumen (Penomoran judul).</li>
+<li><strong>Batal</strong> tidak mengubah apa pun (misalnya surat atau dokumen lain).</li>
+</ul>
+Pedoman yang dipakai saat itu disimpan di dalam dokumen, jadi dokumen tidak berubah format walaupun pedoman
+bawaan diganti, pengaturan di-reset, atau dokumen dibuka di komputer lain.</div>
+<div class="note"><strong>Izin makro</strong> SkripsiKit berisi makro. Pemasang menaruhnya di folder STARTUP Word,
 yang secara bawaan sudah dipercaya Word, jadi biasanya tidak ada peringatan. Anda <em>tidak</em> perlu menurunkan
 keamanan makro Word secara global dan tidak perlu memilih &ldquo;Enable all macros&rdquo;. Bila muncul bilah
 peringatan makro hanya untuk SkripsiKit, pastikan berkas <code>SkripsiKit.dotm</code> berada di folder STARTUP
 (<code>%APPDATA%\Microsoft\Word\STARTUP</code>), bukan di folder Downloads.</div>
 
-<h2 id="shortcut">2. Daftar shortcut</h2>
+<h2 id="peta-tab"><span class="num">2</span>Peta tab SkripsiKit</h2>
+<p>Semua perintah ada di tab <strong>SkripsiKit</strong>, dari kiri ke kanan seperti di bawah ini. Nama grup ada
+di bagian bawah, seperti di Word. Klik nama menu untuk melihat isinya. Bila jendela Word sempit, Word menciutkan
+grup menjadi satu tombol: klik tombol itu untuk membukanya.</p>
+{{RIBBON}}
+
+<h2 id="shortcut"><span class="num">3</span>Daftar shortcut</h2>
 <p>Ada dua gaya. Ganti gaya lewat tab SkripsiKit, menu <strong>Pengaturan</strong>: <strong>Gaya Ctrl</strong> atau <strong>Gaya Alt</strong>.
 Daftar ini juga bisa dilihat di Word dengan menekan <kbd>Alt+Shift+/</kbd> (tombol <strong>Daftar Shortcut</strong>). Kotak berikon kaca pembesar di bawahnya mencari shortcut: ketik
 fungsi atau tombol (mis. caption atau Alt+G) lalu tekan Enter. Bahasa antarmuka ada di menu
@@ -66,7 +98,7 @@ Shortcut bawaan Word yang penting (Ctrl+L, Ctrl+T, Ctrl+G, Ctrl+Alt+F, Ctrl+Shif
 <h3>Gaya Alt</h3>
 {{ALT}}
 
-<h2 id="urutan">3. Urutan kerja yang disarankan</h2>
+<h2 id="urutan"><span class="num">4</span>Urutan kerja yang disarankan</h2>
 <ol>
 <li><strong>Judul</strong>: beri format pada semua judul bab, sub-bab, dan judul non-bab (Kata Pengantar, Daftar Pustaka, dst.).</li>
 <li><strong>Isi</strong>: tulis isi dengan paragraf isi dan poin bernomor.</li>
@@ -81,24 +113,26 @@ lalu posisinya (bawah/atas, kiri/tengah/kanan, atau sisi luar untuk cetak bolak-
 <li><strong>Ekspor PDF</strong> (grup Dokumen, menu Lainnya) untuk berkas yang akan dikumpulkan.</li>
 </ol>
 
-<h2 id="dokumen-lama">4. Dokumen lama</h2>
+<h2 id="dokumen-lama"><span class="num">5</span>Dokumen lama</h2>
 <p>Skripsi sudah ditulis tetapi formatnya berantakan? Klik <strong>Petakan Ulang</strong> (<kbd>Alt+P</kbd>; tombolnya ada di tab SkripsiKit, grup Dokumen, menu <strong>Lainnya</strong>).
 SkripsiKit mencari baris yang tampak seperti judul (misalnya &ldquo;BAB I PENDAHULUAN&rdquo;, &ldquo;1.1 Latar Belakang&rdquo;)
 dan menampilkan pratinjau sebelum mengubah apa pun. Judul yang sudah memakai gaya Heading tetapi nomornya diketik
 sendiri juga ikut ditampilkan (&ldquo;hapus nomor ketikan&rdquo;), supaya nomornya tidak dobel, begitu juga
 Kata Pengantar atau Daftar Isi yang terlanjur memakai Heading 1.</p>
-<div class="note">Pemetaan ini sengaja hati-hati. Judul yang diawali huruf kecil atau yang berbentuk kalimat
+<div class="note"><strong>Periksa pratinjaunya</strong> Pemetaan ini sengaja hati-hati. Judul yang diawali huruf kecil atau yang berbentuk kalimat
 <em>tidak</em> dikenali otomatis. <strong>Selalu periksa pratinjau</strong>, lalu beri format manual pada judul yang terlewat.</div>
 
-<h2 id="kampus">5. Pedoman kampus</h2>
+<h2 id="kampus"><span class="num">6</span>Pedoman kampus</h2>
 <p>Pilihan <strong>Umum</strong> memakai format yang paling lazim (Times New Roman 12, spasi 1,5, A4, margin
 atas 4, bawah 3, kiri 4, kanan 3 cm). Selain itu tersedia profil berikut:</p>
 {{CAMPUS}}
-<div class="note"><strong>Cocokkan dengan pedoman fakultas/prodi Anda.</strong> Profil di atas dibuat dari pedoman
+<div class="note"><strong>Cocokkan dengan pedoman fakultas/prodi Anda</strong> Profil di atas dibuat dari pedoman
 yang tercantum, tetapi pedoman bisa berubah dan fakultas sering punya aturan sendiri. Bila berbeda, ubah
 nilainya di Setup Dokumen dan ikuti pedoman resmi prodi Anda.</div>
+<p><strong>Kampus Anda belum ada?</strong> Kirim pedoman penulisan resmi kampus Anda (PDF atau tautan resmi) lewat
+halaman tempat Anda mengunduh SkripsiKit. Yang dibutuhkan pedomannya, bukan skripsi orang lain.</p>
 
-<h2 id="tugas">6. Makalah, proposal, dan kerangka dokumen</h2>
+<h2 id="tugas"><span class="num">7</span>Makalah, proposal, dan kerangka dokumen</h2>
 <p>SkripsiKit juga dipakai untuk tugas kuliah dan untuk proposal setelah lulus. Di <strong>Setup Dokumen</strong>,
 pilih <strong>Jenis dokumen</strong>:</p>
 <ul>
@@ -136,11 +170,11 @@ kerangka berpikir, dengan caption Bagan di bawahnya.</li>
 <p>Klik kotak bagan untuk mengganti teksnya; kotak bisa ditambah atau dihapus lewat tab SmartArt milik Word. Ketik
 judul tabel atau bagan langsung setelah nomor caption. Caption Bagan masuk ke <strong>Daftar Lain &gt; Daftar
 Kustom</strong> dengan label Bagan.</p>
-<div class="note"><strong>Isi di bawah sub-bab.</strong> Setup Dokumen punya pilihan <strong>Isi di bawah
+<div class="note"><strong>Isi di bawah sub-bab</strong> Setup Dokumen punya pilihan <strong>Isi di bawah
 sub-bab</strong>: <em>mulai dari margin kiri</em> (Enter setelah sub-bab memberi Isi level 1, sesuai kebanyakan
 pedoman skripsi) atau <em>sejajar teks sub-bab</em> (Enter setelah sub-bab level n memberi Isi level n).</div>
 
-<h2 id="periksa-eyd">7. Periksa EYD</h2>
+<h2 id="periksa-eyd"><span class="num">8</span>Periksa EYD</h2>
 <p>SkripsiKit memeriksa ejaan dan tata tulis menurut EYD Edisi V: kata tidak baku (<em>resiko</em> &rarr;
 <em>risiko</em>), kata depan (<em>di rumah</em>, <em>dimana</em> &rarr; <em>di mana</em>), penulisan kata, tanda
 baca, huruf kapital, angka, dan huruf miring. Setiap temuan punya alasan singkat dan tautan ke kaidahnya.
@@ -221,7 +255,7 @@ mengetik, sedikit demi sedikit, saat Anda berhenti mengetik. Ini berjalan otomat
 disiapkan dengan <strong>Setup Dokumen</strong>. Dokumen lain hanya diperiksa saat Anda mengeklik Periksa EYD.
 Di panel ada kotak <strong>Periksa saat mengetik di dokumen ini</strong>: centang untuk menyalakannya di dokumen
 tanpa Setup, atau hilangkan centangnya untuk mematikannya di dokumen ber-Setup. Pilihan itu disimpan di dokumen.</p>
-<div class="note"><strong>Bila add-in lain berhenti bekerja.</strong> Periksa saat mengetik memakai pengatur
+<div class="note"><strong>Bila add-in lain berhenti bekerja</strong> Periksa saat mengetik memakai pengatur
 waktu Word (<code>OnTime</code>). Word hanya menyimpan satu pengatur waktu. Karena itu, di dokumen yang sedang
 diperiksa saat mengetik, pengatur waktu add-in lain yang dijadwalkan lebih dari sekitar 2 detik ke depan bisa
 batal. Bila add-in lain berhenti bekerja, matikan <strong>Periksa saat mengetik</strong>. Tombol Periksa EYD tetap
@@ -298,7 +332,7 @@ peramban saat Anda mengekliknya.</li>
 pemeriksa ejaan. Garis bawah Word hanya muncul pada teks berbahasa Indonesia.</li>
 </ul>
 
-<h2 id="tidak-jalan">8. Bila shortcut tidak jalan</h2>
+<h2 id="tidak-jalan"><span class="num">9</span>Bila shortcut tidak jalan</h2>
 <ul>
 <li><strong>Bentrok dengan Normal.dotm.</strong> Bila Anda pernah membuat shortcut sendiri di Word, tombol itu bisa
 bentrok. SkripsiKit memberi tahu tombol yang bentrok dan tidak pernah mengubah Normal.dotm Anda.</li>
@@ -317,7 +351,7 @@ macet. Buka <em>File &rarr; Options &rarr; Add-ins</em>, pada kotak <em>Manage</
 <em>Disabled Items</em>, klik <em>Go</em>, pilih SkripsiKit, klik <em>Enable</em>, lalu buka ulang Word.</li>
 </ul>
 
-<h2 id="catatan">9. Hal yang perlu diketahui</h2>
+<h2 id="catatan"><span class="num">10</span>Hal yang perlu diketahui</h2>
 <ul>
 <li><strong>Daftar Isi tampil dua baris setelah F9 atau cetak.</strong> Setelah memperbarui field dengan F9 atau
 saat mencetak, entri bab di Daftar Isi kadang tampil di dua baris (&ldquo;BAB I&rdquo; lalu judulnya).
@@ -337,9 +371,22 @@ Pengecualian: pada perintah pertama di sebuah dokumen, penerapan format ke selur
 tersendiri; satu <kbd>Ctrl+Z</kbd> hanya membatalkan perintahnya, bukan format dokumennya.</li>
 </ul>
 
-<h2 id="hapus">10. Menghapus</h2>
+<h2 id="hapus"><span class="num">11</span>Menghapus</h2>
 <p>Tiga tingkat, dari yang paling ringan: matikan sementara, reset, atau hapus total. Lihat
 <a href="cara-menghapus.html">Cara Menghapus SkripsiKit</a>.</p>
-<p><small>SkripsiKit gratis untuk keperluan nonkomersial (lisensi PolyForm Noncommercial 1.0.0). Jasa rental atau jasa format skripsi berbayar tidak diizinkan tanpa lisensi komersial dari pemegang hak cipta. SkripsiKit dibuat untuk merapikan karya Anda sendiri: perjokian, berbayar maupun gratis, melanggar integritas akademik dan tidak boleh memakai SkripsiKit.</small></p>
+
+<h2 id="lisensi"><span class="num">12</span>Lisensi dan etika</h2>
+<ul>
+<li>SkripsiKit gratis untuk keperluan nonkomersial dan boleh dibagikan (PolyForm Noncommercial License 1.0.0,
+lihat <code>LICENSE.txt</code> di folder SkripsiKit).</li>
+<li>Jasa rental atau jasa format skripsi berbayar tidak diizinkan tanpa lisensi komersial dari pemegang hak
+cipta.</li>
+<li>SkripsiKit dibuat untuk merapikan karya Anda sendiri. Perjokian, berbayar maupun gratis, melanggar integritas
+akademik dan tidak boleh memakai SkripsiKit.</li>
+<li>SkripsiKit diberikan apa adanya. Simpan dokumen secara rutin dan simpan cadangannya.</li>
+</ul>
+<p class="colophon">SkripsiKit {{VERSION}} &middot; Copyright &copy; 2026 Meghnus</p>
+</main>
+</div>
 </body>
 </html>

@@ -1,17 +1,26 @@
-"""Generate docs/panduan/cara-pakai.html. The shortcut tables and the campus list come from
-profiles/keys/*.json and profiles/format/kampus-*.json, labels from modKeys.ActionLabel, so the
-guide cannot drift from the shipped behaviour (tests/test_docs.py checks that).
+"""Generate docs/panduan/cara-pakai.html and cara-menghapus.html from docs/src. The shortcut tables, the
+campus list and the map of the SkripsiKit tab come from profiles/keys/*.json, profiles/format/kampus-*.json and
+src/ribbon/customUI.xml, labels from modKeys.ActionLabel and profiles/lang/id.json, so the guide cannot drift
+from the shipped behaviour (tests/test_docs.py checks that). Both pages share docs/src/panduan.css, the band
+logo and the formatted-page drawing, inlined: the pages stay single self-contained files.
 
 Run: python tools/gen_docs.py
 """
 import html
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "docs" / "panduan" / "cara-pakai.html"
-TEMPLATE_FILE = ROOT / "docs" / "src" / "cara-pakai.template.html"
+SRC = ROOT / "docs" / "src"
+PAGES = {name: (SRC / f"{name}.template.html", ROOT / "docs" / "panduan" / f"{name}.html")
+         for name in ("cara-pakai", "cara-menghapus")}
+OUT = PAGES["cara-pakai"][1]
+TEMPLATE_FILE = PAGES["cara-pakai"][0]
+GRAIN = ('<svg class="grain" aria-hidden="true" focusable="false"><filter id="band-grain"><feTurbulence '
+         'type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix '
+         'type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#band-grain)"/></svg>')
 
 
 
@@ -56,17 +65,68 @@ def campus_list() -> str:
         d = json.loads(p.read_text(encoding="utf-8"))
         items.append(f"<li><strong>{html.escape(d['name'])}</strong><br>"
                      f"<small>Sumber: {html.escape(d['source'])}</small></li>")
-    return "<ul>\n" + "\n".join(items) + "\n</ul>"
+    return '<ul class="campus">\n' + "\n".join(items) + "\n</ul>"
 
 
-def build() -> str:
+def app_version() -> str:
+    m = re.search(r'#define AppVersion "([^"]+)"', (ROOT / "installer" / "SkripsiKit.iss").read_text(encoding="utf-8"))
+    return m.group(1)
+
+
+def _ribbon_items(node, ns: str, texts: dict[str, str]) -> str:
+    """The labelled controls under node; a group's menus fold open (details), nested menus nest."""
+    out = []
+    for c in node:
+        cid = c.get("id")
+        label = (c.get("label") or texts.get(f"ribbon.{cid}.label")) if cid else None
+        if not label:
+            continue                                     # separators carry no label
+        label = html.escape(label.replace("&&", "&"))
+        kids = _ribbon_items(c, ns, texts)
+        if kids and node.tag == ns + "group":
+            out.append(f"<li><details><summary>{label}</summary><ul>{kids}</ul></details></li>")
+        elif kids:
+            out.append(f"<li>{label}<ul>{kids}</ul></li>")
+        else:
+            out.append(f"<li>{label}</li>")
+    return "".join(out)
+
+
+def ribbon_groups() -> list[tuple[str, str]]:
+    """(group label, its controls as <li> items) in ribbon order, from customUI.xml and id.json."""
+    texts = json.loads((ROOT / "profiles" / "lang" / "id.json").read_text(encoding="utf-8"))
+    root = ET.parse(ROOT / "src" / "ribbon" / "customUI.xml").getroot()
+    ns = root.tag.split("}")[0] + "}"
+    return [(texts[f"ribbon.{g.get('id')}.label"].replace("&&", "&"), _ribbon_items(g, ns, texts))
+            for g in root.iter(ns + "group")]
+
+
+def ribbon_map() -> str:
+    groups = "".join(f'<li><ul>{items}</ul><span class="grp-name">{html.escape(name)}</span></li>\n'
+                     for name, items in ribbon_groups())
+    return f'<ol class="ribbon" aria-label="Tab SkripsiKit">\n{groups}</ol>'
+
+
+def build(name: str = "cara-pakai") -> str:
     labels = vba_labels()
-    text = TEMPLATE_FILE.read_text(encoding="utf-8")
-    return (text.replace("{{CTRL}}", key_table("ctrl", labels))
-                .replace("{{ALT}}", key_table("alt", labels))
-                .replace("{{CAMPUS}}", campus_list()))
+    text = PAGES[name][0].read_text(encoding="utf-8")
+    parts = {
+        "{{STYLE}}": (SRC / "panduan.css").read_text(encoding="utf-8").rstrip("\n"),
+        "{{LOGO}}": (SRC / "logo-band.svg").read_text(encoding="utf-8").rstrip("\n"),
+        "{{SHEET}}": (SRC / "sheet.svg").read_text(encoding="utf-8").rstrip("\n"),
+        "{{GRAIN}}": GRAIN,
+        "{{VERSION}}": app_version(),
+        "{{CTRL}}": key_table("ctrl", labels),
+        "{{ALT}}": key_table("alt", labels),
+        "{{CAMPUS}}": campus_list(),
+        "{{RIBBON}}": ribbon_map(),
+    }
+    for key, value in parts.items():
+        text = text.replace(key, value)
+    return text
 
 
 if __name__ == "__main__":
-    OUT.write_text(build(), encoding="utf-8", newline="\n")
-    print(f"wrote {OUT}")
+    for name, (_, out) in PAGES.items():
+        out.write_text(build(name), encoding="utf-8", newline="\n")
+        print(f"wrote {out}")

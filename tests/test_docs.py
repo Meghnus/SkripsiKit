@@ -16,7 +16,31 @@ def _guide():
 
 
 def test_guide_is_in_sync_with_generator():
-    assert _guide() == gen_docs.build(), "run: python tools/gen_docs.py"
+    for name, (_, out) in gen_docs.PAGES.items():
+        assert out.read_text(encoding="utf-8") == gen_docs.build(name), "run: python tools/gen_docs.py"
+
+
+def test_tab_map_lists_every_ribbon_group_and_control():
+    """The map of the SkripsiKit tab is drawn from customUI.xml: every group in ribbon order, its controls and
+    its menus' items, with the labels of id.json."""
+    text = _guide()
+    sec = text[text.index('<h2 id="peta-tab">'):text.index('<h2 id="shortcut">')]
+    groups = gen_docs.ribbon_groups()
+    assert [g for g, _ in groups] == ["Dokumen", "Struktur", "Isi", "Caption & Daftar", "Nomor Halaman", "Periksa",
+                                      "SkripsiKit"]
+    pos = [sec.index(f'<span class="grp-name">{g.replace("&", "&amp;")}</span>') for g, _ in groups]
+    assert pos == sorted(pos)
+    for label in ("Setup Dokumen", "Petakan Ulang", "Generator", "Panel Periksa EYD", "Reset ke Default", "Tutorial"):
+        assert f"<li>{label}</li>" in sec or f"<summary>{label}</summary>" in sec, label
+    assert "<summary>Lainnya</summary>" in sec and "&amp;&amp;" not in sec
+
+
+def test_pages_share_one_style_and_show_the_version():
+    css = (gen_docs.SRC / "panduan.css").read_text(encoding="utf-8").rstrip("\n")
+    for name in gen_docs.PAGES:
+        text = (PANDUAN / f"{name}.html").read_text(encoding="utf-8")
+        assert css in text and "{{" not in text
+        assert f"Versi {gen_docs.app_version()}" in text and "Meghnus" in text
 
 
 def test_every_binding_is_listed_with_its_label():
