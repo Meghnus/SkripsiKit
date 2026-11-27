@@ -144,6 +144,7 @@
  "ribbon.bLand.screentip": "Halaman pilihan saja menjadi landscape; nomor halaman tetap berlanjut dan menghadap seperti halaman tegak setelah dijilid",
  "ribbon.bPort.label": "Kembalikan Portrait...",
  "ribbon.grpSk.label": "SkripsiKit",
+ "ribbon.grpHelp.label": "Bantuan",
  "ribbon.tEnabled.label": "SkripsiKit Aktif",
  "ribbon.tEnabled.screentip": "Matikan sementara: shortcut asli Word aktif kembali",
  "ribbon.bKeys.label": "Daftar Shortcut",

@@ -144,6 +144,7 @@
  "ribbon.bLand.screentip": "Only the chosen pages become landscape; page numbering continues and faces the same way as upright pages once bound",
  "ribbon.bPort.label": "Back to Portrait...",
  "ribbon.grpSk.label": "SkripsiKit",
+ "ribbon.grpHelp.label": "Help",
  "ribbon.tEnabled.label": "SkripsiKit On",
  "ribbon.tEnabled.screentip": "Turn off temporarily: the original Word shortcuts work again",
  "ribbon.bKeys.label": "Shortcut List",

@@ -25,6 +25,8 @@ RECTS: dict[str, dict] = {}
 
 
 def snap(D, name, form=None):
+    if "--only-ribbon" in sys.argv and name != "ribbon":
+        return
     """Full-screen shot; with form= the title part of a dialog, its rectangle is kept for the crop. The
     mouse is parked on Word's status bar first (no hover highlight or tooltip in the shot)."""
     import ctypes
@@ -37,7 +39,9 @@ def snap(D, name, form=None):
         r = D.form_rect(form)
         entry["form"] = list(r) if r else None
     RECTS[name] = entry
-    (WORK / "guide-rects.json").write_text(json.dumps(RECTS, indent=1), encoding="utf-8")
+    old = json.loads((WORK / "guide-rects.json").read_text(encoding="utf-8")) if (WORK / "guide-rects.json").exists() else {}
+    old.update(RECTS)
+    (WORK / "guide-rects.json").write_text(json.dumps(old, indent=1), encoding="utf-8")
 
 
 def answer_lex_not_now(D):
@@ -160,7 +164,10 @@ def main():
     D = Drv(WORK, pace=0.8, tag="guide")
     status = "ok"
     try:
-        for stage in (st_boot, st_setup, st_document, st_eyd, st_forms):
+        stages = (st_boot, st_setup, st_document, st_eyd, st_forms)
+        if "--only-ribbon" in sys.argv:         # just Word's start and the tab (after a ribbon change)
+            stages = (st_boot,)
+        for stage in stages:
             D.log(f"##### guide stage {stage.__name__}")
             stage(D)
     except AbortRun as exc:

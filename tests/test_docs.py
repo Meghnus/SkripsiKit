@@ -27,7 +27,7 @@ def test_tab_map_lists_every_ribbon_group_and_control():
     sec = text[text.index('<h2 id="peta-tab">'):text.index('<h2 id="shortcut">')]
     groups = gen_docs.ribbon_groups()
     assert [g for g, _ in groups] == ["Dokumen", "Struktur", "Isi", "Caption & Daftar", "Nomor Halaman", "Periksa",
-                                      "SkripsiKit"]
+                                      "SkripsiKit", "Bantuan"]
     pos = [sec.index(f'<span class="grp-name">{g.replace("&", "&amp;")}</span>') for g, _ in groups]
     assert pos == sorted(pos)
     for label in ("Setup Dokumen", "Petakan Ulang", "Generator", "Panel Periksa EYD", "Reset ke Default", "Tutorial"):

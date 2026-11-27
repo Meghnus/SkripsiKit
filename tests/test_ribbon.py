@@ -85,8 +85,9 @@ def test_setup_group_comes_first_and_is_large():
         # grpSk (rightmost, settings and help) keeps one large toggle: with a second large button the
         # tab no longer fits a maximized Word on the owner's 1920 px screen and the group folds into a
         # single "SkripsiKit" drop-down (2026-10-23, measured in real Word)
-        # grpPeriksa (Task 29) has one large button, the rest stacked small, for the same reason
-        need = 1 if g.get("id") in ("grpSk", "grpPeriksa") else 2
+        # grpPeriksa (Task 29) has one large button, the rest stacked small, for the same reason; grpHelp
+        # (owner 2026-11-27) is the one large Tutorial button
+        need = 1 if g.get("id") in ("grpSk", "grpPeriksa", "grpHelp") else 2
         assert len([c for c in g if c.get("size") == "large"]) >= need, g.get("id")
 
 
@@ -360,3 +361,17 @@ def test_check_with_findings_opens_the_panel(word):
     assert word.Run("SK_EYD_CheckOpensPanel", 1, False) is True
     assert word.Run("SK_EYD_CheckOpensPanel", 0, False) is False
     assert word.Run("SK_EYD_CheckOpensPanel", 3, True) is False
+
+
+def test_tutorial_is_its_own_group_at_the_right_end():
+    """Owner 2026-11-27: Tutorial in plain sight, a large button in the last group (Bantuan), next to Periksa
+    and SkripsiKit; no longer inside the Pengaturan menu."""
+    groups = list(ribbon_root().iter(NS + "group"))
+    assert [g.get("id") for g in groups][-3:] == ["grpPeriksa", "grpSk", "grpHelp"]
+    tut = [b for b in groups[-1] if b.get("id") == "bTut"]
+    assert len(tut) == 1 and tut[0].get("size") == "large" and tut[0].get("tag") == "help.tutorial"
+    assert len([b for b in ribbon_root().iter() if b.get("id") == "bTut"]) == 1
+    for lang, label in (("id", "Bantuan"), ("en", "Help")):
+        texts = json.loads((ROOT / "profiles" / "lang" / f"{lang}.json").read_text(encoding="utf-8"))
+        assert texts["ribbon.grpHelp.label"] == label
+
