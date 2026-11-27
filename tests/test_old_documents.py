@@ -316,6 +316,9 @@ def test_choice_a_scans_the_document_once(word, old_doc):
     assert "mKeptEnd = doc.Content.End And age < 120" in remap and "DoEvents" in remap
     assert "Set mItems = RemapTake(ActiveDocument)" in (src / "forms" / "frmRemap.vba").read_text(encoding="ascii")
     assert "gRemapBusy Then" in (src / "vba" / "modDispatch.bas").read_text(encoding="ascii")
+    # the real cost (owner 2026-11-27, measured on a copy of a 350-page book): Range.Information made a
+    # visible Word lay the pages out for every paragraph, 160-200 s; Tables.Count: 6 s
+    assert "Information(" not in remap and "Range.Tables.Count > 0" in remap
 
 
 def test_choice_a_without_titles_says_so(word, old_doc):

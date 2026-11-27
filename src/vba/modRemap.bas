@@ -7,6 +7,7 @@ Private mKeptDoc As String        ' ... of this document (FullName)
 Private mKeptEnd As Long          ' ... while its text is this long
 Private mKeptAt As Single         ' ... taken at this Timer (used within 120 s)
 Private mScans As Long            ' test hook: full scans run (SK_RemapScanCount)
+Private mSkipNames As Object      ' SkipNames during one scan
 
 Private Const MAX_LEN As Long = 200
 
@@ -24,15 +25,32 @@ Private Function IsNonChapterTitle(ByVal t As String) As Boolean
     Next x
 End Function
 
-Private Function ShouldSkip(ByVal doc As Document, ByVal para As Paragraph) As Boolean
-    Dim nm As String, i As Long
-    If para.OutlineLevel <> wdOutlineLevelBodyText Then ShouldSkip = True: Exit Function
-    nm = ParaStyleName(para)
-    If nm = ST_NONCHAPTER Or nm = ST_COVER Or nm = doc.Styles(wdStyleCaption).NameLocal Then ShouldSkip = True: Exit Function
+' The styles a remap never touches (non-chapter title, cover, caption, TOC 1-9), read once per scan
+' (owner 2026-11-27: eleven style lookups per paragraph).
+Private Function SkipNames(ByVal doc As Document) As Object
+    Dim d As Object, i As Long
+    If Not mSkipNames Is Nothing Then Set SkipNames = mSkipNames: Exit Function
+    Set d = CreateObject("Scripting.Dictionary")
+    d(ST_NONCHAPTER) = True
+    d(ST_COVER) = True
+    d(doc.Styles(wdStyleCaption).NameLocal) = True
     For i = 1 To 9
-        If nm = doc.Styles(-19 - i).NameLocal Then ShouldSkip = True: Exit Function
+        d(doc.Styles(-19 - i).NameLocal) = True
     Next i
-    If para.Range.Information(wdWithInTable) Then ShouldSkip = True: Exit Function
+    Set SkipNames = d
+End Function
+
+' A table cell, without Range.Information: in a visible Word in Print Layout, Information made Word lay
+' out the pages for every paragraph (owner 2026-11-27: a 350-page book, more than 4 minutes "Not
+' Responding"; 7 s hidden).
+Private Function InTable(ByVal para As Paragraph) As Boolean
+    InTable = (para.Range.Tables.Count > 0)
+End Function
+
+Private Function ShouldSkip(ByVal doc As Document, ByVal para As Paragraph) As Boolean
+    If para.OutlineLevel <> wdOutlineLevelBodyText Then ShouldSkip = True: Exit Function
+    If SkipNames(doc).Exists(ParaStyleName(para)) Then ShouldSkip = True: Exit Function
+    If InTable(para) Then ShouldSkip = True: Exit Function
     If para.Range.Fields.Count > 0 Then ShouldSkip = True
 End Function
 
@@ -132,7 +150,7 @@ End Function
 Private Function HeadingItem(ByVal doc As Document, ByVal para As Paragraph, ByVal idx As Long, _
                              ByVal level As Long, ByRef names() As String) As String
     Dim t As String, info() As String, rest As String, nx As Paragraph, nt As String
-    If para.Range.Information(wdWithInTable) Then Exit Function
+    If InTable(para) Then Exit Function
     t = Trim$(Replace(Replace(para.Range.Text, vbCr, ""), Chr$(11), " "))
     If BlankText(t) Or Len(t) >= MAX_LEN Then Exit Function
     If level = 1 And IsNonChapterTitle(t) Then
@@ -209,6 +227,8 @@ Public Function RemapPreview(ByVal doc As Document) As Collection
     On Error GoTo Fail
     gRemapBusy = True
     mScans = mScans + 1
+    Set mSkipNames = Nothing
+    Set mSkipNames = SkipNames(doc)
     n = doc.Paragraphs.Count
     preset = PStr(GetDocProfile(doc), "numbering.preset", "desimal")
     h1 = doc.Styles(-2).NameLocal
@@ -275,6 +295,7 @@ End Function
 
 Private Sub ScanDone()
     gRemapBusy = False
+    Set mSkipNames = Nothing
     If SK_IsQuiet() Then Exit Sub
     On Error Resume Next
     Application.StatusBar = ""
@@ -380,3 +401,4 @@ Public Sub DoRemap()
         frmRemap.Show
     End If
 End Sub
+
