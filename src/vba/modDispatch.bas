@@ -8,7 +8,7 @@ Private mTrackAnswer As Object
 
 Public Sub SK_Run(ByVal actionId As String)
     Dim undoOpen As Boolean, trackDoc As Document, codesHidden As Boolean
-    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String
+    Dim lErrNum As Long, sErrDesc As String, sErrSrc As String, busyKey As String, busyOn As Boolean
     On Error GoTo Fail
     EnsureStarted
     SK_ClearLastMessage
@@ -19,6 +19,10 @@ Public Sub SK_Run(ByVal actionId As String)
     End If
     If NeedsDocument(actionId) And gRemapBusy Then          ' a remap scan is working (its DoEvents)
         Notify T("msg.remap.busy")
+        Exit Sub
+    End If
+    If NeedsDocument(actionId) And gSkBusy Then             ' a busy-wrapped action is working (its DoEvents)
+        Notify T("msg.busy.wait")
         Exit Sub
     End If
     If Not PreCheck(actionId) Then Exit Sub
@@ -49,8 +53,14 @@ Public Sub SK_Run(ByVal actionId As String)
         Case Else: If Not IsEydAction(actionId) Then undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"
+    busyKey = BusyMessageKey(actionId)                     ' long actions: no "Not Responding" look
+    If Len(busyKey) > 0 Then
+        BusyStart busyKey
+        busyOn = True
+    End If
     Route actionId
 Done:
+    If busyOn Then BusyEnd                                  ' normal and Fail paths (Resume Done) both end here
     If undoOpen Then EndUndo
     If Not trackDoc Is Nothing Then ResumeTracking trackDoc
     RestoreFieldCodes codesHidden
@@ -160,6 +170,18 @@ Private Sub Route(ByVal actionId As String)
             Notify T("msg.dispatch.unknown", actionId), True
     End Select
 End Sub
+
+' The long document actions (owner 2026-11-27: a 350-page book, "Not Responding" in a visible Word):
+' SK_Run wraps these in BusyStart / BusyEnd, one status-bar message each. The page-number generator
+' runs from its form and wraps itself (SK_PageGen in modPageNum).
+Private Function BusyMessageKey(ByVal actionId As String) As String
+    Select Case actionId
+        Case "toc.insert": BusyMessageKey = "msg.busy.toc"
+        Case "fields.update": BusyMessageKey = "msg.busy.fields"
+        Case "page.autoChapter": BusyMessageKey = "msg.busy.autoChapter"
+        Case "export.pdf": BusyMessageKey = "msg.busy.pdf"
+    End Select
+End Function
 
 Private Function NeedsDocument(ByVal actionId As String) As Boolean
     Select Case actionId
