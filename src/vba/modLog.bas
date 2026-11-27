@@ -70,6 +70,22 @@ Public Sub ShowMessage(ByVal msg As String, Optional ByVal icon As Long = 1)
         IIf(icon = TD_ICON_WARN, vbExclamation, vbInformation)
 End Sub
 
+' A risky switch (owner 2026-11-27: Periksa saat mengetik can close Word): the risk is the headline, the
+' warning icon shows, the buttons carry their own words and the safe one (No) is the default, so Enter does
+' not switch it on. Test mode: the SK_SetTestAnswer answer.
+Public Function AskRisk(ByVal msg As String, ByVal yesLabel As String, ByVal noLabel As String) As Boolean
+    Dim mainText As String, content As String, verify As Boolean
+    mLastAsk = msg
+    WriteLog "ASK   " & Replace(msg, vbCr, " | ")
+    If SK_IsQuiet() Then
+        AskRisk = mTestAnswer
+        Exit Function
+    End If
+    SplitMessage msg, mainText, content
+    AskRisk = (TaskMessage(mainText, content, TD_ID_YES & "=" & yesLabel & "|" & TD_ID_NO & "=" & noLabel, _
+        TD_ID_NO, TD_ICON_WARN, "", verify, "", vbExclamation + vbYesNo + vbDefaultButton2) = TD_ID_YES)
+End Function
+
 Public Function Ask(ByVal msg As String) As Boolean
     mLastAsk = msg
     WriteLog "ASK   " & Replace(msg, vbCr, " | ")

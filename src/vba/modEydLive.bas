@@ -331,9 +331,11 @@ End Sub
 Public Sub EydToggleLive()
     Dim isOn As Boolean
     isOn = Not LiveOn()
+    If isOn Then                                 ' owner 2026-11-27: the crash risk asked first, Batal the default
+        If Not AskRisk(T("msg.eyd.liveOn"), T("msg.eyd.liveOnYes"), T("msg.eyd.liveOnNo")) Then Exit Sub
+    End If
     SetEydSetting "live", isOn
     If isOn Then
-        Notify T("msg.eyd.liveOn")               ' crash risk + AutoRecover advice, each time it is switched on
         EydScheduleTick
     Else
         CancelTick

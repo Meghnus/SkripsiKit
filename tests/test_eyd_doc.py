@@ -986,15 +986,27 @@ def test_eyd_setting_toggles(eyd, new_doc):
 
 
 def test_live_is_off_by_default_and_switching_it_on_warns(eyd, new_doc):
-    """Owner 2026-11-26: eyd.live off by default (VBE7 crash risk); switching it on says so and advises
-    AutoRecover."""
+    """Owner 2026-11-26: eyd.live off by default (VBE7 crash risk). Owner 2026-11-27: switching it on first
+    asks, with the crash risk as the headline and Batal as the default; No keeps it off."""
     new_doc(["x"])
-    eyd.word.Run("SK_ClearLastMessage")
+    w = eyd.word
     with eyd_setting(eyd, "live", "false"):
-        msg = run(eyd.word, "eyd.toggleLive")                    # run() returns the action's message
-        assert json.loads(eyd.word.Run("SK_EYD_Setting", "live")) is True
-        assert "AutoRecover" in msg and "tertutup mendadak" in msg
-        assert run(eyd.word, "eyd.toggleLive") == ""             # off again: no warning
+        w.Run("SK_ClearLastAsk")
+        w.Run("SK_SetTestAnswer", False)                         # Batal: stays off
+        run(w, "eyd.toggleLive")
+        assert json.loads(w.Run("SK_EYD_Setting", "live")) is False
+        ask = w.Run("SK_LastAsk")
+        assert ask.startswith("Periksa saat mengetik bisa membuat Word tertutup mendadak.")
+        assert "AutoRecover" in ask and "belum disimpan hilang" in ask
+        w.Run("SK_SetTestAnswer", True)                          # Tetap nyalakan
+        run(w, "eyd.toggleLive")
+        assert json.loads(w.Run("SK_EYD_Setting", "live")) is True
+        w.Run("SK_ClearLastAsk")
+        run(w, "eyd.toggleLive")                                 # off again: no question
+        assert json.loads(w.Run("SK_EYD_Setting", "live")) is False and w.Run("SK_LastAsk") == ""
+    code = (ROOT / "src" / "vba" / "modLog.bas").read_text(encoding="ascii")
+    risk = code[code.index("Public Function AskRisk"):code.index("End Function", code.index("Public Function AskRisk"))]
+    assert "TD_ID_NO, TD_ICON_WARN" in risk and "vbDefaultButton2" in risk
 
 
 def test_doc_language_from_last_full_check(eyd, new_doc):
