@@ -7,11 +7,12 @@ Option Explicit
 '                a note (the result of the last run, a changed list) in front of the counts
 '   cboGroup     filter: "Semua (n)", then "<group> (n)"; hidden second column: the group key ("" = all)
 '   chkAll       "Pilih semua": ticks every tickable row (A and B), or unticks all
-'   lstFindings  quote (at most 40 chars) | suggestion (the bubble's text: "Hapus" for "") | category |
-'                hidden finding id. A click selects the finding's text and shows the bubble on it.
-'                ListStyle Option + MultiSelect Multi draws a tick on every row: MSForms has no separate
-'                hit area, so one click both navigates and toggles the row's tick (GuardTick unticks what
-'                may never be picked); a tick is lstFindings.Selected(i).
+'   lstFindings  tick box | quote (at most 40 chars) | suggestion (the bubble's text: "Hapus" for "") |
+'                category | hidden finding id; a plain single-select list. A click on the tick column (or
+'                Space) ticks or unticks the row; a click on the rest of the row selects the finding's
+'                text and shows the bubble on it (owner report: with MSForms' own MultiSelect ticks the
+'                list raised no Click, so a row click neither navigated nor showed the row buttons). The
+'                ticks live in mTick(), drawn as a box character in column 0 (none: never tickable).
 '                Tickable (EydBulkEligible): category A or B, a first suggestion, not mixed formatting,
 '                not refused by the Task 22 rule; hint rows and C rows are never tickable. After every
 '                fill the A rows are ticked, the B rows are not.
@@ -47,14 +48,16 @@ Private mMinH As Single
 Private mDesignH As Single        ' the design inside height: the layout's reference
 Private mListH As Single          ' the list's design height
 Private mTops As Object           ' design Top of every control that sits under the list (name -> Top)
-Private mKeepTicks() As Boolean   ' KeepTicks (test hook helper): the remembered tick state
-Private mKeepN As Long
+Private mTick() As Boolean        ' the row ticks (list mode), one per row
+Private mDownX As Single          ' x of the last mouse press on the list (points): the tick column or not
+Private Const COL_ID As Long = 4  ' the hidden id column
+Private Const TICK_W As Single = 18   ' the tick column (points), the hit area of a tick click
 
 Private Sub UserForm_Initialize()
     ApplyFormCaptions Me
     Me.StartUpPosition = 0                              ' manual: modEydUI places it at Word's right edge
-    lstFindings.ColumnCount = 4
-    lstFindings.ColumnWidths = "140 pt;100 pt;64 pt;0 pt"
+    lstFindings.ColumnCount = 5
+    SetColumnWidths
     cboGroup.ColumnCount = 2
     cboGroup.ColumnWidths = "200 pt;0 pt"
     btnApply.Caption = T("form.frmEydBubble.btnApply")  ' the bubble's own texts, one key each
@@ -112,6 +115,7 @@ Private Sub UserForm_Resize()
     If Me.Height < mMinH Then Me.Height = mMinH
     ResizeLayout
     ThemeRefit Me                                      ' the flat button faces follow their buttons
+    Me.Repaint                                         ' transparent captions moved: no ghost text left
     mSizing = False
 End Sub
 
@@ -128,6 +132,7 @@ Private Sub ResizeLayout()
     r = w - 12
     lblSummary.Width = w - 24
     lstFindings.Width = w - 24
+    SetColumnWidths
     lblProfile.Width = w - 24
     chkLiveDoc.Width = w - 24
     chkTrack.Width = w - 24
@@ -239,11 +244,59 @@ End Sub
 ' One list row: quote, suggestion text, category label, hidden id (the list mode and the confirm mode).
 Private Sub PutRow(ByRef a() As Variant, ByVal r As Long, ByVal teks As String, ByVal saran As String, _
                    ByVal kategori As String, ByVal id As String)
-    a(r, 0) = EydShortQuote(teks)
-    a(r, 1) = saran
-    a(r, 2) = EydCategoryLabel(kategori)
-    a(r, 3) = id
+    a(r, 0) = ""
+    a(r, 1) = EydShortQuote(teks)
+    a(r, 2) = saran
+    a(r, 3) = EydCategoryLabel(kategori)
+    a(r, COL_ID) = id
 End Sub
+
+' The columns follow the list's width (no horizontal scroll bar): the quote column takes what the tick,
+' suggestion and category columns leave (16 pt for the vertical scroll bar and the borders).
+Private Sub SetColumnWidths()
+    Dim q As Single
+    q = lstFindings.Width - TICK_W - 96 - 60 - 16
+    If q < 60 Then q = 60
+    lstFindings.ColumnWidths = TICK_W & " pt;" & Int(q) & " pt;96 pt;60 pt;0 pt"
+End Sub
+
+' The tick box of row i: checked, empty, or none when the row may never be ticked.
+Private Sub DrawTick(ByVal i As Long, ByVal tickable As Boolean)
+    If Not tickable Then
+        lstFindings.List(i, 0) = ""
+    ElseIf mTick(i) Then
+        lstFindings.List(i, 0) = ChrW(&H2611)
+    Else
+        lstFindings.List(i, 0) = ChrW(&H2610)
+    End If
+End Sub
+
+Private Function RowTickableAt(ByVal i As Long) As Boolean
+    RowTickableAt = RowTickable(EydFinding(CStr(lstFindings.List(i, COL_ID))))
+End Function
+
+' Row i ticked or not (refused when the row may never be ticked), drawn, then the button and chkAll.
+Private Sub SetTick(ByVal i As Long, ByVal tickOn As Boolean, Optional ByVal sync As Boolean = True)
+    Dim ok As Boolean
+    If i < 0 Or i > lstFindings.ListCount - 1 Then Exit Sub
+    ok = RowTickableAt(i)
+    mTick(i) = tickOn And ok
+    DrawTick i, ok
+    If sync Then SyncPickTicks
+End Sub
+
+Private Sub ResetTicks()
+    If lstFindings.ListCount > 0 Then
+        ReDim mTick(0 To lstFindings.ListCount - 1)
+    Else
+        Erase mTick
+    End If
+End Sub
+
+Private Function IsTicked(ByVal i As Long) As Boolean
+    On Error Resume Next
+    IsTicked = mTick(i)
+End Function
 
 ' The rows of fs in the group filter (one array: fast for long lists); no row chosen. A hint row (Task 32)
 ' shows in the "Semua" filter only: "Sepertinya ini kutipan data" | the paragraph's text | "" | its id.
@@ -254,7 +307,7 @@ Private Sub FillRows(ByVal fs As Collection)
     Next f
     lstFindings.Clear
     If n > 0 Then
-        ReDim a(0 To n - 1, 0 To 3)
+        ReDim a(0 To n - 1, 0 To COL_ID)
         For Each f In fs
             If Not InFilter(f) Then
             ElseIf EydIsHintRow(f) Then
@@ -273,17 +326,13 @@ Private Sub FillRows(ByVal fs As Collection)
 End Sub
 
 ' The default ticks after a fill: every tickable A row ticked, every B row not ticked, refused rows (C,
-' "tanpa saran", mixed, hint rows) never ticked. The mFilling guard of the caller keeps the change
-' handlers out; the button and chkAll follow (SyncPickTicks).
+' "tanpa saran", mixed, hint rows) never ticked and drawn without a box; the button and chkAll follow.
 Private Sub TickDefaults()
     Dim i As Long, f As Object
+    ResetTicks
     For i = 0 To lstFindings.ListCount - 1
-        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
-        If RowTickable(f) Then
-            lstFindings.Selected(i) = (f("kategori") = "A")
-        Else
-            lstFindings.Selected(i) = False
-        End If
+        Set f = EydFinding(CStr(lstFindings.List(i, COL_ID)))
+        If RowTickable(f) Then SetTick i, (f("kategori") = "A"), False Else SetTick i, False, False
     Next i
     SyncPickTicks
 End Sub
@@ -295,33 +344,14 @@ Private Function RowTickable(ByVal f As Object) As Boolean
     RowTickable = EydBulkEligible(f)
 End Function
 
-' Counts the ticked and the tickable rows, unticks what may never be picked (a C row, a row without a
-' usable suggestion, a hint row, anything in the confirm mode), then sets chkAll and the button.
-Private Sub GuardTick()
-    Dim i As Long, f As Object, was As Boolean
-    For i = 0 To lstFindings.ListCount - 1
-        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
-        If lstFindings.Selected(i) Then
-            If mConfirm Or Not RowTickable(f) Then
-                was = mFilling                           ' Refill calls this while filling: keep its guard
-                mFilling = True
-                lstFindings.Selected(i) = False          ' never tickable: unticked again, nothing shown
-                mFilling = was
-            End If
-        End If
-    Next i
-    SyncPickTicks
-End Sub
-
 ' chkAll and btnApplySafe follow the ticks: "Terapkan yang dipilih (n)", disabled at 0; chkAll ticked
 ' when every tickable row is ticked.
 Private Sub SyncPickTicks()
-    Dim i As Long, f As Object, n As Long, tickable As Long, was As Boolean
+    Dim i As Long, n As Long, tickable As Long, was As Boolean
     For i = 0 To lstFindings.ListCount - 1
-        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
-        If RowTickable(f) Then
+        If RowTickableAt(i) Then
             tickable = tickable + 1
-            If lstFindings.Selected(i) Then n = n + 1
+            If IsTicked(i) Then n = n + 1
         End If
     Next i
     was = mFilling                                      ' Refill calls this while filling: keep its guard
@@ -336,20 +366,29 @@ End Sub
 Private Function TickedIds() As String
     Dim i As Long, s As String
     For i = 0 To lstFindings.ListCount - 1
-        If lstFindings.Selected(i) Then
+        If IsTicked(i) Then
             If Len(s) > 0 Then s = s & "|"
-            s = s & CStr(lstFindings.List(i, 3))
+            s = s & CStr(lstFindings.List(i, COL_ID))
         End If
     Next i
     TickedIds = s
 End Function
 
-' Every row unticked (the confirm list carries no ticks).
+' Every row unticked and drawn without a box (the confirm list carries no ticks).
 Private Sub UntickRows()
     Dim i As Long
+    ResetTicks
     For i = 0 To lstFindings.ListCount - 1
-        lstFindings.Selected(i) = False
+        lstFindings.List(i, 0) = ""
     Next i
+End Sub
+
+' A click on the tick column or Space: the current row's tick flips (nothing for a row that may never be
+' ticked, or in the confirm mode).
+Private Sub ToggleTickAt(ByVal i As Long)
+    If i < 0 Or mConfirm Then Exit Sub
+    If Not RowTickableAt(i) Then Exit Sub
+    SetTick i, Not IsTicked(i)
 End Sub
 
 ' Test hooks: the ticked ids, one row's tick, every tickable row's tick.
@@ -360,43 +399,27 @@ End Function
 Public Sub PanelTick(ByVal id As String, ByVal tickOn As Boolean)
     Dim i As Long
     For i = 0 To lstFindings.ListCount - 1
-        If CStr(lstFindings.List(i, 3)) = id Then
-            mFilling = True
-            lstFindings.Selected(i) = tickOn And RowTickable(EydFinding(id))
-            mFilling = False
-        End If
+        If CStr(lstFindings.List(i, COL_ID)) = id Then SetTick i, tickOn, False
     Next i
-    GuardTick
+    SyncPickTicks
 End Sub
 
 Public Sub PanelTickAll(ByVal tickOn As Boolean)
-    Dim i As Long, f As Object
-    mFilling = True
+    Dim i As Long
     For i = 0 To lstFindings.ListCount - 1
-        Set f = EydFinding(CStr(lstFindings.List(i, 3)))
-        lstFindings.Selected(i) = tickOn And RowTickable(f)
+        SetTick i, tickOn, False
     Next i
-    mFilling = False
-    GuardTick
+    SyncPickTicks
 End Sub
 
-' Test hook helper: KeepTicks True remembers the tick state, False restores it. Moving ListIndex in a
-' MultiSelect list can mark the row selected, and a probe's row=<i> is a navigation, not a tick.
-Private Sub KeepTicks(ByVal keep As Boolean)
-    Dim i As Long
-    If keep Then
-        mKeepN = lstFindings.ListCount
-        If mKeepN > 0 Then
-            ReDim mKeepTicks(0 To mKeepN - 1)
-            For i = 0 To mKeepN - 1
-                mKeepTicks(i) = lstFindings.Selected(i)
-            Next i
-        End If
-    Else
-        For i = 0 To mKeepN - 1
-            If i < lstFindings.ListCount Then lstFindings.Selected(i) = mKeepTicks(i)
-        Next i
-    End If
+' Test hook: a click on the tick column of row i (x inside TICK_W), as the mouse does it.
+Public Sub PanelTickClick(ByVal i As Long)
+    mFilling = True
+    lstFindings.ListIndex = i
+    mFilling = False
+    mDownX = 1
+    lstFindings_Click
+    lstFindings_MouseUp 1, 0, 1, 1
 End Sub
 
 Private Function InFilter(ByVal f As Object) As Boolean
@@ -465,14 +488,14 @@ End Sub
 
 Private Function SelectedId() As String
     If lstFindings.ListIndex < 0 Then Exit Function
-    SelectedId = CStr(lstFindings.List(lstFindings.ListIndex, 3))
+    SelectedId = CStr(lstFindings.List(lstFindings.ListIndex, COL_ID))
 End Function
 
 Public Sub lstFindings_Click()
     Dim id As String
     If gEydBusy Then Exit Sub
     If mFilling Then Exit Sub
-    GuardTick                                           ' the click also toggled a tick: keep only pickable
+    If mDownX > 0 And mDownX < TICK_W Then Exit Sub     ' a click on the tick column: MouseUp flips the tick
     id = SelectedId()
     If Len(id) = 0 Then Exit Sub
     If EydIsHintId(id) Then                             ' Task 32: the paragraph of a data-quote hint
@@ -496,7 +519,31 @@ Public Sub lstFindings_Click()
 End Sub
 
 Private Sub lstFindings_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    If mDownX > 0 And mDownX < TICK_W Then Exit Sub     ' a double click on a tick flips it twice: no navigation
     lstFindings_Click
+End Sub
+
+' Where the press was: a press on the tick column ticks, anywhere else navigates (lstFindings_Click).
+Private Sub lstFindings_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    mDownX = X
+End Sub
+
+Private Sub lstFindings_MouseUp(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    If gEydBusy Then Exit Sub
+    If Button = 1 And mDownX > 0 And mDownX < TICK_W And X < TICK_W Then ToggleTickAt lstFindings.ListIndex
+End Sub
+
+' The keyboard moves the row (a navigation, never a tick); Space flips the current row's tick.
+Private Sub lstFindings_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+    mDownX = -1
+End Sub
+
+Private Sub lstFindings_KeyPress(ByVal KeyAscii As MSForms.ReturnInteger)
+    If gEydBusy Then Exit Sub
+    If KeyAscii = 32 Then
+        ToggleTickAt lstFindings.ListIndex
+        KeyAscii = 0
+    End If
 End Sub
 
 Public Sub cboGroup_Change()
@@ -615,7 +662,7 @@ Private Function ShowSafeList(ByVal doc As Document, ByVal idsPipe As String, By
         track = AnyCategory(safe, "B")                   ' a B is a suggestion: rejectable change by change
     End If
     mFilling = True
-    ReDim a(0 To safe.Count - 1, 0 To 3)
+    ReDim a(0 To safe.Count - 1, 0 To COL_ID)
     For i = safe.Count To 1 Step -1
         Set s = safe(i)
         PutRow a, r, CStr(s("teks")), EydSaranText(CStr(s("saran"))), CStr(s("kategori")), CStr(s("id"))
@@ -669,7 +716,7 @@ Private Function ShownIds() As String
     Dim i As Long, s As String
     For i = 0 To lstFindings.ListCount - 1
         If i > 0 Then s = s & "|"
-        s = s & CStr(lstFindings.List(i, 3))
+        s = s & CStr(lstFindings.List(i, COL_ID))
     Next i
     ShownIds = s
 End Function
@@ -747,12 +794,12 @@ Public Function ProbeOps(ByVal ops As String) As String
             End If
             Select Case k
                 Case "row"
-                    KeepTicks True                       ' a navigation only: the ticks stay as they were
-                    mFilling = True
+                    mFilling = True                      ' a navigation only: the ticks stay as they were
                     lstFindings.ListIndex = CLng(v)
                     mFilling = False
-                    KeepTicks False
+                    mDownX = -1
                     lstFindings_Click
+                Case "tickclick": PanelTickClick CLng(v)
                 Case "group"
                     mFilling = True
                     cboGroup.ListIndex = CLng(v)
@@ -798,12 +845,12 @@ Private Function ProbeJson() As String
     d("group") = cboGroup.ListIndex
     For i = 0 To lstFindings.ListCount - 1
         Set r = New Collection
-        r.Add CStr(lstFindings.List(i, 0))
         r.Add CStr(lstFindings.List(i, 1))
         r.Add CStr(lstFindings.List(i, 2))
+        r.Add CStr(lstFindings.List(i, 3))
         rows.Add r
-        ids.Add CStr(lstFindings.List(i, 3))
-        If lstFindings.Selected(i) Then ticks.Add CStr(lstFindings.List(i, 3))
+        ids.Add CStr(lstFindings.List(i, COL_ID))
+        If IsTicked(i) Then ticks.Add CStr(lstFindings.List(i, COL_ID))
     Next i
     Set d("rows") = rows
     Set d("ids") = ids

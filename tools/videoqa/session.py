@@ -89,7 +89,10 @@ class VisibleWord:
 
     # -------------------------------------------------------------- preflight
     def preflight(self):
-        pids = word_pids()
+        # SK_VQ_FOREIGN_WORD: pids of Word processes the owner keeps running and allows the run next to
+        # (never touched: start_word makes its own process, kill_ours kills only that)
+        allowed = {int(p) for p in os.environ.get("SK_VQ_FOREIGN_WORD", "").split(",") if p.strip()}
+        pids = set(word_pids()) - allowed
         if pids:
             raise SystemExit(f"STOP: WINWORD.EXE is running {sorted(pids)} (the owner's); not touching it")
         self.before = snapshot()

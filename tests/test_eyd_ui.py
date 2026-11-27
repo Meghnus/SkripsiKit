@@ -1191,7 +1191,7 @@ def test_panel_focus_only_on_user_actions(eyd, word, new_doc):
 
 
 # ---------- panel, "Terapkan yang dipilih" (owner request) ----------
-# Every row carries a tick box (ListStyle Option + MultiSelect Multi): after every fill the A rows are
+# Every row carries a tick box (its own first column, a plain single-select list): after every fill the A rows are
 # ticked, the B rows are not, and C rows or rows that cannot be applied (no suggestion, mixed formatting,
 # data-quote hint rows) are never tickable. "Pilih semua" ticks every tickable row. The confirm mode lists
 # SK_EYD_PickedList of the ticked ids (chkTrack starts ticked when a B is picked) and Terapkan runs
@@ -1219,6 +1219,37 @@ def test_panel_ticks_a_rows_by_default_and_never_c(eyd, word, new_doc):
         p = panel(word, "eydpanel:tickall=1")                 # "Pilih semua": A and B only, never C
         assert p["ticks"] == [a, b] and p["chkAll"] == [True, True]
         assert p["applySafe"] == [True, True, fill(lang("eyd.panel.applyPicked"), 2)]
+
+
+def test_tick_column_ticks_and_the_row_navigates(eyd, word, new_doc):
+    """Owner report (real Word): with MSForms' MultiSelect ticks a row click raised no Click, so it neither
+    selected the text nor showed the row buttons, and any click flipped the tick while the button count
+    stayed. Now a click on the tick column flips the tick (and only that), a click on the row navigates and
+    keeps the ticks; C rows draw no box."""
+    run(word, "settings.langId")
+    set_baku(eyd, "resiko", "B", "")
+    with eyd_advanced(eyd):
+        new_doc(["Data dimana diolah.", "Hasil resiko tinggi.", "Nilai meningkat, sehingga dapat diterima."])
+        found = eyd.doc_check()["findings"]
+        at = {f["teks"]: f for f in found}
+        a, b = at["dimana"]["id"], at["resiko"]["id"]
+        c = [f for f in found if f["aturan"] == "TK-04b"][0]["id"]
+        p = panel(word)
+        ia, ib, ic = p["ids"].index(a), p["ids"].index(b), p["ids"].index(c)
+        assert p["rows"][ia][0] == "dimana"                     # the probe rows skip the tick column
+        p = panel(word, f"eydpanel:row={ib}")                    # a row click: navigation, ticks unchanged
+        assert p["ticks"] == [a] and p["selected"] == ib
+        assert p["buttons"]["btnApply"] is True, p["buttons"]          # the row buttons show again
+        p = panel(word, f"eydpanel:tickclick={ib}")              # the tick column: B ticked, count follows
+        assert p["ticks"] == [a, b] and p["applySafe"][2] == fill(lang("eyd.panel.applyPicked"), 2)
+        p = panel(word, f"eydpanel:tickclick={ib};tickclick={ia}")   # (each probe opens the panel afresh)
+        assert p["ticks"] == [b]
+        p = panel(word, f"eydpanel:tickclick={ic}")              # a C row has no box: nothing changes
+        assert p["ticks"] == [a]
+    code = (ROOT / "src" / "forms" / "frmEydPanel.vba").read_text(encoding="ascii")
+    assert "MultiSelect" not in json.dumps(json.loads((ROOT / "src" / "forms" / "frmEydPanel.json").read_text()))
+    assert "mDownX < TICK_W Then Exit Sub" in proc_body(code, "lstFindings_Click")
+    assert "ToggleTickAt" in proc_body(code, "lstFindings_MouseUp") and "KeyAscii = 32" in proc_body(code, "lstFindings_KeyPress")
 
 
 def test_apply_picked_applies_a_and_b_in_one_undo(eyd, word, new_doc):
