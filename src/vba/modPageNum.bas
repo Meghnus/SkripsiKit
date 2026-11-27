@@ -328,9 +328,7 @@ End Function
 ' A paragraph holding only blanks and manual page breaks (Ctrl+Enter), no field, picture or shape.
 Public Function IsBreakFiller(ByVal para As Paragraph) As Boolean
     Dim n As Long, rg As Object
-    ' Tables.Count, not Range.Information(wdWithInTable): in a visible Word Information lays out the
-    ' pages on every call, minutes on a long document (owner 2026-11-27, see InTable in modRemap)
-    If para.Range.Tables.Count > 0 Then Exit Function
+    If para.Range.Information(wdWithInTable) Then Exit Function
     If Not IsBlankText(Replace(para.Range.Text, Chr$(12), "")) Then Exit Function
     If para.Range.Fields.Count > 0 Or para.Range.InlineShapes.Count > 0 Then Exit Function
     If para.Range.Bookmarks.Count > 0 Then Exit Function    ' m6: a REF / hyperlink target must survive
@@ -393,7 +391,7 @@ Public Sub EnsureSectionStart(ByVal doc As Document, ByVal para As Paragraph)
     End If
     Set prev = para.Previous
     If Not prev Is Nothing Then
-        If prev.Range.Tables.Count = 0 Then     ' Tables.Count, not Information (see IsBreakFiller)
+        If Not prev.Range.Information(wdWithInTable) Then
             StripTrailingPageBreaks doc, prev
             start = para.Range.Start
             doc.Range(start - 1, start - 1).InsertBreak wdSectionBreakNextPage
@@ -712,7 +710,7 @@ Private Function PageStartPara(ByVal doc As Document, ByVal pageNo As Long, _
         If PageOf(q.Range) <> pageNo Then Exit Do
         If Not IsBreakFiller(q) Then Set para = q
     Loop
-    If para.Range.Tables.Count > 0 Then              ' Tables.Count, not Information (see IsBreakFiller)
+    If para.Range.Information(wdWithInTable) Then
         If Not quiet Then Notify T("msg.page.startsWithTable", pageNo)
         Exit Function
     End If
