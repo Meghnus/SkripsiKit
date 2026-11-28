@@ -616,5 +616,16 @@
  "form.frmEydQuote.btnCancel": "Cancel",
  "msg.eyd.hintStale": "This paragraph changed since it was checked, so nothing was marked. Click Check again, then try once more.",
  "msg.eyd.dataEmpty": "There is no text to mark as a data quote. Select the text, or put the cursor in a paragraph that holds text.",
- "msg.eyd.dataInField": "This text is a field result (for example an automatic bibliography or table of contents), so it cannot be marked as a data quote."
+ "msg.eyd.dataInField": "This text is a field result (for example an automatic bibliography or table of contents), so it cannot be marked as a data quote.",
+ "action.layout.same": "Make all titles or body paragraphs like this one",
+ "msg.busy.same": "SkripsiKit: matching the format... please wait. Word may look unresponsive for a moment.",
+ "ctx.same.h1": "Make all CHAPTER titles like this one",
+ "ctx.same.hn": "Make all level {0} subheadings like this one",
+ "ctx.same.body": "Make all body paragraphs like this one",
+ "msg.same.notStyled": "SkripsiKit has not set up this document yet. Run Document Setup first.",
+ "msg.same.nothing": "Put the cursor in a title (chapter or subheading) or in a body paragraph, then run this command again.",
+ "msg.same.noNumber": "This title has no number, so its number position cannot be used for the other titles. Number it first or pick a numbered title.",
+ "msg.same.doneH1": "{0} chapter titles matched.",
+ "msg.same.doneHn": "{0} level {1} subheadings matched.",
+ "msg.same.doneBody": "{0} body paragraphs matched."
 }

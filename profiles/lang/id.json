@@ -616,5 +616,16 @@
  "form.frmEydQuote.btnCancel": "Batal",
  "msg.eyd.hintStale": "Paragraf ini sudah berubah sejak diperiksa, jadi belum ada yang ditandai. Klik Periksa ulang, lalu coba lagi.",
  "msg.eyd.dataEmpty": "Tidak ada teks untuk ditandai sebagai kutipan data. Pilih teksnya, atau letakkan kursor di paragraf yang berisi teks.",
- "msg.eyd.dataInField": "Teks ini adalah hasil field (misalnya daftar pustaka atau daftar isi otomatis), jadi tidak bisa ditandai sebagai kutipan data."
+ "msg.eyd.dataInField": "Teks ini adalah hasil field (misalnya daftar pustaka atau daftar isi otomatis), jadi tidak bisa ditandai sebagai kutipan data.",
+ "action.layout.same": "Samakan semua judul atau paragraf isi seperti ini",
+ "msg.busy.same": "SkripsiKit: menyamakan format... mohon tunggu. Word mungkin tampak tidak merespons sebentar.",
+ "ctx.same.h1": "Samakan semua judul BAB seperti ini",
+ "ctx.same.hn": "Samakan semua sub-bab level {0} seperti ini",
+ "ctx.same.body": "Samakan semua paragraf isi seperti ini",
+ "msg.same.notStyled": "Dokumen ini belum diatur dengan SkripsiKit. Jalankan Setup Dokumen dulu.",
+ "msg.same.nothing": "Letakkan kursor di judul (BAB atau sub-bab) atau di paragraf isi, lalu ulangi perintah ini.",
+ "msg.same.noNumber": "Judul ini tidak bernomor, jadi posisi nomornya tidak bisa dipakai untuk judul lain. Beri nomor dulu atau pilih judul yang bernomor.",
+ "msg.same.doneH1": "{0} judul BAB disamakan.",
+ "msg.same.doneHn": "{0} sub-bab level {1} disamakan.",
+ "msg.same.doneBody": "{0} paragraf isi disamakan."
 }

@@ -3,7 +3,9 @@
      Spike 2: menu ids as Word 2021 shows them; insertBeforeMso="Cut" puts the items first in the text,
      table, heading, list and footnote menus and directly under Word's spelling block in ContextMenuSpell.
      Control ids are unique across the part (one suffix per menu); the callbacks are shared and read the
-     tag. Labels and visibility come from the finding App_WindowBeforeRightClick cached (modEydUI). -->
+     tag. Labels and visibility come from the finding App_WindowBeforeRightClick cached (modEydUI).
+     ctxSame_* (modSame, owner 2026-11-28): the item "Samakan semua ... seperti ini" in the text, spelling,
+     heading and list menus; its label and visibility read only the Selection when the menu opens. -->
 <contextMenus>
   <contextMenu idMso="ContextMenuText">
     <button id="ctxEydFix1_Text" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
@@ -13,6 +15,7 @@
     <button id="ctxEydKbbi_Text" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydWhy_Text" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydData_Text" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxSame_Text" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
   </contextMenu>
   <contextMenu idMso="ContextMenuSpell">
     <button id="ctxEydFix1_Spell" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
@@ -22,6 +25,7 @@
     <button id="ctxEydKbbi_Spell" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydWhy_Spell" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydData_Spell" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxSame_Spell" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
   </contextMenu>
   <contextMenu idMso="ContextMenuTextTable">
     <button id="ctxEydFix1_Table" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
@@ -40,6 +44,7 @@
     <button id="ctxEydKbbi_Heading" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydWhy_Heading" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydData_Heading" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxSame_Heading" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
   </contextMenu>
   <contextMenu idMso="ContextMenuList">
     <button id="ctxEydFix1_List" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
@@ -49,6 +54,7 @@
     <button id="ctxEydKbbi_List" tag="kbbi" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydWhy_List" tag="why" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxEydData_List" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
+    <button id="ctxSame_List" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
   </contextMenu>
   <contextMenu idMso="ContextMenuFootnote">
     <button id="ctxEydFix1_Footnote" tag="fix1" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>

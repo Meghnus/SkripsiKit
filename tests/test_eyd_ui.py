@@ -727,10 +727,11 @@ def test_ctx_ids_unique_and_callbacks_prefixed():
     templates, Spike 2 finding 1)."""
     root = ET.fromstring((ROOT / "src" / "ribbon" / "contextMenus14.xml").read_text(encoding="ascii"))
     ids = [el.get("id") for el in root.iter() if el.get("id")]
-    assert len(ids) == 6 * len(CTX_TAGS) and len(set(ids)) == len(ids)
-    assert all(i.startswith("ctxEyd") for i in ids)
+    eyd_ids = [i for i in ids if i.startswith("ctxEyd")]
+    assert len(eyd_ids) == 6 * len(CTX_TAGS) and len(set(ids)) == len(ids)
+    assert all(i.startswith("ctxSame_") for i in ids if i not in eyd_ids)      # "Samakan semua" (modSame)
     names = {el.get(a) for el in root.iter() for a in ("getLabel", "getVisible", "onAction") if el.get(a)}
-    assert names == set(CTX_CALLBACKS)
+    assert names == set(CTX_CALLBACKS) | {"SK_SameCtxGetLabel", "SK_SameCtxGetVisible", "SK_SameCtxOnAction"}
     src = [p.read_text(encoding="ascii") for p in sorted(VBA.glob("*.bas")) + sorted(VBA.glob("*.cls"))]
     for n in names:
         assert n.startswith("SK_")

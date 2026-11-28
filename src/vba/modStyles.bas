@@ -464,6 +464,94 @@ Public Function TextPos(ByVal preset As String, ByVal level As Long, _
     End If
 End Function
 
+' ---------- the user's "Samakan semua" choices (profile keys written by modSame, stored in the spec) ----------
+' headings.N.numberPos / textPos (cm), numberFormat, numberStyle, trailing: where a title of level N has
+' its number and its text, and how the number looks. bodyIndent.<style>.left / firstLine / right (cm)
+' per body style ("Normal" or "SK Isi n"). Only the keys the user's choice set exist; without them
+' every value below is the default of the preset, exactly as before.
+
+Public Function HeadNumPos(ByVal p As Object, ByVal preset As String, ByVal level As Long) As Double
+    HeadNumPos = PNum(p, "headings." & level & ".numberPos", NumPos(preset, level))
+End Function
+
+Public Function HeadTextPos(ByVal p As Object, ByVal preset As String, ByVal level As Long) As Double
+    HeadTextPos = PNum(p, "headings." & level & ".textPos", _
+                       TextPos(preset, level, PNum(p, "body.firstLineIndent", 1.27)))
+End Function
+
+' What follows the number (WdTrailingCharacter): the preset's default, before the user's choice.
+Public Function HeadDefaultTrailing(ByVal p As Object, ByVal preset As String, ByVal level As Long) As Long
+    If level > 1 Then
+        HeadDefaultTrailing = wdTrailingTab
+    ElseIf PBool(p, "numbering.chapterTitleOnNewLine", True) And preset <> "tanpa-nomor" Then
+        HeadDefaultTrailing = wdTrailingNone
+    Else
+        HeadDefaultTrailing = wdTrailingSpace
+    End If
+End Function
+
+Public Function HeadTrailing(ByVal p As Object, ByVal preset As String, ByVal level As Long) As Long
+    HeadTrailing = CLng(PNum(p, "headings." & level & ".trailing", HeadDefaultTrailing(p, preset, level)))
+End Function
+
+' Body style indents the user chose (key "Normal" or "SK Isi n"); a style without a choice is left as it is.
+Private Sub ApplyBodyIndent(ByVal st As Style, ByVal p As Object, ByVal key As String)
+    Dim v As Variant
+    v = ProfileGet(p, "bodyIndent." & key & ".left")
+    If Not (IsEmpty(v) Or IsNull(v)) Then st.ParagraphFormat.LeftIndent = CmToPt(CDbl(v))
+    v = ProfileGet(p, "bodyIndent." & key & ".firstLine")
+    If Not (IsEmpty(v) Or IsNull(v)) Then st.ParagraphFormat.FirstLineIndent = CmToPt(CDbl(v))
+    v = ProfileGet(p, "bodyIndent." & key & ".right")
+    If Not (IsEmpty(v) Or IsNull(v)) Then st.ParagraphFormat.RightIndent = CmToPt(CDbl(v))
+End Sub
+
+' "Own numbering" documents have no SK_Bab: the user's choice of positions goes into the Heading style.
+Private Sub ApplyOwnHeadingIndent(ByVal st As Style, ByVal p As Object, ByVal level As Long)
+    Dim vn As Variant, vt As Variant, k As String, numCm As Double, textCm As Double
+    k = "headings." & level & "."
+    vn = ProfileGet(p, k & "numberPos")
+    vt = ProfileGet(p, k & "textPos")
+    If IsEmpty(vn) And IsEmpty(vt) Then Exit Sub
+    numCm = PNum(p, k & "numberPos", 0)
+    textCm = PNum(p, k & "textPos", 0)
+    st.ParagraphFormat.LeftIndent = CmToPt(textCm)
+    st.ParagraphFormat.FirstLineIndent = CmToPt(numCm - textCm)
+End Sub
+
+' True when SkripsiKit styled this document (the stamp variable of EnsureStyles exists).
+Public Function IsStyled(ByVal doc As Document) As Boolean
+    IsStyled = (Len(DocVar(doc, DOCVAR_STAMP)) > 0)
+End Function
+
+' After a "Samakan semua" action changed the spec and edited the styles in place: the styles are current
+' for the new spec, so the next command does not run the full EnsureStyles again.
+Public Sub RestampStyles(ByVal doc As Document)
+    SetDocVar doc, DOCVAR_STAMP, STYLE_SCHEMA & "|" & DocProfileHash(doc)
+End Sub
+
+' Level `level` of the SK_Bab list as the profile (with the user's choices) says: number format, style,
+' what follows the number, and the two positions. Linked styles and paragraphs follow at once.
+Public Sub ApplyHeadingLevel(ByVal doc As Document, ByVal p As Object, ByVal level As Long)
+    Dim lt As ListTemplate, preset As String, fmt As String, sty As Long
+    Set lt = FindListTemplate(doc, "SK_Bab")
+    If lt Is Nothing Then Exit Sub
+    preset = PStr(p, "numbering.preset", "desimal")
+    HeadingLevelFormat p, preset, level, fmt, sty
+    With lt.ListLevels(level)
+        .NumberFormat = fmt
+        .NumberStyle = sty
+        .TrailingCharacter = HeadTrailing(p, preset, level)
+        .NumberPosition = CmToPt(HeadNumPos(p, preset, level))
+        .TextPosition = CmToPt(HeadTextPos(p, preset, level))
+        .TabPosition = wdUndefined
+    End With
+    ' Word copies the indents of a level into the Heading style it is linked to (what a paragraph shows)
+    With doc.Styles(-1 - level).ParagraphFormat
+        .LeftIndent = CmToPt(HeadTextPos(p, preset, level))
+        .FirstLineIndent = CmToPt(HeadNumPos(p, preset, level) - HeadTextPos(p, preset, level))
+    End With
+End Sub
+
 ' ---------- styles ----------
 
 Private Sub ApplyBodyStyle(ByVal doc As Document, ByVal p As Object)
@@ -479,6 +567,7 @@ Private Sub ApplyBodyStyle(ByVal doc As Document, ByVal p As Object)
         .SpaceAfter = PNum(p, "body.spaceAfter", 0)
         .WidowControl = PBool(p, "body.widowControl", True)
     End With
+    ApplyBodyIndent st, p, "Normal"
 End Sub
 
 ' The cover title style: the look of ST_NONCHAPTER (based on it, so profile changes follow), but body-text
@@ -543,6 +632,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
         Set st = GetOrAddStyle(doc, ST_BODY_PREFIX & i)
         InheritFrom st, doc.Styles(wdStyleNormal)
         st.ParagraphFormat.LeftIndent = CmToPt(TextPos(preset, i, PNum(p, "body.firstLineIndent", 1.27)))
+        ApplyBodyIndent st, p, ST_BODY_PREFIX & i       ' "Samakan semua" choice of the user, if any
     Next i
 
     ' Enter after a title continues in body text, not in another title (and not on a new page, B5)
@@ -665,6 +755,7 @@ Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
             .KeepWithNext = True
             .FirstLineIndent = 0
         End With
+        If OwnNumbering(doc) Then ApplyOwnHeadingIndent st, p, i      ' "Samakan semua" choice, if any
         SetLineSpacing st.ParagraphFormat, TitleLines(p, k)
         ' Enter after a title: body text at the left margin (most guides) or under the title text
         ' (UIN SuKa PAI 2025); research in docs/research/pedoman/
@@ -825,6 +916,17 @@ End Function
 ' 3 upper letter, 4 lower letter, 253 legal, 255 none)
 Private Sub HeadingLevelFormat(ByVal p As Object, ByVal preset As String, ByVal level As Long, _
                                ByRef fmt As String, ByRef sty As Long)
+    Dim v As Variant, k As String
+    HeadingDefaultFormat p, preset, level, fmt, sty
+    k = "headings." & level & "."                       ' "Samakan semua" choice of the user, if any
+    v = ProfileGet(p, k & "numberFormat")
+    If Not (IsEmpty(v) Or IsNull(v)) Then fmt = CStr(v)
+    v = ProfileGet(p, k & "numberStyle")
+    If Not (IsEmpty(v) Or IsNull(v)) Then sty = CLng(v)
+End Sub
+
+Public Sub HeadingDefaultFormat(ByVal p As Object, ByVal preset As String, ByVal level As Long, _
+                                ByRef fmt As String, ByRef sty As Long)
     Dim label As String
     If preset = "tanpa-nomor" Then fmt = "": sty = 255: Exit Sub
     If level = 1 Then
@@ -889,19 +991,9 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
             .StartAt = 1
             .ResetOnHigher = i - 1
             .Alignment = wdListLevelAlignLeft
-            If i = 1 Then
-                If PBool(p, "numbering.chapterTitleOnNewLine", True) And preset <> "tanpa-nomor" Then
-                    .TrailingCharacter = wdTrailingNone
-                Else
-                    .TrailingCharacter = wdTrailingSpace
-                End If
-                .NumberPosition = 0
-                .TextPosition = 0
-            Else
-                .TrailingCharacter = wdTrailingTab
-                .NumberPosition = CmToPt(NumPos(preset, i))
-                .TextPosition = CmToPt(TextPos(preset, i, PNum(p, "body.firstLineIndent", 1.27)))
-            End If
+            .TrailingCharacter = HeadTrailing(p, preset, i)
+            .NumberPosition = CmToPt(HeadNumPos(p, preset, i))
+            .TextPosition = CmToPt(HeadTextPos(p, preset, i))
             .TabPosition = wdUndefined
             .Font.Name = PStr(p, "body.font", "Times New Roman")
             .Font.Size = PNum(p, k & "size", 12)
@@ -925,13 +1017,8 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
     For i = 1 To 9
         With lt.ListLevels(i)
             .LinkedStyle = doc.Styles(-1 - i).NameLocal
-            If i = 1 Then
-                .NumberPosition = 0
-                .TextPosition = 0
-            Else
-                .NumberPosition = CmToPt(NumPos(preset, i))
-                .TextPosition = CmToPt(TextPos(preset, i, PNum(p, "body.firstLineIndent", 1.27)))
-            End If
+            .NumberPosition = CmToPt(HeadNumPos(p, preset, i))
+            .TextPosition = CmToPt(HeadTextPos(p, preset, i))
             .TabPosition = wdUndefined
         End With
     Next i

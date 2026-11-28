@@ -47,6 +47,7 @@ def test_dotm_has_ribbon_part():
 CTX_MENUS = ["ContextMenuText", "ContextMenuSpell", "ContextMenuTextTable", "ContextMenuHeading", "ContextMenuList",
              "ContextMenuFootnote"]
 CTX_TAGS = ["fix1", "fix2", "fix3", "ignore", "kbbi", "why", "data"]
+SAME_MENUS = {"ContextMenuText", "ContextMenuSpell", "ContextMenuHeading", "ContextMenuList"}   # + the "same" item (modSame)
 NS14 = "{http://schemas.microsoft.com/office/2009/07/customui}"
 
 
@@ -88,7 +89,8 @@ def test_customui14_onload_same_as_2006_part():
     assert [m.get("idMso") for m in menus] == CTX_MENUS
     assert "ContextMenuFootnotes" not in ui14
     for m in menus:
-        assert [b.get("tag") for b in m] == CTX_TAGS, m.get("idMso")
+        want = CTX_TAGS + ["same"] if m.get("idMso") in SAME_MENUS else CTX_TAGS
+        assert [b.get("tag") for b in m] == want, m.get("idMso")
         assert {b.get("insertBeforeMso") for b in m} == {"Cut"}
         assert {b.tag for b in m} == {NS14 + "button"}
 

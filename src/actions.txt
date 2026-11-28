@@ -70,6 +70,7 @@ page.landscape
 page.portrait
 format.copy
 format.paste
+layout.same
 remap.headings
 help.shortcuts
 addin.toggle

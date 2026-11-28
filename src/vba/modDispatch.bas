@@ -162,6 +162,7 @@ Private Sub Route(ByVal actionId As String)
         Case "chapter.format": DoChapterFormat
         Case "format.copy": Selection.CopyFormat
         Case "format.paste": Selection.PasteFormat
+        Case "layout.same": DoSame
         Case "settings.reset": ResetSettings
         Case "settings.resetAnswers": ResetRememberedAnswers
         Case "help.tutorial": ShowTutorial
@@ -178,6 +179,7 @@ Private Function BusyMessageKey(ByVal actionId As String) As String
     Select Case actionId
         Case "toc.insert": BusyMessageKey = "msg.busy.toc"
         Case "fields.update": BusyMessageKey = "msg.busy.fields"
+        Case "layout.same": BusyMessageKey = "msg.busy.same"
         Case "page.autoChapter": BusyMessageKey = "msg.busy.autoChapter"
         Case "export.pdf": BusyMessageKey = "msg.busy.pdf"
     End Select
@@ -207,7 +209,7 @@ End Function
 
 Private Function NeedsBodyStory(ByVal actionId As String) As Boolean
     Select Case Split(actionId, ".")(0)
-        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "outline"
+        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "outline", "layout"
             NeedsBodyStory = True
         Case "chart"
             NeedsBodyStory = (actionId <> "chart.shade")
