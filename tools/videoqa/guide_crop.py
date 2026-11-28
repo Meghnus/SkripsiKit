@@ -24,7 +24,7 @@ CROPS = {
     "welcome": ("welcome", "form", 760),
     "ribbon": ("ribbon", (0, 80, 1920, 264), 1440),
     "setup": ("setup", "form", 820),
-    "dokumen": ("file:009-bab1-list.png", (192, 304, 1736, 1092), 900),
+    "dokumen": ("document", (372, 300, 1554, 1092), 900),
     "eyd": ("eyd-bubble", (360, 234, 1885, 1092), 1100),
     "shortcut": ("shortcuts", "form", 820),
     "kerangka": ("kerangka", "form", 800),
@@ -41,7 +41,10 @@ def primary(img: Image.Image) -> tuple[Image.Image, int]:
 def main(preview: Path | None) -> int:
     rects = json.loads((WORK / "guide-rects.json").read_text(encoding="utf-8"))
     OUT.mkdir(parents=True, exist_ok=True)
+    only = [a for a in sys.argv[1:] if a in CROPS]       # e.g. ribbon dokumen eyd: just those
     for name, (key, box, width) in CROPS.items():
+        if only and name not in only:
+            continue
         entry = {"file": key[5:]} if key.startswith("file:") else rects[key]
         img, x0 = primary(Image.open(SHOTS / entry["file"]).convert("RGB"))
         if box == "form":

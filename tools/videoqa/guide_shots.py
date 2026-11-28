@@ -53,6 +53,13 @@ def answer_lex_not_now(D):
             snap(D, f"eyd-extra-{i}")
             D.key("esc", 1.2)
             continue
+        m = D.modals()                          # a SkripsiKit TaskDialog: click its "Tidak" (TD_ID_NO = 7)
+        if m:
+            import win32gui
+            win32gui.PostMessage(m[0][0], 0x0400 + 102, 7, 0)     # TDM_CLICK_BUTTON
+            D.pause(1.2)
+            if not D.modals():
+                continue
         el, _ = D.find("Tidak", types=("Button",))
         if el is not None:
             D.click_el(el, 1.2)
@@ -108,21 +115,57 @@ def st_setup(D):
     D.drain("esc", "setup-cancel")
 
 
+# Owner 2026-11-28: the page shot shows a chapter with sub-bab titles and FULL paragraphs (several lines),
+# so the title spacing and the alignment of the title text with the first line are visible. Made-up text.
+BAB1 = [
+    ("PENDAHULUAN", "ctrl+1"),
+    ("Latar Belakang", "ctrl+2"),
+    ("Media sosial kini menjadi bagian penting dari kehidupan mahasiswa. Hampir setiap hari mahasiswa membuka "
+     "berbagai aplikasi untuk berkomunikasi, mencari informasi, dan mengikuti perkembangan berita. Kebiasaan ini "
+     "memengaruhi cara mereka membaca, baik bacaan akademik maupun bacaan hiburan.", "alt+1"),
+    ("Di sisi lain, perguruan tinggi menuntut mahasiswa membaca buku dan jurnal secara mendalam. Waktu yang "
+     "tersita oleh media sosial dapat mengurangi minat baca terhadap sumber ilmiah. Oleh karena itu, hubungan "
+     "antara penggunaan media sosial dan minat baca mahasiswa penting untuk diteliti.", "alt+1"),
+    ("Perkembangan Teknologi Informasi", "ctrl+3"),
+    ("Teknologi informasi berkembang sangat cepat dalam dua dekade terakhir. Telepon pintar membuat bacaan "
+     "digital selalu tersedia, sehingga mahasiswa dapat membaca kapan saja dan di mana saja.", "alt+1"),
+    ("Rumusan Masalah", "ctrl+2"),
+    ("Berdasarkan latar belakang tersebut, rumusan masalah penelitian ini adalah seberapa besar pengaruh "
+     "penggunaan media sosial terhadap minat baca mahasiswa.", "alt+1"),
+]
+BEATS: dict[str, float] = {}
+
+
 def st_document(D):
+    from vq import Recorder
+    import promo
     D.com(lambda: setattr(D.app.ActiveDocument.Content, "LanguageID", 1057))   # Indonesian text
     run.st_front(D, None)
-    run.st_bab1(D, None)
-    D.key("ctrl+end", 0.6)
-    D.key("ctrl+end", 0.6)
-    D.key("shift+home", 0.4)                    # st_bab1's last line ("Contoh salah") is replaced
-    run.line(D, "Data dimana diolah dengan analisa yang baik, lalu hasilnya di analisis kembali oleh peneliti.",
-             "alt+1", newline=False)
-    run.goto_para(D, 1)
+    rec = Recorder(WORK / "live-clip-raw.mp4", fps=30, region=promo.word_area(D.v.hwnd)).start()
+    try:
+        for text, key in BAB1:
+            BEATS[text[:24]] = rec.now()
+            run.line(D, text, key)
+        run.line(D, "Data dimana diolah dengan analisa yang baik, lalu hasilnya di analisis kembali oleh peneliti.",
+                 "alt+1", newline=False)
+        D.pause(1.5)
+        BEATS["end"] = rec.now()
+    finally:
+        rec.stop()
+    (WORK / "live-clip-beats.json").write_text(json.dumps(BEATS, indent=1), encoding="utf-8")
     idx = D.com(lambda: next(i for i, p in enumerate(D.app.ActiveDocument.Paragraphs, 1)
                              if "PENDAHULUAN" in p.Range.Text), 1)
     run.goto_para(D, idx)
+    D.com(lambda: setattr(D.app.ActiveWindow.ActivePane.View.Zoom, "Percentage", 100))
+    D.com(lambda: D.app.ActiveWindow.ScrollIntoView(D.app.ActiveDocument.Paragraphs(idx).Range, True))
     D.pause(1.5)
     snap(D, "document")
+
+
+def st_toc(D):
+    run.st_toc(D, None)
+    D.pause(1.5)
+    snap(D, "toc")
 
 
 def st_eyd(D):
@@ -164,9 +207,11 @@ def main():
     D = Drv(WORK, pace=0.8, tag="guide")
     status = "ok"
     try:
-        stages = (st_boot, st_setup, st_document, st_eyd, st_forms)
+        stages = (st_boot, st_setup, st_document, st_toc, st_eyd, st_forms)
         if "--only-ribbon" in sys.argv:         # just Word's start and the tab (after a ribbon change)
             stages = (st_boot,)
+        if "--lynk" in sys.argv:                # the page, the lists and EYD with the current layout
+            stages = (st_boot, st_document, st_toc, st_eyd)
         for stage in stages:
             D.log(f"##### guide stage {stage.__name__}")
             stage(D)
