@@ -114,9 +114,10 @@ def test_no_wdWithInTable_in_whole_document_loops():
 
 def test_breathing_in_the_whole_document_loops():
     pagenum = src("modPageNum.bas")
-    for name in ("ChapterParagraphs", "TitleParagraphs", "SyncCoverTitles", "RecomputePageNumbers",
-                 "PageGen", "PageReset"):
+    for name in ("SyncCoverTitles", "RecomputePageNumbers", "PageGen", "PageReset"):
         assert "BusyBreathe" in proc(pagenum, name), name
+    # chapter / title lists come from a Find per style (StyleParagraphs), which breathes itself
+    assert "BusyBreathe" in proc(src("modHeadings.bas"), "StyleParagraphs")
     toc = src("modTOC.bas")
     for name in ("UpdateFieldsIn", "BlankEmptyCaptionLists"):
         assert "BusyBreathe" in proc(toc, name), name

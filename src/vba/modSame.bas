@@ -231,7 +231,7 @@ End Sub
 Private Sub SameBody(ByVal doc As Document, ByVal para As Paragraph, ByVal key As String)
     Dim spec As Object, ov As Object, p As Object, preset As String, st As Style
     Dim lCm As Double, fCm As Double, rCm As Double, dL As Double, dF As Double, dR As Double
-    Dim firstDef As Double, c As Collection, it As Variant, pr As Paragraph, i As Long
+    Dim firstDef As Double, pr As Paragraph, i As Long, cnt As Long, moved As Long, pf As ParagraphFormat
     Dim lPt As Single, fPt As Single, rPt As Single, nm As String
     Set p = GetDocProfile(doc)
     preset = PStr(p, "numbering.preset", "desimal")
@@ -264,77 +264,55 @@ Private Sub SameBody(ByVal doc As Document, ByVal para As Paragraph, ByVal key A
         .FirstLineIndent = fPt
         .RightIndent = rPt
     End With
-    ' paragraphs of the style that still carry a direct indent of their own (and the one the user moved)
-    Set c = StyleParagraphs(doc, st)
-    For Each it In c
-        Set pr = it
+    ' paragraphs of the style that still carry a direct indent of their own (and the one the user moved):
+    ' one pass over the paragraphs (a Find per paragraph of a style that most paragraphs have is slower),
+    ' the indents read through Paragraph.Format (the Paragraph's own LeftIndent etc. cost tens of
+    ' milliseconds each in a visible Word on a long document)
+    moved = para.Range.Start
+    For Each pr In doc.Paragraphs
         i = i + 1
-        If pr.Range.Start = para.Range.Start Then
-            ResetKeepingLook pr
-        ElseIf Abs(pr.LeftIndent - lPt) > 0.5 Or Abs(pr.FirstLineIndent - fPt) > 0.5 Or Abs(pr.RightIndent - rPt) > 0.5 Then
-            If pr.Range.ListFormat.ListType = wdListNoNumbering Then ResetKeepingLook pr
-        End If
         BusyBreathe i
-    Next it
+        If ParaStyleName(pr) = nm Then
+            cnt = cnt + 1
+            Set pf = pr.Format
+            If pr.Range.Start = moved Then
+                ResetKeepingLook pr
+            ElseIf Abs(pf.LeftIndent - lPt) > 0.5 Or Abs(pf.FirstLineIndent - fPt) > 0.5 Or Abs(pf.RightIndent - rPt) > 0.5 Then
+                If pr.Range.ListFormat.ListType = wdListNoNumbering Then ResetKeepingLook pr
+            End If
+        End If
+    Next pr
     RestampStyles doc
-    Notify T("msg.same.doneBody", c.Count)
+    Notify T("msg.same.doneBody", cnt)
 End Sub
 
 ' Paragraph.Reset drops every direct paragraph format; what the user set besides the indents (alignment,
 ' spacing, keep with next, page break before) is put back.
 Private Sub ResetKeepingLook(ByVal pr As Paragraph)
     Dim al As Long, sb As Single, sa As Single, lr As Long, ls As Single
-    Dim kn As Long, kt As Long, pb As Long
-    al = pr.Alignment
-    sb = pr.SpaceBefore
-    sa = pr.SpaceAfter
-    lr = pr.LineSpacingRule
-    ls = pr.LineSpacing
-    kn = pr.KeepWithNext
-    kt = pr.KeepTogether
-    pb = pr.PageBreakBefore
+    Dim kn As Long, kt As Long, pb As Long, pf As ParagraphFormat
+    Set pf = pr.Format
+    al = pf.Alignment
+    sb = pf.SpaceBefore
+    sa = pf.SpaceAfter
+    lr = pf.LineSpacingRule
+    ls = pf.LineSpacing
+    kn = pf.KeepWithNext
+    kt = pf.KeepTogether
+    pb = pf.PageBreakBefore
     pr.Reset
-    If pr.Alignment <> al Then pr.Alignment = al
-    If Abs(pr.SpaceBefore - sb) > 0.01 Then pr.SpaceBefore = sb
-    If Abs(pr.SpaceAfter - sa) > 0.01 Then pr.SpaceAfter = sa
-    If pr.LineSpacingRule <> lr Then pr.LineSpacingRule = lr
+    Set pf = pr.Format
+    If pf.Alignment <> al Then pf.Alignment = al
+    If Abs(pf.SpaceBefore - sb) > 0.01 Then pf.SpaceBefore = sb
+    If Abs(pf.SpaceAfter - sa) > 0.01 Then pf.SpaceAfter = sa
+    If pf.LineSpacingRule <> lr Then pf.LineSpacingRule = lr
     If lr = wdLineSpaceAtLeast Or lr = wdLineSpaceExactly Or lr = wdLineSpaceMultiple Then
-        If Abs(pr.LineSpacing - ls) > 0.01 Then pr.LineSpacing = ls
+        If Abs(pf.LineSpacing - ls) > 0.01 Then pf.LineSpacing = ls
     End If
-    If pr.KeepWithNext <> kn Then pr.KeepWithNext = kn
-    If pr.KeepTogether <> kt Then pr.KeepTogether = kt
-    If pr.PageBreakBefore <> pb Then pr.PageBreakBefore = pb
+    If pf.KeepWithNext <> kn Then pf.KeepWithNext = kn
+    If pf.KeepTogether <> kt Then pf.KeepTogether = kt
+    If pf.PageBreakBefore <> pb Then pf.PageBreakBefore = pb
 End Sub
-
-' Every paragraph of the main story in paragraph style st (a Find for the style: the other paragraphs
-' are never visited).
-Private Function StyleParagraphs(ByVal doc As Document, ByVal st As Style) As Collection
-    Dim c As New Collection, rng As Range, para As Paragraph, lastEnd As Long, guard As Long
-    Set rng = doc.Content
-    With rng.Find
-        .ClearFormatting
-        .Text = ""
-        .Style = st
-        .Format = True
-        .Forward = True
-        .Wrap = wdFindStop
-        .MatchWildcards = False
-    End With
-    Do While rng.Find.Execute
-        guard = guard + 1
-        If guard > 200000 Then Exit Do
-        For Each para In rng.Paragraphs
-            If para.Range.Start >= lastEnd Then
-                c.Add para
-                lastEnd = para.Range.End
-            End If
-        Next para
-        If rng.End >= doc.Content.End - 1 Then Exit Do
-        rng.Collapse wdCollapseEnd
-    Loop
-    rng.Find.ClearFormatting
-    Set StyleParagraphs = c
-End Function
 
 ' ---------- test hooks ----------
 

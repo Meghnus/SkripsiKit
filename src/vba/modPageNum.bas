@@ -268,29 +268,47 @@ End Sub
 ' ---------- chapter detection ----------
 
 Public Function ChapterParagraphs(ByVal doc As Document) As Collection
-    Dim c As New Collection, para As Paragraph, h1 As String, i As Long
-    h1 = doc.Styles(wdStyleHeading1).NameLocal
-    For Each para In doc.Paragraphs
-        i = i + 1
-        BusyBreathe i                                ' whole-document loop: let Word repaint
-        If ParaStyleName(para) = h1 Then c.Add para
-    Next para
-    Set ChapterParagraphs = c
+    Set ChapterParagraphs = StyleParagraphs(doc, doc.Styles(wdStyleHeading1))
 End Function
 
+' The titles of the document in order: every Heading 1 paragraph and every non-empty ST_NONCHAPTER one.
+' Two Finds for the styles and a merge by position (a read of every paragraph's style is seconds on a
+' long document).
 Public Function TitleParagraphs(ByVal doc As Document) As Collection
-    Dim c As New Collection, para As Paragraph, h1 As String, nm As String, i As Long
-    h1 = doc.Styles(wdStyleHeading1).NameLocal
-    For Each para In doc.Paragraphs
-        i = i + 1
-        BusyBreathe i                                ' whole-document loop: let Word repaint
-        nm = ParaStyleName(para)
-        If nm = h1 Then
-            c.Add para
-        ElseIf nm = ST_NONCHAPTER Then
-            If Not IsBlankPara(para) Then c.Add para         ' an empty title paragraph is not a title (B11)
+    Dim c As New Collection, a As Collection, b As Collection, st As Style
+    Dim i As Long, j As Long, pa As Paragraph, pb As Paragraph, it As Variant
+    Set a = StyleParagraphs(doc, doc.Styles(wdStyleHeading1))
+    Set b = New Collection
+    On Error Resume Next
+    Set st = doc.Styles(ST_NONCHAPTER)
+    On Error GoTo 0
+    If Not st Is Nothing Then
+        For Each it In StyleParagraphs(doc, st)
+            Set pb = it
+            If Not IsBlankPara(pb) Then b.Add pb                 ' an empty title paragraph is not a title (B11)
+        Next it
+    End If
+    i = 1
+    j = 1
+    Do While i <= a.Count Or j <= b.Count
+        If i > a.Count Then
+            c.Add b(j)
+            j = j + 1
+        ElseIf j > b.Count Then
+            c.Add a(i)
+            i = i + 1
+        Else
+            Set pa = a(i)
+            Set pb = b(j)
+            If pa.Range.Start <= pb.Range.Start Then
+                c.Add pa
+                i = i + 1
+            Else
+                c.Add pb
+                j = j + 1
+            End If
         End If
-    Next para
+    Loop
     Set TitleParagraphs = c
 End Function
 

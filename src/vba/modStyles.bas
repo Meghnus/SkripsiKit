@@ -245,11 +245,23 @@ End Sub
 ' or a typed number the remap preview finds. A non-chapter title such as KATA PENGANTAR carries no
 ' number and does not count.
 Private Function HasOldTitles(ByVal doc As Document) As Boolean
-    Dim itm As Variant, para As Paragraph
+    Dim itm As Variant, para As Paragraph, lvl As Long, known As Boolean
     If doc.Lists.Count > 0 Then HasOldTitles = True: Exit Function
-    For Each para In doc.Paragraphs
-        If para.OutlineLevel <> wdOutlineLevelBodyText Then HasOldTitles = True: Exit Function
-    Next para
+    ' one read of the whole collection: wdOutlineLevelBodyText when every paragraph is body text, the
+    ' level when all share one, wdUndefined when they differ (a read per paragraph is minutes in a
+    ' visible Word on a long document)
+    On Error Resume Next
+    lvl = doc.Paragraphs.OutlineLevel
+    known = (Err.Number = 0)
+    Err.Clear
+    On Error GoTo 0
+    If known Then
+        If lvl <> wdOutlineLevelBodyText Then HasOldTitles = True: Exit Function
+    Else
+        For Each para In doc.Paragraphs
+            If para.Format.OutlineLevel <> wdOutlineLevelBodyText Then HasOldTitles = True: Exit Function
+        Next para
+    End If
     For Each itm In RemapPreview(doc)
         If Split(itm & "|||", "|")(2) <> "NONBAB" Then HasOldTitles = True: Exit Function
     Next itm

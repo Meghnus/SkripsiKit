@@ -8,6 +8,7 @@ Private mKeptEnd As Long          ' ... while its text is this long
 Private mKeptAt As Single         ' ... taken at this Timer (used within 120 s)
 Private mScans As Long            ' test hook: full scans run (SK_RemapScanCount)
 Private mSkipNames As Object      ' SkipNames during one scan
+Private mPos As Object            ' paragraph index -> start position of every preview item of the last scan
 
 Private Const MAX_LEN As Long = 200
 
@@ -48,7 +49,8 @@ Private Function InTable(ByVal para As Paragraph) As Boolean
 End Function
 
 Private Function ShouldSkip(ByVal doc As Document, ByVal para As Paragraph) As Boolean
-    If para.OutlineLevel <> wdOutlineLevelBodyText Then ShouldSkip = True: Exit Function
+    If para.Format.OutlineLevel <> wdOutlineLevelBodyText Then ShouldSkip = True: Exit Function   ' .Format: the
+    ' Paragraph's own OutlineLevel is slow per call in a visible Word on a long document
     If SkipNames(doc).Exists(ParaStyleName(para)) Then ShouldSkip = True: Exit Function
     If InTable(para) Then ShouldSkip = True: Exit Function
     If para.Range.Fields.Count > 0 Then ShouldSkip = True
@@ -120,10 +122,10 @@ Private Function LetterLevel(ByVal kind As String, ByVal preset As String) As Lo
     End Select
 End Function
 
-Private Function NextIsMergeable(ByVal doc As Document, ByVal idx As Long) As Boolean
+Private Function NextIsMergeable(ByVal doc As Document, ByVal para As Paragraph) As Boolean
     Dim nx As Paragraph, t As String
-    If idx >= doc.Paragraphs.Count Then Exit Function
-    Set nx = doc.Paragraphs(idx + 1)
+    Set nx = para.Next                                   ' Paragraphs(idx + 1) walks from the document start
+    If nx Is Nothing Then Exit Function
     t = nx.Range.Text
     If BlankText(t) Then Exit Function
     If ShouldSkip(doc, nx) Then Exit Function
@@ -162,14 +164,15 @@ Private Function HeadingItem(ByVal doc As Document, ByVal para As Paragraph, ByV
     rest = Trim$(Mid$(t, CLng(info(1)) + 1))
     If Len(rest) = 0 Then
         ' "BAB I" alone in Heading 1, title in the next paragraph (heading-styled or not)
-        If level <> 1 Or info(0) <> "BAB" Or idx >= doc.Paragraphs.Count Then Exit Function
-        Set nx = doc.Paragraphs(idx + 1)
+        If level <> 1 Or info(0) <> "BAB" Then Exit Function
+        Set nx = para.Next
+        If nx Is Nothing Then Exit Function
         nt = Trim$(Replace(Replace(nx.Range.Text, vbCr, ""), Chr$(11), " "))
         If HeadingLevelOf(nx, names) = 1 And nx.Range.Fields.Count = 0 Then
             If BlankText(nt) Or Len(nt) >= MAX_LEN Then Exit Function
             If Split(ParseManualNumber(nt), "|")(0) <> "NONE" Or IsNonChapterTitle(nt) Then Exit Function
             If Not TitleOk(nt) Then Exit Function
-        ElseIf Not NextIsMergeable(doc, idx) Then
+        ElseIf Not NextIsMergeable(doc, para) Then
             Exit Function
         End If
         HeadingItem = idx & "|1|BABMERGE|" & t
@@ -229,6 +232,7 @@ Public Function RemapPreview(ByVal doc As Document) As Collection
     mScans = mScans + 1
     Set mSkipNames = Nothing
     Set mSkipNames = SkipNames(doc)
+    Set mPos = CreateObject("Scripting.Dictionary")
     n = doc.Paragraphs.Count
     preset = PStr(GetDocProfile(doc), "numbering.preset", "desimal")
     h1 = doc.Styles(-2).NameLocal
@@ -241,7 +245,7 @@ Public Function RemapPreview(ByVal doc As Document) As Collection
         lvl = HeadingLevelOf(para, names)
         If lvl > 0 Then
             itm = HeadingItem(doc, para, i, lvl, names)
-            If Len(itm) > 0 Then c.Add itm
+            If Len(itm) > 0 Then c.Add itm: NotePos i, para
             If lvl = 1 And Split(itm & "|||", "|")(2) <> "NONBAB" Then seenChapter = True
             GoTo NextPara
         End If
@@ -259,28 +263,37 @@ Public Function RemapPreview(ByVal doc As Document) As Collection
         Select Case info(0)
             Case "BAB"
                 If Len(rest) = 0 Then
-                    If NextIsMergeable(doc, i) Then
+                    If NextIsMergeable(doc, para) Then
                         c.Add i & "|1|BABMERGE|" & Trim$(t)
+                        NotePos i, para
                         seenChapter = True
                     End If
                 ElseIf TitleOk(rest) Then
                     c.Add i & "|1|BAB|" & Trim$(t)
+                    NotePos i, para
                     seenChapter = True
                 End If
             Case "DEC"
                 depth = CLng(info(2))
                 If depth >= 2 And depth <= 4 And MarkerOk(marker) And TitleOk(rest) Then
-                    If Not IsTimeUnit(rest) Then c.Add i & "|" & depth & "|DEC|" & Trim$(t)
+                    If Not IsTimeUnit(rest) Then
+                        c.Add i & "|" & depth & "|DEC|" & Trim$(t)
+                        NotePos i, para
+                    End If
                 End If
             Case "UPLETTER", "NUMDOT", "LOWLETTER", "NUMPAREN", "LETPAREN"
                 If (preset = "huruf" Or preset = "angka") And seenChapter Then
                     If para.Range.ListFormat.ListType = 0 And TitleOk(rest) _
                        And LetterLevel(info(0), preset) > 0 Then
                         c.Add i & "|" & LetterLevel(info(0), preset) & "|LETTER|" & Trim$(t)
+                        NotePos i, para
                     End If
                 End If
             Case "NONE"
-                If IsNonChapterTitle(t) Then c.Add i & "|0|NONBAB|" & Trim$(t)
+                If IsNonChapterTitle(t) Then
+                    c.Add i & "|0|NONBAB|" & Trim$(t)
+                    NotePos i, para
+                End If
         End Select
 NextPara:
     Next para
@@ -293,6 +306,39 @@ Fail:
     Err.Raise lErrNum, sErrSrc, sErrDesc
 End Function
 
+' Where the paragraph of a preview item starts: RemapApply goes straight there. doc.Paragraphs(idx) walks
+' from the document start (about 70 ms at paragraph 1,500 of a visible Word, a second and more once a
+' Daftar Isi exists), once per title of an old document.
+Private Sub NotePos(ByVal idx As Long, ByVal para As Paragraph)
+    On Error Resume Next
+    mPos(idx) = para.Range.Start
+End Sub
+
+' The paragraph of preview item itm (idx = its index): by the recorded start when that paragraph still
+' reads as the item says, else by index as before.
+Private Function ParaOfItem(ByVal doc As Document, ByVal idx As Long, ByVal itm As String) As Paragraph
+    Dim pos As Long, para As Paragraph, k As Long, want As String, t As String
+    On Error Resume Next
+    If Not mPos Is Nothing Then
+        If mPos.Exists(idx) Then
+            pos = mPos(idx)
+            Set para = doc.Range(pos, pos).Paragraphs(1)
+            If Err.Number = 0 Then
+                k = InStr(InStr(InStr(itm, "|") + 1, itm, "|") + 1, itm, "|")
+                want = Mid$(itm, k + 1)
+                t = Trim$(Replace(Replace(para.Range.Text, vbCr, ""), Chr$(11), " "))
+                If para.Range.Start = pos And t = want Then
+                    Set ParaOfItem = para
+                    Exit Function
+                End If
+            End If
+            Err.Clear
+        End If
+    End If
+    On Error GoTo 0
+    Set ParaOfItem = doc.Paragraphs(idx)
+End Function
+
 Private Sub ScanDone()
     gRemapBusy = False
     Set mSkipNames = Nothing
@@ -303,18 +349,22 @@ End Sub
 
 Public Sub RemapApply(ByVal doc As Document, ByVal items As Collection)
     Dim k As Long, parts() As String, idx As Long, level As Long, p As Object, para As Paragraph
+    Dim nx As Paragraph, st As Long
     Set p = GetDocProfile(doc)
     For k = items.Count To 1 Step -1
+        BusyBreathe items.Count - k + 1                  ' every title applied: let Word repaint
         parts = Split(items(k), "|")
         idx = CLng(parts(0))
         level = CLng(parts(1))
-        Set para = doc.Paragraphs(idx)
+        Set para = ParaOfItem(doc, idx, CStr(items(k)))
         Select Case parts(2)
             Case "BABMERGE"
-                If idx < doc.Paragraphs.Count Then
-                    If Not BlankText(doc.Paragraphs(idx + 1).Range.Text) Then
+                Set nx = para.Next
+                If Not nx Is Nothing Then
+                    If Not BlankText(nx.Range.Text) Then
+                        st = para.Range.Start
                         para.Range.Delete
-                        Set para = doc.Paragraphs(idx)
+                        Set para = doc.Range(st, st).Paragraphs(1)     ' the next paragraph now holds this index
                     End If
                 End If
                 ApplyHeading para, 1, p
