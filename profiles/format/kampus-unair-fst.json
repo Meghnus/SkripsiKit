@@ -29,5 +29,14 @@
   "table": {
     "lineSpacing": 1.15
   },
-  "research": "docs/research/pedoman/kampus-unair-fst.md"
+  "research": "docs/research/pedoman/kampus-unair-fst.md",
+  "headings": {
+    "1": {
+      "lineSpacing": 1,
+      "gapAfter": 3
+    },
+    "2": {
+      "gapBefore": 1.5
+    }
+  }
 }

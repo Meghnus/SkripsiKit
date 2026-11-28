@@ -12,5 +12,10 @@
     "numbering": "sequential",
     "figurePosition": "above"
   },
-  "research": "docs/research/pedoman/kampus-ugm-fib.md"
+  "research": "docs/research/pedoman/kampus-ugm-fib.md",
+  "headings": {
+    "2": {
+      "gapBefore": 4
+    }
+  }
 }

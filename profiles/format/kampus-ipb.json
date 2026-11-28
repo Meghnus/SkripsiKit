@@ -30,7 +30,14 @@
     },
     "3": {
       "bold": false,
-      "case": "title"
+      "case": "title",
+      "gapBefore": 1.5,
+      "gapAfter": 1,
+      "lineSpacing": 1
+    },
+    "2": {
+      "gapBefore": 2,
+      "gapAfter": 1
     }
   },
   "pageNumbers": {
@@ -39,5 +46,8 @@
       "chapterFirstPage": "topRight"
     }
   },
-  "research": "docs/research/pedoman/kampus-ipb.md"
+  "research": "docs/research/pedoman/kampus-ipb.md",
+  "nonChapterTitle": {
+    "gapAfter": 2
+  }
 }

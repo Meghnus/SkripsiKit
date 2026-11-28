@@ -407,3 +407,36 @@ Aturan pedoman yang tidak dapat diekspresikan oleh kunci yang didukung (kunci `u
 - **UPI**: kutipan blok inden "sama dengan kalimat pertama paragraf" (mengikuti inden paragraf, bukan nilai tetap; kunci `blockQuote.leftIndent` independen).
 - **ITS**: tidak ada hal baru selain penomoran judul tabel dan gambar lewat fitur caption Word.
 - **Semua kampus**: batas jumlah kata atau baris untuk kutipan blok (3, 4, 40 kata atau baris) tidak dipakai sebagai kunci; `headings` spasi dalam satuan "N spasi" tidak punya konversi pasti ke pt; `footerDistance` hanya satu nilai global walau aturan membedakan halaman awal bab dan bagian awal (BINUS 2,5 vs 1,5 cm).
+
+## Spasi judul dan jarak judul ke teks (2026-11-28)
+
+Aturan pemilik: bila pedoman tidak mengatur spasi judul atau jarak di sekitarnya, judul mengikuti spasi umum
+dokumen (isi 1,5 berarti judul dan jarak judul ke teks juga 1,5). Bila pedoman menyebut angka, angka itu yang
+dipakai. Semua pedoman dibaca ulang dari dokumen resmi (5 penelaah, 2026-11-28).
+
+Konversi: "jarak N spasi" = jarak garis dasar baris atas ke garis dasar baris bawah. Kunci profil `gapBefore` /
+`gapAfter` (satuan spasi); Word menaruh tambahan spasi baris di bawah teks, jadi ruang tambahan = (N - spasi baris paragraf di atasnya) x 1,15 x ukuran huruf isi,
+minimal 0, dibulatkan ke setengah poin (`GapPt`, `src/vba/modStyles.bas`). Kunci pt lama (`spaceBefore` /
+`spaceAfter`) tetap menang bila ada. Spasi baris judul (`lineSpacing`) tanpa nilai = spasi isi.
+
+| Profil | Nilai yang diterapkan | Sumber |
+| --- | --- | --- |
+| Umum, UPI, ITS, UIN Suka PAI, UM Bandung FAI, UIN SGD Pasca, Makalah, Hibah | semua judul ikut spasi isi, tanpa ruang tambahan | tidak disebut (dicek ulang) |
+| UI | judul bab 1 spasi; judul non-bab ke isi 4 spasi | "satu spasi ... jika lebih dari satu baris" (hlm. 11); Kata Pengantar "2 x 2 spasi" (hlm. 9) |
+| IPB | subbab 2 spasi dari judul bab/paragraf di atas, 1 spasi ke paragraf di bawah; sub-subbab 1,5 / 1, judul 1 spasi; Daftar Isi 2 spasi | hlm. 138-139 butir 10-11; "(spasi 2)" (dari contoh hlm. 128) |
+| BINUS | "BAB n" ke judul bab 2 spasi; judul bab ke subbab 2 spasi; subbab ke isi 1 spasi (lebih rapat dari isi 1,5, jadi tetap 1,5) | hlm. 8; hlm. 5 butir 15 |
+| UGM FIB | uraian ke subbab 4 spasi | hlm. 18 |
+| UII PAI | judul bab ke subbab 4 spasi; subbab ke kalimat 2 spasi | hlm. 11 |
+| UNAIR FST | "BAB" ke judul 1 spasi; judul bab ke subbab 2 x 1,5 spasi; antar subjudul 1 x 1,5 spasi | hlm. 10, 12 |
+| UNDIP FPIK | "BAB" ke judul 1,5 spasi; paragraf terakhir ke subbab 2 spasi | hlm. 14 (edisi 2021; URL 2026 mati) |
+| UB FT | judul bab dan subbab 1 spasi | hlm. 15 |
+| PKM, Proposal Kegiatan | ruang 12 pt sebelum/sesudah judul bab dihapus (tidak disebut sumber) | dicek ulang |
+
+Belum terwakili: UI Daftar Isi "3 spasi" (satu kunci untuk semua judul non-bab, dipakai nilai Kata Pengantar);
+hibah UAD 1/4/3/2 spasi hanya untuk panduan PkM UAD, bukan sumber hibah lain (tidak diterapkan).
+
+Jarak nomor ke teks judul dan titik di belakang nomor: tidak ada pedoman yang mengatur jaraknya; contoh di
+pedoman menulis "1.1 Latar Belakang" (satu jarak, tanpa titik; IPB dan UGM FIB menulis "tanpa titik"). Aturan
+negara: EYD V tidak mengatur nomor judul; judul tabel/gambar ditulis tanpa titik setelah angka terakhir.
+Tata naskah dinas (Perka ANRI 7/2018, Permen PANRB 21/2021) hanya untuk naskah dinas, tidak mengikat skripsi.
+Posisi teks judul SkripsiKit (1,0 / 1,25 / 1,5 cm) mendekati daftar bertingkat judul bawaan Word, jadi tetap.

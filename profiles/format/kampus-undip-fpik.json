@@ -32,6 +32,9 @@
   "headings": {
     "1": {
       "lineSpacing": 1.5
+    },
+    "2": {
+      "gapBefore": 2
     }
   },
   "research": "docs/research/pedoman/kampus-undip-fpik.md"

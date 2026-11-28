@@ -20,5 +20,19 @@
   "bibliography": {
     "hanging": 0.75
   },
-  "research": "docs/research/pedoman/kampus-ub-ft.md"
+  "research": "docs/research/pedoman/kampus-ub-ft.md",
+  "headings": {
+    "1": {
+      "lineSpacing": 1
+    },
+    "2": {
+      "lineSpacing": 1
+    },
+    "3": {
+      "lineSpacing": 1
+    },
+    "4": {
+      "lineSpacing": 1
+    }
+  }
 }

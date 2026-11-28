@@ -13,10 +13,14 @@
   },
   "headings": {
     "1": {
-      "size": 14
+      "size": 14,
+      "gapAfter": 4
     },
     "3": {
       "case": "title"
+    },
+    "2": {
+      "gapAfter": 2
     }
   },
   "pageNumbers": {

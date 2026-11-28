@@ -25,5 +25,13 @@
   "bibliography": {
     "lineSpacing": 1.5
   },
-  "research": "docs/research/pedoman/kampus-ui.md"
+  "research": "docs/research/pedoman/kampus-ui.md",
+  "headings": {
+    "1": {
+      "lineSpacing": 1
+    }
+  },
+  "nonChapterTitle": {
+    "gapAfter": 4
+  }
 }

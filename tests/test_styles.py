@@ -45,7 +45,7 @@ def test_heading1_style(word, new_doc):
     assert st.Font.Color == -16777216                        # automatic, not theme blue
     assert st.ParagraphFormat.Alignment == 1
     assert st.ParagraphFormat.PageBreakBefore
-    assert approx(st.ParagraphFormat.SpaceAfter, 24)
+    assert st.ParagraphFormat.SpaceAfter == 0                 # guide silent: body spacing (2026-11-28)
 
 
 def test_custom_styles_exist(word, new_doc):
@@ -248,3 +248,33 @@ def test_restyling_repairs_centred_body_styles(word, new_doc):
     doc.Variables("SkripsiKit.Applied").Value = "11|old"           # styled by the previous schema
     word.Run("SK_Run", "body.1")
     _plain_like_normal(doc)
+
+
+# Owner rule (2026-11-28): a title and its gaps follow the body spacing unless the guide states a value.
+# A stated gap of N spasi adds (N - line spacing of the paragraph above) x 1.15 x 12 pt, in half points.
+def test_titles_follow_body_spacing_when_guide_is_silent(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", SPEC_UMUM)
+    for idx in (-2, -3, -4):
+        pf = doc.Styles(idx).ParagraphFormat
+        assert (pf.LineSpacingRule, pf.SpaceBefore, pf.SpaceAfter) == (1, 0, 0)
+    for name in ("SK Judul Non-Bab", "SK Subjudul"):
+        pf = doc.Styles(name).ParagraphFormat
+        assert (pf.LineSpacingRule, pf.SpaceAfter) == (1, 0)
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {"spacing": "2"}, "overrides": {}}))
+    assert doc.Styles(-3).ParagraphFormat.LineSpacingRule == 2
+
+
+@pytest.mark.parametrize("base,idx,expected", [
+    ("kampus-uii-pai", -2, (2, 0, 27.5)),     # body 2; BAB title to subbab 4 spasi
+    ("kampus-uii-pai", -3, (2, 0, 0)),        # subbab to text 2 spasi = body
+    ("kampus-ipb", -3, (0, 14, 0)),           # body 1; subbab 2 spasi below the paragraph above
+    ("kampus-ipb", -4, (0, 7, 0)),            # sub-subbab 1,5 spasi above
+    ("kampus-ub-ft", -3, (0, 0, 7)),          # titles 1 spasi in a 1,5 body: gap to the text stays 1,5
+    ("kampus-unair-fst", -2, (0, 0, 27.5)),   # BAB to title 1 spasi; title to subbab 2 x 1,5 spasi
+])
+def test_stated_title_gaps(word, new_doc, base, idx, expected):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+    pf = doc.Styles(idx).ParagraphFormat
+    assert (pf.LineSpacingRule, pf.SpaceBefore, pf.SpaceAfter) == expected

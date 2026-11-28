@@ -20,5 +20,14 @@
   "nonChapterTitle": {
     "size": 14
   },
-  "research": "docs/research/pedoman/kampus-binus.md"
+  "research": "docs/research/pedoman/kampus-binus.md",
+  "headings": {
+    "1": {
+      "lineSpacing": 2,
+      "gapAfter": 2
+    },
+    "2": {
+      "gapAfter": 1
+    }
+  }
 }

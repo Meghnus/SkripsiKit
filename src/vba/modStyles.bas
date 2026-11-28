@@ -376,6 +376,31 @@ Public Sub SetLineSpacing(ByVal pf As ParagraphFormat, ByVal lines As Double)
     End If
 End Sub
 
+' Title spacing (owner rule, 2026-11-28): a title and the gaps around it follow the body spacing
+' unless the guide states a value. The profile gives a stated gap as gapBefore / gapAfter in "spasi":
+' the distance from the baseline of the line above to the baseline of the line below. Word puts a
+' paragraph's extra line spacing below its lines (measured in a PDF export, 2026-11-28), so the
+' space added is that distance minus the line spacing of the paragraph above, never less than 0. One "spasi" is the single line height of the
+' body font (Times New Roman: 1.15 x size). A point value (spaceBefore / spaceAfter) still wins.
+Private Function BodyLines(ByVal p As Object) As Double
+    BodyLines = PNum(p, "body.lineSpacing", 1.5)
+End Function
+
+Private Function TitleLines(ByVal p As Object, ByVal k As String) As Double
+    TitleLines = PNum(p, k & "lineSpacing", BodyLines(p))
+End Function
+
+Private Function GapPt(ByVal p As Object, ByVal k As String, ByVal side As String, _
+                       ByVal aboveLines As Double) As Double
+    Dim v As Variant, lines As Double, extra As Double
+    v = ProfileGet(p, k & "space" & side)
+    If Not (IsEmpty(v) Or IsNull(v)) Then GapPt = CDbl(v): Exit Function
+    lines = PNum(p, k & "gap" & side, BodyLines(p))
+    extra = (lines - aboveLines) * 1.15 * PNum(p, "body.size", 12)
+    If extra < 0 Then extra = 0
+    GapPt = Round(extra * 2, 0) / 2               ' Word keeps half points
+End Function
+
 Private Function LangId(ByVal tag As String) As Long
     If LCase$(tag) = "en-us" Then LangId = 1033 Else LangId = 1057
 End Function
@@ -488,9 +513,9 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
         .KeepWithNext = True
         .OutlineLevel = wdOutlineLevel1
         .SpaceBefore = 0
-        .SpaceAfter = PNum(p, "nonChapterTitle.spaceAfter", 24)
+        .SpaceAfter = GapPt(p, "nonChapterTitle.", "After", TitleLines(p, "nonChapterTitle."))
     End With
-    SetLineSpacing st.ParagraphFormat, PNum(p, "nonChapterTitle.lineSpacing", 1)
+    SetLineSpacing st.ParagraphFormat, TitleLines(p, "nonChapterTitle.")
 
     Set st = GetOrAddStyle(doc, ST_SUBTITLE)
     InheritFrom st, doc.Styles(wdStyleNormal)
@@ -501,10 +526,10 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
         .Alignment = AlignOf(PStr(p, "subtitle.align", "center"))
         .FirstLineIndent = 0
         .PageBreakBefore = PBool(p, "subtitle.pageBreakBefore", False)
-        .SpaceAfter = PNum(p, "subtitle.spaceAfter", 12)
+        .SpaceAfter = GapPt(p, "subtitle.", "After", TitleLines(p, "subtitle."))
         .OutlineLevel = wdOutlineLevelBodyText
     End With
-    SetLineSpacing st.ParagraphFormat, PNum(p, "subtitle.lineSpacing", 1)
+    SetLineSpacing st.ParagraphFormat, TitleLines(p, "subtitle.")
 
     For i = 1 To 9
         Set st = GetOrAddStyle(doc, ST_BODY_PREFIX & i)
@@ -622,13 +647,17 @@ Private Sub ApplyHeadingStyles(ByVal doc As Document, ByVal p As Object)
         st.Font.AllCaps = False
         With st.ParagraphFormat
             .Alignment = AlignOf(PStr(p, k & "align", "left"))
-            .SpaceBefore = PNum(p, k & "spaceBefore", 0)
-            .SpaceAfter = PNum(p, k & "spaceAfter", 0)
-            .KeepWithNext = True
             .PageBreakBefore = PBool(p, k & "pageBreakBefore", False)
+            If .PageBreakBefore Then                    ' no line above a title that opens a page
+                .SpaceBefore = PNum(p, k & "spaceBefore", 0)
+            Else
+                .SpaceBefore = GapPt(p, k, "Before", BodyLines(p))
+            End If
+            .SpaceAfter = GapPt(p, k, "After", TitleLines(p, k))
+            .KeepWithNext = True
             .FirstLineIndent = 0
         End With
-        SetLineSpacing st.ParagraphFormat, PNum(p, k & "lineSpacing", 1)
+        SetLineSpacing st.ParagraphFormat, TitleLines(p, k)
         ' Enter after a title: body text at the left margin (most guides) or under the title text
         ' (UIN SuKa PAI 2025); research in docs/research/pedoman/
         If PStr(p, "body.underHeading", "margin") = "headingText" Then
