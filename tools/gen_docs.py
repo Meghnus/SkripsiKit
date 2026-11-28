@@ -22,9 +22,6 @@ PAGES = {name: (SRC / f"{name}.template.html", ROOT / "docs" / "panduan" / f"{na
          for name in ("cara-pakai", "cara-menghapus")}
 OUT = PAGES["cara-pakai"][1]
 TEMPLATE_FILE = PAGES["cara-pakai"][0]
-GRAIN = ('<svg class="grain" aria-hidden="true" focusable="false"><filter id="band-grain"><feTurbulence '
-         'type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix '
-         'type="saturate" values="0"/></filter><rect width="100%" height="100%" filter="url(#band-grain)"/></svg>')
 
 
 
@@ -128,7 +125,6 @@ def build(name: str = "cara-pakai") -> str:
         "{{STYLE}}": (SRC / "panduan.css").read_text(encoding="utf-8").rstrip("\n"),
         "{{LOGO}}": (SRC / "logo-band.svg").read_text(encoding="utf-8").rstrip("\n"),
         "{{SHEET}}": (SRC / "sheet.svg").read_text(encoding="utf-8").rstrip("\n"),
-        "{{GRAIN}}": GRAIN,
         "{{FAVICON}}": "data:image/png;base64," + base64.b64encode((SRC / "favicon.png").read_bytes()).decode("ascii"),
         "{{VERSION}}": app_version(),
         "{{CTRL}}": key_table("ctrl", labels),
@@ -140,7 +136,29 @@ def build(name: str = "cara-pakai") -> str:
     }
     for key, value in parts.items():
         text = text.replace(key, value)
-    return re.sub(r"\{\{IMG:([a-z-]+)\}\}", lambda m: image_uri(m.group(1)), text)
+    return re.sub(r'\{\{IMG:([a-z-]+)\}\}" width="(\d+)"', sized_image, text)
+
+
+def webp_size(data: bytes) -> tuple[int, int]:
+    """Pixel width and height from a WebP header (VP8X, VP8 or VP8L chunk)."""
+    kind = data[12:16]
+    if kind == b"VP8X":
+        return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+    if kind == b"VP8 ":
+        return int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(data[28:30], "little") & 0x3FFF
+    if kind == b"VP8L":
+        bits = int.from_bytes(data[21:25], "little")
+        return 1 + (bits & 0x3FFF), 1 + ((bits >> 14) & 0x3FFF)
+    raise ValueError("not a WebP image")
+
+
+def sized_image(m: re.Match) -> str:
+    """src plus width and height (the shown width, the height from the image's own aspect ratio), so the
+    browser reserves the space before the image is decoded."""
+    data = (SRC / "img" / f"{m.group(1)}.webp").read_bytes()
+    pw, ph = webp_size(data)
+    width = int(m.group(2))
+    return f'{image_uri(m.group(1))}" width="{width}" height="{round(width * ph / pw)}"'
 
 
 def image_uri(name: str) -> str:
