@@ -3,6 +3,8 @@
     python tools/run_tests.py                       full suite, 3 workers (standard)
     python tools/run_tests.py --groups "tests/test_eyd_*.py"
     python tools/run_tests.py --serial              everything in one process (old way, fallback)
+    python tools/run_tests.py --light               2 workers at below-normal priority: the laptop
+                                                    stays usable (entry-level laptops, other work)
 
 Phase 1 (serial): tools/build.py, then the files that need the machine to themselves (they start
 their own extra Word: a second automation Word exiting can crash a live session Word).
@@ -52,6 +54,7 @@ SEC_KEY = r"Software\Microsoft\Office\16.0\Word\Security"
 SERIAL_FILES = ["tests/test_build.py", "tests/test_e2e.py", "tests/test_wordsession.py",
                 "tests/test_eyd_marks.py", "tests/test_eyd_nyata.py",
                 "tests/test_eyd_perf.py"]   # Task 35: starts its own Word; budgets measured with no worker beside it
+LIGHT = False                  # --light: below-normal priority (set in main)
 DEFAULT_SECONDS_PER_KB = 1.5   # fallback weight for a file without a measured duration
 
 
@@ -184,7 +187,9 @@ class Job:
                "--basetemp", str(self.basetemp), f"--junitxml={self.junit}"] + self.files
         self.out = open(self.log, "w", encoding="utf-8", errors="replace")
         self.t0 = time.time()
-        self.proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=self.out, stderr=subprocess.STDOUT)
+        flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS if LIGHT else 0
+        self.proc = subprocess.Popen(cmd, cwd=ROOT, env=env, stdout=self.out, stderr=subprocess.STDOUT,
+                                     creationflags=flags)
 
     def poll(self) -> bool:
         """True when finished."""
@@ -265,13 +270,21 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--groups", nargs="+", metavar="GLOB", help="subset of test files, e.g. tests/test_eyd_*.py")
     ap.add_argument("--serial", action="store_true", help="one pytest process for everything (old way)")
-    ap.add_argument("-n", "--workers", type=int, default=3)
+    ap.add_argument("-n", "--workers", type=int, default=None, help="parallel workers (default 3; 2 with --light)")
+    ap.add_argument("--light", action="store_true",
+                    help="below-normal priority for pytest and its Words, 2 workers unless -n is given")
     ap.add_argument("--timeout", type=int, default=None, help="seconds per worker (default 590; 3600 with --serial)")
     ap.add_argument("--no-build", action="store_true", help="skip tools/build.py")
     ap.add_argument("--no-lock", action="store_true", help="caller already holds .superpowers/word.lock")
     ap.add_argument("--task", default="run_tests.py", help="name written into the lock")
     ap.add_argument("--update-durations", action="store_true", help="store measured per-file times")
     args = ap.parse_args()
+    global LIGHT
+    LIGHT = args.light
+    if LIGHT:
+        os.environ["SK_LOW_PRIORITY"] = "1"      # tools/wordsession.py start_word lowers each Word it starts
+    if args.workers is None:
+        args.workers = 2 if LIGHT else 3
 
     files = select_files(args.groups)
     serial_files = [f for f in files if f in SERIAL_FILES]
@@ -298,7 +311,8 @@ def main() -> int:
             print("build ...", flush=True)
             t = time.time()
             env = {k: v for k, v in os.environ.items() if k != "SK_PARALLEL"}
-            build_rc = subprocess.run([sys.executable, str(ROOT / "tools" / "build.py")], cwd=ROOT, env=env).returncode
+            build_rc = subprocess.run([sys.executable, str(ROOT / "tools" / "build.py")], cwd=ROOT, env=env,
+                                      creationflags=subprocess.BELOW_NORMAL_PRIORITY_CLASS if LIGHT else 0).returncode
             build_wall = time.time() - t
             if build_rc:
                 print(f"BUILD FAILED rc={build_rc}", flush=True)

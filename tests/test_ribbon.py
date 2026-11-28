@@ -1,4 +1,5 @@
 import json
+import time
 import re
 
 import pythoncom
@@ -288,11 +289,26 @@ def test_eyd_label_shows_count(word, eyd, new_doc):
     assert word.Run("SK_RibbonLabel", "bEyd") == base                 # the active document counts
     d.Activate()
     assert word.Run("SK_RibbonLabel", "bEyd") == f"{base} ({found})"
-    n = word.Run("SK_RibbonCountInvalidations")
+    # Activate() raises Word's DocumentChange a moment later, and that event refreshes bEyd too
+    # (EydOnDocumentChange): wait until the count stands still, so only the direct call is counted.
+    n = _settled_invalidations(word)
     word.Run("SK_EydInvalidateCount")
     assert word.Run("SK_RibbonCountInvalidations") == n + 1
     assert word.Run("SK_RibbonLastInvalidated") == "bEyd"
     e.Activate()
+
+
+def _settled_invalidations(word, quiet_s=0.5, limit_s=5.0):
+    """The invalidation count once it has not changed for quiet_s (pending Word events have run)."""
+    end = time.time() + limit_s
+    n = word.Run("SK_RibbonCountInvalidations")
+    while time.time() < end:
+        time.sleep(quiet_s)
+        m = word.Run("SK_RibbonCountInvalidations")
+        if m == n:
+            return n
+        n = m
+    return n
 
 
 def test_eyd_screentip_shows_bound_key(word):

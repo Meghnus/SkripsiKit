@@ -130,6 +130,20 @@ def note_crash(desc: str) -> None:
     CRASHED.append(desc)
 
 
+def lower_priority(pid: int) -> bool:
+    """Below-normal CPU priority for a Word this run started (run_tests.py --light): the laptop stays
+    usable for other work while the suite runs. False when Windows refused it."""
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    h = k32.OpenProcess(0x0200, False, pid)          # PROCESS_SET_INFORMATION
+    if not h:
+        return False
+    try:
+        return bool(k32.SetPriorityClass(h, 0x4000))  # BELOW_NORMAL_PRIORITY_CLASS
+    finally:
+        k32.CloseHandle(h)
+
+
 def start_word(log=_log):
     """DispatchEx a hidden Word; returns (app, pids, guard). guard is None only if attaching failed
     (then restart registration is still removed)."""
@@ -139,6 +153,8 @@ def start_word(log=_log):
     pids = started_pids(app, before)
     for pid in pids:
         register(pid)
+        if os.environ.get("SK_LOW_PRIORITY"):
+            lower_priority(pid)
     guard = None
     for pid in pids:
         if not unregister_restart(pid):
