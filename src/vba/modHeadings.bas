@@ -277,22 +277,35 @@ End Sub
 
 ' Every paragraph of the main story in paragraph style st, in document order (a Find for the style: the
 ' other paragraphs are never visited; reading the style of every paragraph costs seconds on a long document).
+' Word keeps the Find settings between callers (they are the Find dialog's too): every criterion that a
+' formatting search could carry over (the EYD checker leaves "no proofing" behind) is set here, and the
+' search is cleared again afterwards. A hit that does not move on ends the loop.
 Public Function StyleParagraphs(ByVal doc As Document, ByVal st As Style) As Collection
-    Dim c As New Collection, rng As Range, para As Paragraph, lastEnd As Long, guard As Long
+    Dim c As New Collection, rng As Range, para As Paragraph, lastEnd As Long, guard As Long, prevEnd As Long
+    Dim en As Long, ed As String
+    Set StyleParagraphs = c
     Set rng = doc.Content
+    prevEnd = -1
+    On Error GoTo Fail
     With rng.Find
         .ClearFormatting
         .Text = ""
+        .Replacement.Text = ""
         .Style = st
         .Format = True
         .Forward = True
         .Wrap = wdFindStop
         .MatchWildcards = False
     End With
+    On Error Resume Next
+    rng.Find.NoProofing = wdUndefined                  ' "don't care": the EYD checker's Find sets True
+    On Error GoTo Fail
     Do While rng.Find.Execute
         guard = guard + 1
         BusyBreathe guard
         If guard > 200000 Then Exit Do
+        If rng.End <= prevEnd Then Exit Do
+        prevEnd = rng.End
         For Each para In rng.Paragraphs
             If para.Range.Start >= lastEnd Then
                 c.Add para
@@ -302,6 +315,17 @@ Public Function StyleParagraphs(ByVal doc As Document, ByVal st As Style) As Col
         If rng.End >= doc.Content.End - 1 Then Exit Do
         rng.Collapse wdCollapseEnd
     Loop
-    rng.Find.ClearFormatting
-    Set StyleParagraphs = c
+    ResetStyleFind rng
+    Exit Function
+Fail:
+    en = Err.Number
+    ed = Err.Description
+    ResetStyleFind rng
+    Err.Raise en, "StyleParagraphs", ed
 End Function
+
+Private Sub ResetStyleFind(ByVal rng As Range)
+    On Error Resume Next
+    rng.Find.ClearFormatting
+    rng.Find.Format = False
+End Sub

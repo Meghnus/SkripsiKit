@@ -131,6 +131,27 @@ def test_title_list_orders_chapters_and_non_chapter_titles(word, new_doc):
     assert "kata pengantar" in lines[0].lower() and "metode" in lines[3].lower()
 
 
+def test_style_find_ignores_leftover_find_settings(word, new_doc):
+    """Word keeps Find settings between callers (they are the Find dialog's too): a leftover formatting
+    search, such as the EYD checker's "no proofing" one, must not narrow the chapter / title lists."""
+    doc = new_doc(["Kata Pengantar", "x", "Pendahuluan", "y", "Metode", "z"])
+    setup(word)
+    for i, a in [(1, "title.nonchapter"), (3, "heading.1"), (5, "heading.1")]:
+        cursor_in_para(doc, i)
+        run(word, a)
+    f = doc.Content.Find
+    try:
+        f.ClearFormatting()
+        f.Format = True
+        f.NoProofing = True                                   # what a marks run leaves behind
+        lines = word.Run("SK_TitleListText").split("\n")
+        assert [ln.split("|")[1] for ln in lines] == ["NONBAB", "BAB", "BAB"], lines
+    finally:
+        f.NoProofing = 9999999
+        f.ClearFormatting()
+        f.Format = False
+
+
 def test_auto_chapter_still_starts_every_chapter_in_a_section(word, new_doc):
     doc = new_doc(["Pendahuluan", "isi a", "Metode", "isi b", "Penutup", "isi c"])
     setup(word)
@@ -195,3 +216,10 @@ def test_remap_apply_goes_to_the_recorded_position():
     assert "ParaOfItem(" in body and "doc.Paragraphs(" not in body
     scan = code_of(proc(text, "RemapPreview"))
     assert scan.count("NotePos i, para") >= 6                 # every kind of item records where it sits
+
+
+def test_style_find_is_self_contained():
+    body = code_of(proc(src("modHeadings.bas"), "StyleParagraphs"))
+    for needle in ("NoProofing", "prevEnd", "ResetStyleFind", ".Format = True", ".ClearFormatting"):
+        assert needle in body, needle
+    assert "Format = False" in code_of(proc(src("modHeadings.bas"), "ResetStyleFind"))
