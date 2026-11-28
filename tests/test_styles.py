@@ -89,8 +89,23 @@ def test_body_indent_styles_follow_heading_text(word, new_doc):
     doc = new_doc(["x"])
     word.Run("SK_ApplySetup", SPEC_UMUM)
     assert approx(doc.Styles("SK Isi 1").ParagraphFormat.LeftIndent, 0)
-    assert approx(doc.Styles("SK Isi 2").ParagraphFormat.LeftIndent, cm(1.0))
-    assert approx(doc.Styles("SK Isi 3").ParagraphFormat.LeftIndent, cm(1.25))
+    assert approx(doc.Styles("SK Isi 2").ParagraphFormat.LeftIndent, cm(1.27))
+    assert approx(doc.Styles("SK Isi 3").ParagraphFormat.LeftIndent, cm(1.27))
+
+
+# Owner 2026-11-28: a decimal title's text lines up with a paragraph's first line (first-line indent)
+# when the number fits before it with 0.25 cm to spare; otherwise the fixed 1.0 / 1.25 / 1.5 cm.
+@pytest.mark.parametrize("base,expected", [
+    ("umum", (1.27, 1.27, 1.5)),            # first-line indent 1.27: "1.1.1.1" needs 1.41
+    ("kampus-ipb", (1.0, 1.25, 1.5)),       # 1.0: "2.1.1" needs 1.1
+    ("kampus-ub-ft", (1.0, 1.25, 1.5)),     # 0.75: "1.1" needs 0.78
+])
+def test_title_text_lines_up_with_the_first_line(word, new_doc, base, expected):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+    lt = doc.Styles(-3).ListTemplate
+    got = tuple(round(lt.ListLevels(i).TextPosition / 28.3465, 2) for i in (2, 3, 4))
+    assert got == expected
 
 
 def test_spec_change_reapplies_without_force(word, new_doc):

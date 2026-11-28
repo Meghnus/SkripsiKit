@@ -24,8 +24,8 @@ def test_body_level_indent(word, new_doc):
     act(word, doc, 2, "body.2")
     act(word, doc, 3, "body.3")
     assert doc.Paragraphs(1).Style.NameLocal == "SK Isi 1"
-    assert abs(doc.Paragraphs(2).LeftIndent - cm(1.0)) < 0.6
-    assert abs(doc.Paragraphs(3).LeftIndent - cm(1.25)) < 0.6
+    assert abs(doc.Paragraphs(2).LeftIndent - cm(1.27)) < 0.6
+    assert abs(doc.Paragraphs(3).LeftIndent - cm(1.27)) < 0.6
 
 
 def test_list_levels_and_continuation(word, new_doc):
@@ -123,8 +123,8 @@ def test_heading_indent_not_shifted_by_style_link(word, new_doc):
     doc = new_doc(["Sub"])
     setup(word)
     act(word, doc, 1, "heading.2")
-    assert abs(doc.Paragraphs(1).LeftIndent - cm(1.0)) < 0.6
-    assert abs(doc.Paragraphs(1).FirstLineIndent + cm(1.0)) < 0.6
+    assert abs(doc.Paragraphs(1).LeftIndent - cm(1.27)) < 0.6
+    assert abs(doc.Paragraphs(1).FirstLineIndent + cm(1.27)) < 0.6
 
 
 # Task 8c: SkripsiKit's numbered points stay in the one list their styles are linked to, so Word's own
@@ -195,9 +195,9 @@ def test_list_levels_have_no_tab_stop(word, new_doc):
         assert [lt.ListLevels(k).TabPosition for k in range(1, n + 1)] == [NO_TAB] * n, name
     assert 'w:val="num"' not in doc.Content.WordOpenXML
     h2 = doc.Paragraphs(2)                                  # the title text still starts at 1 cm
-    assert abs(h2.LeftIndent - cm(1.0)) < 0.6 and abs(h2.FirstLineIndent + cm(1.0)) < 0.6
+    assert abs(h2.LeftIndent - cm(1.27)) < 0.6 and abs(h2.FirstLineIndent + cm(1.27)) < 0.6
     left = doc.Sections(1).PageSetup.LeftMargin
-    assert abs(h2.Range.Characters(1).Information(5) - (left + cm(1.0))) < 2
+    assert abs(h2.Range.Characters(1).Information(5) - (left + cm(1.27))) < 2
 
 
 def test_paragraph_indent_of_a_subtitle_can_be_changed(word, new_doc):

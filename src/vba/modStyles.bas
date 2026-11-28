@@ -380,8 +380,9 @@ End Sub
 ' unless the guide states a value. The profile gives a stated gap as gapBefore / gapAfter in "spasi":
 ' the distance from the baseline of the line above to the baseline of the line below. Word puts a
 ' paragraph's extra line spacing below its lines (measured in a PDF export, 2026-11-28), so the
-' space added is that distance minus the line spacing of the paragraph above, never less than 0. One "spasi" is the single line height of the
-' body font (Times New Roman: 1.15 x size). A point value (spaceBefore / spaceAfter) still wins.
+' space added is that distance minus the line spacing of the paragraph above, never less than 0.
+' One "spasi" is the single line height of the body font (Times New Roman: 1.15 x size). A point
+' value (spaceBefore / spaceAfter) still wins.
 Private Function BodyLines(ByVal p As Object) As Double
     BodyLines = PNum(p, "body.lineSpacing", 1.5)
 End Function
@@ -440,7 +441,13 @@ Public Function NumPos(ByVal preset As String, ByVal level As Long) As Double
     End If
 End Function
 
-Public Function TextPos(ByVal preset As String, ByVal level As Long) As Double
+' firstIndent (cm, the body's first-line indent): a decimal title's text (1.1 / 1.1.1 / 1.1.1.1)
+' starts where a paragraph's first line starts, as in theses that look tidy (owner, 2026-11-28; no
+' guide rules it), when the number fits before it with a 0.25 cm gap (bold 12 pt: "1.1" 0.53 cm,
+' "1.1.1" 0.85 cm, "1.1.1.1" 1.16 cm); otherwise the fixed 1.0 / 1.25 / 1.5 cm. Omitted: fixed.
+Public Function TextPos(ByVal preset As String, ByVal level As Long, _
+                        Optional ByVal firstIndent As Double = -1) As Double
+    Dim need As Double
     If level <= 1 Then TextPos = 0: Exit Function
     If preset = "huruf" Or preset = "angka" Then
         TextPos = NumPos(preset, level) + 0.63
@@ -448,11 +455,12 @@ Public Function TextPos(ByVal preset As String, ByVal level As Long) As Double
         TextPos = 0
     Else
         Select Case level
-            Case 2: TextPos = 1#
-            Case 3: TextPos = 1.25
-            Case 4: TextPos = 1.5
+            Case 2: TextPos = 1#: need = 0.78
+            Case 3: TextPos = 1.25: need = 1.1
+            Case 4: TextPos = 1.5: need = 1.41
             Case Else: TextPos = NumPos(preset, level) + 0.63
         End Select
+        If level <= 4 And firstIndent >= need Then TextPos = firstIndent
     End If
 End Function
 
@@ -534,7 +542,7 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     For i = 1 To 9
         Set st = GetOrAddStyle(doc, ST_BODY_PREFIX & i)
         InheritFrom st, doc.Styles(wdStyleNormal)
-        st.ParagraphFormat.LeftIndent = CmToPt(TextPos(preset, i))
+        st.ParagraphFormat.LeftIndent = CmToPt(TextPos(preset, i, PNum(p, "body.firstLineIndent", 1.27)))
     Next i
 
     ' Enter after a title continues in body text, not in another title (and not on a new page, B5)
@@ -892,7 +900,7 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
             Else
                 .TrailingCharacter = wdTrailingTab
                 .NumberPosition = CmToPt(NumPos(preset, i))
-                .TextPosition = CmToPt(TextPos(preset, i))
+                .TextPosition = CmToPt(TextPos(preset, i, PNum(p, "body.firstLineIndent", 1.27)))
             End If
             .TabPosition = wdUndefined
             .Font.Name = PStr(p, "body.font", "Times New Roman")
@@ -922,7 +930,7 @@ Private Sub ApplyHeadingList(ByVal doc As Document, ByVal p As Object)
                 .TextPosition = 0
             Else
                 .NumberPosition = CmToPt(NumPos(preset, i))
-                .TextPosition = CmToPt(TextPos(preset, i))
+                .TextPosition = CmToPt(TextPos(preset, i, PNum(p, "body.firstLineIndent", 1.27)))
             End If
             .TabPosition = wdUndefined
         End With
