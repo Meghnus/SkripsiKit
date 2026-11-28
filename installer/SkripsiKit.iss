@@ -1,4 +1,8 @@
 #define AppVersion "1.0"
+; tools/package.py passes /DDotmPath=<locked, scrubbed copy>; the default is the plain build
+#ifndef DotmPath
+#define DotmPath "..\dist\SkripsiKit.dotm"
+#endif
 
 [Setup]
 AppId={{6C1F7D2A-5B7E-4E1C-9C4B-5B1E2A9D0F11}
@@ -30,7 +34,7 @@ WizardSmallImageFile=wizard\wizard-small-58.bmp,wizard\wizard-small-77.bmp,wizar
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "..\dist\SkripsiKit.dotm"; DestDir: "{code:WordStartupDir}"; Flags: ignoreversion
+Source: "{#DotmPath}"; DestDir: "{code:WordStartupDir}"; Flags: ignoreversion
 Source: "..\docs\panduan\*.html"; DestDir: "{app}\docs"; Flags: ignoreversion
 Source: "..\docs\panduan\*.pdf"; DestDir: "{app}\docs"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "SkripsiKit.ico"; DestDir: "{app}"; Flags: ignoreversion

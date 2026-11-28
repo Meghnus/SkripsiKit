@@ -6,6 +6,8 @@ import subprocess
 import zipfile
 from pathlib import Path
 
+import vbalock
+
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 USER_EYD_FILES = {"kamus-saya.tsv", "kandidat.tsv"}
@@ -15,10 +17,19 @@ ISCC_CANDIDATES = [
 ]
 
 
+def locked_dotm() -> Path:
+    """dist/locked/SkripsiKit.dotm: VBA project locked for viewing (password in .superpowers/vba-password.txt
+    or env SK_VBA_PASSWORD) and the Windows user name scrubbed. dist/SkripsiKit.dotm stays unlocked for tests."""
+    dst = DIST / "locked" / "SkripsiKit.dotm"
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    vbalock.make_locked_dotm(DIST / "SkripsiKit.dotm", dst)
+    return dst
+
+
 def portable_zip() -> Path:
     out = DIST / "SkripsiKit-portable.zip"
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(DIST / "SkripsiKit.dotm", "SkripsiKit/SkripsiKit.dotm")
+        z.write(locked_dotm(), "SkripsiKit/SkripsiKit.dotm")
         for name in ("install.ps1", "uninstall.ps1", "install.bat", "uninstall.bat", "eyd-lex-clean.ps1"):
             z.write(ROOT / "installer" / name, f"SkripsiKit/{name}")
         for html in sorted((ROOT / "docs" / "panduan").glob("*.html")) + sorted((ROOT / "docs" / "panduan").glob("*.pdf")):
@@ -59,7 +70,7 @@ def setup_exe() -> Path | None:
     if iscc is None:
         print("Inno Setup not found - skipping SkripsiKit-Setup.exe")
         return None
-    subprocess.run([str(iscc), str(ROOT / "installer" / "SkripsiKit.iss")], check=True)
+    subprocess.run([str(iscc), f"/DDotmPath={locked_dotm()}", str(ROOT / "installer" / "SkripsiKit.iss")], check=True)
     return DIST / "SkripsiKit-Setup.exe"
 
 
