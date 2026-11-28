@@ -279,12 +279,28 @@ End Sub
 ' other paragraphs are never visited; reading the style of every paragraph costs seconds on a long document).
 ' Word keeps the Find settings between callers (they are the Find dialog's too): every criterion that a
 ' formatting search could carry over (the EYD checker leaves "no proofing" behind) is set here, and the
-' search is cleared again afterwards. A hit that does not move on ends the loop.
+' user's own settings (search text, direction, wrap, wildcards, case, whole word) are put back afterwards.
+' A hit that does not move on ends the loop.
 Public Function StyleParagraphs(ByVal doc As Document, ByVal st As Style) As Collection
     Dim c As New Collection, rng As Range, para As Paragraph, lastEnd As Long, guard As Long, prevEnd As Long
-    Dim en As Long, ed As String
+    Dim en As Long, ed As String, keep As Variant, hid As Long
     Set StyleParagraphs = c
     Set rng = doc.Content
+    ' Find skips hidden text while the view hides it, the walk over every paragraph did not: a document
+    ' with any hidden text (Font.Hidden is not False) is walked as before
+    hid = 0
+    On Error Resume Next
+    hid = rng.Font.Hidden
+    On Error GoTo 0
+    If hid <> 0 Then
+        For Each para In doc.Paragraphs
+            guard = guard + 1
+            BusyBreathe guard
+            If ParaStyleName(para) = st.NameLocal Then c.Add para
+        Next para
+        Exit Function
+    End If
+    keep = SaveFind(rng)
     prevEnd = -1
     On Error GoTo Fail
     With rng.Find
@@ -315,17 +331,40 @@ Public Function StyleParagraphs(ByVal doc As Document, ByVal st As Style) As Col
         If rng.End >= doc.Content.End - 1 Then Exit Do
         rng.Collapse wdCollapseEnd
     Loop
-    ResetStyleFind rng
+    RestoreStyleFind rng, keep
     Exit Function
 Fail:
     en = Err.Number
     ed = Err.Description
-    ResetStyleFind rng
+    RestoreStyleFind rng, keep
     Err.Raise en, "StyleParagraphs", ed
 End Function
 
-Private Sub ResetStyleFind(ByVal rng As Range)
+' The Find settings the user (or another caller) had: text, direction, wrap, wildcards, case, whole word.
+Private Function SaveFind(ByVal rng As Range) As Variant
+    Dim a(0 To 5) As Variant
     On Error Resume Next
-    rng.Find.ClearFormatting
-    rng.Find.Format = False
+    With rng.Find
+        a(0) = .Text
+        a(1) = .Forward
+        a(2) = .Wrap
+        a(3) = .MatchWildcards
+        a(4) = .MatchCase
+        a(5) = .MatchWholeWord
+    End With
+    SaveFind = a
+End Function
+
+Private Sub RestoreStyleFind(ByVal rng As Range, ByVal keep As Variant)
+    On Error Resume Next
+    With rng.Find
+        .ClearFormatting
+        .Format = False
+        .Text = keep(0)
+        .Forward = keep(1)
+        .Wrap = keep(2)
+        .MatchWildcards = keep(3)
+        .MatchCase = keep(4)
+        .MatchWholeWord = keep(5)
+    End With
 End Sub

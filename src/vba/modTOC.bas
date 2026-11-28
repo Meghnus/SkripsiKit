@@ -1,6 +1,10 @@
 Attribute VB_Name = "modTOC"
 Option Explicit
 
+' 0 = not known, 1 = no list is locked, 2 = some list is locked: read once per UpdateAllFields (the lock state
+' does not change while it runs), so HasCaptionOf / FieldStretches do not read it list by list.
+Private mLockState As Long
+
 Public Function TocCode(ByVal depth As Long) As String
     Dim sep As String
     sep = Application.International(wdListSeparator)
@@ -130,15 +134,39 @@ Public Function CaptionListFields(ByVal doc As Document) As Collection
     Set CaptionListFields = c
 End Function
 
-' The TOC field a TableOfContents / TableOfFigures object stands for (its range starts at the field).
+' The TOC field a TableOfContents / TableOfFigures object stands for. Its range normally starts at the field;
+' when it does not, Fields(1) can be a nested PAGEREF / HYPERLINK, so the first TOC field of the range is
+' taken, and as the last resort the TOC field of the document whose result starts there.
 Private Function TocFieldOf(ByVal toc As Object) As Field
-    Dim r As Range, f As Field
+    Dim r As Range, f As Field, d As Document
     On Error Resume Next
     Set r = toc.Range
-    If r.Fields.Count = 0 Then Exit Function
-    Set f = r.Fields(1)
-    If Err.Number <> 0 Then Exit Function
-    If f.Type = wdFieldTOC Then Set TocFieldOf = f
+    If r Is Nothing Then Exit Function
+    If r.Fields.Count > 0 Then
+        Set f = r.Fields(1)
+        If Err.Number = 0 Then
+            If f.Type = wdFieldTOC Then
+                Set TocFieldOf = f
+                Exit Function
+            End If
+        End If
+        Err.Clear
+        For Each f In r.Fields
+            If f.Type = wdFieldTOC Then
+                Set TocFieldOf = f
+                Exit Function
+            End If
+        Next f
+    End If
+    Set d = r.Document
+    For Each f In d.Fields
+        If f.Type = wdFieldTOC Then
+            If f.Result.Start >= r.Start - 1 And f.Result.Start <= r.End Then
+                Set TocFieldOf = f
+                Exit Function
+            End If
+        End If
+    Next f
 End Function
 
 Private Sub JoinLineBreaks(ByVal r As Range)
@@ -173,21 +201,20 @@ Public Function SK_UpdatableField(ByVal fieldType As Long) As Boolean
     SK_UpdatableField = UpdatableField(fieldType)
 End Function
 
+Private Function AnyListLocked(ByVal doc As Document) As Boolean
+    Dim f As Variant
+    On Error Resume Next
+    For Each f In CaptionListFields(doc)
+        If f.Locked Then AnyListLocked = True: Exit Function
+    Next f
+End Function
+
 Private Function TocLocked(ByVal doc As Document, ByVal toc As Object) As Boolean
     Dim f As Field
+    If mLockState = 1 Then Exit Function
     On Error Resume Next
     Set f = TocFieldOf(toc)
-    If Not f Is Nothing Then
-        TocLocked = f.Locked
-        Exit Function
-    End If
-    For Each f In doc.Fields                    ' the range did not start at a TOC field: look for it
-        If f.Type = wdFieldTOC Then
-            If f.Locked Then
-                If f.Result.Start >= toc.Range.Start - 1 And f.Result.Start <= toc.Range.End Then TocLocked = True
-            End If
-        End If
-    Next f
+    If Not f Is Nothing Then TocLocked = f.Locked
 End Function
 
 ' The stretches of the main story that hold the fields to update one by one: everything except the
@@ -259,6 +286,7 @@ Public Sub UpdateAllFields(ByVal doc As Document)
     wasUpd = Application.ScreenUpdating
     Application.ScreenUpdating = False
     On Error GoTo Cleanup
+    If AnyListLocked(doc) Then mLockState = 2 Else mLockState = 1
     CoverTitlePass doc                          ' the Daftar Isi below then drops the cover title
     For Each story In doc.StoryRanges
         If story.StoryType = wdMainTextStory Then
@@ -299,6 +327,7 @@ Public Sub UpdateAllFields(ByVal doc As Document)
     On Error GoTo Cleanup
 Cleanup:
     Application.ScreenUpdating = wasUpd
+    mLockState = 0
     If Err.Number <> 0 Then
         WriteLog "UpdateAllFields err=" & Err.Number & " " & Err.Description
         failed = failed + 1
@@ -308,6 +337,16 @@ Cleanup:
         Notify T("msg.toc.fieldsSkipped", skipped, failed)
     End If
 End Sub
+
+' Test hook: "start-end;start-end" of the stretches of the active document that the field pass walks.
+Public Function SK_FieldStretches() As String
+    Dim seg As Variant, out As String
+    For Each seg In FieldStretches(ActiveDocument)
+        If Len(out) > 0 Then out = out & ";"
+        out = out & seg.Start & "-" & seg.End
+    Next seg
+    SK_FieldStretches = out
+End Function
 
 Public Sub SK_UpdateAllFields()
     UpdateAllFields ActiveDocument

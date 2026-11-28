@@ -194,8 +194,10 @@ def test_update_all_fields_does_not_walk_doc_fields():
     text = src("modTOC.bas")
     for fn in ("UpdateAllFields", "BlankEmptyCaptionLists"):
         assert "In doc.Fields" not in code_of(proc(text, fn)), fn
-    locked = code_of(proc(text, "TocLocked"))
-    assert locked.index("TocFieldOf(toc)") < locked.index("In doc.Fields")     # the walk is only the fallback
+    assert "In doc.Fields" not in code_of(proc(text, "TocLocked"))
+    assert "TocFieldOf(toc)" in code_of(proc(text, "TocLocked"))
+    one = code_of(proc(text, "TocFieldOf"))                       # the walks are only fallbacks, in this order
+    assert one.index("r.Fields(1)") < one.index("In r.Fields") < one.index("In d.Fields")
     assert "In doc.Fields" not in code_of(proc(src("modCaptions.bas"), "HasCaptionOf"))
 
 
@@ -220,6 +222,88 @@ def test_remap_apply_goes_to_the_recorded_position():
 
 def test_style_find_is_self_contained():
     body = code_of(proc(src("modHeadings.bas"), "StyleParagraphs"))
-    for needle in ("NoProofing", "prevEnd", "ResetStyleFind", ".Format = True", ".ClearFormatting"):
+    for needle in ("NoProofing", "prevEnd", "RestoreStyleFind", "SaveFind", ".Format = True", ".ClearFormatting"):
         assert needle in body, needle
-    assert "Format = False" in code_of(proc(src("modHeadings.bas"), "ResetStyleFind"))
+    assert "Format = False" in code_of(proc(src("modHeadings.bas"), "RestoreStyleFind"))
+
+
+def test_remap_commit_ends_busy_once():
+    body = code_of(proc(src("modRemap.bas"), "RemapCommit"))
+    assert body.index("busyOn = False") > body.index("BusyEnd")
+    assert body.index("busyOn = False") < body.index("RemapCommit = True")
+
+
+# ---------------- review round: lists whose entries hold fields, hidden titles, the user's Find settings
+
+def test_list_with_nested_fields_is_found_blanked_and_updated(word, new_doc):
+    doc = chapters(word, new_doc)
+    cursor_in_para(doc, 1)
+    run(word, "toc.insert")
+    cursor_in_para(doc, last_blank(doc))
+    run(word, "list.figures")
+    assert len(pagerefs(doc.TablesOfFigures(1).Range)) >= 2          # entries carry PAGEREF / HYPERLINK fields
+    assert "sudah ada" in run(word, "list.figures")                   # found again through its field
+    assert doc.TablesOfFigures.Count == 1
+    for f in [f for f in doc.Fields if f.Type == 12 and "SKBAB" not in f.Code.Text.upper()]:
+        f.Delete()                                                    # no caption left: the list blanks
+    run(word, "fields.update")
+    assert "Gambar" not in doc.TablesOfFigures(1).Range.Text
+
+
+def test_field_stretches_leave_every_list_out(word, new_doc):
+    doc = chapters(word, new_doc)
+    cursor_in_para(doc, 1)
+    run(word, "toc.insert")
+    cursor_in_para(doc, last_blank(doc))
+    run(word, "list.figures")
+    spans = [tuple(int(x) for x in p.split("-")) for p in word.Run("SK_FieldStretches").split(";")]
+    lists = [doc.TablesOfContents(1).Range, doc.TablesOfFigures(1).Range]
+    for r in lists:
+        assert not any(a < r.End and b > r.Start for a, b in spans), (spans, r.Start, r.End)
+    for f in doc.Fields:                                              # no TOC field is walked by the pass
+        if f.Type == 13:
+            at = f.Code.Start - 1
+            assert not any(a <= at < b for a, b in spans), at
+    assert not word.Run("SK_UpdatableField", 13)
+
+
+def test_hidden_heading_still_counts_as_a_title(word, new_doc):
+    doc = new_doc(["Kata Pengantar", "x", "Pendahuluan", "y", "Metode", "z"])
+    setup(word)
+    for i, a in [(1, "title.nonchapter"), (3, "heading.1"), (5, "heading.1")]:
+        cursor_in_para(doc, i)
+        run(word, a)
+    view = doc.ActiveWindow.View
+    shown = view.ShowHiddenText
+    try:
+        doc.Paragraphs(3).Range.Font.Hidden = True
+        doc.Paragraphs(1).Range.Font.Hidden = True
+        view.ShowHiddenText = False
+        lines = word.Run("SK_TitleListText").split("\n")
+        assert [ln.split("|")[1] for ln in lines] == ["NONBAB", "BAB", "BAB"], lines
+        doc.Paragraphs(3).Range.Fields(1).Delete()                      # chapter field of the hidden title gone
+        run(word, "numbering.update")
+        assert any("SKBAB" in f.Code.Text.upper() for f in doc.Paragraphs(3).Range.Fields)
+        assert view.ShowHiddenText is False or view.ShowHiddenText == 0   # the view stays as the user had it
+    finally:
+        view.ShowHiddenText = shown
+
+
+def test_users_find_settings_survive_the_title_list(word, new_doc):
+    doc = chapters(word, new_doc)
+    f = word.Selection.Find                                           # the Find dialog's settings
+    f.ClearFormatting()
+    f.Text = "contoh"
+    f.Forward = False
+    f.Wrap = 1
+    f.MatchCase = True
+    f.MatchWildcards = False
+    try:
+        word.Run("SK_TitleListText")
+        g = word.Selection.Find
+        assert (g.Text, g.Forward, g.Wrap, g.MatchCase, g.Format) == ("contoh", False, 1, True, False)
+    finally:
+        f.Text = ""
+        f.Forward = True
+        f.Wrap = 0
+        f.MatchCase = False

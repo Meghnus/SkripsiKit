@@ -415,6 +415,7 @@ Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As
     RemapApply doc, items
     If undoOpen Then EndUndo
     BusyEnd
+    busyOn = False                                      ' the Fail path must not end it a second time
     RestoreFieldCodes codesHidden
     RemapCommit = True
     Exit Function
