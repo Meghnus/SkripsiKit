@@ -326,3 +326,29 @@ def test_large_document_finishes(word, new_doc):
     took = time.time() - t0
     assert msg == "40 sub-bab level 2 disamakan.", msg
     assert took < 90, took
+
+
+def test_setup_with_another_numbering_drops_the_number_format_choice(word, new_doc):
+    # the document was set up with the "huruf" preset; Setup's spec for the same base has no preset
+    doc = titles_doc(word, new_doc, "huruf")
+    lvl = bab_template(doc).ListLevels(2)
+    lvl.NumberFormat = "%2."
+    lvl.NumberStyle = 0
+    doc.Paragraphs(2).LeftIndent = cm(2.0)
+    doc.Paragraphs(2).FirstLineIndent = -cm(1.0)
+    run_same(word, doc, 2)
+    assert word.Run("SK_DocProfileValue", "headings.2.numberFormat") == "%2."
+    new = json.loads(word.Run("SK_SetupSpecFor", "umum"))
+    h2 = new["overrides"]["headings"]["2"]
+    assert "numberFormat" not in h2 and "numberStyle" not in h2 and "trailing" not in h2
+    assert h2["textPos"] == 2                                          # positions stay
+
+
+def test_setup_with_the_same_numbering_keeps_the_number_format_choice(word, new_doc):
+    doc = titles_doc(word, new_doc)
+    lvl = bab_template(doc).ListLevels(2)
+    lvl.NumberFormat = "%2."
+    lvl.NumberStyle = 0
+    run_same(word, doc, 2)
+    kept = json.loads(word.Run("SK_SetupSpecFor", "umum"))
+    assert kept["overrides"]["headings"]["2"]["numberFormat"] == "%2."

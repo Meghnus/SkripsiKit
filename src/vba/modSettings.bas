@@ -658,7 +658,27 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
         Next i
     End If
     Set BuildSetupSpec = NewSpec(base, CloneObj(presets), ov)
+    DropStaleNumberFormats doc, BuildSetupSpec, ov
 End Function
+
+' "Samakan semua" keeps a number format made for the old numbering. When Setup changes what
+' HeadingLevelFormat reads (preset, chapter label, chapter number style, suffix), the format, style
+' and trailing-character choices go; the positions stay.
+Private Sub DropStaleNumberFormats(ByVal doc As Document, ByVal spec As Object, ByVal ov As Object)
+    Dim oldP As Object, newP As Object, k As Variant, i As Long, changed As Boolean
+    Set oldP = GetDocProfile(doc)
+    Set newP = ProfileFromSpec(spec)
+    For Each k In Array("numbering.preset", "numbering.chapterLabel", "numbering.chapterNumber", _
+                        "numbering.chapterSuffix", "numbering.chapterTitleOnNewLine")
+        If PStr(oldP, CStr(k), "") <> PStr(newP, CStr(k), "") Then changed = True
+    Next k
+    If Not changed Then Exit Sub
+    For i = 1 To 9
+        RemovePath ov, "headings." & i & ".numberFormat"
+        RemovePath ov, "headings." & i & ".numberStyle"
+        RemovePath ov, "headings." & i & ".trailing"
+    Next i
+End Sub
 
 ' Test hook: the spec Setup Dokumen builds when the user picks profileId and touches nothing else.
 Public Function SK_SetupSpecFor(ByVal profileId As String) As String
