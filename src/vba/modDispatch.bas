@@ -182,6 +182,17 @@ Private Function BusyMessageKey(ByVal actionId As String) As String
         Case "layout.same": BusyMessageKey = "msg.busy.same"
         Case "page.autoChapter": BusyMessageKey = "msg.busy.autoChapter"
         Case "export.pdf": BusyMessageKey = "msg.busy.pdf"
+        Case "list.figures", "list.tables", "list.appendices", "list.custom": BusyMessageKey = "msg.busy.lists"
+        Case "numbering.update": BusyMessageKey = "msg.busy.numbering"
+        Case "page.roman", "page.romanUpper", "page.arabicBottom", "page.arabicTopRight", "page.arabicTopLeft", _
+             "page.arabicTopCenter", "page.arabicBottomLeft", "page.arabicBottomRight", "page.arabicChapter", _
+             "page.arabicOutside", "page.romanBottomCenter", "page.romanBottomLeft", "page.romanBottomRight", _
+             "page.romanTopLeft", "page.romanTopCenter", "page.romanTopRight", "page.romanOutside", _
+             "page.romanUpperBottomCenter", "page.romanUpperBottomLeft", "page.romanUpperBottomRight", _
+             "page.romanUpperTopLeft", "page.romanUpperTopCenter", "page.romanUpperTopRight", _
+             "page.romanUpperOutside", "page.togglePosition", "page.clear", "page.continue", "page.restart"
+            BusyMessageKey = "msg.busy.pagemark"
+        Case "page.landscape", "page.portrait": BusyMessageKey = "msg.busy.landscape"
     End Select
 End Function
 
@@ -323,9 +334,11 @@ End Sub
 ' Used by frmSetup: same ordering as SK_Run (styles first, then one undo record), errors reported via Notify.
 Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, codesHidden As Boolean
-    Dim spec As Object, wasOwn As Boolean
+    Dim spec As Object, wasOwn As Boolean, busyOn As Boolean
     On Error GoTo Fail
     codesHidden = HideFieldCodes()
+    BusyStart "msg.busy.setup"                                ' hourglass and status text: the styles of the whole document change
+    busyOn = True
     Set spec = ParseJsonObject(specJson)
     If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
     If Not SetupSwitchOk(ActiveDocument, spec) Then GoTo Done      ' task 8a: numbered titles knowingly
@@ -339,6 +352,7 @@ Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
 Done:
     On Error Resume Next
     If undoOpen Then EndUndo
+    If busyOn Then BusyEnd
     RestoreFieldCodes codesHidden
     Exit Function
 Fail:

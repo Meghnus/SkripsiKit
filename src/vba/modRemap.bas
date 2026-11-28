@@ -403,15 +403,18 @@ End Sub
 ' Apply the chosen preview items: first-styling consent and style setup, then one undo record
 ' around the remap (Rulings R9, R25). Returns False when the user declined the styling.
 Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As Boolean
-    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, sErrSrc As String, codesHidden As Boolean
+    Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, sErrSrc As String, codesHidden As Boolean, busyOn As Boolean
     On Error GoTo Fail
     If Not StyleConsent(doc) Then Exit Function
     codesHidden = HideFieldCodes()
     FailPoint "remapcommit"
+    BusyStart "msg.busy.remap"                          ' hourglass and status text while the titles are applied
+    busyOn = True
     EnsureStyles doc
     undoOpen = BeginUndo("remap.headings")
     RemapApply doc, items
     If undoOpen Then EndUndo
+    BusyEnd
     RestoreFieldCodes codesHidden
     RemapCommit = True
     Exit Function
@@ -420,6 +423,7 @@ Fail:
     sErrDesc = Err.Description
     sErrSrc = Err.Source
     If undoOpen Then EndUndo
+    If busyOn Then BusyEnd
     RestoreFieldCodes codesHidden
     Err.Raise lErrNum, sErrSrc, sErrDesc
 End Function

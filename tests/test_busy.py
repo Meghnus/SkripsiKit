@@ -19,7 +19,18 @@ WRAPPED = {
     "export.pdf": "msg.busy.pdf",
 }
 
-BUSY_KEYS = ["msg.busy.wait"] + sorted(WRAPPED.values()) + ["msg.busy.pagegen"]
+# more long actions (single Case lines or grouped Cases): action -> key
+MORE_WRAPPED = {
+    "list.figures": "msg.busy.lists", "list.tables": "msg.busy.lists", "list.appendices": "msg.busy.lists",
+    "list.custom": "msg.busy.lists", "numbering.update": "msg.busy.numbering",
+    "page.roman": "msg.busy.pagemark", "page.arabicChapter": "msg.busy.pagemark",
+    "page.romanUpperOutside": "msg.busy.pagemark", "page.togglePosition": "msg.busy.pagemark",
+    "page.clear": "msg.busy.pagemark", "page.continue": "msg.busy.pagemark", "page.restart": "msg.busy.pagemark",
+    "page.landscape": "msg.busy.landscape", "page.portrait": "msg.busy.landscape",
+}
+
+BUSY_KEYS = (["msg.busy.wait"] + sorted(WRAPPED.values()) + ["msg.busy.pagegen", "msg.busy.same", "msg.busy.remap", "msg.busy.setup"]
+             + sorted(set(MORE_WRAPPED.values())))
 
 
 def src(name):
@@ -92,6 +103,33 @@ def test_sk_run_wraps_the_long_actions_with_busy_end_on_all_paths():
     route = proc(text, "Route")
     for action in WRAPPED:
         assert f'"{action}"' in route
+
+
+def test_more_long_actions_are_wrapped_and_routed():
+    text = src("modDispatch.bas")
+    keys = proc(text, "BusyMessageKey").replace(" _\n", " ")        # grouped Cases continue on the next line
+    route = proc(text, "Route")
+    for action, key in MORE_WRAPPED.items():
+        at = keys.index(f'"{action}"')                          # the assignment after its Case line(s)
+        # the first assignment after the action's Case line(s) is its key
+        got = re.search(r'BusyMessageKey = "([^"]+)"', keys[at:]).group(1)
+        assert got == key, action
+        assert f'"{action}"' in route, action
+
+
+def test_remap_commit_is_busy_and_breathes():
+    text = src("modRemap.bas")
+    body = proc(text, "RemapCommit")
+    assert body.index('BusyStart "msg.busy.remap"') < body.index("RemapApply doc, items")
+    assert body.count("BusyEnd") == 2                         # normal and error path
+    assert "BusyBreathe" in proc(text, "RemapApply")
+
+
+def test_setup_wraps_itself():
+    body = proc(src("modDispatch.bas"), "SK_ApplySetupSafe")
+    assert body.index('BusyStart "msg.busy.setup"') < body.index("SetDocSpec ActiveDocument, spec")
+    assert "If busyOn Then BusyEnd" in body.split("Done:")[1].split("Fail:")[0]     # Done is also the Fail path
+    assert "Resume Done" in body
 
 
 def test_pagegen_wraps_itself():
