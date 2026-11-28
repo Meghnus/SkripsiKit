@@ -384,10 +384,35 @@ def test_tutorial_is_its_own_group_at_the_right_end():
     and SkripsiKit; no longer inside the Pengaturan menu."""
     groups = list(ribbon_root().iter(NS + "group"))
     assert [g.get("id") for g in groups][-3:] == ["grpPeriksa", "grpSk", "grpHelp"]
-    tut = [b for b in groups[-1] if b.get("id") == "bTut"]
-    assert len(tut) == 1 and tut[0].get("size") == "large" and tut[0].get("tag") == "help.tutorial"
+    split = [c for c in groups[-1] if c.get("id") == "sbTut"]
+    assert len(split) == 1 and split[0].tag == NS + "splitButton" and split[0].get("size") == "large"
+    tut = split[0].find(NS + "button")
+    assert tut.get("id") == "bTut" and tut.get("tag") == "help.tutorial"
     assert len([b for b in ribbon_root().iter() if b.get("id") == "bTut"]) == 1
     for lang, label in (("id", "Bantuan"), ("en", "Help")):
         texts = json.loads((ROOT / "profiles" / "lang" / f"{lang}.json").read_text(encoding="utf-8"))
         assert texts["ribbon.grpHelp.label"] == label
 
+
+
+def test_tutorial_menu_order_and_links():
+    """Owner 2026-11-28: the arrow of Tutorial lists the guide first, then support (Lynk), reports /
+    requests (form) and the version, which opens the same Lynk page (its link never changes)."""
+    menu = next(m for m in ribbon_root().iter(NS + "menu") if m.get("id") == "mTut")
+    ids = [c.get("id") for c in menu]
+    assert ids == ["bTutHtml", "bTutPdf", "sepTut", "bSupport", "bReport", "bUpdate"]
+    extras = (ROOT / "src" / "vba" / "modExtras.bas").read_text(encoding="ascii")
+    assert '"http://lynk.id/artabangun/1ok42g076g1k"' in extras
+    assert '"https://forms.gle/i1pGNP15GKfWbfHv6"' in extras
+
+
+def test_tutorial_links_open_nothing_in_quiet_mode_and_show_the_version(word):
+    import re as _re
+    for tag, url in (("help.support", "lynk.id/artabangun"), ("help.update", "lynk.id/artabangun"),
+                     ("help.report", "forms.gle/")):
+        word.Run("SK_Run", tag)
+        assert url in word.Run("SK_LastWebPage")
+    iss = (ROOT / "installer" / "SkripsiKit.iss").read_text(encoding="utf-8")
+    version = _re.search(r'#define AppVersion "([^"]+)"', iss).group(1)
+    assert word.Run("SK_Version") == version                     # installer and add-in agree
+    assert word.Run("SK_RibbonLabel", "bUpdate") == f"Cek Pembaruan (Versi {version})"

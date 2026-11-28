@@ -9,7 +9,10 @@ Run: python tools/gen_docs.py
 import base64
 import html
 import json
+import os
 import re
+import subprocess
+import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -74,16 +77,26 @@ def app_version() -> str:
     return m.group(1)
 
 
+def web_links() -> dict[str, str]:
+    """The Tutorial menu links (modExtras URL_LYNK / URL_REPORT): one source for the add-in and the guide."""
+    src = (ROOT / "src" / "vba" / "modExtras.bas").read_text(encoding="ascii")
+    return {k: re.search(rf'Public Const {k} As String = "([^"]+)"', src).group(1) for k in ("URL_LYNK", "URL_REPORT")}
+
+
 def _ribbon_items(node, ns: str, texts: dict[str, str]) -> str:
-    """The labelled controls under node; a group's menus fold open (details), nested menus nest."""
+    """The labelled controls under node; a group's menus fold open (details), nested menus nest. A split
+    button shows as its own button, with the items of its menu."""
     out = []
     for c in node:
         cid = c.get("id")
+        kids_node = c
+        if c.tag == ns + "splitButton":
+            cid, kids_node = c.find(ns + "button").get("id"), c.find(ns + "menu")
         label = (c.get("label") or texts.get(f"ribbon.{cid}.label")) if cid else None
         if not label:
             continue                                     # separators carry no label
-        label = html.escape(label.replace("&&", "&"))
-        kids = _ribbon_items(c, ns, texts)
+        label = html.escape(label.replace("&&", "&").replace("{0}", app_version()))
+        kids = _ribbon_items(kids_node, ns, texts) if kids_node is not None else ""
         if kids and node.tag == ns + "group":
             out.append(f"<li><details><summary>{label}</summary><ul>{kids}</ul></details></li>")
         elif kids:
@@ -122,6 +135,8 @@ def build(name: str = "cara-pakai") -> str:
         "{{ALT}}": key_table("alt", labels),
         "{{CAMPUS}}": campus_list(),
         "{{RIBBON}}": ribbon_map(),
+        "{{URL_LYNK}}": web_links()["URL_LYNK"],
+        "{{URL_REPORT}}": web_links()["URL_REPORT"],
     }
     for key, value in parts.items():
         text = text.replace(key, value)
@@ -135,7 +150,29 @@ def image_uri(name: str) -> str:
     return "data:image/webp;base64," + base64.b64encode(data).decode("ascii")
 
 
+EDGE = [Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe",
+        Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Microsoft/Edge/Application/msedge.exe"]
+
+
+def print_pdf(page: Path) -> Path | None:
+    """docs/panduan/<page>.pdf next to the HTML, printed by a headless Edge with a throwaway profile (the
+    user's own Edge profile is never touched). None when Edge is missing: the add-in then opens the HTML."""
+    edge = next((e for e in EDGE if e.exists()), None)
+    if edge is None:
+        print("Edge not found: no PDF guide")
+        return None
+    out = page.with_suffix(".pdf")
+    with tempfile.TemporaryDirectory(prefix="sk-pdf-") as profile:
+        subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}",
+                        "--no-pdf-header-footer", f"--print-to-pdf={out}", page.resolve().as_uri()],
+                       check=True, capture_output=True, timeout=180)
+    return out
+
+
 if __name__ == "__main__":
     for name, (_, out) in PAGES.items():
         out.write_text(build(name), encoding="utf-8", newline="\n")
         print(f"wrote {out}")
+    pdf = print_pdf(OUT)
+    if pdf:
+        print(f"wrote {pdf}")

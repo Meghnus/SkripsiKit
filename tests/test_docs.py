@@ -1,6 +1,7 @@
 """The user guide must match the shipped behaviour: shortcut tables are generated from the key
 profiles, campus list from the format profiles, and the known limitations must be documented."""
 import json
+import re
 import sys
 
 from conftest import ROOT
@@ -89,6 +90,11 @@ def test_pages_are_self_contained():
     for name in ("cara-pakai.html", "cara-menghapus.html"):
         text = (PANDUAN / name).read_text(encoding="utf-8")
         assert text.startswith("<!doctype html>") and 'charset="utf-8"' in text
+        # the only web addresses are the two links of the Tutorial menu (support / reports), as plain links:
+        # nothing is loaded from the web
+        for url in re.findall(r'Public Const URL_\w+ As String = "([^"]+)"',
+                              (ROOT / "src" / "vba" / "modExtras.bas").read_text(encoding="ascii")):
+            text = text.replace(f'<a href="{url}">', "<a>")
         assert "http://" not in text and "https://" not in text and "<script" not in text
 
 

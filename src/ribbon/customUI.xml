@@ -148,7 +148,19 @@
         </group>
         <!-- owner 2026-11-27: Tutorial in plain sight at the right end, not inside Pengaturan -->
         <group id="grpHelp" getLabel="SK_GetLabel" imageMso="Info">
-          <button id="bTut" getLabel="SK_GetLabel" size="large" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
+          <!-- owner 2026-11-28: one split button keeps the tab as wide as before; a click opens the guide,
+               the arrow lists the guide, support (Lynk), reports / requests (form) and the version -->
+          <splitButton id="sbTut" size="large">
+            <button id="bTut" getLabel="SK_GetLabel" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
+            <menu id="mTut" itemSize="normal" imageMso="Info">
+              <button id="bTutHtml" getLabel="SK_GetLabel" imageMso="Help" onAction="SK_OnAction" tag="help.tutorial"/>
+              <button id="bTutPdf" getLabel="SK_GetLabel" imageMso="FileSaveAsPdfOrXps" onAction="SK_OnAction" tag="help.tutorialPdf"/>
+              <menuSeparator id="sepTut"/>
+              <button id="bSupport" getLabel="SK_GetLabel" imageMso="HappyFace" onAction="SK_OnAction" tag="help.support"/>
+              <button id="bReport" getLabel="SK_GetLabel" imageMso="ReviewNewComment" onAction="SK_OnAction" tag="help.report"/>
+              <button id="bUpdate" getLabel="SK_GetLabel" imageMso="Refresh" onAction="SK_OnAction" tag="help.update"/>
+            </menu>
+          </splitButton>
         </group>
       </tab>
     </tabs>

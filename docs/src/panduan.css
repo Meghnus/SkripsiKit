@@ -230,6 +230,9 @@ kbd {
   .band .grain, .band .logo, .sheet, .toc { display: none; }
   .shot img { box-shadow: none; border: 1px solid #999; }
   .band .lede, .band .meta { color: #333; }
+  .band .meta strong { color: #000; }
+  .band .meta a, .links-end a { color: #1a4fa3; }
+  .colophon { break-before: avoid; }
   .page { display: block; }
   .note { clip-path: none; border: 1px solid #999; }
 }

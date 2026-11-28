@@ -21,7 +21,7 @@ def portable_zip() -> Path:
         z.write(DIST / "SkripsiKit.dotm", "SkripsiKit/SkripsiKit.dotm")
         for name in ("install.ps1", "uninstall.ps1", "install.bat", "uninstall.bat", "eyd-lex-clean.ps1"):
             z.write(ROOT / "installer" / name, f"SkripsiKit/{name}")
-        for html in (ROOT / "docs" / "panduan").glob("*.html"):
+        for html in sorted((ROOT / "docs" / "panduan").glob("*.html")) + sorted((ROOT / "docs" / "panduan").glob("*.pdf")):
             z.write(html, f"SkripsiKit/docs/{html.name}")
         # EYD data next to install.ps1 (it copies eyd\ to %APPDATA%\SkripsiKit\eyd); the user's own
         # kamus-saya.tsv / kandidat.tsv are never shipped

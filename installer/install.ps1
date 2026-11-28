@@ -30,7 +30,7 @@ Copy-Item $dotm (Join-Path $StartupDir 'SkripsiKit.dotm') -Force
 if (Get-Command Unblock-File -ErrorAction SilentlyContinue) { Unblock-File -LiteralPath (Join-Path $StartupDir 'SkripsiKit.dotm') }
 $docs = Join-Path $here 'docs'
 if (-not (Test-Path $docs)) { $docs = Join-Path $here '..\docs\panduan' }
-if (Test-Path $docs) { Copy-Item (Join-Path $docs '*.html') (Join-Path $HomeDir 'docs') -Force }
+if (Test-Path $docs) { Copy-Item (Join-Path $docs '*.html'), (Join-Path $docs '*.pdf') (Join-Path $HomeDir 'docs') -Force -ErrorAction SilentlyContinue }
 # EYD data (rules, word lists, licences) goes to <HomeDir>\eyd. The user's own files there
 # (kamus-saya.tsv, kandidat.tsv) are never shipped and never overwritten.
 $eyd = Join-Path $here 'eyd'

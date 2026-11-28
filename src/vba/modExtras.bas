@@ -1,6 +1,12 @@
 Attribute VB_Name = "modExtras"
 Option Explicit
 
+' owner 2026-11-28: the Tutorial menu links. The Lynk page stays the same for every version (the owner
+' changes its title and download file), so "Cek Pembaruan" opens it too.
+Public Const URL_LYNK As String = "http://lynk.id/artabangun/1ok42g076g1k"
+Public Const URL_REPORT As String = "https://forms.gle/i1pGNP15GKfWbfHv6"
+Private gLastWebPage As String
+
 Public Function ExportPdf() As String
     Dim doc As Document, d As Object, folder As String, base As String, out As String, n As Long
     Set doc = ActiveDocument
@@ -154,6 +160,29 @@ Public Sub ResetSettings()
     SK_InvalidateRibbon
     Notify T("msg.reset.done")
 End Sub
+
+' The guide as PDF (tools/gen_docs.py prints it next to the HTML); without it, the HTML guide.
+Public Sub ShowTutorialPdf()
+    Dim path As String
+    path = SK_HomeDir() & "\docs\cara-pakai.pdf"
+    If FileExists(path) And Not SK_IsQuiet() Then
+        CreateObject("Shell.Application").ShellExecute path
+    Else
+        ShowTutorial
+    End If
+End Sub
+
+' Opens a web page in the default browser; quiet mode (tests, hidden Word) opens nothing.
+Public Sub OpenWebPage(ByVal url As String)
+    gLastWebPage = url
+    If SK_IsQuiet() Then Exit Sub
+    CreateObject("Shell.Application").ShellExecute url
+End Sub
+
+' Test hook: the last page OpenWebPage was asked to open.
+Public Function SK_LastWebPage() As String
+    SK_LastWebPage = gLastWebPage
+End Function
 
 Public Sub ShowTutorial()
     Dim path As String

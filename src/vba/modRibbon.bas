@@ -147,6 +147,7 @@ End Sub
 Private Function RibbonLabelText(ByVal id As String) As String
     Dim n As Long
     RibbonLabelText = T("ribbon." & id & ".label")
+    If id = "bUpdate" Then RibbonLabelText = T("ribbon.bUpdate.label", APP_VERSION)
     If id = "bEyd" Then
         n = ActiveFindingCount()
         If n > 0 Then RibbonLabelText = RibbonLabelText & T("eyd.countSuffix", n)

@@ -49,7 +49,7 @@ Public Sub SK_Run(ByVal actionId As String)
     ' shortcut list runs the row the user picks through SK_Run, which opens that action's own record
     Select Case actionId
         Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert", "chart.gantt", _
-             "help.shortcuts", "help.tutorial"
+             "help.shortcuts", "help.tutorial", "help.tutorialPdf", "help.support", "help.report", "help.update"
         Case Else: If Not IsEydAction(actionId) Then undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"
@@ -166,6 +166,9 @@ Private Sub Route(ByVal actionId As String)
         Case "settings.reset": ResetSettings
         Case "settings.resetAnswers": ResetRememberedAnswers
         Case "help.tutorial": ShowTutorial
+        Case "help.tutorialPdf": ShowTutorialPdf
+        Case "help.support", "help.update": OpenWebPage URL_LYNK
+        Case "help.report": OpenWebPage URL_REPORT
         Case "eyd.check", "eyd.panel", "eyd.toggleLive", "eyd.toggleLiveDoc", "eyd.toggleAdvanced", "eyd.toggleSkipItalic", "eyd.skipMark", "eyd.markData", "eyd.clearMarks", "eyd.lexToggle", "eyd.enableRules", "eyd.shortcut": EydRunAction actionId
         Case Else
             Notify T("msg.dispatch.unknown", actionId), True
@@ -199,7 +202,8 @@ End Function
 Private Function NeedsDocument(ByVal actionId As String) As Boolean
     Select Case actionId
         Case "addin.toggle", "settings.reset", "settings.resetAnswers", "settings.keysCtrl", "settings.keysAlt", _
-             "settings.langId", "settings.langEn", "help.shortcuts", "help.tutorial"
+             "settings.langId", "settings.langEn", "help.shortcuts", "help.tutorial", "help.tutorialPdf", _
+             "help.support", "help.report", "help.update"
             NeedsDocument = False
         Case "eyd.toggleLive", "eyd.toggleAdvanced", "eyd.toggleSkipItalic", "eyd.lexToggle", "eyd.enableRules", _
              "eyd.shortcut"

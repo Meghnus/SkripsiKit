@@ -108,7 +108,7 @@ def test_customui14_builder_keeps_the_ribbon_bytes():
 
 
 def test_version_macro(word):
-    assert word.Run("SK_Version") == "0.1.0"
+    assert word.Run("SK_Version") == "1.0"
 
 
 @pytest.mark.foreign_word

@@ -1,4 +1,4 @@
-#define AppVersion "0.1.0"
+#define AppVersion "1.0"
 
 [Setup]
 AppId={{6C1F7D2A-5B7E-4E1C-9C4B-5B1E2A9D0F11}
@@ -32,6 +32,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "..\dist\SkripsiKit.dotm"; DestDir: "{code:WordStartupDir}"; Flags: ignoreversion
 Source: "..\docs\panduan\*.html"; DestDir: "{app}\docs"; Flags: ignoreversion
+Source: "..\docs\panduan\*.pdf"; DestDir: "{app}\docs"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "SkripsiKit.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\LICENSE-APP.txt"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
 Source: "..\NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion

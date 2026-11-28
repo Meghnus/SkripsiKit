@@ -92,6 +92,10 @@ settings.keysAlt
 settings.langId
 settings.langEn
 help.tutorial
+help.tutorialPdf
+help.support
+help.report
+help.update
 eyd.check
 eyd.panel
 eyd.toggleLive
