@@ -274,3 +274,34 @@ Public Sub DoNormal()
         para.Reset
     Next para
 End Sub
+
+' Every paragraph of the main story in paragraph style st, in document order (a Find for the style: the
+' other paragraphs are never visited; reading the style of every paragraph costs seconds on a long document).
+Public Function StyleParagraphs(ByVal doc As Document, ByVal st As Style) As Collection
+    Dim c As New Collection, rng As Range, para As Paragraph, lastEnd As Long, guard As Long
+    Set rng = doc.Content
+    With rng.Find
+        .ClearFormatting
+        .Text = ""
+        .Style = st
+        .Format = True
+        .Forward = True
+        .Wrap = wdFindStop
+        .MatchWildcards = False
+    End With
+    Do While rng.Find.Execute
+        guard = guard + 1
+        BusyBreathe guard
+        If guard > 200000 Then Exit Do
+        For Each para In rng.Paragraphs
+            If para.Range.Start >= lastEnd Then
+                c.Add para
+                lastEnd = para.Range.End
+            End If
+        Next para
+        If rng.End >= doc.Content.End - 1 Then Exit Do
+        rng.Collapse wdCollapseEnd
+    Loop
+    rng.Find.ClearFormatting
+    Set StyleParagraphs = c
+End Function

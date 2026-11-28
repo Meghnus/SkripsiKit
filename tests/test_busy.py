@@ -118,7 +118,7 @@ def test_breathing_in_the_whole_document_loops():
                  "PageGen", "PageReset"):
         assert "BusyBreathe" in proc(pagenum, name), name
     toc = src("modTOC.bas")
-    for name in ("UpdateAllFields", "BlankEmptyCaptionLists"):
+    for name in ("UpdateFieldsIn", "BlankEmptyCaptionLists"):
         assert "BusyBreathe" in proc(toc, name), name
     landscape = src("modLandscape.bas")
     for name in ("TagPieces", "LandscapeNumbers", "LandscapeSuspend", "LandscapeResume", "LandscapeParts"):
@@ -133,6 +133,10 @@ def test_busy_keys_exist_in_both_languages():
 
 
 def test_update_all_fields_keeps_its_declarations():
-    body = proc(src("modTOC.bas"), "UpdateAllFields")
-    for name in ("skipped", "failed", "wasUpd", "ok", "n"):
+    text = src("modTOC.bas")
+    body = proc(text, "UpdateAllFields")
+    for name in ("skipped", "failed", "wasUpd", "n"):
         assert re.search(rf"Dim [^\n]*\b{name} As ", body), name
+    one = proc(text, "UpdateFieldsIn")                        # the per-field loop lives here now
+    for name in ("f", "ok"):
+        assert re.search(rf"Dim [^\n]*\b{name} As ", one), name

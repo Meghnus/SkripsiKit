@@ -314,21 +314,20 @@ Fail:
 End Sub
 
 Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As String = "")
-    Dim doc As Document, p As Object, label As String, r As Range, f As Field
+    Dim doc As Document, p As Object, label As String, r As Range, f As Field, it As Variant
     Set doc = ActiveDocument
     Set p = GetDocProfile(doc)
     If kind = "custom" Then label = customLabel Else label = CaptionLabel(p, kind)
     If Len(label) = 0 Then Exit Sub
-    For Each f In doc.Fields
-        If f.Type = wdFieldTOC Then
-            If InStr(1, f.Code.Text, "\c """ & SeqId(label) & """", vbTextCompare) > 0 Then
-                f.Update
-                FixTocBreaks doc
-                Notify T("msg.caption.listExists", label)
-                Exit Sub
-            End If
+    For Each it In CaptionListFields(doc)
+        Set f = it
+        If InStr(1, f.Code.Text, "\c """ & SeqId(label) & """", vbTextCompare) > 0 Then
+            f.Update
+            FixTocBreaks doc
+            Notify T("msg.caption.listExists", label)
+            Exit Sub
         End If
-    Next f
+    Next it
     Set r = Selection.Paragraphs(1).Range
     If Not IsBlankPara(Selection.Paragraphs(1)) Then
         r.InsertParagraphAfter
@@ -350,13 +349,15 @@ End Sub
 
 ' True when the document holds at least one SEQ field of this caption label.
 Public Function HasCaptionOf(ByVal doc As Document, ByVal id As String) As Boolean
-    Dim fl As Field
-    For Each fl In doc.Fields
-        If fl.Type = wdFieldSequence Then
-            If Left$(UCase$(Trim$(fl.Code.Text)), Len(id) + 4) = "SEQ " & UCase$(id) Then
-                HasCaptionOf = True
-                Exit Function
+    Dim fl As Field, seg As Variant
+    For Each seg In FieldStretches(doc)          ' not the fields inside the lists: slow to read, never SEQ
+        For Each fl In seg.Fields
+            If fl.Type = wdFieldSequence Then
+                If Left$(UCase$(Trim$(fl.Code.Text)), Len(id) + 4) = "SEQ " & UCase$(id) Then
+                    HasCaptionOf = True
+                    Exit Function
+                End If
             End If
-        End If
-    Next fl
+        Next fl
+    Next seg
 End Function
