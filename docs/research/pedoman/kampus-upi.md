@@ -43,6 +43,34 @@
 - "Nomor halaman ditulis di bagian kanan atas, kecuali pada bagian awal bab." (hlm. 36, butir 6).
 - Halaman pertama bab: bukan kanan atas (kutipan di atas); posisi penggantinya tidak disebut.
 - Bagian awal (gaya romawi/arab, posisi): tidak disebut.
+- Praktik di repository.upi.edu (dicek 2026-11-29, posisi teks nomor di PDF BAB I dan halaman judul, 7 skripsi 2024):
+  awal bab bawah tengah dan halaman lain kanan atas pada 5 skripsi (FPEB, FPIPS x2, PAUD, TEKOM); satu skripsi
+  FPMIPA (Matematika) kanan bawah di semua halaman; satu skripsi FPBS memuat dua nomor sekaligus (salah format).
+  Bagian awal: romawi kecil, bawah tengah (FPIPS, FPEB) atau kanan bawah (FPMIPA).
+- Prodi yang memakai kanan bawah memilih preset "kanan bawah, awal BAB bawah tengah" atau "kanan bawah semua"
+  di Setup Dokumen.
+
+## Edisi lebih baru (dibaca 2026-11-29 dari salinan yang diunduh pemilik)
+Aturan pemilik: yang disebut edisi terbaru menggantikan nilai lama; yang tidak disebut tetap mengikuti edisi sebelumnya.
+
+- **Pedoman Penulisan Karya Ilmiah UPI Tahun 2021** (psikopend-sps.upi.edu/wp-content/uploads/2024/01/Pedoman-KTI-UPI-2021.pdf):
+  butir format skripsi sama dengan 2019, termasuk "Nomor halaman ditulis di bagian kanan atas, kecuali pada bagian
+  awal bab." (hlm. 36, butir 6) dan margin 4-3-3-3.
+- **Pedoman Penulisan Karya Ilmiah Universitas Pendidikan Indonesia Menuju World Class University (WCU), Edisi 2024**
+  (kurtek.upi.edu/wp-content/uploads/Pedoman-Penulisan-Karya-Ilmiah-Tahun-2024-1.pdf). Tidak menyebut nomor
+  Peraturan Rektor; daftar rujukannya masih mengutip Peraturan Rektor 7867/UN40/HK/2019. Bagian "D. Aturan Teknis
+  Penulisan Skripsi, Tesis, dan Disertasi" (hlm. 26-27):
+  - "Jenis Font: Times New Roman", "Ukuran Font: 12 pt untuk isi utama." (sama).
+  - "Judul bab dan subbab biasanya lebih besar, misalnya 14 pt atau dicetak tebal." (bukan ketentuan tegas; profil
+    tetap 12 pt tebal).
+  - "Spasi Isi Utama: 1,5 spasi"; "Abstrak, Kutipan Panjang, dan Daftar Pustaka: 1 spasi" (sama dengan profil).
+  - Margin "Kiri: 4 cm", "Kanan: 3 cm", "Atas: 4 cm", "Bawah: 3 cm". **Berubah: atas 3 -> 4 cm** (profil versi 3).
+  - Nomor halaman: tidak disebut, jadi tetap kanan atas, awal bab bawah tengah (2021/2019 + praktik).
+  - Tabel: "Judul atau keterangan tabel ditempatkan di atas tabel"; gambar: "judul atau keterangan gambar dituliskan
+    di bawah gambar"; penomoran boleh mengikuti nomor bab (Tabel 2.1, Gambar 3.1) (hlm. 33-34). Sama dengan profil.
+    Contoh hlm. 34 menulis "Gambar 1: Daerah Aliran Sungai" (titik dua, tanpa nomor bab), tidak sejalan dengan
+    teksnya sendiri; profil mengikuti teks.
+  - Kutipan 40 kata atau lebih: satu spasi, menjorok sama dengan baris pertama paragraf (sama dengan 2019).
 
 ## G. Caption tabel/gambar
 - Penomoran per bab: "Nomor tabel pada daftar tabel ditulis dengan dua angka Arab ... nomor urut bab dan nomor urut tabel"; contoh "Tabel 1.5 yang berarti tabel pada Bab I nomor 5" (hlm. 20, PDF 34); "Gambar 2.3" (hlm. 21, PDF 35). Contoh hlm. 55 (PDF 69): "Tabel 1.1" dan "Gambar 1.1".

@@ -242,7 +242,7 @@ def test_recompute_and_marks_keep_the_box(word, new_doc):
     assert word.Run("SK_SetPageNumberFrom", 2, "arabic", "topRight") == 2
     land = sec_of_page(doc, 3)
     assert boxes(land) == ["topRight"] and plain_fields(land) == 0
-    assert numbers(doc)[1:] == [1, 2, 3, 4]
+    assert numbers(doc)[1:] == [2, 3, 4, 5]          # same style as the page-1 mark: the count goes on
     # no number from page 1 on: the box goes too
     assert word.Run("SK_SetPageNumberFrom", 1, "none", "none") == 1
     assert word.Run("SK_SetPageNumberFrom", 2, "none", "none") == 2

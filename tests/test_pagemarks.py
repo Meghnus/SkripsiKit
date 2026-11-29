@@ -400,7 +400,8 @@ def test_marks_survive_save_and_reopen(word, new_doc, tmp_path):
         assert marks(word) == ["2|lowerRoman|bottomCenter", "4|arabic|bottomCenter"]
         assert var(doc, "SK_Cover") == "1"
         act(word, doc, 2, "page.arabicTopRight")
-        assert shown(word, doc, 4) == (1, "arabic", "bottomCenter")        # later mark kept
+        # later mark kept; same style as the mark before it, so the count goes on (2026-11-29)
+        assert shown(word, doc, 4) == (3, "arabic", "bottomCenter")
         assert shown(word, doc, 3) == (2, "arabic", "topRight")
     finally:
         doc.Close(0)
@@ -649,3 +650,77 @@ def test_page_number_mark_after_an_inline_shape_range(word, new_doc, tmp_path):
     sec = doc.Sections(2)
     assert not sec.Headers(1).LinkToPrevious and not sec.Footers(1).LinkToPrevious
     assert sec.Headers(1).Range.Fields.Count == 1
+
+
+# ---------------- chapters at bottom centre, other pages bottom right (owner, UPI, 2026-11-29) ----------------
+
+UPI_TEXTS = ["Sampul", "Kata Pengantar", "isi kata pengantar", "Daftar Isi", "isi daftar isi",
+             "Pendahuluan", "isi bab satu", "lanjutan bab satu", "Tinjauan Pustaka", "isi bab dua",
+             "lanjutan bab dua"]
+# physical pages: 1 cover, 2 kata pengantar, 3 daftar isi, 4-5 BAB I, 6-7 BAB II
+
+
+def upi_doc(word, new_doc, presets=None):
+    doc = new_doc(UPI_TEXTS)
+    word.Run("SK_ApplySetup", json.dumps({"base": "kampus-upi", "presets": presets or {}, "overrides": {}}))
+    for i, action in ((2, "title.nonchapter"), (4, "title.nonchapter"), (6, "heading.1"), (9, "heading.1")):
+        cursor_in_para(doc, i)
+        run(word, action)
+    for i in (3, 5, 7, 8, 10, 11):
+        doc.Paragraphs(i).PageBreakBefore = i in (8, 11)
+    for i in (2, 4, 6, 9):
+        doc.Paragraphs(i).PageBreakBefore = True
+    assert pages(doc) == 7
+    word.Run("SK_SetTestAnswer", True)
+    return doc
+
+
+def test_rows_of_one_style_continue_the_count(word, new_doc):
+    """Owner: a row per BAB page (first page bottom centre, next page bottom right) restarted at 1 on
+    every row. Rows of the same style now continue; only the change from Roman to Arabic restarts."""
+    doc = upi_doc(word, new_doc)
+    rows = "2|lowerRoman|bottomCenter;4|arabic|bottomCenter;5|arabic|bottomRight;6|arabic|bottomCenter"
+    assert word.Run("SK_PageNumApply", True, rows) is True
+    got = [shown(word, doc, n) for n in range(1, 8)]
+    assert got == [None, (1, "lowerRoman", "bottomCenter"), (2, "lowerRoman", "bottomCenter"),
+                   (1, "arabic", "bottomCenter"), (2, "arabic", "bottomRight"),
+                   (3, "arabic", "bottomCenter"), (4, "arabic", "bottomCenter")]
+
+
+def test_chapter_pattern_with_bottom_right_preset(word, new_doc):
+    """Setup Dokumen "kanan bawah, awal BAB bawah tengah" + Pola BAB: first page of each BAB bottom
+    centre, every other body page bottom right, one count through all chapters."""
+    doc = upi_doc(word, new_doc, {"pagenum": "kananBawahBab"})
+    assert word.Run("SK_PageNumApply", True, "2|lowerRoman|bottomCenter;4|arabic|chapter") is True
+    got = [shown(word, doc, n) for n in range(4, 8)]
+    assert got == [(1, "arabic", "bottomCenter"), (2, "arabic", "bottomRight"),
+                   (3, "arabic", "bottomCenter"), (4, "arabic", "bottomRight")]
+    assert shown(word, doc, 2) == (1, "lowerRoman", "bottomCenter")
+
+
+def test_generator_bottom_right_chapter_layout(word, new_doc):
+    doc = upi_doc(word, new_doc)
+    assert word.Run("SK_PageGen", 1, "kananBawahBab", False, False) is True
+    got = [shown(word, doc, n) for n in range(4, 8)]
+    assert got == [(1, "arabic", "bottomCenter"), (2, "arabic", "bottomRight"),
+                   (3, "arabic", "bottomCenter"), (4, "arabic", "bottomRight")]
+
+
+def test_generator_numbers_bibliography_when_chapter_pages_have_none(word, new_doc):
+    """UII PAI: no number on a chapter's first page. The generator's "Daftar Pustaka at the bottom" part
+    used that same "none" and left the bibliography and every page after it unnumbered."""
+    doc = new_doc(["Sampul", "Kata Pengantar", "isi", "Pendahuluan", "isi bab satu", "lanjutan bab satu",
+                   "Daftar Pustaka", "rujukan", "rujukan lanjutan"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "kampus-uii-pai", "presets": {}, "overrides": {}}))
+    for i, action in ((2, "title.nonchapter"), (4, "heading.1"), (7, "title.nonchapter")):
+        cursor_in_para(doc, i)
+        run(word, action)
+    for i in (2, 4, 6, 7, 9):
+        doc.Paragraphs(i).PageBreakBefore = True
+    assert pages(doc) == 6
+    word.Run("SK_SetTestAnswer", True)
+    assert word.Run("SK_PageGen", 1, "", True, False) is True
+    assert shown(word, doc, 3) is None                       # first page of BAB I: none (UII hlm. 9-10)
+    assert shown(word, doc, 4)[2] == "bottomRight"
+    assert shown(word, doc, 5) == (3, "arabic", "bottomRight")
+    assert shown(word, doc, 6) == (4, "arabic", "bottomRight")

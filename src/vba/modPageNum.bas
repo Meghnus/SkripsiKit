@@ -835,6 +835,21 @@ Private Function SectionHasNumber(ByVal sec As Section) As Boolean
     Next i
 End Function
 
+' A mark starts again at 1 only where the number style changes: the first numbered mark, or one whose
+' style differs from the last numbered mark before it. Marks of the same style continue the count, so
+' a row per BAB (first page bottom centre, next page bottom right, ...) keeps 1, 2, 3 across chapters.
+' Marks without numbers are skipped: unnumbered pages still count, as Word counts them.
+Private Function MarkRestarts(ByVal marks As Collection, ByVal gov As Variant) As Boolean
+    Dim k As Long, r As Variant, prevStyle As String
+    If gov(3) = "none" Then Exit Function
+    For k = 1 To marks.Count
+        r = marks(k)
+        If r(0) = gov(0) Then Exit For
+        If r(3) <> "none" Then prevStyle = CStr(r(3))
+    Next k
+    MarkRestarts = (prevStyle <> CStr(gov(3)))
+End Function
+
 Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmarked As Boolean = False)
     Dim m As Collection, sec As Section, gov As Variant, p As Object, k As Long
     Dim oddEven As Boolean, marked() As Boolean, wasOddEven As Boolean
@@ -849,7 +864,7 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
         gov = GoverningMark(m, sec.Index)
         If Not IsEmpty(gov) Then
             marked(sec.Index) = True
-            ApplyMark doc, sec, CStr(gov(3)), CStr(gov(4)), (gov(2) = sec.Index), p
+            ApplyMark doc, sec, CStr(gov(3)), CStr(gov(4)), (gov(2) = sec.Index) And MarkRestarts(m, gov), p
             If gov(4) = "outside" And gov(3) <> "none" Then oddEven = True
         ElseIf Not keepUnmarked Then
             ClearSectionNumbers sec
@@ -1169,7 +1184,11 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
 
     DeletePageMarks doc, True          ' the generator owns the whole layout: no "from this page" marks left
     Set spec = GetDocSpec(doc)
-    spec("presets")("pagenum") = layout
+    If Len(layout) = 0 Then
+        If spec("presets").Exists("pagenum") Then spec("presets").Remove "pagenum"      ' follow the profile
+    Else
+        spec("presets")("pagenum") = layout
+    End If
     SetDocSpec doc, spec
     Set p = GetDocProfile(doc)
 
@@ -1208,7 +1227,13 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         ElseIf biblioIdx > 0 And sec.Index >= biblioIdx Then    ' Daftar Pustaka and every section after it (M12)
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
-            PutPageNumber sec, HF_PRIMARY, firstPos
+            ' "no number on a chapter's first page" (UII, UNAIR, UNDIP) is about BAB pages: the
+            ' bibliography and appendices still carry numbers, at the body position
+            If firstPos = "none" Then
+                PutPageNumber sec, HF_PRIMARY, PStr(p, "pageNumbers.body.position", "topRight")
+            Else
+                PutPageNumber sec, HF_PRIMARY, firstPos
+            End If
             SetNumbering sec, "arabic", False
         ElseIf OpensWithTitle(doc, sec) Then
             FormatBodySection sec, p, (sec.Index = chapIdx)

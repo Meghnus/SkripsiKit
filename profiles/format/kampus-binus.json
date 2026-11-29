@@ -1,7 +1,7 @@
 {
   "id": "kampus-binus",
   "extends": "umum",
-  "version": 1,
+  "version": 2,
   "name": "BINUS University - Akuntansi",
   "nameEn": "BINUS University - Accounting",
   "source": "Pedoman Penulisan Skripsi Akuntansi BINUS 2016",
@@ -29,5 +29,8 @@
     "2": {
       "gapAfter": 1
     }
+  },
+  "captions": {
+    "numbering": "sequential"
   }
 }

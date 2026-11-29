@@ -107,5 +107,5 @@ def test_presets_json_groups():
     assert set(presets["spacing"]) == {"1.5", "2", "1"}
     assert set(presets["margin"]) == {"4-3-4-3", "3-3-4-3", "3-3-3-3", "cermin"}
     assert set(presets["caption"]) == {"perChapter", "sequential", "romanChapter", "apa"}
-    assert set(presets["pagenum"]) == {"kananAtas", "bawahTengah", "kananBawah"}
+    assert set(presets["pagenum"]) == {"kananAtas", "bawahTengah", "kananBawah", "kananBawahBab"}
     assert set(presets["underHeading"]) == {"margin", "headingText"}

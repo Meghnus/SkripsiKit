@@ -76,7 +76,10 @@ def test_welcome_and_pagegen_combos_show_names(word, new_doc):
     w = word.Run("SK_FormProbe", "welcome").split("|")
     assert w[1] == "umum" and " - " not in w[0] and not w[0].startswith("umum")
     g = word.Run("SK_FormProbe", "pagegen").split("|")
-    assert g[1] == "kananAtas" and g[0].startswith("Kanan atas") and "kananAtas" not in g[0]
+    assert g[1] == "" and g[0].startswith("Ikuti profil")            # a campus rule is not overridden
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {"pagenum": "kananBawahBab"}, "overrides": {}}))
+    g = word.Run("SK_FormProbe", "pagegen").split("|")
+    assert g[1] == "kananBawahBab" and g[0].startswith("Kanan bawah") and "kananBawahBab" not in g[0]
 
 
 def test_welcome_has_no_empty_band_between_text_and_radios(word, new_doc):

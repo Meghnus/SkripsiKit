@@ -158,7 +158,8 @@ Private Sub UserForm_Initialize()
         "apa - " & T("form.frmSetup.caption.apa")), PresetOf(spec, "caption"), True
     FillCombo cboPage, Array("kananAtas - " & T("form.frmSetup.pagenum.kananAtas"), _
         "bawahTengah - " & T("form.frmSetup.pagenum.bawahTengah"), _
-        "kananBawah - " & T("form.frmSetup.pagenum.kananBawah")), PresetOf(spec, "pagenum"), True
+        "kananBawah - " & T("form.frmSetup.pagenum.kananBawah"), _
+        "kananBawahBab - " & T("form.frmSetup.pagenum.kananBawahBab")), PresetOf(spec, "pagenum"), True
     FillCombo cboUnder, Array("margin - " & T("form.frmSetup.underHeading.margin"), _
         "headingText - " & T("form.frmSetup.underHeading.headingText")), PresetOf(spec, "underHeading"), True
     FillCombo cboHeadBold, Array("ya - " & T("form.frmSetup.headBold.ya"), _

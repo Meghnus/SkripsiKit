@@ -1,7 +1,7 @@
 {
   "id": "kampus-ipb",
   "extends": "umum",
-  "version": 2,
+  "version": 3,
   "name": "IPB University (pedoman universitas)",
   "nameEn": "IPB University (university guideline)",
   "source": "Pedoman Penulisan Karya Ilmiah IPB edisi 4, 2019",
@@ -44,6 +44,9 @@
     "body": {
       "position": "topRight",
       "chapterFirstPage": "topRight"
+    },
+    "front": {
+      "position": "topRight"
     }
   },
   "research": "docs/research/pedoman/kampus-ipb.md",

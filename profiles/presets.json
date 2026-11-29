@@ -47,6 +47,7 @@
   "pagenum": {
     "kananAtas": { "pageNumbers": { "body": { "position": "topRight", "chapterFirstPage": "bottomCenter" } } },
     "bawahTengah": { "pageNumbers": { "body": { "position": "bottomCenter", "chapterFirstPage": "bottomCenter" } } },
-    "kananBawah": { "pageNumbers": { "body": { "position": "bottomRight", "chapterFirstPage": "bottomRight" } } }
+    "kananBawah": { "pageNumbers": { "body": { "position": "bottomRight", "chapterFirstPage": "bottomRight" } } },
+    "kananBawahBab": { "pageNumbers": { "body": { "position": "bottomRight", "chapterFirstPage": "bottomCenter" } } }
   }
 }

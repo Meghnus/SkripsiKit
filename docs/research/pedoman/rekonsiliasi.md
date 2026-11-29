@@ -302,6 +302,14 @@ Catatan: aturan tertulis tidak menyebut pemisah per bab; penomoran berurutan dia
 
 ## Usulan JSON
 
+Audit 2026-11-29: tiga fragmen di bawah ternyata belum masuk profil dan kini diterapkan: BINUS
+`captions.numbering` sequential, UB FT `captions.align` left, IPB `pageNumbers.front.position` topRight (IPB hlm. 138
+butir 3 dibaca ulang: "Nomor halaman diketik di pojok atas kanan", tanpa pengecualian bagian awal). Edisi baru:
+UPI 2021/2024 (lihat kampus-upi.md); UIN SGD Pascasarjana punya edisi 2023 dan 2024 di pps.uinsgd.ac.id dengan teks
+nomor halaman, margin, spasi, dan inden yang sama; kampus lain tidak ditemukan edisi yang lebih baru. Generator nomor
+halaman kini mengikuti profil secara bawaan, dan Daftar Pustaka tetap bernomor (posisi isi) pada profil yang halaman
+pertama babnya tanpa nomor (UII, UNAIR, UNDIP). UNAIR: "Lampiran tanpa nomor halaman" belum punya kunci profil.
+
 Setiap fragmen digabung (deep merge) ke `kampus-*.json` yang bersangkutan. Hanya kunci yang berubah. Rekomendasi bertanda (sedang) di tabel di atas ikut dimasukkan; hapus baris yang ditolak pemilik.
 
 ### kampus-binus

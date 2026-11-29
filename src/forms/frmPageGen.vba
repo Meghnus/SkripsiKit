@@ -1,7 +1,7 @@
 Option Explicit
 
 Private Sub UserForm_Initialize()
-    Dim lines() As String, i As Long, parts() As String, text As String
+    Dim lines() As String, i As Long, parts() As String, text As String, spec As Object, cur As String
     ApplyFormCaptions Me
     text = SK_TitleListText()
     If Len(text) > 0 Then
@@ -11,10 +11,22 @@ Private Sub UserForm_Initialize()
             lstTitles.AddItem parts(2)           ' BAB rows already start with their number (B11)
         Next i
     End If
+    ' "" = the document profile's own positions (a campus guide's rule); a Setup Dokumen choice is preselected
+    AddIdItem cboLayout, "", T("form.frmPageGen.layout.follow")
     AddIdItem cboLayout, "kananAtas", T("form.frmPageGen.layout.kananAtas")
     AddIdItem cboLayout, "bawahTengah", T("form.frmPageGen.layout.bawahTengah")
     AddIdItem cboLayout, "kananBawah", T("form.frmPageGen.layout.kananBawah")
+    AddIdItem cboLayout, "kananBawahBab", T("form.frmPageGen.layout.kananBawahBab")
     cboLayout.ListIndex = 0
+    Set spec = GetDocSpec(ActiveDocument)
+    If spec.Exists("presets") Then
+        If TypeName(spec("presets")) = "Dictionary" Then
+            If spec("presets").Exists("pagenum") Then cur = CStr(spec("presets")("pagenum"))
+        End If
+    End If
+    For i = 0 To cboLayout.ListCount - 1
+        If Len(cur) > 0 And CStr(cboLayout.List(i, 0)) = cur Then cboLayout.ListIndex = i
+    Next i
     chkBiblio.Value = True
     lblNote.Caption = T("form.frmPageGen.lblNote")
 End Sub

@@ -59,11 +59,14 @@ RESOLVED = [
     ("kampus-ipb", "pageNumbers.body.position", "topRight"),
     ("kampus-ipb", "pageNumbers.body.chapterFirstPage", "topRight"),
     ("kampus-ipb", "pageNumbers.front.style", "lowerRoman"),
+    ("kampus-ipb", "pageNumbers.front.position", "topRight"),        # hlm. 138 butir 3
+    ("kampus-binus", "captions.numbering", "sequential"),            # contoh hlm. 15-16
+    ("kampus-ub-ft", "captions.align", "left"),                      # hlm. PDF 31-32
     # UGM FIB
     ("kampus-ugm-fib", "body.lineSpacing", 2), ("kampus-ugm-fib", "captions.numbering", "sequential"),
     ("kampus-ugm-fib", "captions.figurePosition", "above"), ("kampus-ugm-fib", "page.margin.left", 4),
     # UPI
-    ("kampus-upi", "page.margin.top", 3), ("kampus-upi", "page.margin.left", 4),
+    ("kampus-upi", "page.margin.top", 4), ("kampus-upi", "page.margin.left", 4),
     ("kampus-upi", "captions.style", "apa"), ("kampus-upi", "captions.align", "left"),
     ("kampus-upi", "captions.labelBold", True), ("kampus-upi", "captions.numbering", "perChapter"),
     # ITS
