@@ -100,8 +100,9 @@ def gen_embedded(files: dict[str, str], module: str = "modEmbedded", getter: str
     for key, fn in names.items():
         out.append(f'        Case "{key}": {getter} = {fn}()')
     out += [f'        Case Else: {getter} = ""', "    End Select", "End Function", ""]
-    out += [f"Public Function {keys_fn}() As String",
-            f'    {keys_fn} = "{"|".join(names)}"', "End Function", ""]
+    out += [f"Public Function {keys_fn}() As String", "    Dim s As String"]
+    out += [f'    s = s & "{chunk}"' for chunk in _vba_chunks("|".join(names))]   # VBA lines stop at 1023
+    out += [f"    {keys_fn} = s", "End Function", ""]
     return "\r\n".join(out) + "\r\n"
 
 

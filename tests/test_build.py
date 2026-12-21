@@ -212,6 +212,16 @@ def test_large_resource_split():
     assert json.loads(_vba_value(funcs, keys["eyd/kecil"])) == {"a": 1}
 
 
+def test_embedded_lines_fit_vba():
+    """Every generated line stays under VBA's 1023-character limit, the key list too: with dozens of campus
+    profiles one keys line no longer fit and Word refused to save the project."""
+    files = {f"format/kampus-profil-nomor-{i:03d}": '{"a": 1}' for i in range(200)}
+    text = build.gen_embedded(files)
+    assert max(len(ln) for ln in text.split("\r\n")) < 1023
+    funcs = _vba_functions(text)
+    assert _vba_value(funcs, "SK_EmbeddedKeys").split("|") == sorted(files)
+
+
 def test_eyd_data_embedded():
     """F44: EYD data lives in its own generated module; the embedded baku is slim."""
     gen = ROOT / "build" / "gen"
