@@ -623,6 +623,7 @@ Public Function SetupFieldValues(ByVal base As String, ByVal presets As Object) 
     d("label") = PStr(p, "numbering.chapterLabel", "BAB")
     d("paper") = PStr(p, "page.paper", "A4")
     d("headBold") = ""                                          ' "" = follow the profile (B2)
+    d("footnote") = ""                                          ' "" = follow the profile (footnote.restart)
     Set SetupFieldValues = d
 End Function
 
@@ -643,6 +644,7 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
     For i = 2 To 6                                        ' B2: the dialog owns levels 2-6 bold
         RemovePath ov, "headings." & i & ".bold"
     Next i
+    RemovePath ov, "footnote.restart"                     ' the dialog owns the footnote numbering choice
     If presets.Exists("numbering") Then RemovePath ov, "numbering.chapterNumber"
     Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing))
     s = Trim$(CStr(vals("font")))
@@ -667,6 +669,11 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
                 SetPath ov, "headings." & i & ".bold", (s = "ya")
             End If
         Next i
+    End If
+    ' "Catatan kaki": "" follows the profile; continuous / perChapter is written where it differs
+    If vals.Exists("footnote") Then s = Trim$(CStr(vals("footnote"))) Else s = ""
+    If s = "continuous" Or s = "perChapter" Then
+        If s <> PStr(p, "footnote.restart", "continuous") Then SetPath ov, "footnote.restart", s
     End If
     Set BuildSetupSpec = NewSpec(base, CloneObj(presets), ov)
     DropStaleNumberFormats doc, BuildSetupSpec, ov
@@ -713,6 +720,30 @@ Public Function SetupHeadBoldChoice(ByVal spec As Object) As String
             Exit Function
         End If
     Next i
+End Function
+
+' The "Catatan kaki" choice a document spec holds: its footnote.restart override, "" = follow the profile.
+Public Function SetupFootnoteChoice(ByVal spec As Object) As String
+    Dim v As Variant
+    If Not spec.Exists("overrides") Then Exit Function
+    If TypeName(spec("overrides")) <> "Dictionary" Then Exit Function
+    v = ProfileGet(spec("overrides"), "footnote.restart")
+    If Not (IsEmpty(v) Or IsNull(v)) Then SetupFootnoteChoice = CStr(v)
+End Function
+
+' Test hook: the spec Setup builds for profileId with the "Catatan kaki" choice ("" / continuous /
+' perChapter), other fields default.
+Public Function SK_SetupSpecFootnote(ByVal profileId As String, ByVal choice As String) As String
+    Dim presets As Object, vals As Object
+    Set presets = CreateObject("Scripting.Dictionary")
+    Set vals = SetupFieldValues(profileId, presets)
+    vals("footnote") = choice
+    SK_SetupSpecFootnote = JsonConverter.ConvertToJson( _
+        BuildSetupSpec(ActiveDocument, profileId, presets, vals))
+End Function
+
+Public Function SK_FootnoteChoiceOf(ByVal specJson As String) As String
+    SK_FootnoteChoiceOf = SetupFootnoteChoice(JsonConverter.ParseJson(specJson))
 End Function
 
 Public Function SK_HeadBoldChoiceOf(ByVal specJson As String) As String

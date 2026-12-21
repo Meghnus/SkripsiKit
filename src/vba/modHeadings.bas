@@ -232,6 +232,8 @@ Public Sub DoHeading(ByVal level As Long)
             If wasBlank Then CaretToTitle para
         End If
     Next para
+    ' footnote.restart "perChapter": a new BAB opens its own section (modFootnotes)
+    If level = 1 Then ApplyFootnoteNumbering ActiveDocument
 End Sub
 
 Public Sub DoNonChapter()

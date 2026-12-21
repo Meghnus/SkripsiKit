@@ -650,6 +650,7 @@ Public Function LandscapePages(ByVal doc As Document, ByVal pageText As String, 
     Else
         LandscapeNumbers doc
     End If
+    MidChapterNotice SyncFootnoteNumbers(doc)            ' a page inside a chapter: its footnote count
     If toLandscape Then
         Notify T("msg.land.done", RangesText(lo, hi, n))
     Else

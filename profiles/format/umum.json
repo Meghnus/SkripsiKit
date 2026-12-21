@@ -43,7 +43,7 @@
   "table": { "size": 12, "lineSpacing": 1.0 },
   "blockQuote": { "lineSpacing": 1.0, "leftIndent": 1.27, "spaceBefore": 12, "spaceAfter": 12 },
   "bibliography": { "lineSpacing": 1.0, "hanging": 1.27, "spaceAfter": 12 },
-  "footnote": { "size": 10, "lineSpacing": 1.0 },
+  "footnote": { "size": 10, "lineSpacing": 1.0, "restart": "continuous", "firstLineIndent": 0, "hanging": 0, "spaceAfter": 0 },
   "abstract": { "lineSpacing": 1.0 },
   "toc": { "depth": 3 },
   "pageNumbers": {

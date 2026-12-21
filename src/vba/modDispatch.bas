@@ -104,6 +104,7 @@ Private Sub Route(ByVal actionId As String)
         Case "numbering.update"
             EnsureStyles ActiveDocument, True
             RepairChapterFields ActiveDocument
+            MidChapterNotice ApplyFootnoteNumbering(ActiveDocument)   ' chapter sections, footnote starts
             If CoverTitlePass(ActiveDocument) Then RefreshTocs ActiveDocument
         Case "section.break": DoSectionBreak
         Case "page.roman": DoPageMark "lowerRoman", "front"
@@ -353,6 +354,7 @@ Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     If wasOwn And Not OwnNumbering(ActiveDocument) Then RenumberTitles ActiveDocument   ' no "BAB I BAB I"
     undoOpen = BeginUndo("setup.open")
     ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
+    MidChapterNotice ApplyFootnoteNumbering(ActiveDocument)  ' footnote.restart (modFootnotes)
     SK_ApplySetupSafe = True
 Done:
     On Error Resume Next

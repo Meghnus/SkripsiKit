@@ -413,6 +413,7 @@ Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As
     EnsureStyles doc
     undoOpen = BeginUndo("remap.headings")
     RemapApply doc, items
+    ApplyFootnoteNumbering doc                          ' new chapters: their own footnote count
     If undoOpen Then EndUndo
     BusyEnd
     busyOn = False                                      ' the Fail path must not end it a second time

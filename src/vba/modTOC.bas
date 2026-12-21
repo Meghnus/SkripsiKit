@@ -288,6 +288,7 @@ Public Sub UpdateAllFields(ByVal doc As Document)
     On Error GoTo Cleanup
     If AnyListLocked(doc) Then mLockState = 2 Else mLockState = 1
     CoverTitlePass doc                          ' the Daftar Isi below then drops the cover title
+    SyncFootnoteNumbers doc                     ' per-chapter footnote starts after notes were added
     For Each story In doc.StoryRanges
         If story.StoryType = wdMainTextStory Then
             On Error Resume Next

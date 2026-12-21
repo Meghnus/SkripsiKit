@@ -212,6 +212,7 @@ Public Sub DoSectionBreak()
     Selection.Collapse wdCollapseStart
     Selection.InsertBreak wdSectionBreakNextPage
     UnlinkSection Selection.Sections(1)
+    MidChapterNotice SyncFootnoteNumbers(ActiveDocument)   ' the new section: its chapter's footnote count
     ContinueAsBody Selection.Paragraphs(1)      ' break typed after a centred title (task 8b)
 End Sub
 
@@ -492,12 +493,14 @@ Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothi
         ' later mark command does not undo the chapter numbering (and earlier marks stay)
         SetMarkAtSection doc, chapters(1).Range.Sections(1), "arabic", "chapter"
         RecomputePageNumbers doc, True
+        SyncFootnoteNumbers doc
         Exit Sub
     End If
     For i = chapters.Count To 1 Step -1                ' last to first: see LAST_TO_FIRST
         FormatBodySection chapters(i).Range.Sections(1), p, (i = 1)
     Next i
     LandscapeNumbers doc
+    SyncFootnoteNumbers doc                            ' sections made here: footnote starts (modFootnotes)
 End Sub
 
 ' ---------- page-number marks: numbers "from this page on" (round 3) ----------
@@ -764,6 +767,7 @@ Public Function SetPageNumberFrom(ByVal doc As Document, ByVal pageNo As Long, B
     SetMarkAtSection doc, anchor.Sections(1), style, position
     If position = "chapter" Then SplitChaptersInMarkRange doc, anchor.Sections(1).Range.Start
     RecomputePageNumbers doc, True
+    SyncFootnoteNumbers doc                            ' sections made here: footnote starts (modFootnotes)
     SetPageNumberFrom = pageNo
 End Function
 
@@ -1252,6 +1256,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         End If
     Next i
     LandscapeNumbers doc
+    SyncFootnoteNumbers doc                            ' sections made here: footnote starts (modFootnotes)
     PageGen = True
 End Function
 

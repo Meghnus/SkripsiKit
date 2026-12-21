@@ -21,7 +21,7 @@ Private Const DOCVAR_HEADNUM As String = "SkripsiKit.HeadingNumbers"
 ' "1" = the "turn automatic title numbers on?" question (OfferAutoNumbering) was answered or not needed.
 Private Const DOCVAR_OWNASKED As String = "SkripsiKit.NumbersAsked"
 ' Bump whenever style-producing code changes (styles, list templates, page setup).
-Private Const STYLE_SCHEMA As String = "12"
+Private Const STYLE_SCHEMA As String = "13"
 Private Const WD_COLOR_AUTO As Long = -16777216
 
 Private mTestChoice As String       ' quiet-mode answer of the old-document dialog ("" = via Ask)
@@ -88,6 +88,7 @@ Public Sub SK_ApplySetup(ByVal specJson As String)
     SetDocSpec ActiveDocument, spec
     EnsureStyles ActiveDocument, True
     ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
+    MidChapterNotice ApplyFootnoteNumbering(ActiveDocument)
 End Sub
 
 Public Sub SK_EnsureStylesActive()
@@ -728,9 +729,20 @@ Private Sub ApplyAuxStyles(ByVal doc As Document, ByVal p As Object)
     SetLineSpacing st.ParagraphFormat, PNum(p, "captions.lineSpacing", 1)
     st.NextParagraphStyle = doc.Styles(ST_BODY_PREFIX & 1).NameLocal   ' Enter after a caption: body text (8b)
 
+    ' note text: hanging > 0 keeps the number at the margin and the wrapped lines under the text,
+    ' else a first-line indent (UNAIR FH 1,5 cm, UIN Jakarta FSH 1,27 cm); spacing between the notes
     Set st = doc.Styles(wdStyleFootnoteText)
     BaseFont st, p, PNum(p, "footnote.size", 10)
-    st.ParagraphFormat.FirstLineIndent = 0
+    With st.ParagraphFormat
+        If PNum(p, "footnote.hanging", 0) > 0 Then
+            .LeftIndent = CmToPt(PNum(p, "footnote.hanging", 0))
+            .FirstLineIndent = -CmToPt(PNum(p, "footnote.hanging", 0))
+        Else
+            .LeftIndent = 0
+            .FirstLineIndent = CmToPt(PNum(p, "footnote.firstLineIndent", 0))
+        End If
+        .SpaceAfter = PNum(p, "footnote.spaceAfter", 0)
+    End With
     SetLineSpacing st.ParagraphFormat, PNum(p, "footnote.lineSpacing", 1)
 
     For i = 1 To 9
