@@ -330,8 +330,18 @@ Public Sub InsertCaptionList(ByVal kind As String, Optional ByVal customLabel As
     Next it
     Set r = Selection.Paragraphs(1).Range
     If Not IsBlankPara(Selection.Paragraphs(1)) Then
-        r.InsertParagraphAfter
-        Set r = Selection.Paragraphs(1).Next.Range
+        If Right$(r.Text, 1) = Chr$(12) Then
+            ' a title that ends its section ("DAFTAR GAMBAR" before a chapter section, footnotes per
+            ' chapter or Otomatis per BAB): a paragraph added after it would open the next section, and
+            ' the list would land on the chapter's first page. The new paragraph stays before the break.
+            r.MoveEnd wdCharacter, -1
+            r.Collapse wdCollapseEnd
+            r.InsertParagraphAfter
+            r.Collapse wdCollapseEnd
+        Else
+            r.InsertParagraphAfter
+            Set r = Selection.Paragraphs(1).Next.Range
+        End If
     End If
     ' like InsertToc: the paragraph that receives the list must not keep a title style (a blank
     ' paragraph typed after "DAFTAR GAMBAR" is still SK Judul Non-Bab with page-break-before: the list

@@ -133,6 +133,23 @@ def test_section_inside_a_later_chapter_is_reported(word, new_doc):
     assert msg.startswith("1 catatan kaki ada di section di tengah bab")
 
 
+def test_list_of_figures_stays_before_the_chapter_section(word, new_doc):
+    """Per-chapter notes make BAB I a section at once, so "DAFTAR GAMBAR" just before it ends with the
+    section break: the list goes under that title, not onto BAB I's first page."""
+    doc = new_doc(["DAFTAR GAMBAR", "Pendahuluan", "isi satu", "gambar"])
+    setup(word, restart="perChapter")
+    apply(word, doc, [(1, "title.nonchapter"), (2, "heading.1"), (4, "caption.figure")])
+    assert doc.Sections.Count == 2
+    r = doc.Paragraphs(1).Range
+    r.MoveEnd(1, -1)
+    r.Collapse(0)
+    r.Select()                                              # end of the title, as after clicking there
+    run(word, "list.figures")
+    assert doc.TablesOfFigures.Count == 1
+    assert doc.TablesOfFigures(1).Range.Sections(1).Index == 1
+    assert doc.Sections(2).Range.Paragraphs(1).Style.NameLocal == doc.Styles(-2).NameLocal
+
+
 def page_layout(doc):
     return ([n for _, n in rendered(doc)], fields_by_section(doc),
             [(s.PageSetup.DifferentFirstPageHeaderFooter, s.Headers(1).PageNumbers.RestartNumberingAtSection)
