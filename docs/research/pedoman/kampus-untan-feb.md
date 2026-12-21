@@ -2,7 +2,7 @@
 
 - Judul dokumen: Pedoman Penulisan Karya Akhir Fakultas Ekonomi dan Bisnis Universitas Tanjungpura Tahun 2019 (skripsi, tesis, disertasi), 2019.
 - URL resmi: https://feb.untan.ac.id/wp-content/uploads/2022/10/2019-Pedoman-Penulisan-Karya-Akhir-FEB1.pdf (ditautkan dari https://feb.untan.ac.id/pedoman/)
-- Lingkup: fakultas (Fakultas Ekonomi dan Bisnis UNTAN).
+- Lingkup: fakultas (Fakultas Ekonomi dan Bisnis UNTAN). Prodi Ekonomi Pembangunan punya panduan tugas akhir sendiri (artikel, 2022): profil kampus-untan-feb-ep.
 - Repositori: https://repository.untan.ac.id; contoh: skripsi (2025, S1 Akuntansi, "Pengaruh Employability Skills..."): cocok  -  A4, Times New Roman 12, margin kiri 4 / kanan 2,79 / atas 4,21 cm, judul "BAB I / PENDAHULUAN", "1.1 Latar Belakang", spasi isi 1,5 (langkah 20,7 pt); skripsi (2024, S1 Akuntansi, "Determinan Penyebab Perilaku Konsumtif..."): cocok  -  A4, Times New Roman 12, margin kiri 4 / kanan 2,88 / atas 3,99 cm, "BAB I / PENDAHULUAN", "1.1. Latar Belakang", spasi isi 1,5 (langkah 21,0 pt). Berkas penuh kedua skripsi merespons HTTP 401; yang diperiksa adalah berkas "Cover-Bab1" yang disediakan repository (berisi sampul s.d. Bab I). Daftar isi pada berkas 2025 memakai Calibri 11 (bukan isi naskah).
 - Catatan halaman: "hlm." = nomor cetak; "PDF" = nomor halaman berkas.
 - Nilai yang tidak disebut pedoman diwarisi dari profil Umum (extends umum).

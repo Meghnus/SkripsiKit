@@ -48,6 +48,7 @@ Baris catatan riset awal yang dibuang (kutipan tidak ada di pedoman, atau tidak 
 - Nomor tabel dan gambar berurutan di seluruh skripsi (sequential); judul rata kiri. Gaya miring judul tabel/gambar belum punya kunci.
 - Nomor halaman isi di tengah bawah. Isi tabel 1,5 spasi.
 - Skripsi PGSD 2024 di repositori mendahului pedoman 2026 (margin atas 3 cm, indentasi 1,27 cm); pedoman 2026 tetap dipakai.
+- Praktik repositori (diukur 2026-12-22): 8 skripsi PGSD dan BK 2023-2026; margin atas 3,0-3,2 cm pada 8/8 dan nomor halaman lanjutan kanan atas pada 3/3 yang terukur penuh (2026). Teks pedoman 2026 tegas ("Tepi atas: 4 cm", hlm. 33, PDF 39; "Nomor halaman di bawah tengah, dua spasi di bawah baris terakhir teks", hlm. 34, PDF 40), jadi profil tetap atas 4 cm dan nomor bawah tengah (dicek ulang 2026-12-22).
 
 ## Aturan tanpa kunci profil
 

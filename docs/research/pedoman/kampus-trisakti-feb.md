@@ -5,6 +5,7 @@
 - Lingkup: Fakultas Ekonomi dan Bisnis; tidak ada pedoman format tingkat universitas.
 - Konvensi halaman: hlm. cetak = PDF - 7.
 - Repositori (cek 2026-12): repository.trisakti.ac.id: dua skripsi Akuntansi 2025 - A4, kiri 4 / kanan 2,5 cm, TNR 12, spasi 2, BAB I tengah tebal; subbab 1.1 masih rata kiri.
+- Praktik repositori (diukur 2026-12-22): 6 skripsi Manajemen/Akuntansi 2024-2026; A4 6/6, spasi 2 6/6, kiri 4 cm 5/6, kanan 2,5 cm 5/6; judul subbab rata kiri 5/6 (yang keenam tengah, bernomor huruf A.).
 - Verifikasi: setiap nilai di bawah dicocokkan dengan teks PDF pada halaman yang disebut (2026-12-22). Nilai yang tidak disebut pedoman diwarisi dari profil Umum.
 
 ## Nilai profil
@@ -21,6 +22,7 @@
 | numbering.chapterLabel / chapterNumber | "BAB" / roman | PDF 21 (hlm. 14): "Setiap bab diberi nomor urut dengan angka Romawi besar, ditulis simetris di tengah atas judul bab yang bersangkutan." |
 | numbering.chapterTitleOnNewLine | true | PDF 36 (hlm. 29): " di atas " |
 | headings.1 | 12 pt, tebal (contoh), kapital, tengah, halaman baru | PDF 20 (hlm. 13): "Judul bab harus diketik pada halaman baru dengan huruf kapital, diatur simetris di tengah, dan tidak diakhiri dengan tanda titik. Bila judul bab ..." |
+| headings.2.align | center | PDF 20 (hlm. 13): "iii. Judul subbab ditulis simetris di tengah. Semua kata dimulai dengan huruf besar, kecuali kata penghubung dan kata depan, tanpa diakhiri dengan titik."; PDF 36 (hlm. 29, Lampiran 10): "Subjudul ditulis simetris di tengah." |
 | headings.3 | 12 pt, kiri, Title Case (KONFLIK dgn contoh), tebal atau garis bawah | PDF 20 (hlm. 13): "Judul subsubbab diketik mulai dari batas tepi kiri dan diberi garis bawah atau dicetak tebal. Semua kata dimulai dengan huruf besar, kecuali kata ..." |
 | captions.numbering | perChapter | PDF 21 (hlm. 14): "Tabel dan gambar diberi nomor sesuai Bab-nya, bukan dengan angka berurutan dari Bab I sampai Bab V." |
 | captions.align | center | PDF 22 (hlm. 15): "Nomor tabel ditulis di tengah (sesuai dengan Bab). Judul tabel ditulis di bawah nomor tabel." |
@@ -35,7 +37,7 @@
 
 ## Ambigu dan pilihan
 
-- Subbab: aturan 2025/2026 menulis "Judul subbab ditulis simetris di tengah"; skripsi 2025 masih rata kiri. Aturan tertulis menang -> headings.2.align center.
+- Subbab: aturan 2025/2026 menulis "Judul subbab ditulis simetris di tengah" (PDF 20) dan mengulanginya di Lampiran 10 (PDF 36); contoh di halaman yang sama mencetak "1.1 Sub Judul" di margin kiri, dan 5 dari 6 skripsi 2024-2026 menulis subbab rata kiri. Teks aturan menang atas contoh dan praktik -> headings.2.align center (dicek ulang 2026-12-22).
 - Subsubbab: aturan menulis "Semua kata dimulai dengan huruf besar", catatan contoh menulis hanya huruf pertama -> aturan menang, headings.3.case title; tebal atau garis bawah -> tebal (warisan Umum).
 - Kertas ditulis "A4 ... 21 cm x 28 cm": angka bertentangan dengan A4; skripsi repositori A4 -> A4.
 - Inden paragraf di bawah judul ("ketikan ke-6"): firstLineIndent 1,27 warisan Umum; opsi inden setelah judul belum ada di mesin.
@@ -45,6 +47,3 @@
 
 - Baris pertama teks berjarak sepuluh spasi tunggal dari tepi atas kertas (hlm. PDF 19 / cetak 12).
 
-## Nilai yang tidak dipakai
-
-- headings.2: kutipan catatan riset tidak ditemukan utuh pada halaman PDF; tidak dijadikan nilai.

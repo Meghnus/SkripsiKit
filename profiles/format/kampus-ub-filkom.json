@@ -17,7 +17,9 @@
   },
   "numbering": {
     "preset": "bab-arab",
-    "chapterNumber": "arabic"
+    "chapterNumber": "arabic",
+    "chapterSuffix": "",
+    "chapterTitleOnNewLine": false
   },
   "headings": {
     "1": {

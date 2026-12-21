@@ -10,7 +10,11 @@
     "firstLineIndent": 1.0
   },
   "numbering": {
-    "preset": "huruf"
+    "preset": "tanpa-nomor",
+    "chapterLabel": "",
+    "chapterNumber": "none",
+    "chapterSuffix": "",
+    "chapterTitleOnNewLine": false
   },
   "headings": {
     "3": {

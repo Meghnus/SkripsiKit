@@ -1,0 +1,90 @@
+{
+  "id": "kampus-untan-feb-ep",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNTAN - FEB Prodi Ekonomi Pembangunan",
+  "nameEn": "UNTAN - FEB Development Economics Study Program",
+  "source": "Panduan Penulisan Proposal dan Tugas Akhir Program Studi Ekonomi Pembangunan, Fakultas Ekonomi dan Bisnis Universitas Tanjungpura, 2022",
+  "keywords": [
+    "untan",
+    "tanjungpura",
+    "feb",
+    "ekonomi",
+    "pembangunan",
+    "ep",
+    "iesp",
+    "artikel",
+    "pontianak"
+  ],
+  "page": {
+    "margin": {
+      "top": 3,
+      "bottom": 3,
+      "left": 4,
+      "right": 3
+    },
+    "headerDistance": 1.27,
+    "footerDistance": 1.27
+  },
+  "body": {
+    "size": 11,
+    "lineSpacing": 1.15,
+    "spaceAfter": 6
+  },
+  "numbering": {
+    "preset": "bab-arab",
+    "chapterLabel": "",
+    "chapterNumber": "arabic",
+    "chapterSuffix": ".",
+    "chapterTitleOnNewLine": false
+  },
+  "headings": {
+    "1": {
+      "size": 11,
+      "align": "left",
+      "pageBreakBefore": false
+    },
+    "2": {
+      "size": 11
+    },
+    "3": {
+      "size": 11
+    },
+    "4": {
+      "size": 11
+    },
+    "5": {
+      "size": 11
+    },
+    "6": {
+      "size": 11
+    },
+    "7": {
+      "size": 11
+    },
+    "8": {
+      "size": 11
+    },
+    "9": {
+      "size": 11
+    }
+  },
+  "nonChapterTitle": {
+    "size": 11,
+    "pageBreakBefore": false
+  },
+  "subtitle": {
+    "size": 11
+  },
+  "captions": {
+    "numbering": "sequential",
+    "labelBold": true
+  },
+  "table": {
+    "size": 10
+  },
+  "bibliography": {
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-untan-feb-ep.md"
+}

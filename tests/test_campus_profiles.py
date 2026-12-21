@@ -173,6 +173,7 @@ RESOLVED = [
     ("kampus-trisakti-feb", "body.lineSpacing", 2),                     # PDF 19 (hlm. 12)
     ("kampus-trisakti-feb", "page.margin.right", 2.5),                  # PDF 20 (hlm. 13)
     ("kampus-trisakti-feb", "headings.3.case", "title"),                # PDF 20 (hlm. 13)
+    ("kampus-trisakti-feb", "headings.2.align", "center"),              # PDF 20 (hlm. 13): "subbab ditulis simetris di tengah"
     # UAD - FEB Prodi Akuntansi
     ("kampus-uad-feb-akuntansi", "body.lineSpacing", 2),                # hlm. 11
     ("kampus-uad-feb-akuntansi", "headings.1.size", 14),                # hlm. 11
@@ -184,6 +185,7 @@ RESOLVED = [
     ("kampus-uad-fti-informatika", "body.font", "Calibri"),             # hlm. 13
     ("kampus-uad-fti-informatika", "page.margin.left", 3),              # hlm. 12
     ("kampus-uad-fti-informatika", "page.margin.top", 3),               # hlm. 12
+    ("kampus-uad-fti-informatika", "body.firstLineIndent", 0.63),       # official template 2025 v3, "Skripsi INF Paragraf"
     # UB - FEB Prodi Kewirausahaan
     ("kampus-ub-feb", "page.margin.top", 3),                            # hlm. 12
     ("kampus-ub-feb", "body.lineSpacing", 2),                           # hlm. 12
@@ -196,6 +198,8 @@ RESOLVED = [
     ("kampus-ub-filkom", "body.font", "Calibri"),                       # hlm. 47
     ("kampus-ub-filkom", "page.margin.top", 3),                         # hlm. 47
     ("kampus-ub-filkom", "body.lineSpacing", 1),                        # hlm. 47
+    ("kampus-ub-filkom", "numbering.chapterTitleOnNewLine", False),     # hlm. 47 "BAB 1 PENDAHULUAN"; official template
+    ("kampus-ub-filkom", "numbering.chapterSuffix", ""),                # hlm. 47 "BAB 1 PENDAHULUAN" (no dot)
     # UGM - Fakultas Ekonomika dan Bisnis
     ("kampus-ugm-feb", "body.lineSpacing", 2),                          # hlm. 14
     ("kampus-ugm-feb", "headings.4.italic", False),                     # hlm. 15
@@ -206,7 +210,9 @@ RESOLVED = [
     ("kampus-ugm-hukum", "body.firstLineIndent", 1.0),                  # PDF 9
     # UGM - Fakultas Psikologi
     ("kampus-ugm-psikologi", "body.lineSpacing", 2),                    # hlm. 19
-    ("kampus-ugm-psikologi", "numbering.preset", "huruf"),              # hlm. 20
+    ("kampus-ugm-psikologi", "numbering.preset", "tanpa-nomor"),        # PDF 5: skripsi in manuscript format; BAB only for proposals (hlm. 20)
+    ("kampus-ugm-psikologi", "numbering.chapterLabel", ""),             # PDF 5
+    ("kampus-ugm-psikologi", "abstract.lineSpacing", 2),                # hlm. 7 (PDF 10), manuscript abstract
     ("kampus-ugm-psikologi", "captions.figurePosition", "above"),       # hlm. 20-21
     # UIN Alauddin Makassar (pedoman universitas)
     ("kampus-uin-alauddin", "body.font", "Cambria"),                    # hlm. 48
@@ -315,6 +321,7 @@ RESOLVED = [
     ("kampus-unimed-fip", "body.lineSpacing", 2),                       # hlm. 33
     ("kampus-unimed-fip", "captions.figurePosition", "above"),          # hlm. 33
     ("kampus-unimed-fip", "pageNumbers.body.position", "bottomCenter"),  # hlm. 34
+    ("kampus-unimed-fip", "page.margin.top", 4),                        # hlm. 33 (practice 3 cm; guideline text wins)
     # UNISBA - FEB Prodi Akuntansi
     ("kampus-unisba-feb", "page.margin.top", 3),                        # PDF 16
     ("kampus-unisba-feb", "body.lineSpacing", 2),                       # PDF 16
@@ -370,6 +377,16 @@ RESOLVED = [
     # UNTAN - Fakultas Ekonomi dan Bisnis
     ("kampus-untan-feb", "bibliography.hanging", 1.75),                 # hlm. 34
     ("kampus-untan-feb", "bibliography.spaceAfter", 6),                 # hlm. 34
+    # UNTAN - FEB Prodi Ekonomi Pembangunan (article)
+    ("kampus-untan-feb-ep", "body.size", 11),                           # hlm. 7 (PDF 11)
+    ("kampus-untan-feb-ep", "body.lineSpacing", 1.15),                  # hlm. 7 (PDF 11)
+    ("kampus-untan-feb-ep", "page.margin.top", 3),                      # hlm. 7 (PDF 11): 1,18"
+    ("kampus-untan-feb-ep", "page.margin.left", 4),                     # hlm. 7 (PDF 11): 1,58"
+    ("kampus-untan-feb-ep", "page.footerDistance", 1.27),               # hlm. 7 (PDF 11): 0,5"
+    ("kampus-untan-feb-ep", "numbering.chapterLabel", ""),              # template hlm. 32: "1. PENDAHULUAN"
+    ("kampus-untan-feb-ep", "numbering.chapterSuffix", "."),            # template hlm. 32
+    ("kampus-untan-feb-ep", "headings.1.pageBreakBefore", False),       # template hlm. 33-34
+    ("kampus-untan-feb-ep", "body.font", "Times New Roman"),            # hlm. 7 (PDF 11), inherited
     # UNUD - Fakultas Ilmu Sosial dan Ilmu Politik
     ("kampus-unud-fisip", "body.font", "Arial"),                        # hlm. 47
     ("kampus-unud-fisip", "body.lineSpacing", 2),                       # hlm. 47
