@@ -36,7 +36,7 @@
     {"type": "TextBox", "name": "txtHeadSize", "left": 132, "top": 421, "width": 48, "height": 18, "props": {}},
     {"type": "Label", "name": "lblHeadBold", "left": 204, "top": 423, "width": 114, "height": 15, "props": {"Caption": "Subjudul tebal"}},
     {"type": "ComboBox", "name": "cboHeadBold", "left": 324, "top": 421, "width": 116, "height": 18, "props": {"Style": 2}},
-    {"type": "Label", "name": "lblSource", "left": 12, "top": 449, "width": 428, "height": 40, "props": {"WordWrap": true, "Tag": "note"}},
+    {"type": "Label", "name": "lblSource", "left": 12, "top": 449, "width": 428, "height": 52, "props": {"WordWrap": true, "Tag": "note"}},
     {"type": "CommandButton", "name": "btnSaveProfile", "left": 12, "top": 504, "width": 150, "height": 21, "props": {"Caption": "Simpan sebagai Profil Saya"}},
     {"type": "CommandButton", "name": "btnApply", "left": 284, "top": 504, "width": 75, "height": 21, "props": {"Caption": "Terapkan", "Default": true}},
     {"type": "CommandButton", "name": "btnCancel", "left": 365, "top": 504, "width": 75, "height": 21, "props": {"Caption": "Batal", "Cancel": true}} ] }

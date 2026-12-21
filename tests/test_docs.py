@@ -74,7 +74,11 @@ def test_site_lists_every_campus_profile():
     assert ul.count("<li ") == len(files)
     for p in files:
         d = json.loads(p.read_text(encoding="utf-8"))
-        assert f'<li data-k="{" ".join(d["keywords"])}">{d["name"]}</li>' in ul, p.stem
+        pr = d.get("practice")
+        mark = f' <small class="skk-bukti">terbukti di {pr["theses"]} skripsi {pr["years"]}</small>' if pr else ""
+        assert f'<li data-k="{" ".join(d["keywords"])}">{d["name"]}{mark}</li>' in ul, p.stem
+    assert ul.count('class="skk-bukti"') == sum("practice" in json.loads(p.read_text(encoding="utf-8")) for p in files)
+    assert "terbukti di N skripsi" in site and "repositori resmi" in site      # the mark is explained
     assert f"salah satu dari {len(files)} pedoman kampus" in site
 
 

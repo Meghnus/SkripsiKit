@@ -1,4 +1,5 @@
 import json
+import re
 
 import pytest
 
@@ -38,6 +39,13 @@ def test_profile_shape(path):
         for key in ("position", "chapterFirstPage"):
             if key in part:
                 assert part[key] in POSITIONS
+    # optional practice label: only "terbukti" (>= 5 measured repository theses, every core value >= 80%)
+    pr = data.get("practice")
+    if pr is not None:
+        assert set(pr) == {"verdict", "theses", "years", "checked"}
+        assert pr["verdict"] == "terbukti"
+        assert isinstance(pr["theses"], int) and not isinstance(pr["theses"], bool) and pr["theses"] >= 5
+        assert re.fullmatch(r"\d{4}(-\d{4})?", pr["years"]) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", pr["checked"])
 
 
 @pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)

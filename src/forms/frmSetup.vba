@@ -86,11 +86,13 @@ Private Function PaperItems() As Variant
 End Function
 
 Private Sub UpdateSource()
-    Dim prof As Object, id As String
+    Dim prof As Object, id As String, practice As String
     id = ComboId(cboProfile)
     If Len(id) = 0 Then Exit Sub
     Set prof = ResolveFormatProfile(id)
     lblSource.Caption = T("form.frmSetup.source", ShownSource(prof, "-"))
+    practice = PracticeLine(prof)
+    If Len(practice) > 0 Then lblSource.Caption = lblSource.Caption & vbCr & practice
     If id <> "umum" Then lblSource.Caption = lblSource.Caption & vbCr & T("form.frmSetup.sourceNote")
 End Sub
 

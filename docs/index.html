@@ -95,6 +95,8 @@ html,body{margin:0;background:#142c52}
 .skk-pedoman{list-style:none;margin:.4em 0 0;padding:0;columns:2 260px;column-gap:28px}
 .skk-pedoman li{break-inside:avoid;padding:2px 0;text-indent:0}
 .skk-pedoman li[hidden]{display:none}
+.skk-bukti{font-size:13px;color:var(--ink-soft);font-style:italic;white-space:nowrap;margin-left:.3em}
+.skk-sheet p.skk-find-note{text-indent:0;text-align:left;font-size:14px;line-height:1.5;color:var(--ink-soft);margin:.2em 0 .5em;max-width:620px}
 .skk-find-none{text-indent:0;color:var(--ink-soft);font-style:italic}
 .skk-faq details{border-top:1px solid #d5dbe3}
 .skk-faq details:last-of-type{border-bottom:1px solid #d5dbe3}
@@ -389,6 +391,7 @@ html,body{margin:0;background:#142c52}
       <p>Profil <b>Umum</b> memakai nilai yang paling banyak dipakai pedoman skripsi. Bila pedoman tidak mengatur sesuatu, misalnya jarak judul ke teks, SkripsiKit mengikuti spasi dokumen, bukan mengarang angka sendiri.</p>
       <h3 class="skk-sub"><span>4.1</span><span>Pedoman kampus</span></h3>
       <div class="skk-find"><label for="skk-find-q">Cari kampus, fakultas, atau kota</label><input id="skk-find-q" type="search" autocomplete="off" placeholder="mis. undip ekonomi, bandung" aria-controls="skk-pedoman"></div>
+      <p class="skk-find-note">Tanda <i>terbukti di N skripsi</i> berarti nilai inti profil itu sudah kami ukur pada skripsi yang terbit di repositori resmi kampusnya dan cocok pada sedikitnya 80% di antaranya.</p>
       <!-- one <li> per profile: visible name, data-k = the profile's keywords (lowercase, space-separated) -->
       <ul class="skk-pedoman" id="skk-pedoman">
         <li data-k="atma jaya atmajaya unika katolik fbis bisnis inovasi sosial feb ekonomi jakarta">Atma Jaya - Fakultas Bisnis dan Inovasi Sosial</li>
@@ -419,7 +422,7 @@ html,body{margin:0;background:#142c52}
         <li data-k="uin jakarta syarif hidayatullah uinjkt fsh syariah hukum ciputat">UIN Jakarta - Fakultas Syariah dan Hukum</li>
         <li data-k="uin malang maliki maulana malik ibrahim fe ekonomi manajemen akuntansi perbankan">UIN Malang - Fakultas Ekonomi</li>
         <li data-k="uin malang maliki maulana malik ibrahim fitk tarbiyah keguruan pendidikan pai pgmi">UIN Malang - Fakultas Ilmu Tarbiyah dan Keguruan</li>
-        <li data-k="uin malang maliki maulana malik ibrahim syariah hukum keluarga ekonomi">UIN Malang - Fakultas Syariah</li>
+        <li data-k="uin malang maliki maulana malik ibrahim syariah hukum keluarga ekonomi">UIN Malang - Fakultas Syariah <small class="skk-bukti">terbukti di 5 skripsi 2024-2026</small></li>
         <li data-k="uin sgd sunan gunung djati pascasarjana tesis disertasi bandung">UIN Sunan Gunung Djati Bandung - Pascasarjana</li>
         <li data-k="uin suka sunan kalijaga ftik pai pendidikan agama islam yogyakarta jogja">UIN Sunan Kalijaga - Pendidikan Agama Islam</li>
         <li data-k="uinsa uin sunan ampel surabaya fst sains teknologi">UINSA - Fakultas Sains dan Teknologi</li>
@@ -438,7 +441,7 @@ html,body{margin:0;background:#142c52}
         <li data-k="undip diponegoro fisip sosial politik semarang">UNDIP - Fakultas Ilmu Sosial dan Ilmu Politik</li>
         <li data-k="undip diponegoro fpik perikanan kelautan semarang">UNDIP - Fakultas Perikanan dan Ilmu Kelautan</li>
         <li data-k="undip diponegoro fh hukum sarjana semarang">UNDIP - FH Prodi Sarjana Hukum</li>
-        <li data-k="undip diponegoro ft teknik komputer tekkom semarang">UNDIP - FT Prodi Teknik Komputer</li>
+        <li data-k="undip diponegoro ft teknik komputer tekkom semarang">UNDIP - FT Prodi Teknik Komputer <small class="skk-bukti">terbukti di 6 skripsi 2024</small></li>
         <li data-k="unej universitas jember">UNEJ (pedoman universitas)</li>
         <li data-k="unesa universitas negeri surabaya">UNESA (pedoman universitas)</li>
         <li data-k="unhas hasanuddin makassar">UNHAS (pedoman universitas)</li>
@@ -454,7 +457,7 @@ html,body{margin:0;background:#142c52}
         <li data-k="unm negeri makassar">UNM (pedoman universitas)</li>
         <li data-k="unmul mulawarman fisip sosial politik samarinda">UNMUL - Fakultas Ilmu Sosial dan Ilmu Politik</li>
         <li data-k="unnes negeri semarang">UNNES (pedoman universitas)</li>
-        <li data-k="unp negeri padang">UNP (pedoman universitas)</li>
+        <li data-k="unp negeri padang">UNP (pedoman universitas) <small class="skk-bukti">terbukti di 7 skripsi 2024-2025</small></li>
         <li data-k="unpad padjadjaran universitas bandung jatinangor">UNPAD (pedoman universitas)</li>
         <li data-k="unpad padjadjaran fisip sosial politik bandung jatinangor">UNPAD - Fakultas Ilmu Sosial dan Ilmu Politik</li>
         <li data-k="unri riau feb ekonomi bisnis pekanbaru">UNRI - Fakultas Ekonomi dan Bisnis</li>

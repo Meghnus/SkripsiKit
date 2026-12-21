@@ -405,6 +405,7 @@
  "form.frmSetup.paper.A5": "A5 (14,8 x 21 cm)",
  "form.frmSetup.source": "Sumber: {0}",
  "form.frmSetup.sourceNote": "Pedoman sering berbeda antarfakultas. Cocokkan dengan pedoman fakultas Anda.",
+ "form.frmSetup.practice": "Terbukti pada {0} skripsi repositori ({1}).",
  "ribbon.mUiLang.label": "Bahasa / Language",
  "ribbon.tLangId.label": "Indonesia",
  "ribbon.tLangEn.label": "English",

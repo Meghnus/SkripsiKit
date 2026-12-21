@@ -306,6 +306,18 @@ Public Function ShownSource(ByVal p As Object, ByVal dflt As String) As String
     If Len(ShownSource) = 0 Then ShownSource = PStr(p, "source", dflt)
 End Function
 
+' The Setup line for a profile measured on theses published in the campus repository ("practice":
+' verdict terbukti, number of theses, years), "" for any other profile.
+Public Function PracticeLine(ByVal p As Object) As String
+    PracticeLine = ""
+    If PStr(p, "practice.verdict", "") <> "terbukti" Then Exit Function
+    PracticeLine = T("form.frmSetup.practice", PStr(p, "practice.theses", ""), PStr(p, "practice.years", ""))
+End Function
+
+Public Function SK_PracticeLine(ByVal id As String) As String
+    SK_PracticeLine = PracticeLine(ResolveFormatProfile(id))
+End Function
+
 Public Function PBool(ByVal p As Object, ByVal path As String, ByVal dflt As Boolean) As Boolean
     Dim v As Variant
     v = ProfileGet(p, path)
@@ -516,6 +528,7 @@ Public Function SaveCustomProfile(ByVal displayName As String, ByVal specJson As
     p("id") = id
     p("name") = displayName
     If p.Exists("nameEn") Then p.Remove "nameEn"                ' the base profile's English name
+    If p.Exists("practice") Then p.Remove "practice"            ' measured for the campus profile, not this one
     ' stored in the profile file as data (shown by the setup form), in both interface languages
     p("source") = "Profil buatan pengguna (" & Format$(Date, "yyyy-mm-dd") & ")"
     p("sourceEn") = "User-made profile (" & Format$(Date, "yyyy-mm-dd") & ")"

@@ -13,6 +13,7 @@
   "captions": {
     "align": "left"
   },
+  "practice": { "verdict": "terbukti", "theses": 6, "years": "2024", "checked": "2026-12-22" },
   "research": "docs/research/pedoman/kampus-undip-ft-tekkom.md",
   "keywords": [
     "undip",

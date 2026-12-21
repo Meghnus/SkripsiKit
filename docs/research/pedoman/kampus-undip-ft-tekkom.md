@@ -4,7 +4,8 @@
 - URL resmi: https://tekkom.undip.ac.id/wp-content/uploads/2026/10/Pedoman-TA-Tekkom-2024.pdf
 - Lingkup: hanya Prodi S1 Teknik Komputer; departemen lain di FT UNDIP memakai pedoman sendiri.
 - Catatan halaman: nomor cetak tidak terbaca sebagai teks; "PDF" = nomor halaman berkas.
-- Repositori (eprints2.undip.ac.id): naskah 2024 tertutup; tidak ada pembanding.
+- Repositori (eprints2.undip.ac.id): isi bab naskah 2024 tertutup; halaman awal terbuka.
+- Praktik repositori (diukur 2026-12-22): 6 skripsi Teknik Komputer 2024 (halaman awal sampai daftar isi); margin kiri 4 cm dan kanan 3 cm 6/6, TNR 12 6/6, A4 5/6, atas 4 cm 5/6, spasi 1,5 5/6; bentuk BAB + Romawi terlihat di daftar isi 4/6; nomor halaman isi tidak terukur. Label "terbukti" (practice) di profil.
 - Nilai yang tidak disebut pedoman diwarisi dari profil Umum (extends umum).
 
 ## Nilai profil

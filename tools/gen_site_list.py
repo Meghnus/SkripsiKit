@@ -1,5 +1,6 @@
 """Regenerate the campus guideline list on the site (docs/index.html) from profiles/format/kampus-*.json:
-the searchable <ul id="skk-pedoman"> (one <li data-k="keywords">name</li> per profile, sorted by name),
+the searchable <ul id="skk-pedoman"> (one <li data-k="keywords">name</li> per profile, sorted by name; a
+profile with a "practice" verdict gets a quiet "terbukti di N skripsi YYYY-YYYY" mark after its name),
 the profile count in the BAB III sentence and the "dan N lainnya" tail of the campus strip above BAB IV.
 README.md's count is updated too. A new profile is then one command.
 
@@ -24,9 +25,18 @@ def profiles() -> list[dict]:
     return sorted(items, key=lambda d: d["name"].casefold())
 
 
+def practice_mark(d: dict) -> str:
+    """' <small class="skk-bukti">terbukti di N skripsi YYYY-YYYY</small>' for a profile measured on published
+    repository theses (profile key "practice"), else ''."""
+    pr = d.get("practice")
+    if not pr:
+        return ""
+    return f' <small class="skk-bukti">terbukti di {pr["theses"]} skripsi {html.escape(pr["years"])}</small>'
+
+
 def site_list(items: list[dict]) -> str:
-    rows = "".join(f'        <li data-k="{html.escape(" ".join(d["keywords"]))}">{html.escape(d["name"])}</li>\n'
-                   for d in items)
+    rows = "".join(f'        <li data-k="{html.escape(" ".join(d["keywords"]))}">{html.escape(d["name"])}'
+                   f'{practice_mark(d)}</li>\n' for d in items)
     return f'<ul class="skk-pedoman" id="skk-pedoman">\n{rows}      </ul>'
 
 

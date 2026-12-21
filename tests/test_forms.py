@@ -43,6 +43,25 @@ def test_save_custom_profile(word, new_doc):
     path.unlink()
 
 
+def test_setup_practice_line_only_for_measured_profiles(word, new_doc):
+    """Setup Dokumen adds "Terbukti pada N skripsi repositori (years)." under the source of a profile with a
+    "practice" verdict; other profiles and a custom profile saved from a measured one get no such line."""
+    new_doc(["x"])
+    measured = [p for p in (ROOT / "profiles" / "format").glob("kampus-*.json")
+                if "practice" in json.loads(p.read_text(encoding="utf-8"))]
+    assert measured
+    pr = json.loads(measured[0].read_text(encoding="utf-8"))["practice"]
+    assert word.Run("SK_PracticeLine", measured[0].stem) == \
+        f"Terbukti pada {pr['theses']} skripsi repositori ({pr['years']})."
+    assert word.Run("SK_PracticeLine", "umum") == ""
+    spec = json.dumps({"base": measured[0].stem, "presets": {}, "overrides": {}})
+    pid = word.Run("SK_SaveCustomProfile", "Salinan Terbukti", spec)
+    try:
+        assert word.Run("SK_PracticeLine", pid) == ""
+    finally:
+        (Path(word.Run("SK_HomeDir")) / "profiles" / "format" / f"{pid}.json").unlink()
+
+
 def test_setup_input_validation(word, new_doc):
     new_doc(["x"])
     err = lambda a, b, c="BAB": word.Run("SK_SetupInputError", a, b, c)  # noqa: E731

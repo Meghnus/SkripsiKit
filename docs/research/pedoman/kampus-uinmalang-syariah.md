@@ -3,6 +3,7 @@
 - Judul: "Pedoman Penulisan Karya Tulis Ilmiah Tahun 2022", Fakultas Syariah UIN Maulana Malik Ibrahim Malang (menggantikan pedoman 2019).
 - URL resmi: https://syariah.uin-malang.ac.id/wp-content/uploads/2025/08/PEDOMAN-PENULISAN-SKRIPSI-2022-NEW.pdf
 - Lingkup: fakultas Syariah.
+- Praktik repositori (diukur 2026-12-22): 5 skripsi 2024-2026 (Hukum Bisnis Syariah, Ahwalus Syakhsiyyah, Hukum Tata Negara) di etheses.uin-malang.ac.id; A4, margin 4/3/4/3 cm, TNR 12, spasi 2, BAB Romawi 12 pt tebal dan subbab A./1. pada 5/5 (nomor halaman tidak diukur pada kelima skripsi itu). Label "terbukti" (practice) di profil.
 - Repositori (etheses.uin-malang.ac.id): skripsi HES 2024 (id 66906) cocok (A4, 4/4/3/3, TNR 12, spasi 2, subbab A.); satu skripsi lain 2024 menaruh semua nomor halaman di tengah bawah.
 - Nilai yang tidak disebut pedoman diwarisi dari profil Umum (extends umum). Semua kutipan dicek ulang terhadap teks PDF pada halaman yang disebut (2026-12-22).
 
