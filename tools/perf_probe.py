@@ -2,7 +2,7 @@
 
     python tools/perf_probe.py [--docx FILE] [--paras 1100] [--out result.json] [--only a,b]
 
-Take .superpowers/word.lock first and make sure no foreign WINWORD runs (house rules; AGENTS.md).
+Take .superpowers/word.lock first and make sure no foreign WINWORD runs (house rules).
 The installed STARTUP SkripsiKit is switched off for this Word only and a copy of dist/SkripsiKit.dotm is
 loaded; the add-in runs in test mode (no dialogs) with a private home folder, so the owner's settings stay.
 Visible Word on purpose: Range.Information and friends cost minutes there that a hidden Word hides.

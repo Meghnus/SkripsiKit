@@ -74,7 +74,7 @@ Catatan:
   jangan jalankan build bersamaan dengan tes.
 - Kode VBA hanya ASCII, akhir baris tiap berkas dipertahankan (sebagian besar CRLF), semua teks yang tampil
   lewat `T("kunci")` di `profiles/lang/id.json` dan `en.json`.
-- Aturan lain untuk kontributor dan agen pemrograman: [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md).
+- Aturan lain untuk kontributor: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Sedang dijajaki: versi untuk Word di Mac.
 
