@@ -5,6 +5,7 @@
   "name": "UGM - Fakultas Ilmu Budaya",
   "nameEn": "UGM - Faculty of Cultural Sciences",
   "source": "Pedoman Penulisan Skripsi FIB UGM 2020",
+  "keywords": ["ugm", "gadjah", "mada", "fib", "ilmu", "budaya", "yogyakarta", "jogja"],
   "body": {
     "lineSpacing": 2
   },

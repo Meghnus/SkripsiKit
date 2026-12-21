@@ -246,7 +246,7 @@ def test_wheel_arithmetic_in_vba(word):
 def test_setup_dropdowns_show_every_row_and_paper_names_its_size(word, new_doc):
     new_doc(["x"])
     kind_rows, count, rows, paper = word.Run("SK_FormProbe", "setuprows").split("|")
-    assert int(count) >= 12 and int(rows) == int(count)            # every campus profile without scrolling
+    assert int(count) >= 12 and int(rows) == min(int(count), 20)   # every row up to 20, then the list scrolls
     assert int(kind_rows) >= 4
     assert paper == "A4 (21 x 29,7 cm)"
 
@@ -261,6 +261,15 @@ def test_profile_search_filters_by_name_and_id(word):
     assert "umum" in every and "kampus-ui" in every
     assert not any(pid.startswith("tugas-") for pid in every)
     assert word.Run("SK_ProfileSearch", "skripsi", "zzzz") == ""
+
+
+def test_profile_search_uses_keywords(word):
+    """Every typed word may match the name, the id or the profile's keywords; all words must match."""
+    found = word.Run("SK_ProfileSearch", "skripsi", "diponegoro").split("|")
+    assert {"kampus-undip-feb", "kampus-undip-fpik"} <= set(found) and "kampus-ui" not in found
+    assert word.Run("SK_ProfileSearch", "skripsi", "DIPONEGORO perikanan") == "kampus-undip-fpik"
+    assert "kampus-ub-ft" in word.Run("SK_ProfileSearch", "skripsi", "malang teknik").split("|")
+    assert word.Run("SK_ProfileSearch", "skripsi", "gadjah zzzz") == ""
 
 
 def test_setup_head_bold_no_writes_overrides(word, new_doc):

@@ -522,19 +522,30 @@ Public Function ProfileName(ByVal id As String) As String
     ProfileName = ShownName(ResolveFormatProfile(id), id)
 End Function
 
+' The profile's search words ("keywords" list), lowercase and space-joined; "" when it has none.
+Public Function ProfileKeywords(ByVal id As String) As String
+    Dim lst As Collection, v As Variant
+    Set lst = PList(ResolveFormatProfile(id), "keywords")
+    If lst Is Nothing Then Exit Function
+    For Each v In lst
+        If Not IsObject(v) Then ProfileKeywords = ProfileKeywords & " " & LCase$(CStr(v))
+    Next v
+    ProfileKeywords = Trim$(ProfileKeywords)
+End Function
+
 ' Setup "Pedoman" search box (B4): case-insensitive, and every typed word must appear in the profile's
-' shown name or its id. An empty query matches every profile.
-Public Function ProfileMatches(ByVal id As String, ByVal shown As String, ByVal query As String) As Boolean
-    Dim words() As String, i As Long, w As String, hayId As String, hayShown As String
+' shown name, its id or its keywords. An empty query matches every profile.
+Public Function ProfileMatches(ByVal id As String, ByVal shown As String, ByVal query As String, _
+                               Optional ByVal keywords As String = "") As Boolean
+    Dim words() As String, i As Long, w As String, hay As String
     query = LCase$(Trim$(query))
     If Len(query) = 0 Then ProfileMatches = True: Exit Function
-    hayId = LCase$(id)
-    hayShown = LCase$(shown)
+    hay = LCase$(id) & " " & LCase$(shown) & " " & LCase$(keywords)
     words = Split(query, " ")
     For i = 0 To UBound(words)
         w = words(i)
         If Len(w) > 0 Then
-            If InStr(1, hayId, w) = 0 And InStr(1, hayShown, w) = 0 Then Exit Function
+            If InStr(1, hay, w) = 0 Then Exit Function
         End If
     Next i
     ProfileMatches = True
@@ -547,7 +558,7 @@ Public Function SK_ProfileSearch(ByVal kind As String, ByVal query As String) As
     For i = 1 To ids.Count
         id = CStr(ids(i))
         If ProfileDocType(id) = kind Then
-            If ProfileMatches(id, ProfileName(id), query) Then
+            If ProfileMatches(id, ProfileName(id), query, ProfileKeywords(id)) Then
                 If Len(out) > 0 Then out = out & "|"
                 out = out & id
             End If

@@ -103,7 +103,7 @@ Private Sub FillProfiles(ByVal kind As String, ByVal current As String)
     For i = 1 To ids.Count
         id = CStr(ids(i))
         If ProfileDocType(id) = kind Then
-            If ProfileMatches(id, ProfileName(id), q) Then
+            If ProfileMatches(id, ProfileName(id), q, ProfileKeywords(id)) Then
                 AddIdItem cboProfile, id, ProfileName(id)
                 If id = current Then cboProfile.ListIndex = cboProfile.ListCount - 1
             End If

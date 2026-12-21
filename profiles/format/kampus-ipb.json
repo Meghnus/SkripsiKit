@@ -5,6 +5,7 @@
   "name": "IPB University (pedoman universitas)",
   "nameEn": "IPB University (university guideline)",
   "source": "Pedoman Penulisan Karya Ilmiah IPB edisi 4, 2019",
+  "keywords": ["ipb", "institut", "pertanian", "bogor"],
   "page": {
     "margin": {
       "top": 3,
