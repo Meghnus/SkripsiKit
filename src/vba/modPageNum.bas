@@ -10,7 +10,8 @@ Private Const COVER_VAR As String = "SK_Cover"
 ' ---------- primitives ----------
 
 ' LAST_TO_FIRST: every loop that rewrites the headers / footers of several sections runs from the last
-' section to the first. Once the Word session has read an InlineShape.Range (the EYD extraction does),
+' section to the first. Once the Word session has read an InlineShape.Range (another add-in may; the EYD
+' extraction no longer does, ShapeSpans in modEydScan; it also makes these loops several times slower),
 ' formatting a section can quietly link the previous section's footer to its own again; the page
 ' generator then lost the front-matter number (2026-11-26, test_pagemarks then test_pagenum in one
 ' worker). From the end, that previous section is formatted afterwards and keeps its own footer.
@@ -25,7 +26,7 @@ Public Sub UnlinkSection(ByVal sec As Section)
 End Sub
 
 ' LinkToPrevious = False on one header / footer of a section after the first. Once anything in this
-' Word session has read an InlineShape.Range (the EYD extraction does; so may another add-in), Word
+' Word session has read an InlineShape.Range (another add-in may; the EYD extraction no longer does), Word
 ' refuses the second unlink of the same section within one macro with 4605 "there is no previous
 ' section" until it has processed its pending messages (a few ms later, longer on a busy machine);
 ' visible and hidden Word alike (hang-and-bench-report.md). The same state can also make Word accept

@@ -8,6 +8,7 @@ import json
 
 import pytest
 
+from conftest import write_png
 from eyd_util import (H1, H2, KUTIPAN, NONBAB, OBJ, PUSTAKA, DocBuilder, doc_paras, doc_zones,
                       eyd_setting, item_check, item_with, map_probe, para_at)
 
@@ -398,6 +399,37 @@ def test_paragraph_at_in_multi_paragraph_field_result(eyd, new_doc):
         one = para_at(eyd.word, i)
         for k in ("start", "end", "text", "segs", "ph", "zone", "skipWhy"):
             assert one[k] == full[i - 1][k], (i, k)
+
+
+def test_inline_pictures_are_placeholders(eyd, new_doc, tmp_path):
+    """Inline pictures (body and footnote) are one placeholder each, found without InlineShape.Range
+    (reading one slowed every later header/footer change of the Word session: page numbering after
+    Periksa EYD). The test never reads InlineShape.Range itself either."""
+    d = new_doc()
+    b = DocBuilder(d)
+    s = b.para("Gambar  dan  di sini dimana.")
+    png = str(write_png(tmp_path))
+    d.InlineShapes.AddPicture(png, False, True, b.rng(b.find(s, "  di") + 1))   # the later one first
+    d.InlineShapes.AddPicture(png, False, True, b.rng(b.find(s, "  dan") + 1))
+    s2 = b.para("Paragraf kedua")
+    n = b.note(d.Footnotes, b.find(s2, "kedua", end=True), "Catatan  sumber dimana.")
+    r = n.Range.Duplicate
+    r.SetRange(r.Start + 8, r.Start + 8)
+    d.InlineShapes.AddPicture(png, False, True, r)
+    full = doc_paras(eyd.word)
+    body = item_with(full, "Gambar")
+    assert body["text"] == "Gambar " + OBJ + " dan " + OBJ + " di sini dimana."
+    assert [p.split(":")[3] for p in body["ph"].split(";") if p] == ["S", "S"]
+    m = probe(eyd.word, body, "dimana")
+    assert m["ok"] and m["text"] == "dimana"
+    note = item_with(full, "Catatan")
+    assert note["text"].endswith(" Catatan " + OBJ + " sumber dimana.")        # after the note's own mark
+    assert [p.split(":")[3] for p in note["ph"].split(";") if p].count("S") == 1
+    m = probe(eyd.word, note, "dimana")
+    assert m["ok"] and m["text"] == "dimana"
+    one = para_at(eyd.word, 1)
+    for k in ("story", "start", "end", "text", "segs", "ph", "zone"):
+        assert one[k] == body[k], k
 
 
 # ---------- stories (R1) ----------

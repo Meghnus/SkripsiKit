@@ -631,6 +631,30 @@ Private Sub LAddClip(ByVal s As Long, ByVal e As Long, ByVal k As String, ByVal 
     LAdd s, e, k
 End Sub
 
+' The n inline shapes inside [a, b) of q's story as "S" spans (story spans; local ones clipped to [lo, hi)
+' when toLocal), found by bisection on Range.InlineShapes.Count. Never InlineShape.Range: once anything
+' has read one, Word makes every later header/footer change of the session several times slower (page
+' numbering after Periksa EYD, 2026-12-21: section loop 0.7 s -> 5.9 s on 391 pages). q is moved.
+Private Sub ShapeSpans(ByVal q As Range, ByVal a As Long, ByVal b As Long, ByVal n As Long, _
+                       ByVal toLocal As Boolean, ByVal lo As Long, ByVal hi As Long)
+    Dim m As Long, nl As Long, nr As Long
+    If n <= 0 Or b <= a Then Exit Sub
+    If b - a = 1 Then
+        If toLocal Then LAddClip a, b, "S", lo, hi Else AddSpan a, b, "S"
+        Exit Sub
+    End If
+    m = (a + b) \ 2
+    q.SetRange a, m
+    nl = q.InlineShapes.Count
+    q.SetRange m, b
+    nr = q.InlineShapes.Count
+    If nl + nr < n Then                                 ' a shape longer than one position lies across m
+        If toLocal Then LAddClip m - 1, m + 1, "S", lo, hi Else AddSpan m - 1, m + 1, "S"
+    End If
+    ShapeSpans q, a, m, nl, toLocal, lo, hi
+    ShapeSpans q, m, b, nr, toLocal, lo, hi
+End Sub
+
 ' Sort by start, then union overlapping spans. Union rules (Spike 4): two gaps stay a gap; a gap that
 ' contains a placeholder stays a gap; a placeholder that contains anything stays a placeholder; a gap
 ' partly overlapped by a later placeholder becomes that placeholder.
@@ -732,8 +756,8 @@ End Function
 ' ---------- per story ----------
 
 Private Sub CollectStory(ByVal doc As Document, ByVal sr As Range)
-    Dim f As Field, cc As ContentControl, om As OMath, sh As InlineShape, rv As Revision, t As Table
-    Dim lp As Paragraph, i As Long
+    Dim f As Field, cc As ContentControl, om As OMath, rv As Revision, t As Table
+    Dim lp As Paragraph, i As Long, n As Long
     spN = 0
     ReDim spS(1 To 16): ReDim spE(1 To 16): ReDim spK(1 To 16)
     If sr.Fields.Count > 0 Then
@@ -751,11 +775,8 @@ Private Sub CollectStory(ByVal doc As Document, ByVal sr As Range)
             AddSpan om.Range.Start, om.Range.End, "M"
         Next om
     End If
-    If sr.InlineShapes.Count > 0 Then
-        For Each sh In sr.InlineShapes
-            AddSpan sh.Range.Start, sh.Range.End, "S"
-        Next sh
-    End If
+    n = sr.InlineShapes.Count
+    If n > 0 Then ShapeSpans sr.Duplicate, sr.Start, sr.End, n, False, 0, 0
     If sr.Revisions.Count > 0 Then
         For Each rv In sr.Revisions
             If rv.Type = WD_REV_DELETE Or rv.Type = WD_REV_MOVED_FROM Then AddSpan rv.Range.Start, rv.Range.End, "D"
@@ -1634,7 +1655,7 @@ End Function
 Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Optional ByVal docLang As String = "id", _
                                Optional ByVal knownBib As Long = -1) As Object
     Dim p As Paragraph, r As Range, q As Range, it As Object, f As Field, cc As ContentControl
-    Dim om As OMath, sh As InlineShape, rv As Revision, pcc As Object
+    Dim om As OMath, rv As Revision, pcc As Object, nSh As Long
     Dim ps As Long, pe As Long, be As Long, st As Long, key As String, sn As String, lvl As Long
     Dim bib As Long, inTab As Boolean, isList As Boolean, inRes As Boolean, isCode As Boolean, walked As Boolean
     If rng Is Nothing Then Exit Function
@@ -1671,11 +1692,8 @@ Public Function EydParagraphAt(ByVal doc As Document, ByVal rng As Range, Option
             LAddClip om.Range.Start, om.Range.End, "M", ps, be
         Next om
     End If
-    If r.InlineShapes.Count > 0 Then
-        For Each sh In r.InlineShapes
-            LAddClip sh.Range.Start, sh.Range.End, "S", ps, be
-        Next sh
-    End If
+    nSh = r.InlineShapes.Count
+    If nSh > 0 Then ShapeSpans r.Duplicate, ps, pe, nSh, True, ps, be
     If r.Revisions.Count > 0 Then
         For Each rv In r.Revisions
             If rv.Type = WD_REV_DELETE Or rv.Type = WD_REV_MOVED_FROM Then LAddClip rv.Range.Start, rv.Range.End, "D", ps, be
