@@ -64,8 +64,11 @@ def campus_list() -> str:
     items = []
     for p in sorted((ROOT / "profiles" / "format").glob("kampus-*.json")):
         d = json.loads(p.read_text(encoding="utf-8"))
+        pr = d.get("practice")
+        proven = (f"<br><small><em>Terbukti pada {pr['theses']} skripsi repositori ({html.escape(pr['years'])}).</em>"
+                  "</small>" if pr else "")
         items.append(f"<li><strong>{html.escape(d['name'])}</strong><br>"
-                     f"<small>Sumber: {html.escape(d['source'])}</small></li>")
+                     f"<small>Sumber: {html.escape(d['source'])}</small>{proven}</li>")
     return '<ul class="campus">\n' + "\n".join(items) + "\n</ul>"
 
 
