@@ -4,7 +4,7 @@
 - URL sumber: https://fikom.unpad.ac.id/wp-content/uploads/2016/10/Penulisan-Skripsi-Unpad.pdf.
 - Lingkup: Universitas; fakultas boleh menambah aturan rumpun ilmu. FISIP punya pedoman 2023 sendiri (profil kampus-unpad-fisip).
 - Konvensi halaman: hlm. cetak = PDF - 7.
-- Repositori (cek 2026-12): repository.unpad.ac.id 120110200103 (2024, FEB): cocok (A4, TNR 12, 2 spasi, kiri 4 cm, BAB I tebal tengah, 1.1). 120310200014 (2024, FEB): Letter, 1,5 spasi - menyimpang. Hanya satu skripsi menyimpang, jadi pedoman tetap dipakai.
+- Repositori (cek 2026-12): repository.unpad.ac.id, skripsi FEB 2024: cocok (A4, TNR 12, 2 spasi, kiri 4 cm, BAB I tebal tengah, 1.1). Skripsi FEB 2024 lainnya: Letter, 1,5 spasi - menyimpang. Hanya satu skripsi menyimpang, jadi pedoman tetap dipakai.
 - Verifikasi: setiap nilai di bawah dicocokkan dengan teks PDF pada halaman yang disebut (2026-12-22). Nilai yang tidak disebut pedoman diwarisi dari profil Umum.
 
 ## Nilai profil

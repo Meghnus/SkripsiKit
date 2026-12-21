@@ -3,7 +3,7 @@
 - Judul dokumen: Pedoman Penyusunan Skripsi Fakultas Ilmu Sosial dan Ilmu Politik Universitas Udayana, 2022.
 - URL resmi: https://fisip.unud.ac.id/protected/storage/lampiran_page/bee7aa225121135964c4e2ccc62665e3.pdf (host fisip.unud.ac.id tidak terjangkau saat riset 2026-12-21; salinan arsip resmi: http://web.archive.org/web/20240616093258id_/https://fisip.unud.ac.id/protected/storage/lampiran_page/bee7aa225121135964c4e2ccc62665e3.pdf)
 - Lingkup: fakultas (FISIP Universitas Udayana).
-- Repositori: https://e-perpus.unud.ac.id/repositori/skripsi; contoh: NIM 1907521265 (2024, FEB Manajemen, ): tata letak TIDAK dapat diverifikasi  -  berkas "BAB 1, ABSTRAK" yang diunduh hanya PDF placeholder 1 hlm. 400x600 pt tanpa teks/gambar (24 KB); NIM 1912521041 (2025, FISIP Hubungan Internasional, ): sama  -  berkas "pengantar-bab-i" hanya halaman placeholder 400x600 pt. Repositori mencatat 4.701 skripsi 2024 dan 4.872 skripsi 2025 (API repositori_dir/list), tetapi berkas tidak dapat dibaca untuk cek format.
+- Repositori: https://e-perpus.unud.ac.id/repositori/skripsi; contoh: skripsi FEB Manajemen 2024: tata letak TIDAK dapat diverifikasi  -  berkas "BAB 1, ABSTRAK" yang diunduh hanya PDF placeholder 1 hlm. 400x600 pt tanpa teks/gambar (24 KB); skripsi FISIP Hubungan Internasional 2025: sama  -  berkas "pengantar-bab-i" hanya halaman placeholder 400x600 pt. Repositori mencatat 4.701 skripsi 2024 dan 4.872 skripsi 2025 (API repositori_dir/list), tetapi berkas tidak dapat dibaca untuk cek format.
 - Catatan halaman: "hlm." = nomor cetak; "PDF" = nomor halaman berkas.
 - Nilai yang tidak disebut pedoman diwarisi dari profil Umum (extends umum).
 
