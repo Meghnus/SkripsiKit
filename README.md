@@ -1,5 +1,8 @@
 # SkripsiKit
 
+[![Unduh](https://img.shields.io/github/v/release/Meghnus/SkripsiKit?label=unduh&color=fcbd1d)](https://github.com/Meghnus/SkripsiKit/releases/latest)
+[![Traktir di Trakteer](https://img.shields.io/badge/traktir-Trakteer-c4161c)](https://trakteer.id/artabangun)
+
 Add-in Microsoft Word (`.dotm`, makro VBA) untuk merapikan skripsi, tesis, makalah, dan proposal menurut
 pedoman kampus di Indonesia, sekaligus memeriksa ejaan menurut EYD Edisi V. Hasilnya dokumen Word biasa:
 formatnya tetap ada walau SkripsiKit dihapus.
@@ -27,8 +30,8 @@ Panduan lengkap: [Cara Pakai](docs/panduan/cara-pakai.html) dan [Cara Menghapus]
 
 Butuh Microsoft Word untuk Windows. Pengujian rutin memakai Word Microsoft 365.
 
-Installer siap pakai ada di [halaman SkripsiKit di Lynk](https://lynk.id/artabangun/1ok42g076g1k), bayar
-seikhlasnya:
+SkripsiKit gratis sepenuhnya. Installer siap pakai ada di [Releases](https://github.com/Meghnus/SkripsiKit/releases/latest)
+dan di [situs SkripsiKit](https://meghnus.github.io/SkripsiKit/):
 
 - `SkripsiKit-Setup.exe`: jalankan, ikuti petunjuknya. Installer belum ditandatangani kode, jadi Windows
   SmartScreen bisa muncul: klik **More info**, lalu **Run anyway**.
@@ -41,6 +44,8 @@ Developer).
 
 SkripsiKit dikerjakan sendiri. Kalau SkripsiKit membantu skripsi Anda, traktir lewat
 [Trakteer](https://trakteer.id/artabangun).
+
+[![Traktir di Trakteer](https://img.shields.io/badge/traktir-Trakteer-c4161c?style=for-the-badge)](https://trakteer.id/artabangun)
 
 Laporan masalah dan usulan profil kampus: buka [Issue](../../issues). Sertakan nama kampus, judul dan tahun
 pedomannya, serta nomor halaman aturannya.
