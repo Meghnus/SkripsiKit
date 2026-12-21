@@ -22,11 +22,13 @@ import olefile
 ROOT = Path(__file__).resolve().parents[1]
 PASSWORD_FILE = ROOT / ".superpowers" / "vba-password.txt"
 BIN_NAME = "word/vbaProject.bin"
-SCRUB_NAME = b"USER_"
+# The Windows user name of the build machine (it sits in VBA paths such as C:\Users\<name>\...); read at
+# build time so the source never names it.
+SCRUB_NAME = (os.environ.get("SK_SCRUB_USER") or os.environ.get("USERNAME") or "user").encode("ascii")
 SCRUB_TO = b"Meghnus"
 # The compiled cache stream VBA/_VBA_PROJECT also carries the path (UTF-16LE, inside length-prefixed
 # structures with absolute offsets), so there only a same-length substitution is safe.
-CACHE_TO = b"Owner"
+CACHE_TO = (b"Owner" + b"_" * len(SCRUB_NAME))[:len(SCRUB_NAME)]
 ZERO_ID = "{00000000-0000-0000-0000-000000000000}"   # MS-OVBA 2.3.1.16: required with a password hash
 
 
