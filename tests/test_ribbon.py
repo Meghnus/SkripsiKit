@@ -396,19 +396,20 @@ def test_tutorial_is_its_own_group_at_the_right_end():
 
 
 def test_tutorial_menu_order_and_links():
-    """Owner 2026-11-28: the arrow of Tutorial lists the guide first, then support (Lynk), reports /
-    requests (form) and the version, which opens the same Lynk page (its link never changes)."""
+    """Owner 2026-11-28: the arrow of Tutorial lists the guide first, then support, reports / requests
+    (form) and the version. Owner 2026-12-21: support = Trakteer, the version opens the site."""
     menu = next(m for m in ribbon_root().iter(NS + "menu") if m.get("id") == "mTut")
     ids = [c.get("id") for c in menu]
     assert ids == ["bTutHtml", "bTutPdf", "sepTut", "bSupport", "bReport", "bUpdate"]
     extras = (ROOT / "src" / "vba" / "modExtras.bas").read_text(encoding="ascii")
-    assert '"http://lynk.id/artabangun/1ok42g076g1k"' in extras
+    assert '"https://trakteer.id/artabangun"' in extras
+    assert '"https://meghnus.github.io/SkripsiKit/"' in extras
     assert '"https://forms.gle/i1pGNP15GKfWbfHv6"' in extras
 
 
 def test_tutorial_links_open_nothing_in_quiet_mode_and_show_the_version(word):
     import re as _re
-    for tag, url in (("help.support", "lynk.id/artabangun"), ("help.update", "lynk.id/artabangun"),
+    for tag, url in (("help.support", "trakteer.id/artabangun"), ("help.update", "meghnus.github.io/SkripsiKit"),
                      ("help.report", "forms.gle/")):
         word.Run("SK_Run", tag)
         assert url in word.Run("SK_LastWebPage")

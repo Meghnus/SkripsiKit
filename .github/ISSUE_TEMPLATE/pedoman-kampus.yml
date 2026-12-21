@@ -1,0 +1,42 @@
+name: Minta pedoman kampus
+description: Profil Setup Dokumen untuk kampus, fakultas, atau prodi yang belum ada
+title: "Pedoman: "
+labels: ["pedoman"]
+body:
+  - type: input
+    id: kampus
+    attributes:
+      label: Kampus, fakultas, prodi
+      placeholder: Universitas ..., Fakultas ..., Prodi ...
+    validations:
+      required: true
+  - type: input
+    id: pedoman
+    attributes:
+      label: Judul dan tahun pedoman
+      placeholder: Pedoman Penulisan Skripsi ... Tahun 2025
+    validations:
+      required: true
+  - type: textarea
+    id: sumber
+    attributes:
+      label: Tautan resmi atau lampiran PDF pedoman
+      description: Seret PDF ke kolom ini, atau tempel tautan dari situs kampus. Yang dibutuhkan pedomannya, bukan skripsi orang lain.
+    validations:
+      required: true
+  - type: dropdown
+    id: jenis
+    attributes:
+      label: Jenis dokumen
+      multiple: true
+      options:
+        - Skripsi
+        - Tesis
+        - Disertasi
+        - Proposal penelitian
+        - Laporan (PKL, KKN, tugas akhir)
+  - type: textarea
+    id: catatan
+    attributes:
+      label: Aturan yang paling penting atau yang berbeda dari profil Umum
+      description: Sebut halaman pedomannya, misalnya "margin atas 4 cm, hlm. 12".

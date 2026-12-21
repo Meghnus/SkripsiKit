@@ -149,7 +149,7 @@
         <!-- owner 2026-11-27: Tutorial in plain sight at the right end, not inside Pengaturan -->
         <group id="grpHelp" getLabel="SK_GetLabel" imageMso="Info">
           <!-- owner 2026-11-28: one split button keeps the tab as wide as before; a click opens the guide,
-               the arrow lists the guide, support (Lynk), reports / requests (form) and the version -->
+               the arrow lists the guide, support (Trakteer), reports / requests (form) and the version -->
           <splitButton id="sbTut" size="large">
             <button id="bTut" getLabel="SK_GetLabel" imageMso="Info" onAction="SK_OnAction" tag="help.tutorial"/>
             <menu id="mTut" itemSize="normal" imageMso="Info">

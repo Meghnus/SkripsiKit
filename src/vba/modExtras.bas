@@ -1,9 +1,10 @@
 Attribute VB_Name = "modExtras"
 Option Explicit
 
-' owner 2026-11-28: the Tutorial menu links. The Lynk page stays the same for every version (the owner
-' changes its title and download file), so "Cek Pembaruan" opens it too.
-Public Const URL_LYNK As String = "http://lynk.id/artabangun/1ok42g076g1k"
+' owner 2026-12-21: the Tutorial menu links. SkripsiKit is fully free: support goes to Trakteer; the
+' site always offers the newest version, so "Cek Pembaruan" opens it.
+Public Const URL_SUPPORT As String = "https://trakteer.id/artabangun"
+Public Const URL_UPDATE As String = "https://meghnus.github.io/SkripsiKit/"
 Public Const URL_REPORT As String = "https://forms.gle/i1pGNP15GKfWbfHv6"
 Private gLastWebPage As String
 

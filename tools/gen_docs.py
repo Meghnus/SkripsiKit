@@ -75,9 +75,11 @@ def app_version() -> str:
 
 
 def web_links() -> dict[str, str]:
-    """The Tutorial menu links (modExtras URL_LYNK / URL_REPORT): one source for the add-in and the guide."""
+    """The Tutorial menu links (modExtras URL_SUPPORT / URL_UPDATE / URL_REPORT): one source for the add-in
+    and the guide."""
     src = (ROOT / "src" / "vba" / "modExtras.bas").read_text(encoding="ascii")
-    return {k: re.search(rf'Public Const {k} As String = "([^"]+)"', src).group(1) for k in ("URL_LYNK", "URL_REPORT")}
+    return {k: re.search(rf'Public Const {k} As String = "([^"]+)"', src).group(1)
+            for k in ("URL_SUPPORT", "URL_UPDATE", "URL_REPORT")}
 
 
 def _ribbon_items(node, ns: str, texts: dict[str, str]) -> str:
@@ -131,8 +133,7 @@ def build(name: str = "cara-pakai") -> str:
         "{{ALT}}": key_table("alt", labels),
         "{{CAMPUS}}": campus_list(),
         "{{RIBBON}}": ribbon_map(),
-        "{{URL_LYNK}}": web_links()["URL_LYNK"],
-        "{{URL_REPORT}}": web_links()["URL_REPORT"],
+        **{"{{%s}}" % k: v for k, v in web_links().items()},
     }
     for key, value in parts.items():
         text = text.replace(key, value)

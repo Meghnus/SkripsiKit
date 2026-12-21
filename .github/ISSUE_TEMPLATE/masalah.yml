@@ -1,0 +1,39 @@
+name: Laporkan masalah
+description: SkripsiKit salah format, berhenti, atau tampil tidak sesuai
+title: "Masalah: "
+labels: ["masalah"]
+body:
+  - type: textarea
+    id: apa
+    attributes:
+      label: Apa yang terjadi, dan apa yang seharusnya terjadi?
+    validations:
+      required: true
+  - type: textarea
+    id: langkah
+    attributes:
+      label: Langkah untuk memunculkannya
+      placeholder: |
+        1. Setup Dokumen, pedoman ...
+        2. Klik ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: versi
+    attributes:
+      label: Versi SkripsiKit
+      description: Lihat di panah tombol Tutorial, baris Cek Pembaruan (Versi ...).
+      placeholder: "1.0.1"
+    validations:
+      required: true
+  - type: input
+    id: word
+    attributes:
+      label: Versi Word dan Windows
+      placeholder: Microsoft 365, Windows 11
+  - type: textarea
+    id: lampiran
+    attributes:
+      label: Tangkapan layar atau contoh dokumen
+      description: Jangan unggah skripsi atau data pribadi. Dokumen pendek berisi contoh teks sudah cukup.

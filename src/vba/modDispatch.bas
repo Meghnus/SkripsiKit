@@ -167,7 +167,8 @@ Private Sub Route(ByVal actionId As String)
         Case "settings.resetAnswers": ResetRememberedAnswers
         Case "help.tutorial": ShowTutorial
         Case "help.tutorialPdf": ShowTutorialPdf
-        Case "help.support", "help.update": OpenWebPage URL_LYNK
+        Case "help.support": OpenWebPage URL_SUPPORT
+        Case "help.update": OpenWebPage URL_UPDATE
         Case "help.report": OpenWebPage URL_REPORT
         Case "eyd.check", "eyd.panel", "eyd.toggleLive", "eyd.toggleLiveDoc", "eyd.toggleAdvanced", "eyd.toggleSkipItalic", "eyd.skipMark", "eyd.markData", "eyd.clearMarks", "eyd.lexToggle", "eyd.enableRules", "eyd.shortcut": EydRunAction actionId
         Case Else
