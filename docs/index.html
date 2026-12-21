@@ -88,6 +88,14 @@ html,body{margin:0;background:#142c52}
 .skk-campus-track{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;max-width:980px;margin:0 auto;padding:0 20px;font-family:"Times New Roman",Tinos,Times,serif;font-size:clamp(19px,2.4vw,26px);color:#dfe7f3;text-align:center}
 .skk-campus-lead{text-align:center;color:var(--mist);font-size:14px;margin:0 0 14px}
 .skk-campus-track span{white-space:nowrap}
+.skk-find{display:block;margin:.6em 0 .4em;text-indent:0}
+.skk-find label{display:block;font-size:15px;color:var(--ink-soft);margin-bottom:4px}
+.skk-find input{box-sizing:border-box;width:100%;max-width:420px;font:16px system-ui,"Segoe UI",sans-serif;padding:9px 12px;border:1px solid var(--key-edge);border-radius:6px;background:#f6f8fb;color:var(--ink)}
+.skk-find input:focus{outline:2px solid #1d4d93;outline-offset:1px}
+.skk-pedoman{list-style:none;margin:.4em 0 0;padding:0;columns:2 260px;column-gap:28px}
+.skk-pedoman li{break-inside:avoid;padding:2px 0;text-indent:0}
+.skk-pedoman li[hidden]{display:none}
+.skk-find-none{text-indent:0;color:var(--ink-soft);font-style:italic}
 .skk-faq details{border-top:1px solid #d5dbe3}
 .skk-faq details:last-of-type{border-bottom:1px solid #d5dbe3}
 .skk-faq summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1.27cm 1fr 18px;align-items:baseline;font-weight:700;padding:12px 0;min-height:44px}
@@ -307,7 +315,7 @@ html,body{margin:0;background:#142c52}
       <div class="skk-ruler" aria-hidden="true"></div>
       <h2 class="skk-bab">BAB II<br>Yang Dikerjakan SkripsiKit</h2>
       <h3 class="skk-sub" id="s-2-1"><span>2.1</span><span>Setup Dokumen</span></h3>
-      <p>Margin, huruf, spasi, dan cara penomoran diambil dari pedoman yang Anda pilih: profil Umum, salah satu dari 14 pedoman kampus, atau mode tugas untuk makalah dan proposal. Ketik nama kampus di kolom <i>Cari pedoman</i>, lalu Terapkan.</p>
+      <p>Margin, huruf, spasi, dan cara penomoran diambil dari pedoman yang Anda pilih: profil Umum, salah satu dari 77 pedoman kampus, atau mode tugas untuk makalah dan proposal. Ketik nama kampus di kolom <i>Cari pedoman</i>, lalu Terapkan.</p>
       <figure class="skk-fig">
         <img src="web/fig-setup.webp" width="760" height="898" loading="lazy" alt="Jendela Setup Dokumen SkripsiKit: jenis dokumen, pedoman, kertas, margin, nomor halaman, penomoran judul, spasi, dan huruf" style="width:min(100%,380px)">
         <figcaption>Gambar 2.1 Jendela Setup Dokumen</figcaption>
@@ -371,7 +379,7 @@ html,body{margin:0;background:#142c52}
 
   <div class="skk-campus">
     <p class="skk-campus-lead">Pedoman yang sudah ada di Setup Dokumen</p>
-    <div class="skk-campus-track"><span>Universitas Indonesia</span><span>IPB University</span><span>ITS</span><span>UPI</span><span>BINUS</span><span>UGM FIB</span><span>UII PAI</span><span>UIN Sunan Kalijaga</span><span>UNAIR FST</span><span>UNDIP FPIK</span><span>UNDIP FEB</span><span>UB Fakultas Teknik</span><span>UM Bandung FAI</span><span>UIN Sunan Gunung Djati</span></div>
+    <div class="skk-campus-track"><span>Universitas Indonesia</span><span>UGM</span><span>UNPAD</span><span>IPB University</span><span>ITS</span><span>UNAIR</span><span>UNDIP</span><span>UB</span><span>UPI</span><span>BINUS</span><span>Telkom University</span><span>UIN Jakarta</span><span>dan 65 lainnya</span></div>
   </div>
 
   <div class="skk-stack" style="margin-top:0">
@@ -380,7 +388,88 @@ html,body{margin:0;background:#142c52}
       <h2 class="skk-bab">BAB IV<br>Pedoman yang Tersedia</h2>
       <p>Profil <b>Umum</b> memakai nilai yang paling banyak dipakai pedoman skripsi. Bila pedoman tidak mengatur sesuatu, misalnya jarak judul ke teks, SkripsiKit mengikuti spasi dokumen, bukan mengarang angka sendiri.</p>
       <h3 class="skk-sub"><span>4.1</span><span>Pedoman kampus</span></h3>
-      <p class="noindent">Universitas Indonesia, IPB University, ITS, Universitas Pendidikan Indonesia, BINUS (Akuntansi), UGM Fakultas Ilmu Budaya, UII Pendidikan Agama Islam, UIN Sunan Kalijaga PAI, UNAIR Fakultas Sains dan Teknologi, UNDIP Fakultas Perikanan dan Ilmu Kelautan, UNDIP Fakultas Ekonomika dan Bisnis, Universitas Brawijaya Fakultas Teknik, Universitas Muhammadiyah Bandung FAI, dan Pascasarjana UIN Sunan Gunung Djati Bandung.</p>
+      <div class="skk-find"><label for="skk-find-q">Cari kampus, fakultas, atau kota</label><input id="skk-find-q" type="search" autocomplete="off" placeholder="mis. undip ekonomi, bandung" aria-controls="skk-pedoman"></div>
+      <!-- one <li> per profile: visible name, data-k = the profile's keywords (lowercase, space-separated) -->
+      <ul class="skk-pedoman" id="skk-pedoman">
+        <li data-k="atma jaya atmajaya unika katolik fbis bisnis inovasi sosial feb ekonomi jakarta">Atma Jaya - Fakultas Bisnis dan Inovasi Sosial</li>
+        <li data-k="binus bina nusantara akuntansi jakarta">BINUS University - Akuntansi</li>
+        <li data-k="gunadarma ug fe feb ekonomi akuntansi manajemen depok jakarta">Gunadarma - Fakultas Ekonomi</li>
+        <li data-k="gunadarma ug fikom ilmu komunikasi depok jakarta">Gunadarma - Fakultas Ilmu Komunikasi</li>
+        <li data-k="its institut teknologi sepuluh nopember surabaya">Institut Teknologi Sepuluh Nopember (pedoman universitas)</li>
+        <li data-k="ipb institut pertanian bogor">IPB University (pedoman universitas)</li>
+        <li data-k="mercu buana umb mercubuana jakarta">Mercu Buana (pedoman universitas)</li>
+        <li data-k="telkom telu tel-u feb ekonomi bisnis bandung">Telkom University - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="telkom telu tel-u fkb komunikasi bisnis administrasi adbis bandung">Telkom University - FKB Prodi Administrasi Bisnis</li>
+        <li data-k="trisakti usakti feb ekonomi bisnis jakarta">Trisakti - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="uad ahmad dahlan fh hukum yogyakarta jogja">UAD - Fakultas Hukum</li>
+        <li data-k="uad ahmad dahlan feb ekonomi bisnis akuntansi yogyakarta jogja">UAD - FEB Prodi Akuntansi</li>
+        <li data-k="uad ahmad dahlan fti teknologi industri informatika yogyakarta jogja">UAD - FTI Prodi Informatika</li>
+        <li data-k="ub brawijaya fh hukum ilmu malang">UB - Fakultas Hukum</li>
+        <li data-k="ub brawijaya filkom ilmu komputer informatika malang">UB - Fakultas Ilmu Komputer</li>
+        <li data-k="ub brawijaya feb ekonomi bisnis kewirausahaan malang">UB - FEB Prodi Kewirausahaan</li>
+        <li data-k="ugm gadjah mada feb ekonomika ekonomi bisnis yogyakarta jogja">UGM - Fakultas Ekonomika dan Bisnis</li>
+        <li data-k="ugm gadjah mada fib ilmu budaya yogyakarta jogja">UGM - Fakultas Ilmu Budaya</li>
+        <li data-k="ugm gadjah mada psikologi yogyakarta jogja">UGM - Fakultas Psikologi</li>
+        <li data-k="ugm gadjah mada fh hukum sarjana yogyakarta jogja">UGM - FH Prodi Sarjana Hukum</li>
+        <li data-k="uii universitas islam indonesia fiai pai pendidikan agama yogyakarta jogja">UII - Pendidikan Agama Islam</li>
+        <li data-k="uin alauddin uinam islam negeri makassar">UIN Alauddin Makassar (pedoman universitas)</li>
+        <li data-k="uin ar-raniry raniry ftk tarbiyah keguruan banda aceh">UIN Ar-Raniry - Fakultas Tarbiyah dan Keguruan</li>
+        <li data-k="uin jakarta syarif hidayatullah uinjkt fdk fdikom dakwah komunikasi ciputat">UIN Jakarta - Fakultas Dakwah dan Ilmu Komunikasi</li>
+        <li data-k="uin jakarta syarif hidayatullah uinjkt psikologi fpsi ciputat">UIN Jakarta - Fakultas Psikologi</li>
+        <li data-k="uin jakarta syarif hidayatullah uinjkt fsh syariah hukum ciputat">UIN Jakarta - Fakultas Syariah dan Hukum</li>
+        <li data-k="uin malang maliki maulana malik ibrahim fe ekonomi manajemen akuntansi perbankan">UIN Malang - Fakultas Ekonomi</li>
+        <li data-k="uin malang maliki maulana malik ibrahim fitk tarbiyah keguruan pendidikan pai pgmi">UIN Malang - Fakultas Ilmu Tarbiyah dan Keguruan</li>
+        <li data-k="uin malang maliki maulana malik ibrahim syariah hukum keluarga ekonomi">UIN Malang - Fakultas Syariah</li>
+        <li data-k="uin sgd sunan gunung djati pascasarjana tesis disertasi bandung">UIN Sunan Gunung Djati Bandung - Pascasarjana</li>
+        <li data-k="uin suka sunan kalijaga ftik pai pendidikan agama islam yogyakarta jogja">UIN Sunan Kalijaga - Pendidikan Agama Islam</li>
+        <li data-k="uinsa uin sunan ampel surabaya fst sains teknologi">UINSA - Fakultas Sains dan Teknologi</li>
+        <li data-k="uinsa uin sunan ampel surabaya ftk tarbiyah keguruan pendidikan ipa pipa">UINSA - FTK Prodi Pendidikan IPA</li>
+        <li data-k="ulm lambung mangkurat feb ekonomi bisnis banjarmasin">ULM - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="um universitas negeri malang ppki">UM (pedoman universitas)</li>
+        <li data-k="umm muhammadiyah malang feb ekonomi bisnis manajemen akuntansi">UMM - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="ums muhammadiyah surakarta solo feb ekonomi bisnis manajemen">UMS - FEB Prodi Manajemen</li>
+        <li data-k="umy muhammadiyah yogyakarta jogja feb ekonomi bisnis">UMY - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="unair airlangga fh hukum surabaya">UNAIR - Fakultas Hukum</li>
+        <li data-k="unair airlangga fisip sosial politik komunikasi surabaya">UNAIR - Fakultas Ilmu Sosial dan Ilmu Politik</li>
+        <li data-k="unair airlangga fst sains teknologi surabaya">UNAIR - Fakultas Sains dan Teknologi</li>
+        <li data-k="unand andalas feb ekonomi bisnis padang">UNAND - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="unand andalas fh hukum padang">UNAND - Fakultas Hukum</li>
+        <li data-k="undip diponegoro feb ekonomika ekonomi bisnis semarang">UNDIP - Fakultas Ekonomika dan Bisnis</li>
+        <li data-k="undip diponegoro fisip sosial politik semarang">UNDIP - Fakultas Ilmu Sosial dan Ilmu Politik</li>
+        <li data-k="undip diponegoro fpik perikanan kelautan semarang">UNDIP - Fakultas Perikanan dan Ilmu Kelautan</li>
+        <li data-k="undip diponegoro fh hukum sarjana semarang">UNDIP - FH Prodi Sarjana Hukum</li>
+        <li data-k="undip diponegoro ft teknik komputer tekkom semarang">UNDIP - FT Prodi Teknik Komputer</li>
+        <li data-k="unej universitas jember">UNEJ (pedoman universitas)</li>
+        <li data-k="unesa universitas negeri surabaya">UNESA (pedoman universitas)</li>
+        <li data-k="unhas hasanuddin makassar">UNHAS (pedoman universitas)</li>
+        <li data-k="unila lampung bandar">UNILA (pedoman universitas)</li>
+        <li data-k="unimed negeri medan fip ilmu pendidikan">UNIMED - Fakultas Ilmu Pendidikan</li>
+        <li data-k="unisba islam bandung feb ekonomi bisnis akuntansi">UNISBA - FEB Prodi Akuntansi</li>
+        <li data-k="ub brawijaya ft teknik malang">Universitas Brawijaya - Fakultas Teknik</li>
+        <li data-k="ui universitas indonesia depok jakarta">Universitas Indonesia (pedoman universitas)</li>
+        <li data-k="umb muhammadiyah fai agama islam bandung">Universitas Muhammadiyah Bandung - Fakultas Agama Islam</li>
+        <li data-k="upi universitas pendidikan indonesia bandung">Universitas Pendidikan Indonesia (pedoman universitas)</li>
+        <li data-k="unj negeri jakarta fip ilmu pendidikan pgsd rawamangun">UNJ - Fakultas Ilmu Pendidikan</li>
+        <li data-k="unj negeri jakarta ft teknik rawamangun">UNJ - Fakultas Teknik</li>
+        <li data-k="unm negeri makassar">UNM (pedoman universitas)</li>
+        <li data-k="unmul mulawarman fisip sosial politik samarinda">UNMUL - Fakultas Ilmu Sosial dan Ilmu Politik</li>
+        <li data-k="unnes negeri semarang">UNNES (pedoman universitas)</li>
+        <li data-k="unp negeri padang">UNP (pedoman universitas)</li>
+        <li data-k="unpad padjadjaran universitas bandung jatinangor">UNPAD (pedoman universitas)</li>
+        <li data-k="unpad padjadjaran fisip sosial politik bandung jatinangor">UNPAD - Fakultas Ilmu Sosial dan Ilmu Politik</li>
+        <li data-k="unri riau feb ekonomi bisnis pekanbaru">UNRI - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="unri riau fisip sosial politik pekanbaru">UNRI - Fakultas Ilmu Sosial dan Ilmu Politik</li>
+        <li data-k="uns sebelas maret fkip keguruan pendidikan surakarta solo">UNS - Fakultas Keguruan dan Ilmu Pendidikan</li>
+        <li data-k="uns sebelas maret fatisda teknologi informasi sains data surakarta solo">UNS - Fakultas Teknologi Informasi dan Sains Data</li>
+        <li data-k="unsrat sam ratulangi fpik perikanan kelautan manado">UNSRAT - Fakultas Perikanan dan Ilmu Kelautan</li>
+        <li data-k="untan tanjungpura feb ekonomi bisnis pontianak">UNTAN - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="unud udayana fisip sosial politik denpasar bali">UNUD - Fakultas Ilmu Sosial dan Ilmu Politik</li>
+        <li data-k="uny negeri yogyakarta jogja">UNY (pedoman universitas)</li>
+        <li data-k="upn upnvj veteran jakarta feb ekonomi bisnis pondok labu">UPN Veteran Jakarta - Fakultas Ekonomi dan Bisnis</li>
+        <li data-k="upn upnvjt upnjatim veteran jawa timur feb ekonomi akuntansi surabaya">UPN Veteran Jawa Timur - FEB Prodi Akuntansi</li>
+        <li data-k="usu sumatera utara feb ekonomi bisnis manajemen medan">USU - FEB Prodi Manajemen</li>
+      </ul>
+      <p class="skk-find-none" id="skk-find-none" role="status" aria-live="polite"></p>
       <h3 class="skk-sub"><span>4.2</span><span>Mode tugas</span></h3>
       <p class="noindent">Makalah atau tugas kuliah, proposal kegiatan atau kerja, proposal penelitian PKM (Belmawa 2026), dan proposal penelitian hibah kampus (LPPM).</p>
       <p style="margin-top:1em">Kampus Anda belum ada? Pakai Umum, sesuaikan di Setup Dokumen, lalu <b>Simpan sebagai Profil Saya</b>. Kirim pedomannya lewat <a href="https://forms.gle/i1pGNP15GKfWbfHv6" style="color:#1d4d93">formulir permintaan</a> agar kami tambahkan.</p>
@@ -413,5 +502,22 @@ html,body{margin:0;background:#142c52}
     <div class="skk-word" aria-hidden="true">SkripsiKit</div>
   </footer>
 </div>
+<script>
+/* 4.1 search: every typed word must appear in an entry's name or its data-k keywords. */
+(function(){
+  var q=document.getElementById("skk-find-q"),items=document.querySelectorAll("#skk-pedoman li"),
+      none=document.getElementById("skk-find-none");
+  if(!q)return;
+  q.addEventListener("input",function(){
+    var words=q.value.toLowerCase().split(/\s+/).filter(Boolean),shown=0;
+    for(var i=0;i<items.length;i++){
+      var hay=(items[i].textContent+" "+(items[i].getAttribute("data-k")||"")).toLowerCase(),ok=true;
+      for(var j=0;j<words.length&&ok;j++)ok=hay.indexOf(words[j])>=0;
+      items[i].hidden=!ok;if(ok)shown++;
+    }
+    none.textContent=words.length?(shown?shown+" pedoman cocok.":"Belum ada pedoman yang cocok. Pakai Umum atau kirim pedomannya lewat formulir permintaan."):"";
+  });
+})();
+</script>
 </body>
 </html>

@@ -58,10 +58,24 @@ def test_every_binding_is_listed_with_its_label():
 def test_all_campus_profiles_listed():
     text = _guide()
     files = list((ROOT / "profiles" / "format").glob("kampus-*.json"))
-    assert len(files) == 14
+    assert len(files) >= 77
     for p in files:
         d = json.loads(p.read_text(encoding="utf-8"))
         assert d["source"] in text and d["name"] in text
+
+
+def test_site_lists_every_campus_profile():
+    """docs/index.html (tools/gen_site_list.py): one searchable <li> per profile, keywords as data-k, and the
+    stated count matches."""
+    site = (ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+    files = list((ROOT / "profiles" / "format").glob("kampus-*.json"))
+    ul = site[site.index('<ul class="skk-pedoman" id="skk-pedoman">'):]
+    ul = ul[:ul.index("</ul>")]
+    assert ul.count("<li ") == len(files)
+    for p in files:
+        d = json.loads(p.read_text(encoding="utf-8"))
+        assert f'<li data-k="{" ".join(d["keywords"])}">{d["name"]}</li>' in ul, p.stem
+    assert f"salah satu dari {len(files)} pedoman kampus" in site
 
 
 def test_limitations_and_safety_notes_documented():

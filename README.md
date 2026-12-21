@@ -19,7 +19,7 @@ guidelines and checks spelling against EYD Edisi V. Source-available, free for n
 - Caption gambar, tabel, dan lampiran; daftar isi, daftar gambar, daftar tabel, daftar lampiran.
 - Nomor halaman: Romawi untuk bagian awal, angka mulai BAB I, halaman pertama BAB di posisi tersendiri,
   sisi luar untuk cetak bolak-balik, atau diatur per halaman.
-- Setup Dokumen: profil Umum, 14 profil pedoman kampus, dan profil tugas (makalah, PKM, proposal kegiatan,
+- Setup Dokumen: profil Umum, 77 profil pedoman kampus, dan profil tugas (makalah, PKM, proposal kegiatan,
   hibah), masing-masing dengan sumber pedomannya di [docs/research/pedoman](docs/research/pedoman).
 - Periksa EYD: kata baku, huruf kapital, tanda baca, kata depan, partikel, angka, dan gabungan kata. Saran
   muncul di gelembung, di menu klik kanan, dan di panel, juga saat mengetik.
