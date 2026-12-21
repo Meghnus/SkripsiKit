@@ -4,6 +4,13 @@
 - Tahun/edisi: Edisi 2008. Kata pengantar (hlm. ii-iii, PDF 3-4): "revisi Buku Pedoman ... Edisi 2008"; Tim Penyusun berdasar Keputusan Dekan FE No 427/J07.I.12/KP/2008, 18 Februari 2008 (Lampiran I, hlm. 50, PDF 70).
 - Nama fakultas: pedoman masih memakai nama lama "Fakultas Ekonomi"; fakultas ini sekarang bernama Fakultas Ekonomika dan Bisnis (FEB). Profil memakai nama sekarang, sumber memakai judul seperti tercetak.
 - Berkas: salinan PDF dari pemilik (tidak disertakan di repo), 71 halaman.
+- Masih berlaku (cek 2026-12-21): tidak ada pedoman skripsi FEB yang lebih baru. Departemen Akuntansi masih
+  menautkan versi Inggrisnya ("A Manual of Thesis Writing and Final Examination", 2008) sebagai "Pedoman
+  Penulisan Skripsi" (https://akuntansi.feb.undip.ac.id/wp-content/uploads/2021/08/MANUAL_SKRIPSI-1.pdf,
+  arsip Wayback 2024-09); Buku Pedoman Akademik FEB 2021-2025 tidak memuat aturan format dan merujuk ke
+  "Buku Pedoman Penyusunan Skripsi". Skripsi FEB 2022 dan 2025 di repositori UNDIP memakai format yang sama
+  (BAB I-V, subbab desimal, judul tabel dan gambar di atas). Pedoman Departemen Ilmu Ekonomi (Google Drive,
+  ditautkan dari ie.feb.undip.ac.id) tidak bisa diunduh, jadi belum dibandingkan.
 - Catatan halaman: "hlm." = nomor cetak; "PDF" = nomor halaman berkas. Aturan format ada di Bab I butir 1.5 "Bentuk Skripsi" (hlm. 8-17, PDF 18-27), Bab II (hlm. 14-17, PDF 28-31), Bab VIII daftar pustaka (hlm. 27 dst., PDF 44), contoh di Lampiran A-H (hlm. 39-49, PDF 59-69).
 - Nilai yang tidak disebut pedoman diwarisi dari profil Umum (extends umum).
 
@@ -37,7 +44,7 @@
 | bibliography.hanging | 1,27 cm (warisan Umum) | hlm. 27 (PDF 44): "Baris pertama pustaka ditulis tepat pada garis tepi kiri, dan untuk baris berikutnya dengan jarak 6 ketukan huruf." |
 | footnote.lineSpacing | 1 (warisan Umum, sama) | hlm. 16 (PDF 26): "Catatan kaki diketik dalam jarak 1 spasi." |
 | abstract.lineSpacing | 1 (warisan Umum, sama) | hlm. 15 (PDF 29): "dengan jarak satu spasi ... (maksimal 500 kata)" |
-| toc.depth | 2 | dari contoh Lampiran F hlm. 46 (PDF 66): daftar isi hanya memuat BAB dan subbab 1.1 (aturan tertulis hlm. 16, PDF 30, tidak menyebut kedalaman) |
+| toc.depth | 3 (warisan Umum) | aturan tertulis hlm. 16 (PDF 30) tidak menyebut kedalaman; contoh Lampiran F hlm. 46 (PDF 66) hanya memuat BAB dan subbab 1.1, tetapi skripsi FEB 2022 dan 2025 memuat anak subbab (2.1.1) di daftar isi |
 
 ## Ambigu dan pilihan
 
@@ -45,7 +52,7 @@
 - Hanging daftar pustaka "6 ketukan huruf": paragraf baru "karakter ke-6 atau 1 tab" (hlm. 11) menyamakan 5 ketukan dengan 1 tab; 6 ketukan sedikit lebih (kira-kira 1,5 cm). Dipertahankan 1,27 cm (1 tab, warisan Umum) karena ketukan mesin tik tidak sama dengan lebar huruf Times New Roman.
 - Jarak judul tabel/gambar ke tabel/gambar "2 spasi" (hlm. 13, PDF 23): tidak diubah; captions.tableSpaceAfter tetap warisan Umum.
 - Label tebal dan judul tebal hanya dari contoh Lampiran H, bukan aturan tertulis.
-- Kedalaman daftar isi 2 hanya dari contoh Lampiran F.
+- Kedalaman daftar isi: contoh Lampiran F hanya 2 tingkat, skripsi FEB sekarang 3 tingkat; dipakai 3 (warisan Umum).
 - Nama fakultas: pedoman 2008 menulis "Fakultas Ekonomi"; profil diberi nama FEB sesuai nama fakultas sekarang.
 
 ## Aturan tanpa kunci profil

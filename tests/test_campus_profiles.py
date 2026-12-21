@@ -123,7 +123,7 @@ RESOLVED = [
     ("kampus-undip-feb", "captions.figurePosition", "above"),         # hlm. 13
     ("kampus-undip-feb", "captions.labelBold", True),                 # contoh hlm. 48-49
     ("kampus-undip-feb", "blockQuote.leftIndent", 1.0),               # hlm. 14: 4 karakter
-    ("kampus-undip-feb", "toc.depth", 2),                             # contoh hlm. 46
+    ("kampus-undip-feb", "toc.depth", 3),                             # aturan diam; skripsi FEB 2022/2025 memuat 3 tingkat
     ("kampus-undip-feb", "pageNumbers.body.chapterFirstPage", "bottomCenter"),  # hlm. 12
     # UIN SGD Pascasarjana
     ("kampus-uinsgd-pasca", "numbering.preset", "huruf"), ("kampus-uinsgd-pasca", "numbering.chapterNumber", "roman"),
