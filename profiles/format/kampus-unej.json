@@ -1,0 +1,14 @@
+{
+  "id": "kampus-unej",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNEJ (pedoman universitas)",
+  "nameEn": "UNEJ (university guideline)",
+  "source": "Pedoman Penulisan Tugas Akhir Mahasiswa Universitas Jember, Lampiran Keputusan Rektor Nomor 5157/UN25/EP/2023",
+  "keywords": ["unej", "universitas", "jember"],
+  "numbering": {
+    "preset": "bab-arab",
+    "chapterNumber": "arabic"
+  },
+  "research": "docs/research/pedoman/kampus-unej.md"
+}

@@ -1,0 +1,25 @@
+{
+  "id": "kampus-ums-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UMS - FEB Prodi Manajemen",
+  "nameEn": "UMS - FEB Management Study Program",
+  "source": "Pedoman Penulisan Skripsi Program Studi Manajemen, Fakultas Ekonomi dan Bisnis, Universitas Muhammadiyah Surakarta (unggahan 2017)",
+  "body": {
+    "lineSpacing": 2
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "research": "docs/research/pedoman/kampus-ums-feb.md",
+  "keywords": [
+    "ums",
+    "muhammadiyah",
+    "surakarta",
+    "solo",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "manajemen"
+  ]
+}

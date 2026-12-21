@@ -1,0 +1,35 @@
+{
+  "id": "kampus-telkom-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "Telkom University - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "Telkom University - Faculty of Economics and Business",
+  "source": "Keputusan Dekan FEB Universitas Telkom No. KD.0034/AKD9/EB-DEK/2020, Lampiran III Tata Cara Penulisan Tugas Akhir, 2020",
+  "keywords": [
+    "telkom",
+    "telu",
+    "tel-u",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "bandung"
+  ],
+  "page": {
+    "margin": {
+      "mirror": true
+    }
+  },
+  "numbering": {
+    "preset": "bab-arab",
+    "chapterNumber": "arabic"
+  },
+  "captions": {
+    "lineSpacing": 1.5,
+    "sourceSize": 12
+  },
+  "table": {
+    "size": 10,
+    "lineSpacing": 1.15
+  },
+  "research": "docs/research/pedoman/kampus-telkom-feb.md"
+}

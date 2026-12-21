@@ -1,0 +1,29 @@
+{
+  "id": "kampus-unp",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNP (pedoman universitas)",
+  "nameEn": "UNP (university guideline)",
+  "source": "Buku Panduan Penulisan Tugas Akhir/Skripsi Universitas Negeri Padang, 2014 (Keputusan Rektor No. 271/UN35/AK/2014)",
+  "keywords": [
+    "unp",
+    "negeri",
+    "padang"
+  ],
+  "body": {
+    "lineSpacing": 2
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "numbering": "sequential",
+    "align": "left"
+  },
+  "research": "docs/research/pedoman/kampus-unp.md"
+}

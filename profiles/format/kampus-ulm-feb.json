@@ -1,0 +1,30 @@
+{
+  "id": "kampus-ulm-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "ULM - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "ULM - Faculty of Economics and Business",
+  "source": "Pedoman Penulisan Skripsi bagi Mahasiswa Fakultas Ekonomi dan Bisnis Universitas Lambung Mangkurat, TA 2017",
+  "keywords": [
+    "ulm",
+    "lambung",
+    "mangkurat",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "banjarmasin"
+  ],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "lineSpacing": 2
+  },
+  "bibliography": {
+    "hanging": 1.0,
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-ulm-feb.md"
+}

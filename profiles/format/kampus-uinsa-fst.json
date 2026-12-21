@@ -1,0 +1,41 @@
+{
+  "id": "kampus-uinsa-fst",
+  "extends": "umum",
+  "version": 1,
+  "name": "UINSA - Fakultas Sains dan Teknologi",
+  "nameEn": "UINSA - Faculty of Science and Technology",
+  "source": "Pedoman Penulisan Skripsi Berbasis Integrasi, Fakultas Sains dan Teknologi UIN Sunan Ampel Surabaya, 2023",
+  "keywords": ["uinsa", "uin", "sunan", "ampel", "surabaya", "fst", "sains", "teknologi"],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "numbering": {
+    "preset": "huruf",
+    "chapterNumber": "arabic"
+  },
+  "headings": {
+    "2": {
+      "capsInGuide": true
+    },
+    "3": {
+      "bold": false
+    },
+    "4": {
+      "bold": false
+    }
+  },
+  "captions": {
+    "align": "left"
+  },
+  "table": {
+    "size": 10
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-uinsa-fst.md"
+}

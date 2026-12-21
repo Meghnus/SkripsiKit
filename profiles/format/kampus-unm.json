@@ -1,0 +1,28 @@
+{
+  "id": "kampus-unm",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNM (pedoman universitas)",
+  "nameEn": "UNM (university guideline)",
+  "source": "Pedoman Penulisan Tugas Akhir Mahasiswa Universitas Negeri Makassar Tahun 2025",
+  "keywords": [
+    "unm",
+    "negeri",
+    "makassar"
+  ],
+  "page": {
+    "headerDistance": 2
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "bibliography": {
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-unm.md"
+}

@@ -1,0 +1,17 @@
+{
+  "id": "kampus-umm-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UMM - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "UMM - Faculty of Economics and Business",
+  "source": "Pedoman Tugas Akhir FEB Universitas Muhammadiyah Malang 2022 (diunggah sebagai Panduan Skripsi TA FEB UMM 2025)",
+  "keywords": ["umm", "muhammadiyah", "malang", "feb", "ekonomi", "bisnis", "manajemen", "akuntansi"],
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "research": "docs/research/pedoman/kampus-umm-feb.md"
+}

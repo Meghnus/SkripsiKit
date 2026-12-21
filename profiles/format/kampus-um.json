@@ -1,0 +1,41 @@
+{
+  "id": "kampus-um",
+  "extends": "umum",
+  "version": 1,
+  "name": "UM (pedoman universitas)",
+  "nameEn": "UM (university guideline)",
+  "source": "Pedoman Penulisan Karya Ilmiah Universitas Negeri Malang, Edisi Keenam, 2017",
+  "keywords": ["um", "universitas", "negeri", "malang", "ppki"],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "firstLineIndent": 1.2
+  },
+  "headings": {
+    "2": {
+      "capsInGuide": true
+    },
+    "3": {
+      "case": "title"
+    },
+    "4": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "align": "left"
+  },
+  "blockQuote": {
+    "leftIndent": 1.2
+  },
+  "bibliography": {
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-um.md",
+  "table": {
+    "size": 10
+  }
+}

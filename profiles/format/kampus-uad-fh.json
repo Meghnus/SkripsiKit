@@ -1,0 +1,28 @@
+{
+  "id": "kampus-uad-fh",
+  "extends": "umum",
+  "version": 1,
+  "name": "UAD - Fakultas Hukum",
+  "nameEn": "UAD - Faculty of Law",
+  "source": "Pedoman Penyusunan Skripsi, Fakultas Hukum, Universitas Ahmad Dahlan, 2023",
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.0
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "blockQuote": {
+    "leftIndent": 2.54
+  },
+  "research": "docs/research/pedoman/kampus-uad-fh.md",
+  "keywords": [
+    "uad",
+    "ahmad",
+    "dahlan",
+    "fh",
+    "hukum",
+    "yogyakarta",
+    "jogja"
+  ]
+}

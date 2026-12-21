@@ -1,0 +1,42 @@
+{
+  "id": "kampus-ub-filkom",
+  "extends": "umum",
+  "version": 1,
+  "name": "UB - Fakultas Ilmu Komputer",
+  "nameEn": "UB - Faculty of Computer Science",
+  "source": "Panduan Skripsi Fakultas Ilmu Komputer Universitas Brawijaya, Versi 3.0 (revisi kedua), 2018",
+  "keywords": ["ub", "brawijaya", "filkom", "ilmu", "komputer", "informatika", "malang"],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "font": "Calibri",
+    "lineSpacing": 1
+  },
+  "numbering": {
+    "preset": "bab-arab",
+    "chapterNumber": "arabic"
+  },
+  "headings": {
+    "1": {
+      "size": 16
+    },
+    "2": {
+      "size": 14
+    },
+    "3": {
+      "size": 14
+    }
+  },
+  "captions": {
+    "labelBold": true
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-ub-filkom.md"
+}

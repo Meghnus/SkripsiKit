@@ -1,0 +1,33 @@
+{
+  "id": "kampus-trisakti-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "Trisakti - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "Trisakti - Faculty of Economics and Business",
+  "source": "Buku Pedoman Penulisan Skripsi Fakultas Ekonomi dan Bisnis Universitas Trisakti, Tahun 2025 (diunggah sebagai edisi 2026)",
+  "keywords": [
+    "trisakti",
+    "usakti",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "jakarta"
+  ],
+  "page": {
+    "margin": {
+      "right": 2.5
+    }
+  },
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "2": {
+      "align": "center"
+    },
+    "3": {
+      "case": "title"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-trisakti-feb.md"
+}

@@ -1,0 +1,37 @@
+{
+  "id": "kampus-unpad",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNPAD (pedoman universitas)",
+  "nameEn": "UNPAD (university guideline)",
+  "source": "Pedoman Penyusunan dan Penulisan Skripsi Program Sarjana Universitas Padjadjaran, 2011 (Keputusan Rektor No. 1391/H6.1/KEP/PP/2011)",
+  "keywords": [
+    "unpad",
+    "padjadjaran",
+    "universitas",
+    "bandung",
+    "jatinangor"
+  ],
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "1": {
+      "lineSpacing": 2
+    },
+    "3": {
+      "case": "title"
+    },
+    "4": {
+      "italic": false,
+      "case": "title"
+    }
+  },
+  "captions": {
+    "align": "left"
+  },
+  "abstract": {
+    "lineSpacing": 1.5
+  },
+  "research": "docs/research/pedoman/kampus-unpad.md"
+}

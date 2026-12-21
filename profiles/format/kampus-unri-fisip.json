@@ -1,0 +1,47 @@
+{
+  "id": "kampus-unri-fisip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNRI - Fakultas Ilmu Sosial dan Ilmu Politik",
+  "nameEn": "UNRI - Faculty of Social and Political Sciences",
+  "source": "Pedoman Penulisan Tugas Akhir Mahasiswa Fakultas Ilmu Sosial dan Ilmu Politik Universitas Riau, 2026 (Januari 2026)",
+  "keywords": [
+    "unri",
+    "riau",
+    "fisip",
+    "sosial",
+    "politik",
+    "pekanbaru"
+  ],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.25
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "numbering": "sequential",
+    "labelBold": true
+  },
+  "blockQuote": {
+    "leftIndent": 1.25
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "bottomRight"
+    },
+    "body": {
+      "position": "bottomRight",
+      "chapterFirstPage": "bottomRight"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unri-fisip.md"
+}

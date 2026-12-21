@@ -1,0 +1,35 @@
+{
+  "id": "kampus-umy-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UMY - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "UMY - Faculty of Economics and Business",
+  "source": "Pedoman Penulisan Usulan Penelitian, Skripsi dan Publikasi Karya Ilmiah, Fakultas Ekonomi dan Bisnis, Universitas Muhammadiyah Yogyakarta, 2020",
+  "body": {
+    "lineSpacing": 2
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "captions": {
+    "labelBold": true
+  },
+  "table": {
+    "size": 10
+  },
+  "research": "docs/research/pedoman/kampus-umy-feb.md",
+  "keywords": [
+    "umy",
+    "muhammadiyah",
+    "yogyakarta",
+    "jogja",
+    "feb",
+    "ekonomi",
+    "bisnis"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "id": "kampus-uin-alauddin",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Alauddin Makassar (pedoman universitas)",
+  "nameEn": "UIN Alauddin Makassar (university guideline)",
+  "source": "Pedoman Penulisan Karya Tulis Ilmiah: Makalah, Risalah, Skripsi, Tesis, Disertasi, dan Laporan Penelitian, UIN Alauddin Makassar, Edisi Revisi 2023 (cetakan 2, Desember 2023)",
+  "keywords": [
+    "uin",
+    "alauddin",
+    "uinam",
+    "islam",
+    "negeri",
+    "makassar"
+  ],
+  "page": {
+    "headerDistance": 2.7,
+    "footerDistance": 1.7
+  },
+  "body": {
+    "font": "Cambria",
+    "lineSpacing": 2,
+    "firstLineIndent": 1.25
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "2": {
+      "italic": true
+    }
+  },
+  "blockQuote": {
+    "leftIndent": 1.0,
+    "spaceBefore": 6,
+    "spaceAfter": 6
+  },
+  "bibliography": {
+    "hanging": 1.25,
+    "spaceAfter": 6
+  },
+  "abstract": {
+    "lineSpacing": 1.15
+  },
+  "research": "docs/research/pedoman/kampus-uin-alauddin.md"
+}

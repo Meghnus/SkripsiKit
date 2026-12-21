@@ -1,0 +1,26 @@
+{
+  "id": "kampus-undip-ft-tekkom",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNDIP - FT Prodi Teknik Komputer",
+  "nameEn": "UNDIP - Faculty of Engineering, Computer Engineering Study Program",
+  "source": "Pedoman Penulisan Laporan Tugas Akhir Tahun 2024, Departemen Teknik Komputer, Fakultas Teknik, Universitas Diponegoro",
+  "headings": {
+    "2": {
+      "capsInGuide": true
+    }
+  },
+  "captions": {
+    "align": "left"
+  },
+  "research": "docs/research/pedoman/kampus-undip-ft-tekkom.md",
+  "keywords": [
+    "undip",
+    "diponegoro",
+    "ft",
+    "teknik",
+    "komputer",
+    "tekkom",
+    "semarang"
+  ]
+}

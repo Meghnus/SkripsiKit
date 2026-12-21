@@ -1,0 +1,20 @@
+{
+  "id": "kampus-undip-fh",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNDIP - FH Prodi Sarjana Hukum",
+  "nameEn": "UNDIP - Faculty of Law, Undergraduate Law Program",
+  "source": "Buku Panduan Tugas Akhir Program Studi Sarjana Hukum, Fakultas Hukum, Universitas Diponegoro, Agustus 2023",
+  "body": {
+    "lineSpacing": 2
+  },
+  "research": "docs/research/pedoman/kampus-undip-fh.md",
+  "keywords": [
+    "undip",
+    "diponegoro",
+    "fh",
+    "hukum",
+    "sarjana",
+    "semarang"
+  ]
+}

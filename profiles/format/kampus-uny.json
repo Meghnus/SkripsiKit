@@ -1,0 +1,37 @@
+{
+  "id": "kampus-uny",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNY (pedoman universitas)",
+  "nameEn": "UNY (university guideline)",
+  "source": "Panduan Skripsi Program Sarjana Universitas Negeri Yogyakarta 2023",
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.0
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "numbering": "sequential",
+    "align": "left",
+    "figurePosition": "above"
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-uny.md",
+  "keywords": [
+    "uny",
+    "negeri",
+    "yogyakarta",
+    "jogja"
+  ]
+}

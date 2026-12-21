@@ -1,0 +1,36 @@
+{
+  "id": "kampus-ugm-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UGM - Fakultas Ekonomika dan Bisnis",
+  "nameEn": "UGM - Faculty of Economics and Business",
+  "source": "Pedoman Penulisan Karya Ilmiah: Skripsi, Tesis, dan Disertasi, Fakultas Ekonomika dan Bisnis, Universitas Gadjah Mada, 2016",
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "4": {
+      "italic": false
+    }
+  },
+  "captions": {
+    "align": "left"
+  },
+  "pageNumbers": {
+    "body": {
+      "chapterFirstPage": "bottomRight"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-ugm-feb.md",
+  "keywords": [
+    "ugm",
+    "gadjah",
+    "mada",
+    "feb",
+    "ekonomika",
+    "ekonomi",
+    "bisnis",
+    "yogyakarta",
+    "jogja"
+  ]
+}

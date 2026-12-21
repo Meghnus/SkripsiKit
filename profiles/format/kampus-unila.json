@@ -1,0 +1,35 @@
+{
+  "id": "kampus-unila",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNILA (pedoman universitas)",
+  "nameEn": "UNILA (university guideline)",
+  "source": "Panduan Penulisan Karya Ilmiah Universitas Lampung, edisi revisi ke-5, 2020",
+  "keywords": [
+    "unila",
+    "lampung",
+    "bandar"
+  ],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "align": "left"
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "bottomRight"
+    },
+    "body": {
+      "chapterFirstPage": "none"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unila.md"
+}

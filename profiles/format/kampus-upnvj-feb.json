@@ -1,0 +1,50 @@
+{
+  "id": "kampus-upnvj-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UPN Veteran Jakarta - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "UPN Veteran Jakarta - Faculty of Economics and Business",
+  "source": "Buku Pedoman Penulisan Skripsi Tahun 2025, Fakultas Ekonomi dan Bisnis UPN Veteran Jakarta",
+  "keywords": [
+    "upn",
+    "upnvj",
+    "veteran",
+    "jakarta",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "pondok",
+    "labu"
+  ],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "firstLineIndent": 1.0
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    },
+    "3": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "numbering": "sequential"
+  },
+  "blockQuote": {
+    "leftIndent": 1.0
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "bottomRight"
+    },
+    "body": {
+      "chapterFirstPage": "bottomRight"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-upnvj-feb.md"
+}

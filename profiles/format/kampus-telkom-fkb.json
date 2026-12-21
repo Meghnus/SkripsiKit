@@ -1,0 +1,43 @@
+{
+  "id": "kampus-telkom-fkb",
+  "extends": "umum",
+  "version": 1,
+  "name": "Telkom University - FKB Prodi Administrasi Bisnis",
+  "nameEn": "Telkom University - FKB, Business Administration Program",
+  "source": "Panduan Penulisan Tugas Akhir Program Administrasi Bisnis, Fakultas Komunikasi dan Bisnis, Universitas Telkom, 2022",
+  "keywords": [
+    "telkom",
+    "telu",
+    "tel-u",
+    "fkb",
+    "komunikasi",
+    "bisnis",
+    "administrasi",
+    "adbis",
+    "bandung"
+  ],
+  "page": {
+    "margin": {
+      "top": 3,
+      "bottom": 2,
+      "right": 2.5,
+      "mirror": true
+    }
+  },
+  "headings": {
+    "1": {
+      "size": 14,
+      "lineSpacing": 1.5
+    }
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "bottomRight"
+    },
+    "body": {
+      "position": "bottomRight",
+      "chapterFirstPage": "bottomRight"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-telkom-fkb.md"
+}

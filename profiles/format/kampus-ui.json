@@ -4,7 +4,8 @@
   "version": 2,
   "name": "Universitas Indonesia (pedoman universitas)",
   "nameEn": "Universitas Indonesia (university guideline)",
-  "source": "Keputusan Rektor UI 2017, Pedoman Teknis Penulisan Tugas Akhir Mahasiswa UI",
+  "source": "Keputusan Rektor UI 2017, Pedoman Teknis Penulisan Tugas Akhir Mahasiswa UI (nilai sama dengan Pedoman Penyelenggaraan Tugas Akhir UI 2025)",
+  "keywords": ["ui", "universitas", "indonesia", "depok", "jakarta"],
   "page": {
     "margin": {
       "top": 3,

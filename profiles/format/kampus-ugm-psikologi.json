@@ -1,0 +1,44 @@
+{
+  "id": "kampus-ugm-psikologi",
+  "extends": "umum",
+  "version": 1,
+  "name": "UGM - Fakultas Psikologi",
+  "nameEn": "UGM - Faculty of Psychology",
+  "source": "Panduan Umum Penulisan Tugas Akhir (Skripsi/Tesis), Fakultas Psikologi, Universitas Gadjah Mada, 2021",
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.0
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    },
+    "4": {
+      "bold": false,
+      "italic": false,
+      "case": "title"
+    }
+  },
+  "captions": {
+    "numbering": "sequential",
+    "style": "apa",
+    "align": "left",
+    "labelBold": true,
+    "figurePosition": "above"
+  },
+  "abstract": {
+    "lineSpacing": 2
+  },
+  "research": "docs/research/pedoman/kampus-ugm-psikologi.md",
+  "keywords": [
+    "ugm",
+    "gadjah",
+    "mada",
+    "psikologi",
+    "yogyakarta",
+    "jogja"
+  ]
+}

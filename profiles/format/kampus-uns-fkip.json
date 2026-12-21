@@ -1,0 +1,46 @@
+{
+  "id": "kampus-uns-fkip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNS - Fakultas Keguruan dan Ilmu Pendidikan",
+  "nameEn": "UNS - Faculty of Teacher Training and Education",
+  "source": "Panduan Tugas Akhir Program Sarjana Fakultas Keguruan dan Ilmu Pendidikan Universitas Sebelas Maret, ditetapkan 19 Januari 2026",
+  "page": {
+    "paper": "Kuarto"
+  },
+  "body": {
+    "firstLineIndent": 1.5
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "2": {
+      "align": "center"
+    },
+    "3": {
+      "case": "title"
+    },
+    "4": {
+      "italic": false,
+      "case": "title"
+    }
+  },
+  "captions": {
+    "style": "apa",
+    "align": "left",
+    "labelBold": true,
+    "figurePosition": "above"
+  },
+  "research": "docs/research/pedoman/kampus-uns-fkip.md",
+  "keywords": [
+    "uns",
+    "sebelas",
+    "maret",
+    "fkip",
+    "keguruan",
+    "pendidikan",
+    "surakarta",
+    "solo"
+  ]
+}

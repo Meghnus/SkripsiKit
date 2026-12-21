@@ -1,0 +1,26 @@
+{
+  "id": "kampus-gunadarma-fikom",
+  "extends": "umum",
+  "version": 1,
+  "name": "Gunadarma - Fakultas Ilmu Komunikasi",
+  "nameEn": "Gunadarma - Faculty of Communication Science",
+  "source": "Pedoman Penulisan Skripsi Fakultas Ilmu Komunikasi Universitas Gunadarma, 2024",
+  "keywords": [
+    "gunadarma",
+    "ug",
+    "fikom",
+    "ilmu",
+    "komunikasi",
+    "depok",
+    "jakarta"
+  ],
+  "page": {
+    "footerDistance": 2
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "research": "docs/research/pedoman/kampus-gunadarma-fikom.md"
+}

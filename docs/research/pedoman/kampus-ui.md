@@ -51,3 +51,16 @@
 - Kutipan langsung panjang (APA): "lebih dari 40 kata ... ditulis dalam paragraf tersendiri, dengan jarak 5 ketuk/spasi dari margin kiri, dan tetap dalam jarak 1,5 spasi (seperti teks)" (hlm. 30, PDF 43). MLA: "lebih dari 3 baris ... jarak 1 inci atau kurang lebih 10 ketuk/spasi dari margin kiri, dengan jarak antarbaris 1,5 spasi" (hlm. 35, PDF 48).
 - Daftar referensi: gaya ditentukan fakultas; contoh APA dan MLA (hlm. 14, 3.17). Hanging indent: "Baris kedua setiap sumber ditulis dengan jarak 5 ketuk/spasi dari margin kiri baris pertama dengan jarak antar baris 1,5 spasi." (hlm. 40, PDF 53, f). Diurut abjad, jarak 1,5 spasi (g).
 - Catatan kaki: tidak disebut.
+
+## Cek pedoman UI 2025 (2026-12-22)
+
+- Dokumen: "Pedoman Penyelenggaraan Tugas Akhir dan Publikasi Karya Ilmiah untuk Pendidikan Akademik dan Vokasi di Universitas Indonesia Tahun 2025" (https://lib.ui.ac.id/unduh/unduh/SK_TA_UI_2025.pdf), Bab 10 "Format Penulisan Tugas Akhir" (hlm. 79-92, PDF 92-105).
+- Hasil: tidak ada nilai profil yang berubah. Aturan format monograf disalin dari pedoman 2017:
+  - Kertas: "Ukuran : A4 (21,5 cm x 29,7 cm)" (hlm. 82, PDF 95).
+  - Margin: "Batas kiri : 3 cm ... Batas kanan : 3 cm ... Batas atas : 3 cm ... Batas bawah : 3 cm dari tepi halaman" (hlm. 83, PDF 96).
+  - Huruf dan spasi: "Jenis huruf Times New Roman 12 poin" dan "spasi 1,5 (Line spacing = 1,5 lines)" (hlm. 83, PDF 96).
+  - Bab: "kata 'BAB' lalu angka Arab", kapital, tengah, tebal, satu spasi bila lebih dari satu baris; subbab maksimal 3 derajat (hlm. 81, PDF 94).
+  - Nomor halaman: romawi kecil "tengah 2,5 cm dari tepi bawah kertas"; angka latin di sudut kanan atas (halaman kanan) / kiri atas (halaman kiri), 1,5 cm dari tepi atas (hlm. 83, PDF 96).
+  - Kutipan panjang dan daftar referensi (contoh MLA) tetap 1,5 spasi (hlm. 92-93, PDF 105-106).
+- Perbedaan yang tidak menyentuh kunci profil: format baru "artikel jurnal ilmiah" (judul 14 pt, abstrak 10 pt spasi 1, judul bagian rapat kiri tebal; hlm. 81-82, PDF 94-95), halaman pernyataan penggunaan kecerdasan artifisial (hlm. 86-87), dan penulisan bab/subbab boleh disesuaikan fakultas (hlm. 79, PDF 92). Aturan halaman pertama bab (tengah bawah) tidak lagi ditulis; profil tetap memakai nilai 2017.
+- Cek fakultas: FEB, FISIP, dan Psikologi UI merujuk pedoman universitas (tidak ada nilai berbeda). Pedoman FH UI 2023 hanya terbaca daring tanpa salinan PDF untuk diverifikasi, jadi belum dijadikan profil.

@@ -1,0 +1,68 @@
+{
+  "id": "kampus-unud-fisip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNUD - Fakultas Ilmu Sosial dan Ilmu Politik",
+  "nameEn": "UNUD - Faculty of Social and Political Sciences",
+  "source": "Pedoman Penyusunan Skripsi Fakultas Ilmu Sosial dan Ilmu Politik Universitas Udayana, 2022",
+  "keywords": [
+    "unud",
+    "udayana",
+    "fisip",
+    "sosial",
+    "politik",
+    "denpasar",
+    "bali"
+  ],
+  "body": {
+    "font": "Arial",
+    "size": 11,
+    "lineSpacing": 2
+  },
+  "headings": {
+    "1": {
+      "size": 11
+    },
+    "2": {
+      "size": 11
+    },
+    "3": {
+      "size": 11,
+      "case": "title"
+    },
+    "4": {
+      "size": 11
+    },
+    "5": {
+      "size": 11
+    },
+    "6": {
+      "size": 11
+    },
+    "7": {
+      "size": 11
+    },
+    "8": {
+      "size": 11
+    },
+    "9": {
+      "size": 11
+    }
+  },
+  "nonChapterTitle": {
+    "size": 11
+  },
+  "subtitle": {
+    "size": 11
+  },
+  "captions": {
+    "figurePosition": "above"
+  },
+  "table": {
+    "size": 11
+  },
+  "bibliography": {
+    "lineSpacing": 2
+  },
+  "research": "docs/research/pedoman/kampus-unud-fisip.md"
+}

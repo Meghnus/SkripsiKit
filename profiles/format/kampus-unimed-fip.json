@@ -1,0 +1,39 @@
+{
+  "id": "kampus-unimed-fip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNIMED - Fakultas Ilmu Pendidikan",
+  "nameEn": "UNIMED - Faculty of Education",
+  "source": "Panduan Penulisan Skripsi FIP UNIMED 2026, Fakultas Ilmu Pendidikan Universitas Negeri Medan",
+  "keywords": [
+    "unimed",
+    "negeri",
+    "medan",
+    "fip",
+    "ilmu",
+    "pendidikan"
+  ],
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.0
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "numbering": "sequential",
+    "figurePosition": "above",
+    "align": "left"
+  },
+  "table": {
+    "lineSpacing": 1.5
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unimed-fip.md"
+}

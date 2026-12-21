@@ -8,8 +8,23 @@ CAMPUS = sorted((ROOT / "profiles" / "format").glob("kampus-*.json"))
 POSITIONS = {"bottomCenter", "bottomRight", "topRight", "none"}
 
 
-def test_fourteen_campus_profiles():
-    assert len(CAMPUS) == 14
+PAPERS = {"a4", "letter", "legal", "a5", "b5", "kuarto", "f4"}
+
+
+def test_campus_profiles_exist():
+    assert len(CAMPUS) >= 14
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "profiles" / "format").glob("*.json")), ids=lambda p: p.stem)
+def test_paper_and_keywords_shape(path):
+    """page.paper is one ApplyPageSetup knows; keywords (optional) is a list of lowercase words."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    paper = data.get("page", {}).get("paper")
+    assert paper is None or paper.lower() in PAPERS
+    kw = data.get("keywords")
+    if kw is not None:
+        assert isinstance(kw, list) and kw
+        assert all(isinstance(k, str) and k and k == k.lower().strip() for k in kw)
 
 
 @pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)
@@ -28,7 +43,8 @@ def test_profile_shape(path):
 @pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)
 def test_profile_resolves_in_word(word, path):
     pid = path.stem
-    assert word.Run("SK_ProfileValue", pid, "body.font") == "Times New Roman"
+    font = json.loads(path.read_text(encoding="utf-8")).get("body", {}).get("font", "Times New Roman")
+    assert word.Run("SK_ProfileValue", pid, "body.font") == font
     assert word.Run("SK_ProfileValue", pid, "id") == pid
 
 
@@ -129,6 +145,246 @@ RESOLVED = [
     ("kampus-uinsgd-pasca", "numbering.preset", "huruf"), ("kampus-uinsgd-pasca", "numbering.chapterNumber", "roman"),
     ("kampus-uinsgd-pasca", "headings.3.case", "title"), ("kampus-uinsgd-pasca", "headings.4.case", "title"),
     ("kampus-uinsgd-pasca", "toc.depth", 2), ("kampus-uinsgd-pasca", "page.headerDistance", 3),
+    # ---- campus and faculty profiles added 2026-12 (pages: docs/research/pedoman/<id>.md) ----
+    # Atma Jaya - Fakultas Bisnis dan Inovasi Sosial
+    ("kampus-atmajaya-fbis", "body.font", "Arial"),                     # PDF 72 (hlm. 68)
+    ("kampus-atmajaya-fbis", "body.lineSpacing", 2),                    # PDF 72 (hlm. 68)
+    ("kampus-atmajaya-fbis", "headings.1.size", 14),                    # PDF 73 (hlm. 69)
+    # Gunadarma - Fakultas Ekonomi
+    ("kampus-gunadarma-feb", "headings.1.size", 14),                    # PDF 27 (hlm. 26)
+    ("kampus-gunadarma-feb", "page.footerDistance", 2),                 # PDF 27 (hlm. 26)
+    ("kampus-gunadarma-feb", "blockQuote.leftIndent", 1.78),            # PDF 28 (hlm. 27)
+    # Gunadarma - Fakultas Ilmu Komunikasi
+    ("kampus-gunadarma-fikom", "headings.1.size", 14),                  # PDF 8 (hlm. 8)
+    ("kampus-gunadarma-fikom", "page.footerDistance", 2),               # PDF 8 (hlm. 8)
+    # Mercu Buana (pedoman universitas)
+    ("kampus-mercubuana", "page.margin.top", 3),                        # PDF 14 (hlm. 6)
+    ("kampus-mercubuana", "pageNumbers.body.position", "bottomRight"),  # PDF 15 (hlm. 7)
+    ("kampus-mercubuana", "page.footerDistance", 2),                    # PDF 15 (hlm. 7)
+    # Telkom University - Fakultas Ekonomi dan Bisnis
+    ("kampus-telkom-feb", "numbering.preset", "bab-arab"),              # PDF 51 (hlm. 51)
+    ("kampus-telkom-feb", "page.margin.mirror", True),                  # PDF 48 (hlm. 48)
+    ("kampus-telkom-feb", "captions.lineSpacing", 1.5),                 # PDF 49 (hlm. 49)
+    # Telkom University - FKB Prodi Administrasi Bisnis
+    ("kampus-telkom-fkb", "page.margin.top", 3),                        # PDF 31 (hlm. 24)
+    ("kampus-telkom-fkb", "headings.1.size", 14),                       # PDF 31 (hlm. 24)
+    ("kampus-telkom-fkb", "page.margin.right", 2.5),                    # PDF 31 (hlm. 24)
+    # Trisakti - Fakultas Ekonomi dan Bisnis
+    ("kampus-trisakti-feb", "body.lineSpacing", 2),                     # PDF 19 (hlm. 12)
+    ("kampus-trisakti-feb", "page.margin.right", 2.5),                  # PDF 20 (hlm. 13)
+    ("kampus-trisakti-feb", "headings.3.case", "title"),                # PDF 20 (hlm. 13)
+    # UAD - FEB Prodi Akuntansi
+    ("kampus-uad-feb-akuntansi", "body.lineSpacing", 2),                # hlm. 11
+    ("kampus-uad-feb-akuntansi", "headings.1.size", 14),                # hlm. 11
+    # UAD - Fakultas Hukum
+    ("kampus-uad-fh", "body.lineSpacing", 2),                           # hlm. 18
+    ("kampus-uad-fh", "numbering.preset", "huruf"),                     # hlm. 20
+    ("kampus-uad-fh", "body.firstLineIndent", 1.0),                     # hlm. 19
+    # UAD - FTI Prodi Informatika
+    ("kampus-uad-fti-informatika", "body.font", "Calibri"),             # hlm. 13
+    ("kampus-uad-fti-informatika", "page.margin.left", 3),              # hlm. 12
+    ("kampus-uad-fti-informatika", "page.margin.top", 3),               # hlm. 12
+    # UB - FEB Prodi Kewirausahaan
+    ("kampus-ub-feb", "page.margin.top", 3),                            # hlm. 12
+    ("kampus-ub-feb", "body.lineSpacing", 2),                           # hlm. 12
+    ("kampus-ub-feb", "captions.labelBold", True),                      # hlm. 13
+    # UB - Fakultas Hukum
+    ("kampus-ub-fh", "body.font", "Tahoma"),                            # hlm. 61
+    ("kampus-ub-fh", "page.margin.top", 3),                             # hlm. 61
+    ("kampus-ub-fh", "body.firstLineIndent", 1.2),                      # hlm. 62
+    # UB - Fakultas Ilmu Komputer
+    ("kampus-ub-filkom", "body.font", "Calibri"),                       # hlm. 47
+    ("kampus-ub-filkom", "page.margin.top", 3),                         # hlm. 47
+    ("kampus-ub-filkom", "body.lineSpacing", 1),                        # hlm. 47
+    # UGM - Fakultas Ekonomika dan Bisnis
+    ("kampus-ugm-feb", "body.lineSpacing", 2),                          # hlm. 14
+    ("kampus-ugm-feb", "headings.4.italic", False),                     # hlm. 15
+    ("kampus-ugm-feb", "captions.align", "left"),                       # hlm. 17
+    # UGM - FH Prodi Sarjana Hukum
+    ("kampus-ugm-hukum", "body.lineSpacing", 2),                        # PDF 9
+    ("kampus-ugm-hukum", "numbering.preset", "huruf"),                  # PDF 9
+    ("kampus-ugm-hukum", "body.firstLineIndent", 1.0),                  # PDF 9
+    # UGM - Fakultas Psikologi
+    ("kampus-ugm-psikologi", "body.lineSpacing", 2),                    # hlm. 19
+    ("kampus-ugm-psikologi", "numbering.preset", "huruf"),              # hlm. 20
+    ("kampus-ugm-psikologi", "captions.figurePosition", "above"),       # hlm. 20-21
+    # UIN Alauddin Makassar (pedoman universitas)
+    ("kampus-uin-alauddin", "body.font", "Cambria"),                    # hlm. 48
+    ("kampus-uin-alauddin", "body.lineSpacing", 2),                     # hlm. 35
+    ("kampus-uin-alauddin", "numbering.preset", "huruf"),               # hlm. 51-53
+    # UIN Jakarta - Fakultas Dakwah dan Ilmu Komunikasi
+    ("kampus-uinjkt-fdk", "page.paper", "B5"),                          # PDF 54 (hlm. 39)
+    ("kampus-uinjkt-fdk", "page.margin.top", 3),                        # PDF 55 (hlm. 40)
+    ("kampus-uinjkt-fdk", "numbering.preset", "huruf"),                 # PDF 57 (hlm. 42)
+    # UIN Jakarta - Fakultas Syariah dan Hukum
+    ("kampus-uinjkt-fsh", "page.paper", "Kuarto"),                      # PDF 24 (hlm. 13)
+    ("kampus-uinjkt-fsh", "numbering.preset", "huruf"),                 # PDF 25 (hlm. 14)
+    # UIN Jakarta - Fakultas Psikologi
+    ("kampus-uinjkt-psikologi", "body.lineSpacing", 2),                 # PDF 41 (hlm. 32)
+    ("kampus-uinjkt-psikologi", "captions.figurePosition", "above"),    # PDF 50 (hlm. 41)
+    ("kampus-uinjkt-psikologi", "headings.1.lineSpacing", 1),           # PDF 43 (hlm. 34)
+    # UIN Malang - Fakultas Ekonomi
+    ("kampus-uinmalang-fe", "body.lineSpacing", 2),                     # hlm. 45
+    ("kampus-uinmalang-fe", "headings.1.size", 14),                     # hlm. 45
+    ("kampus-uinmalang-fe", "body.firstLineIndent", 1.5),               # hlm. 46
+    # UIN Malang - Fakultas Ilmu Tarbiyah dan Keguruan
+    ("kampus-uinmalang-fitk", "page.margin.top", 3),                    # hlm. 83
+    ("kampus-uinmalang-fitk", "body.lineSpacing", 2),                   # hlm. 84
+    ("kampus-uinmalang-fitk", "numbering.preset", "huruf"),             # hlm. 63-66
+    # UIN Malang - Fakultas Syariah
+    ("kampus-uinmalang-syariah", "body.lineSpacing", 2),                # hlm. 30
+    ("kampus-uinmalang-syariah", "numbering.preset", "huruf"),          # hlm. 32
+    ("kampus-uinmalang-syariah", "body.firstLineIndent", 1.5),          # hlm. 31
+    # UIN Ar-Raniry - Fakultas Tarbiyah dan Keguruan
+    ("kampus-uinraniry-ftk", "numbering.preset", "huruf"),              # hlm. 44
+    ("kampus-uinraniry-ftk", "headings.1.size", 14),                    # hlm. 44
+    ("kampus-uinraniry-ftk", "page.headerDistance", 1.45),              # hlm. 45
+    # UINSA - Fakultas Sains dan Teknologi
+    ("kampus-uinsa-fst", "page.margin.top", 3),                         # hlm. 37
+    ("kampus-uinsa-fst", "pageNumbers.body.position", "bottomCenter"),  # hlm. 38
+    ("kampus-uinsa-fst", "headings.2.capsInGuide", True),               # hlm. 38
+    # UINSA - FTK Prodi Pendidikan IPA
+    ("kampus-uinsa-pipa", "body.lineSpacing", 2),                       # hlm. 33
+    ("kampus-uinsa-pipa", "numbering.preset", "huruf"),                 # hlm. 33
+    ("kampus-uinsa-pipa", "captions.numbering", "sequential"),          # hlm. 34
+    # ULM - Fakultas Ekonomi dan Bisnis
+    ("kampus-ulm-feb", "page.margin.top", 3),                           # hlm. 13
+    ("kampus-ulm-feb", "body.lineSpacing", 2),                          # hlm. 13
+    ("kampus-ulm-feb", "bibliography.hanging", 1.0),                    # hlm. 16
+    # UM (pedoman universitas)
+    ("kampus-um", "page.margin.top", 3),                                # hlm. 57
+    ("kampus-um", "body.firstLineIndent", 1.2),                         # hlm. 60
+    ("kampus-um", "headings.2.capsInGuide", True),                      # hlm. 51
+    # UMM - Fakultas Ekonomi dan Bisnis
+    ("kampus-umm-feb", "body.lineSpacing", 2),                          # hlm. 24
+    ("kampus-umm-feb", "numbering.preset", "huruf"),                    # hlm. 25
+    ("kampus-umm-feb", "body.firstLineIndent", 1),                      # hlm. 24
+    # UMS - FEB Prodi Manajemen
+    ("kampus-ums-feb", "body.lineSpacing", 2),                          # hlm. 22
+    ("kampus-ums-feb", "numbering.preset", "huruf"),                    # hlm. 11
+    # UMY - Fakultas Ekonomi dan Bisnis
+    ("kampus-umy-feb", "body.lineSpacing", 2),                          # hlm. 37
+    ("kampus-umy-feb", "numbering.preset", "huruf"),                    # hlm. 38-39
+    ("kampus-umy-feb", "headings.1.size", 14),                          # hlm. 38
+    # UNAIR - Fakultas Hukum
+    ("kampus-unair-fh", "body.lineSpacing", 2),                         # hlm. 12
+    ("kampus-unair-fh", "body.firstLineIndent", 1),                     # hlm. 12
+    ("kampus-unair-fh", "captions.numbering", "sequential"),            # hlm. 43-46
+    # UNAIR - Fakultas Ilmu Sosial dan Ilmu Politik
+    ("kampus-unair-fisip", "pageNumbers.body.position", "bottomCenter"),  # hlm. 9
+    ("kampus-unair-fisip", "page.margin.left", 4),                      # hlm. 9
+    # UNAND - Fakultas Ekonomi dan Bisnis
+    ("kampus-unand-feb", "pageNumbers.body.position", "bottomRight"),   # hlm. 7
+    ("kampus-unand-feb", "blockQuote.leftIndent", 1.5),                 # hlm. 16
+    ("kampus-unand-feb", "bibliography.hanging", 1.0),                  # hlm. 15
+    # UNAND - Fakultas Hukum
+    ("kampus-unand-fh", "page.margin.top", 2.5),                        # hlm. 62
+    ("kampus-unand-fh", "body.lineSpacing", 2),                         # hlm. 62
+    ("kampus-unand-fh", "page.margin.right", 2.5),                      # hlm. 62
+    # UNDIP - FH Prodi Sarjana Hukum
+    ("kampus-undip-fh", "body.lineSpacing", 2),                         # hlm. 13
+    ("kampus-undip-fh", "page.margin.left", 4),                         # hlm. 13
+    # UNDIP - Fakultas Ilmu Sosial dan Ilmu Politik
+    ("kampus-undip-fisip", "body.lineSpacing", 2),                      # hlm. 69
+    ("kampus-undip-fisip", "headings.2.case", "sentence"),              # hlm. 80
+    ("kampus-undip-fisip", "headings.3.italic", True),                  # hlm. 80
+    # UNDIP - FT Prodi Teknik Komputer
+    ("kampus-undip-ft-tekkom", "headings.2.capsInGuide", True),         # PDF 9
+    ("kampus-undip-ft-tekkom", "captions.align", "left"),               # PDF 10
+    # UNEJ (pedoman universitas)
+    ("kampus-unej", "numbering.preset", "bab-arab"),                    # hlm. 21 (PDF 29)
+    ("kampus-unej", "numbering.chapterNumber", "arabic"),               # hlm. 21 (PDF 29)
+    ("kampus-unej", "page.margin.top", 4),                              # hlm. 20 (PDF 28)
+    # UNESA (pedoman universitas)
+    ("kampus-unesa", "page.paper", "A5"),                               # hlm. 31
+    ("kampus-unesa", "body.font", "Book Antiqua"),                      # hlm. 31
+    ("kampus-unesa", "page.margin.left", 2.5),                          # hlm. 31
+    # UNHAS (pedoman universitas)
+    ("kampus-unhas", "page.paper", "B5"),                               # hlm. 42
+    ("kampus-unhas", "body.font", "Arial"),                             # hlm. 42
+    ("kampus-unhas", "page.margin.left", 2.25),                         # hlm. 42
+    # UNILA (pedoman universitas)
+    ("kampus-unila", "page.margin.top", 3),                             # hlm. 20
+    ("kampus-unila", "headings.3.case", "title"),                       # hlm. 29
+    ("kampus-unila", "captions.align", "left"),                         # hlm. 25
+    # UNIMED - Fakultas Ilmu Pendidikan
+    ("kampus-unimed-fip", "body.lineSpacing", 2),                       # hlm. 33
+    ("kampus-unimed-fip", "captions.figurePosition", "above"),          # hlm. 33
+    ("kampus-unimed-fip", "pageNumbers.body.position", "bottomCenter"),  # hlm. 34
+    # UNISBA - FEB Prodi Akuntansi
+    ("kampus-unisba-feb", "page.margin.top", 3),                        # PDF 16
+    ("kampus-unisba-feb", "body.lineSpacing", 2),                       # PDF 16
+    ("kampus-unisba-feb", "body.firstLineIndent", 0.75),                # PDF 16
+    # UNJ - Fakultas Ilmu Pendidikan
+    ("kampus-unj-fip", "page.margin.top", 3),                           # PDF 23 (hlm. 12)
+    ("kampus-unj-fip", "numbering.preset", "huruf"),                    # PDF 61 (hlm. 50)
+    # UNJ - Fakultas Teknik
+    ("kampus-unj-ft", "page.margin.top", 3),                            # PDF 30 (hlm. 21)
+    ("kampus-unj-ft", "page.margin.left", 4),                           # PDF 30 (hlm. 21)
+    # UNM (pedoman universitas)
+    ("kampus-unm", "numbering.preset", "huruf"),                        # hlm. 93
+    ("kampus-unm", "headings.1.size", 14),                              # hlm. 90
+    ("kampus-unm", "bibliography.spaceAfter", 6),                       # hlm. 104
+    # UNMUL - Fakultas Ilmu Sosial dan Ilmu Politik
+    ("kampus-unmul-fisip", "body.lineSpacing", 2),                      # hlm. 46
+    ("kampus-unmul-fisip", "body.firstLineIndent", 1.0),                # hlm. 47
+    # UNNES (pedoman universitas)
+    ("kampus-unnes", "page.margin.top", 3),                             # hlm. 16
+    ("kampus-unnes", "page.margin.left", 4),                            # hlm. 16
+    # UNP (pedoman universitas)
+    ("kampus-unp", "body.lineSpacing", 2),                              # hlm. 5
+    ("kampus-unp", "numbering.preset", "huruf"),                        # hlm. 6
+    ("kampus-unp", "headings.3.case", "title"),                         # hlm. 6
+    # UNPAD (pedoman universitas)
+    ("kampus-unpad", "body.lineSpacing", 2),                            # PDF 28 (hlm. 21)
+    ("kampus-unpad", "headings.1.lineSpacing", 2),                      # PDF 28 (hlm. 21)
+    ("kampus-unpad", "headings.3.case", "title"),                       # PDF 45 (hlm. 38)
+    # UNPAD - Fakultas Ilmu Sosial dan Ilmu Politik
+    ("kampus-unpad-fisip", "body.lineSpacing", 2),                      # PDF 33 (hlm. 66)
+    ("kampus-unpad-fisip", "headings.1.lineSpacing", 2),                # PDF 33 (hlm. 66)
+    ("kampus-unpad-fisip", "pageNumbers.front.position", "topRight"),   # PDF 35 (hlm. 68)
+    # UNRI - Fakultas Ekonomi dan Bisnis
+    ("kampus-unri-feb", "body.lineSpacing", 2),                         # hlm. 3
+    ("kampus-unri-feb", "headings.1.size", 14),                         # hlm. 3
+    ("kampus-unri-feb", "headings.2.case", "sentence"),                 # hlm. 3
+    # UNRI - Fakultas Ilmu Sosial dan Ilmu Politik
+    ("kampus-unri-fisip", "page.margin.top", 3),                        # hlm. 19
+    ("kampus-unri-fisip", "body.lineSpacing", 2),                       # hlm. 19
+    ("kampus-unri-fisip", "pageNumbers.body.position", "bottomRight"),  # hlm. 20
+    # UNS - Fakultas Teknologi Informasi dan Sains Data
+    ("kampus-uns-fatisda", "body.firstLineIndent", 1.5),                # hlm. 33
+    ("kampus-uns-fatisda", "headings.2.align", "center"),               # hlm. 33
+    ("kampus-uns-fatisda", "headings.3.italic", True),                  # hlm. 33
+    # UNS - Fakultas Keguruan dan Ilmu Pendidikan
+    ("kampus-uns-fkip", "page.paper", "Kuarto"),                        # hlm. 12
+    ("kampus-uns-fkip", "numbering.preset", "huruf"),                   # hlm. 13
+    ("kampus-uns-fkip", "captions.figurePosition", "above"),            # hlm. 15
+    # UNSRAT - Fakultas Perikanan dan Ilmu Kelautan
+    ("kampus-unsrat-fpik", "page.margin.top", 3),                       # hlm. 35
+    ("kampus-unsrat-fpik", "body.lineSpacing", 2),                      # hlm. 36
+    ("kampus-unsrat-fpik", "pageNumbers.body.position", "bottomCenter"),  # hlm. 37
+    # UNTAN - Fakultas Ekonomi dan Bisnis
+    ("kampus-untan-feb", "bibliography.hanging", 1.75),                 # hlm. 34
+    ("kampus-untan-feb", "bibliography.spaceAfter", 6),                 # hlm. 34
+    # UNUD - Fakultas Ilmu Sosial dan Ilmu Politik
+    ("kampus-unud-fisip", "body.font", "Arial"),                        # hlm. 47
+    ("kampus-unud-fisip", "body.lineSpacing", 2),                       # hlm. 47
+    ("kampus-unud-fisip", "headings.1.size", 11),                       # hlm. 47
+    # UNY (pedoman universitas)
+    ("kampus-uny", "body.lineSpacing", 2),                              # hlm. 25
+    ("kampus-uny", "numbering.preset", "huruf"),                        # hlm. 27
+    ("kampus-uny", "captions.figurePosition", "above"),                 # hlm. 27-28
+    # UPN Veteran Jakarta - Fakultas Ekonomi dan Bisnis
+    ("kampus-upnvj-feb", "page.margin.top", 3),                         # PDF 28 (hlm. 24)
+    ("kampus-upnvj-feb", "headings.1.size", 14),                        # PDF 28 (hlm. 24)
+    ("kampus-upnvj-feb", "body.firstLineIndent", 1.0),                  # PDF 28 (hlm. 24)
+    # UPN Veteran Jawa Timur - FEB Prodi Akuntansi
+    ("kampus-upnvjt-feb", "body.lineSpacing", 2),                       # PDF 16 (hlm. 8)
+    ("kampus-upnvjt-feb", "page.margin.left", 4),                       # PDF 16-17 (hlm. 8-9)
+    # USU - FEB Prodi Manajemen
+    ("kampus-usu-feb", "body.lineSpacing", 2),                          # hlm. 8
+    ("kampus-usu-feb", "page.headerDistance", 2.5),                     # hlm. 7
+    ("kampus-usu-feb", "body.firstLineIndent", 1.25),                   # hlm. 15
     # one inherited (not overridden) value per profile
     ("kampus-ui", "body.size", 12), ("kampus-ipb", "body.font", "Times New Roman"),
     ("kampus-ugm-fib", "body.size", 12), ("kampus-upi", "body.lineSpacing", 1.5),

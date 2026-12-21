@@ -1,0 +1,32 @@
+{
+  "id": "kampus-uinjkt-fdk",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Jakarta - Fakultas Dakwah dan Ilmu Komunikasi",
+  "nameEn": "UIN Jakarta - Faculty of Da'wah and Communication",
+  "source": "Buku Pedoman Penulisan Skripsi dan Artikel Ilmiah, Fakultas Dakwah dan Ilmu Komunikasi UIN Syarif Hidayatullah Jakarta, 2026",
+  "keywords": [
+    "uin",
+    "jakarta",
+    "syarif",
+    "hidayatullah",
+    "uinjkt",
+    "fdk",
+    "fdikom",
+    "dakwah",
+    "komunikasi",
+    "ciputat"
+  ],
+  "page": {
+    "paper": "B5",
+    "margin": {
+      "top": 3,
+      "bottom": 3,
+      "mirror": true
+    }
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "research": "docs/research/pedoman/kampus-uinjkt-fdk.md"
+}

@@ -1,0 +1,38 @@
+{
+  "id": "kampus-uinjkt-psikologi",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Jakarta - Fakultas Psikologi",
+  "nameEn": "UIN Jakarta - Faculty of Psychology",
+  "source": "Buku Panduan Penulisan Skripsi dan Tesis Fakultas Psikologi UIN Syarif Hidayatullah Jakarta, 2024",
+  "keywords": [
+    "uin",
+    "jakarta",
+    "syarif",
+    "hidayatullah",
+    "uinjkt",
+    "psikologi",
+    "fpsi",
+    "ciputat"
+  ],
+  "body": {
+    "lineSpacing": 2
+  },
+  "numbering": {
+    "preset": "bab-arab",
+    "chapterNumber": "arabic"
+  },
+  "headings": {
+    "1": {
+      "lineSpacing": 1
+    },
+    "3": {
+      "italic": true
+    }
+  },
+  "captions": {
+    "figurePosition": "above",
+    "align": "left"
+  },
+  "research": "docs/research/pedoman/kampus-uinjkt-psikologi.md"
+}

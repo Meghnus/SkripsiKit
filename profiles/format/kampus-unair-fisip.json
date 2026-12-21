@@ -1,0 +1,15 @@
+{
+  "id": "kampus-unair-fisip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNAIR - Fakultas Ilmu Sosial dan Ilmu Politik",
+  "nameEn": "UNAIR - Faculty of Social and Political Sciences",
+  "source": "Panduan Penulisan Skripsi dan Ujian Skripsi FISIP Universitas Airlangga, 2015 (Keputusan Dekan Nomor 87/UN3.1.7/2015)",
+  "keywords": ["unair", "airlangga", "fisip", "sosial", "politik", "komunikasi", "surabaya"],
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unair-fisip.md"
+}

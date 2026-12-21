@@ -1,0 +1,34 @@
+{
+  "id": "kampus-ugm-hukum",
+  "extends": "umum",
+  "version": 1,
+  "name": "UGM - FH Prodi Sarjana Hukum",
+  "nameEn": "UGM - Faculty of Law, Undergraduate Law Program",
+  "source": "Panduan Penulisan Hukum (Gaya Selingkung Penulisan Hukum Program Sarjana Program Studi Hukum, Fakultas Hukum, Universitas Gadjah Mada), unggahan Januari 2026",
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.0
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "blockQuote": {
+    "leftIndent": 1.0
+  },
+  "pageNumbers": {
+    "body": {
+      "chapterFirstPage": "none"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-ugm-hukum.md",
+  "keywords": [
+    "ugm",
+    "gadjah",
+    "mada",
+    "fh",
+    "hukum",
+    "sarjana",
+    "yogyakarta",
+    "jogja"
+  ]
+}

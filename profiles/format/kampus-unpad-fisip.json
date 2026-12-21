@@ -1,0 +1,44 @@
+{
+  "id": "kampus-unpad-fisip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNPAD - Fakultas Ilmu Sosial dan Ilmu Politik",
+  "nameEn": "UNPAD - Faculty of Social and Political Sciences",
+  "source": "Pedoman Tugas Akhir Program Sarjana (Skripsi) FISIP Universitas Padjadjaran, berlaku semester genap 2022/2023",
+  "keywords": [
+    "unpad",
+    "padjadjaran",
+    "fisip",
+    "sosial",
+    "politik",
+    "bandung",
+    "jatinangor"
+  ],
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "1": {
+      "lineSpacing": 2
+    }
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "topRight"
+    }
+  },
+  "captions": {
+    "labelBold": true
+  },
+  "lists": {
+    "levels": [
+      "1)",
+      "(1)",
+      "a)",
+      "(a)",
+      "1.",
+      "a."
+    ]
+  },
+  "research": "docs/research/pedoman/kampus-unpad-fisip.md"
+}

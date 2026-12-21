@@ -1,0 +1,22 @@
+{
+  "id": "kampus-uinsa-pipa",
+  "extends": "umum",
+  "version": 1,
+  "name": "UINSA - FTK Prodi Pendidikan IPA",
+  "nameEn": "UINSA - FTK Science Education Study Program",
+  "source": "Pedoman Penulisan Skripsi Program Studi Pendidikan Ilmu Pengetahuan Alam, Fakultas Tarbiyah dan Keguruan UIN Sunan Ampel Surabaya, Cetakan ke-1, 2021",
+  "keywords": ["uinsa", "uin", "sunan", "ampel", "surabaya", "ftk", "tarbiyah", "keguruan", "pendidikan", "ipa", "pipa"],
+  "body": {
+    "lineSpacing": 2
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "captions": {
+    "numbering": "sequential"
+  },
+  "blockQuote": {
+    "leftIndent": 1.2
+  },
+  "research": "docs/research/pedoman/kampus-uinsa-pipa.md"
+}

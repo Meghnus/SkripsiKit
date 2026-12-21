@@ -1,0 +1,25 @@
+{
+  "id": "kampus-unnes",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNNES (pedoman universitas)",
+  "nameEn": "UNNES (university guideline)",
+  "source": "Panduan Tugas Akhir Sarjana dan Diploma Universitas Negeri Semarang Tahun 2024 (Perubahan Kesatu), Mei 2025",
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "numbering": {
+    "preset": "bab-arab",
+    "chapterNumber": "arabic",
+    "chapterSuffix": ".",
+    "chapterTitleOnNewLine": false
+  },
+  "research": "docs/research/pedoman/kampus-unnes.md",
+  "keywords": [
+    "unnes",
+    "negeri",
+    "semarang"
+  ]
+}

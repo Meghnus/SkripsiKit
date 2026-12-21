@@ -1,0 +1,21 @@
+{
+  "id": "kampus-ub-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UB - FEB Prodi Kewirausahaan",
+  "nameEn": "UB - FEB Entrepreneurship Study Program",
+  "source": "Buku Pedoman Panduan Skripsi Program Studi Kewirausahaan FEB Universitas Brawijaya 2023 (berkas unggahan 2026)",
+  "keywords": ["ub", "brawijaya", "feb", "ekonomi", "bisnis", "kewirausahaan", "malang"],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "lineSpacing": 2
+  },
+  "captions": {
+    "labelBold": true
+  },
+  "research": "docs/research/pedoman/kampus-ub-feb.md"
+}

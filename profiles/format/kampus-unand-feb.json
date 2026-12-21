@@ -1,0 +1,32 @@
+{
+  "id": "kampus-unand-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNAND - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "UNAND - Faculty of Economics and Business",
+  "source": "Buku Panduan Penulisan Skripsi Program Sarjana Fakultas Ekonomi dan Bisnis Universitas Andalas, edisi 2025/2026 (Juni 2025)",
+  "keywords": [
+    "unand",
+    "andalas",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "padang"
+  ],
+  "blockQuote": {
+    "leftIndent": 1.5
+  },
+  "bibliography": {
+    "hanging": 1.0
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "bottomRight"
+    },
+    "body": {
+      "position": "bottomRight",
+      "chapterFirstPage": "bottomRight"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unand-feb.md"
+}

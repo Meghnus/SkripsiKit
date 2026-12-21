@@ -1,0 +1,34 @@
+{
+  "id": "kampus-uinmalang-fitk",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Malang - Fakultas Ilmu Tarbiyah dan Keguruan",
+  "nameEn": "UIN Malang - Faculty of Tarbiyah and Teacher Training",
+  "source": "Pedoman Karya Tulis Ilmiah Fakultas Ilmu Tarbiyah dan Keguruan UIN Maulana Malik Ibrahim Malang, Edisi 2024",
+  "keywords": ["uin", "malang", "maliki", "maulana", "malik", "ibrahim", "fitk", "tarbiyah", "keguruan", "pendidikan", "pai", "pgmi"],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.5
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    },
+    "4": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "align": "left",
+    "labelBold": true
+  },
+  "research": "docs/research/pedoman/kampus-uinmalang-fitk.md"
+}

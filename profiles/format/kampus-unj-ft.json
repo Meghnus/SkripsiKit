@@ -1,0 +1,22 @@
+{
+  "id": "kampus-unj-ft",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNJ - Fakultas Teknik",
+  "nameEn": "UNJ - Faculty of Engineering",
+  "source": "Buku Panduan Penyusunan Skripsi Program Sarjana Fakultas Teknik Universitas Negeri Jakarta, 2023",
+  "keywords": [
+    "unj",
+    "negeri",
+    "jakarta",
+    "ft",
+    "teknik",
+    "rawamangun"
+  ],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unj-ft.md"
+}

@@ -1,0 +1,50 @@
+{
+  "id": "kampus-unand-fh",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNAND - Fakultas Hukum",
+  "nameEn": "UNAND - Faculty of Law",
+  "source": "Pedoman Penyelesaian Tugas Akhir Program Sarjana, Magister dan Doktor Fakultas Hukum Universitas Andalas, 2026 (Keputusan Dekan No. 737/UN16.04.D/KPT/I/2026)",
+  "keywords": [
+    "unand",
+    "andalas",
+    "fh",
+    "hukum",
+    "padang"
+  ],
+  "page": {
+    "margin": {
+      "top": 2.5,
+      "bottom": 2.5,
+      "right": 2.5,
+      "mirror": true
+    }
+  },
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.25,
+    "underHeading": "headingText"
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    }
+  },
+  "captions": {
+    "figurePosition": "above",
+    "align": "left"
+  },
+  "blockQuote": {
+    "leftIndent": 1.5
+  },
+  "bibliography": {
+    "hanging": 1.0
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomRight",
+      "chapterFirstPage": "bottomRight"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unand-fh.md"
+}

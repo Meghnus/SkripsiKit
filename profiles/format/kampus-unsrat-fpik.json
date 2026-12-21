@@ -1,0 +1,45 @@
+{
+  "id": "kampus-unsrat-fpik",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNSRAT - Fakultas Perikanan dan Ilmu Kelautan",
+  "nameEn": "UNSRAT - Faculty of Fisheries and Marine Science",
+  "source": "Pedoman Penulisan Karya Tulis Akademik Mahasiswa, Edisi 1, Fakultas Perikanan dan Ilmu Kelautan Universitas Sam Ratulangi, 2023",
+  "keywords": [
+    "unsrat",
+    "sam",
+    "ratulangi",
+    "fpik",
+    "perikanan",
+    "kelautan",
+    "manado"
+  ],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.0
+  },
+  "numbering": {
+    "chapterLabel": "",
+    "chapterNumber": "arabic",
+    "chapterTitleOnNewLine": false
+  },
+  "headings": {
+    "3": {
+      "case": "title"
+    }
+  },
+  "blockQuote": {
+    "lineSpacing": 1.5
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "bottomCenter"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unsrat-fpik.md"
+}

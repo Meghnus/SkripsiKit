@@ -1,0 +1,27 @@
+{
+  "id": "kampus-unj-fip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNJ - Fakultas Ilmu Pendidikan",
+  "nameEn": "UNJ - Faculty of Education",
+  "source": "Pedoman Penyelesaian Skripsi Fakultas Ilmu Pendidikan Universitas Negeri Jakarta, 2021",
+  "keywords": [
+    "unj",
+    "negeri",
+    "jakarta",
+    "fip",
+    "ilmu",
+    "pendidikan",
+    "pgsd",
+    "rawamangun"
+  ],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "research": "docs/research/pedoman/kampus-unj-fip.md"
+}

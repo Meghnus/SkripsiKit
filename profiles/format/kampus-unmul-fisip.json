@@ -1,0 +1,21 @@
+{
+  "id": "kampus-unmul-fisip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNMUL - Fakultas Ilmu Sosial dan Ilmu Politik",
+  "nameEn": "UNMUL - Faculty of Social and Political Sciences",
+  "source": "Buku Pedoman Tugas Akhir dan Penulisan Karya Ilmiah, Fakultas Ilmu Sosial dan Ilmu Politik Universitas Mulawarman, 2025",
+  "keywords": [
+    "unmul",
+    "mulawarman",
+    "fisip",
+    "sosial",
+    "politik",
+    "samarinda"
+  ],
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.0
+  },
+  "research": "docs/research/pedoman/kampus-unmul-fisip.md"
+}

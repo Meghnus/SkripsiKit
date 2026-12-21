@@ -1,0 +1,31 @@
+{
+  "id": "kampus-gunadarma-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "Gunadarma - Fakultas Ekonomi",
+  "nameEn": "Gunadarma - Faculty of Economics",
+  "source": "Pedoman Penulisan Skripsi Fakultas Ekonomi Universitas Gunadarma, edisi pembaruan 2025",
+  "keywords": [
+    "gunadarma",
+    "ug",
+    "fe",
+    "feb",
+    "ekonomi",
+    "akuntansi",
+    "manajemen",
+    "depok",
+    "jakarta"
+  ],
+  "page": {
+    "footerDistance": 2
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "blockQuote": {
+    "leftIndent": 1.78
+  },
+  "research": "docs/research/pedoman/kampus-gunadarma-feb.md"
+}

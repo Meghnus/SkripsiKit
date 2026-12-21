@@ -1,0 +1,24 @@
+{
+  "id": "kampus-upnvjt-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UPN Veteran Jawa Timur - FEB Prodi Akuntansi",
+  "nameEn": "UPN Veteran East Java - FEB, Accounting Program",
+  "source": "Buku Pedoman Skripsi Program Studi Akuntansi FEB UPN Veteran Jawa Timur, 2024",
+  "keywords": [
+    "upn",
+    "upnvjt",
+    "upnjatim",
+    "veteran",
+    "jawa",
+    "timur",
+    "feb",
+    "ekonomi",
+    "akuntansi",
+    "surabaya"
+  ],
+  "body": {
+    "lineSpacing": 2
+  },
+  "research": "docs/research/pedoman/kampus-upnvjt-feb.md"
+}

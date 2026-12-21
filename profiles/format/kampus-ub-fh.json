@@ -1,0 +1,64 @@
+{
+  "id": "kampus-ub-fh",
+  "extends": "umum",
+  "version": 1,
+  "name": "UB - Fakultas Hukum",
+  "nameEn": "UB - Faculty of Law",
+  "source": "Pedoman Penulisan Program Studi Sarjana Ilmu Hukum Tahun Akademik 2021/2022, Lampiran Peraturan Dekan Fakultas Hukum Universitas Brawijaya Nomor 15 Tahun 2021",
+  "keywords": ["ub", "brawijaya", "fh", "hukum", "ilmu", "malang"],
+  "page": {
+    "margin": {
+      "top": 3
+    }
+  },
+  "body": {
+    "font": "Tahoma",
+    "size": 11,
+    "firstLineIndent": 1.2
+  },
+  "headings": {
+    "1": {
+      "size": 11
+    },
+    "2": {
+      "size": 11
+    },
+    "3": {
+      "size": 11
+    },
+    "4": {
+      "size": 11
+    },
+    "5": {
+      "size": 11
+    },
+    "6": {
+      "size": 11
+    },
+    "7": {
+      "size": 11
+    },
+    "8": {
+      "size": 11
+    },
+    "9": {
+      "size": 11
+    }
+  },
+  "nonChapterTitle": {
+    "size": 11
+  },
+  "subtitle": {
+    "size": 11
+  },
+  "captions": {
+    "align": "left"
+  },
+  "table": {
+    "size": 10
+  },
+  "footnote": {
+    "size": 9
+  },
+  "research": "docs/research/pedoman/kampus-ub-fh.md"
+}

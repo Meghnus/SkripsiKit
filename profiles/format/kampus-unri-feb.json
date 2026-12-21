@@ -1,0 +1,42 @@
+{
+  "id": "kampus-unri-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNRI - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "UNRI - Faculty of Economics and Business",
+  "source": "Buku Panduan Penulisan Skripsi Fakultas Ekonomi dan Bisnis Universitas Riau, 2021 (Maret 2021)",
+  "keywords": [
+    "unri",
+    "riau",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "pekanbaru"
+  ],
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    },
+    "2": {
+      "case": "sentence"
+    }
+  },
+  "captions": {
+    "align": "left"
+  },
+  "table": {
+    "size": 11
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "topRight"
+    },
+    "body": {
+      "chapterFirstPage": "none"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unri-feb.md"
+}

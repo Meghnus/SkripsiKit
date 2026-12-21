@@ -1,0 +1,28 @@
+{
+  "id": "kampus-uinmalang-fe",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Malang - Fakultas Ekonomi",
+  "nameEn": "UIN Malang - Faculty of Economics",
+  "source": "Pedoman Penulisan Skripsi Fakultas Ekonomi UIN Maulana Malik Ibrahim Malang, Tahun Akademik 2020/2021",
+  "keywords": ["uin", "malang", "maliki", "maulana", "malik", "ibrahim", "fe", "ekonomi", "manajemen", "akuntansi", "perbankan"],
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.5
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    },
+    "3": {
+      "bold": false
+    },
+    "4": {
+      "bold": false
+    }
+  },
+  "captions": {
+    "labelBold": true
+  },
+  "research": "docs/research/pedoman/kampus-uinmalang-fe.md"
+}

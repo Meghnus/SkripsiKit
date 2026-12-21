@@ -1,0 +1,80 @@
+{
+  "id": "kampus-unhas",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNHAS (pedoman universitas)",
+  "nameEn": "UNHAS (university guideline)",
+  "source": "Pedoman Tugas Akhir Mahasiswa Universitas Hasanuddin, Lampiran Keputusan Rektor No. 10438/UN4.1/KEP/2023 (28 Oktober 2023)",
+  "keywords": [
+    "unhas",
+    "hasanuddin",
+    "makassar"
+  ],
+  "page": {
+    "paper": "B5",
+    "margin": {
+      "top": 2.25,
+      "bottom": 2.25,
+      "left": 2.25,
+      "right": 2.25
+    }
+  },
+  "body": {
+    "font": "Arial",
+    "size": 10,
+    "lineSpacing": 1.15,
+    "firstLineIndent": 1.25
+  },
+  "headings": {
+    "2": {
+      "size": 10
+    },
+    "3": {
+      "size": 10
+    },
+    "4": {
+      "size": 10,
+      "italic": false
+    },
+    "5": {
+      "size": 10
+    },
+    "6": {
+      "size": 10
+    },
+    "7": {
+      "size": 10
+    },
+    "8": {
+      "size": 10
+    },
+    "9": {
+      "size": 10
+    },
+    "1": {
+      "size": 11
+    }
+  },
+  "nonChapterTitle": {
+    "size": 11
+  },
+  "subtitle": {
+    "size": 11
+  },
+  "captions": {
+    "numbering": "sequential",
+    "align": "left"
+  },
+  "table": {
+    "size": 10
+  },
+  "pageNumbers": {
+    "front": {
+      "position": "topRight"
+    },
+    "body": {
+      "chapterFirstPage": "none"
+    }
+  },
+  "research": "docs/research/pedoman/kampus-unhas.md"
+}

@@ -1,0 +1,62 @@
+{
+  "id": "kampus-uad-fti-informatika",
+  "extends": "umum",
+  "version": 1,
+  "name": "UAD - FTI Prodi Informatika",
+  "nameEn": "UAD - FTI Informatics Study Program",
+  "source": "Buku Panduan Skripsi Program Studi S1 Informatika, Fakultas Teknologi Industri, Universitas Ahmad Dahlan, Versi 2025",
+  "page": {
+    "margin": {
+      "top": 3,
+      "bottom": 3,
+      "left": 3,
+      "right": 3
+    }
+  },
+  "body": {
+    "font": "Calibri",
+    "size": 11,
+    "lineSpacing": 2,
+    "firstLineIndent": 0,
+    "spaceAfter": 12
+  },
+  "headings": {
+    "1": {
+      "size": 14,
+      "capsInGuide": false
+    },
+    "2": {
+      "size": 11
+    },
+    "3": {
+      "size": 11,
+      "case": "title"
+    }
+  },
+  "captions": {
+    "figureSpaceAfter": 6
+  },
+  "table": {
+    "size": 11
+  },
+  "blockQuote": {
+    "leftIndent": 1.25,
+    "spaceBefore": 0
+  },
+  "bibliography": {
+    "hanging": 1.25,
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-uad-fti-informatika.md",
+  "keywords": [
+    "uad",
+    "ahmad",
+    "dahlan",
+    "fti",
+    "teknologi",
+    "industri",
+    "informatika",
+    "yogyakarta",
+    "jogja"
+  ]
+}

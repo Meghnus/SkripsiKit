@@ -1,0 +1,24 @@
+{
+  "id": "kampus-unesa",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNESA (pedoman universitas)",
+  "nameEn": "UNESA (university guideline)",
+  "source": "Pedoman Tugas Akhir Universitas Negeri Surabaya, Edisi III, 2025",
+  "keywords": ["unesa", "universitas", "negeri", "surabaya"],
+  "page": {
+    "paper": "A5",
+    "margin": {
+      "top": 2.5,
+      "bottom": 2,
+      "left": 2.5,
+      "right": 2
+    }
+  },
+  "body": {
+    "font": "Book Antiqua",
+    "size": 10,
+    "lineSpacing": 1.15
+  },
+  "research": "docs/research/pedoman/kampus-unesa.md"
+}

@@ -1,0 +1,56 @@
+{
+  "id": "kampus-atmajaya-fbis",
+  "extends": "umum",
+  "version": 1,
+  "name": "Atma Jaya - Fakultas Bisnis dan Inovasi Sosial",
+  "nameEn": "Atma Jaya - Faculty of Business and Social Innovation",
+  "source": "Pedoman Penulisan Tugas Akhir S1, Fakultas Bisnis dan Inovasi Sosial, Universitas Katolik Indonesia Atma Jaya, Agustus 2026",
+  "keywords": [
+    "atma",
+    "jaya",
+    "atmajaya",
+    "unika",
+    "katolik",
+    "fbis",
+    "bisnis",
+    "inovasi",
+    "sosial",
+    "feb",
+    "ekonomi",
+    "jakarta"
+  ],
+  "page": {
+    "margin": {
+      "right": 2.5
+    }
+  },
+  "body": {
+    "font": "Arial",
+    "lineSpacing": 2
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "lists": {
+    "levels": [
+      "1.",
+      "a.",
+      "i.",
+      "1)",
+      "a)",
+      "(1)"
+    ]
+  },
+  "captions": {
+    "align": "left"
+  },
+  "blockQuote": {
+    "leftIndent": 1.3
+  },
+  "abstract": {
+    "lineSpacing": 2
+  },
+  "research": "docs/research/pedoman/kampus-atmajaya-fbis.md"
+}

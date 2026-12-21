@@ -1,0 +1,37 @@
+{
+  "id": "kampus-uns-fatisda",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNS - Fakultas Teknologi Informasi dan Sains Data",
+  "nameEn": "UNS - Faculty of Information Technology and Data Science",
+  "source": "Pedoman Tugas Akhir/Skripsi Fakultas Teknologi Informasi dan Sains Data Universitas Sebelas Maret 2024 (ditandatangani 24 Juli 2025)",
+  "body": {
+    "firstLineIndent": 1.5
+  },
+  "headings": {
+    "2": {
+      "align": "center"
+    },
+    "3": {
+      "italic": true,
+      "case": "title",
+      "align": "center"
+    }
+  },
+  "captions": {
+    "numbering": "sequential"
+  },
+  "research": "docs/research/pedoman/kampus-uns-fatisda.md",
+  "keywords": [
+    "uns",
+    "sebelas",
+    "maret",
+    "fatisda",
+    "teknologi",
+    "informasi",
+    "sains",
+    "data",
+    "surakarta",
+    "solo"
+  ]
+}

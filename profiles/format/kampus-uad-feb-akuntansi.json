@@ -1,0 +1,28 @@
+{
+  "id": "kampus-uad-feb-akuntansi",
+  "extends": "umum",
+  "version": 1,
+  "name": "UAD - FEB Prodi Akuntansi",
+  "nameEn": "UAD - FEB Accounting Study Program",
+  "source": "Pedoman Penulisan Skripsi Program Studi Akuntansi, Fakultas Ekonomi dan Bisnis, Universitas Ahmad Dahlan, revisi 20 Januari 2025",
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "research": "docs/research/pedoman/kampus-uad-feb-akuntansi.md",
+  "keywords": [
+    "uad",
+    "ahmad",
+    "dahlan",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "akuntansi",
+    "yogyakarta",
+    "jogja"
+  ]
+}

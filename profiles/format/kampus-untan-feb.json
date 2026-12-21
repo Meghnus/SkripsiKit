@@ -1,0 +1,21 @@
+{
+  "id": "kampus-untan-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNTAN - Fakultas Ekonomi dan Bisnis",
+  "nameEn": "UNTAN - Faculty of Economics and Business",
+  "source": "Pedoman Penulisan Karya Akhir Fakultas Ekonomi dan Bisnis Universitas Tanjungpura, 2019",
+  "keywords": [
+    "untan",
+    "tanjungpura",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "pontianak"
+  ],
+  "bibliography": {
+    "hanging": 1.75,
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-untan-feb.md"
+}

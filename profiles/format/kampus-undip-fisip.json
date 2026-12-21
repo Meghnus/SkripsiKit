@@ -1,0 +1,28 @@
+{
+  "id": "kampus-undip-fisip",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNDIP - Fakultas Ilmu Sosial dan Ilmu Politik",
+  "nameEn": "UNDIP - Faculty of Social and Political Sciences",
+  "source": "Guidance for Thesis and Dissertation Writings, Faculty of Social and Political Sciences, Universitas Diponegoro, 2020 (versi bahasa Inggris pedoman fakultas)",
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "2": {
+      "case": "sentence"
+    },
+    "3": {
+      "italic": true
+    }
+  },
+  "research": "docs/research/pedoman/kampus-undip-fisip.md",
+  "keywords": [
+    "undip",
+    "diponegoro",
+    "fisip",
+    "sosial",
+    "politik",
+    "semarang"
+  ]
+}

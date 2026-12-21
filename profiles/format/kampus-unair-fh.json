@@ -1,0 +1,26 @@
+{
+  "id": "kampus-unair-fh",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNAIR - Fakultas Hukum",
+  "nameEn": "UNAIR - Faculty of Law",
+  "source": "Buku Panduan Penulisan Skripsi 2024, Fakultas Hukum Universitas Airlangga (Peraturan Dekan Nomor 1299/UN3.FH/KD/2024)",
+  "keywords": ["unair", "airlangga", "fh", "hukum", "surabaya"],
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1
+  },
+  "captions": {
+    "numbering": "sequential"
+  },
+  "table": {
+    "size": 10
+  },
+  "blockQuote": {
+    "leftIndent": 1.5
+  },
+  "bibliography": {
+    "hanging": 1.02
+  },
+  "research": "docs/research/pedoman/kampus-unair-fh.md"
+}

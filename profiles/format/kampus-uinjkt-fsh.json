@@ -1,0 +1,26 @@
+{
+  "id": "kampus-uinjkt-fsh",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Jakarta - Fakultas Syariah dan Hukum",
+  "nameEn": "UIN Jakarta - Faculty of Sharia and Law",
+  "source": "Pedoman Penulisan Skripsi Fakultas Syariah dan Hukum UIN Syarif Hidayatullah Jakarta, 2017",
+  "keywords": [
+    "uin",
+    "jakarta",
+    "syarif",
+    "hidayatullah",
+    "uinjkt",
+    "fsh",
+    "syariah",
+    "hukum",
+    "ciputat"
+  ],
+  "page": {
+    "paper": "Kuarto"
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "research": "docs/research/pedoman/kampus-uinjkt-fsh.md"
+}

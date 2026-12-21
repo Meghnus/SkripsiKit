@@ -1,0 +1,44 @@
+{
+  "id": "kampus-uinraniry-ftk",
+  "extends": "umum",
+  "version": 1,
+  "name": "UIN Ar-Raniry - Fakultas Tarbiyah dan Keguruan",
+  "nameEn": "UIN Ar-Raniry - Faculty of Education and Teacher Training",
+  "source": "Panduan Penulisan Skripsi Fakultas Tarbiyah dan Keguruan UIN Ar-Raniry Banda Aceh, 2025",
+  "keywords": [
+    "uin",
+    "ar-raniry",
+    "raniry",
+    "ftk",
+    "tarbiyah",
+    "keguruan",
+    "banda",
+    "aceh"
+  ],
+  "page": {
+    "headerDistance": 1.45,
+    "footerDistance": 1.35
+  },
+  "body": {
+    "firstLineIndent": 1.26
+  },
+  "numbering": {
+    "preset": "huruf"
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "captions": {
+    "numbering": "sequential"
+  },
+  "blockQuote": {
+    "leftIndent": 1.26
+  },
+  "bibliography": {
+    "hanging": 1.26,
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-uinraniry-ftk.md"
+}

@@ -1,0 +1,41 @@
+{
+  "id": "kampus-usu-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "USU - FEB Prodi Manajemen",
+  "nameEn": "USU - FEB Management Study Program",
+  "source": "Panduan Penulisan Skripsi Program Studi S1 Manajemen Fakultas Ekonomi dan Bisnis Universitas Sumatera Utara (tanpa tahun; berkas 2025)",
+  "keywords": [
+    "usu",
+    "sumatera",
+    "utara",
+    "feb",
+    "ekonomi",
+    "bisnis",
+    "manajemen",
+    "medan"
+  ],
+  "page": {
+    "headerDistance": 2.5
+  },
+  "body": {
+    "lineSpacing": 2,
+    "firstLineIndent": 1.25,
+    "widowControl": false
+  },
+  "lists": {
+    "levels": [
+      "1.",
+      "a.",
+      "1)",
+      "a)"
+    ]
+  },
+  "table": {
+    "size": 10
+  },
+  "bibliography": {
+    "spaceAfter": 6
+  },
+  "research": "docs/research/pedoman/kampus-usu-feb.md"
+}
