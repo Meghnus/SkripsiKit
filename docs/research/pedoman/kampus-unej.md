@@ -21,7 +21,12 @@
 
 ## Ambigu dan pilihan
 
-- Contoh di pedoman menulis "BAB 3." dengan titik setelah nomor, tetapi aturan tertulis hanya menyebut angka Arab setelah kata BAB; chapterSuffix tetap kosong.
+- Bentuk judul bab: aturan tertulis hanya menyebut angka Arab setelah kata BAB dan tidak mengatur letak judul.
+  Contoh di pedoman sendiri mencetak judul bab satu baris dengan titik setelah nomor, 7 dari 7 judul bab
+  (mis. "BAB 1. PENDAHULUAN" PDF 9, "BAB 3. FORMAT PENULISAN TUGAS AKHIR" PDF 28). Praktik di repository.unej.ac.id
+  (diukur 2026-12-22, 12 skripsi 2024-2026 dari FEB, FH, FISIP, FKIP, Pertanian, Ilmu Budaya, MIPA, Kedokteran,
+  Teknik): 11 dari 12 skripsi menulis judul bab satu baris. Karena contoh pedoman dan praktik searah, profil memakai
+  chapterSuffix "." dan chapterTitleOnNewLine false ("BAB 1. PENDAHULUAN").
 
 ## Aturan tanpa kunci profil
 

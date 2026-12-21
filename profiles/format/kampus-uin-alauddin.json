@@ -28,6 +28,15 @@
   "headings": {
     "2": {
       "italic": true
+    },
+    "4": {
+      "italic": false
+    },
+    "7": {
+      "bold": true
+    },
+    "8": {
+      "bold": true
     }
   },
   "blockQuote": {

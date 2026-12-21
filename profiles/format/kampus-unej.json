@@ -8,7 +8,9 @@
   "keywords": ["unej", "universitas", "jember"],
   "numbering": {
     "preset": "bab-arab",
-    "chapterNumber": "arabic"
+    "chapterNumber": "arabic",
+    "chapterSuffix": ".",
+    "chapterTitleOnNewLine": false
   },
   "research": "docs/research/pedoman/kampus-unej.md"
 }

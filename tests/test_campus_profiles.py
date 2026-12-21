@@ -212,6 +212,8 @@ RESOLVED = [
     ("kampus-uin-alauddin", "body.font", "Cambria"),                    # hlm. 48
     ("kampus-uin-alauddin", "body.lineSpacing", 2),                     # hlm. 35
     ("kampus-uin-alauddin", "numbering.preset", "huruf"),               # hlm. 51-53
+    ("kampus-uin-alauddin", "headings.4.italic", False),                # official template, Heading 4
+    ("kampus-uin-alauddin", "headings.7.bold", True),                   # official template, Heading 7
     # UIN Jakarta - Fakultas Dakwah dan Ilmu Komunikasi
     ("kampus-uinjkt-fdk", "page.paper", "B5"),                          # PDF 54 (hlm. 39)
     ("kampus-uinjkt-fdk", "page.margin.top", 3),                        # PDF 55 (hlm. 40)
@@ -295,6 +297,8 @@ RESOLVED = [
     ("kampus-unej", "numbering.preset", "bab-arab"),                    # hlm. 21 (PDF 29)
     ("kampus-unej", "numbering.chapterNumber", "arabic"),               # hlm. 21 (PDF 29)
     ("kampus-unej", "page.margin.top", 4),                              # hlm. 20 (PDF 28)
+    ("kampus-unej", "numbering.chapterTitleOnNewLine", False),          # guideline examples 7/7, theses 11/12
+    ("kampus-unej", "numbering.chapterSuffix", "."),                    # "BAB 1. PENDAHULUAN" (PDF 9)
     # UNESA (pedoman universitas)
     ("kampus-unesa", "page.paper", "A5"),                               # hlm. 31
     ("kampus-unesa", "body.font", "Book Antiqua"),                      # hlm. 31

@@ -53,9 +53,17 @@ Baris catatan riset awal yang dibuang (kutipan tidak ada di pedoman, atau tidak 
 - Catatan riset awal memuat aturan judul tabel/gambar (Arial 10, nomor berurutan, gambar rata kiri-kanan). Kutipan itu tidak ada di pedoman ini (ternyata kutipan pedoman kampus lain) dan dibuang. Pedoman UIN Alauddin tidak mengatur caption, jadi caption mengikuti Umum.
 - Repositori 2024: satu skripsi FAH memakai Cambria 12 tetapi spasi sekitar 1,5; satu skripsi Kedokteran memakai exactly 24 pt tetapi Times New Roman dan kertas Letter. Pedoman 2023 tetap dipakai karena aturan tertulis lebih kuat dari praktik repositori.
 
+- Template Word resmi UIN Alauddin (dibaca 2026-12-22): gaya Heading 4 tebal tanpa miring, Heading 7 dan 8 tebal.
+  Pedoman tidak mengatur tingkat itu, jadi profil mengikuti template: headings.4.italic false, headings.7.bold dan
+  headings.8.bold true. Template juga sama dengan pedoman untuk A4, margin 4/3/4/3, header 2,7 / footer 1,7 cm,
+  Cambria 12 exactly 24 pt, inden 1,25 cm, nomor halaman kanan atas (awal bab bawah tengah), daftar pustaka
+  hanging 1,25 cm, catatan kaki 10 pt.
+- Baris aturan caption di versi catatan sebelumnya (sembir kiri, "Lanjutan Tabel", kertas B4, format "Tabel 4.")
+  tidak ditemukan di PDF pedoman ini (berasal dari pedoman kampus lain) dan dihapus. Praktik (diukur 2026-12-22):
+  judul tabel di atas 2/2, judul gambar di bawah 3/3, nomor per bab, sama dengan Umum.
+
 ## Aturan tanpa kunci profil
 
-- Judul tabel ditempatkan merapat ke sembir kiri di atas tabel (hlm. PDF 54, cetak 46); judul gambar di bawah gambar, rata kiri-kanan (hlm. PDF 56, cetak 48).
 - Satu halaman hanya satu muka, tidak timbal balik (hlm. PDF 46, cetak 35).
 - Judul bab berjarak 2 spasi (exactly 24 pt) dari nomor bab; jarak judul bab ke subbab 4 spasi (spacing before 12 pt); judul subbab ke teks 2 spasi (after 6 pt) (hlm. PDF 46, cetak 35).
 - Teks rata kiri-kanan tidak disebut eksplisit (warisi Umum); paragraf baru 1,25 cm (hlm. PDF 45, cetak 34).
@@ -63,9 +71,6 @@ Baris catatan riset awal yang dibuang (kutipan tidak ada di pedoman, atau tidak 
 - Daftar pustaka: gaya Modern Humanities Research Association 3rd edition (footnote) untuk fakultas agama & Pascasarjana; American Psychological Association 7th edition (in-note) untuk fakultas umum (Sains dan Teknologi, Kedokteran dan Ilmu Kesehatan, Ekonomi dan Bisnis Islam) (hlm. PDF 44, cetak 33).
 - Daftar pustaka minimal 25 referensi untuk skripsi, sedikitnya 3 literatur berbahasa asing (hlm. PDF 57, cetak 46).
 - Catatan kaki: nomor superscript (hlm. PDF 47, cetak 36).
-- Tabel: tidak boleh dipenggal; lanjutan memakai "Lanjutan Tabel" + nomor; teks tabel 1 spasi; judul tabel tanpa satuan; posisi simetris, jarak 1 spasi dari teks (hlm. PDF 54, cetak 46).
-- Gambar: judul simetris, jarak 2 spasi dari teks; gambar lanskap pada kertas B4 dilipat; sumber dikutip di akhir judul (hlm. PDF 56, cetak 48).
-- Judul tabel/gambar memakai angka arab; format "Tabel 4." / "Gambar 3." (skripsi satu topik)  -  tanpa kurung dan diakhiri titik setelah nomor (hlm. PDF 53, 55; cetak 45, 47).
 - Halaman awal berisi judul, pernyataan keaslian, pengesahan, kata pengantar, daftar isi, daftar tabel/ilustrasi, pedoman transliterasi, abstrak (hlm. PDF 62, cetak 51).
 - Warna sampul per fakultas; nama fakultas dan tahun penyelesaian (hlm. PDF 61, cetak 50).
 - Penutup: tidak ada halaman daftar pustaka bernomor; daftar pustaka diketik dengan hanging indent (hlm. PDF 47, cetak 36).
