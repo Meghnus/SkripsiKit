@@ -13,8 +13,5 @@ build/build-out.txt
 build/probe-dist/
 eyd-nyata-*/
 
-# Word lock of the test harness (tools/wordsession.py)
-.superpowers/word.lock
-
-# VBA project password of the distributed add-in (tools/vbalock.py)
-.superpowers/vba-password.txt
+# Local working folder (test lock, VBA password, notes): never published
+.superpowers/
