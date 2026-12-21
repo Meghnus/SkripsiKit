@@ -1044,9 +1044,13 @@ Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
     Set landscapes = LandscapeSuspend(doc)      ' landscape pages: portrait now, rotated again below
     For Each sec In doc.Sections
         With sec.PageSetup
-            Select Case paper
+            Select Case paper                   ' custom sizes: width/height in portrait; Orientation below swaps them
                 Case "LETTER": .PaperSize = wdPaperLetter
                 Case "LEGAL": .PaperSize = wdPaperLegal
+                Case "A5": SetCustomPaper sec.PageSetup, 14.8, 21
+                Case "B5": SetCustomPaper sec.PageSetup, 17.6, 25
+                Case "KUARTO": SetCustomPaper sec.PageSetup, 21.5, 28
+                Case "F4": SetCustomPaper sec.PageSetup, 21.5, 33
                 Case Else: .PaperSize = wdPaperA4
             End Select
             If doc.Sections.Count = 1 Then      ' never flip users' landscape table sections
@@ -1067,6 +1071,18 @@ Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
         End With
     Next sec
     LandscapeResume doc, landscapes
+End Sub
+
+' Paper sizes Word has no PaperSize constant for (ISO B5 differs from Word's JIS B5): set the portrait
+' size directly; when the section is landscape the long side stays the width.
+Private Sub SetCustomPaper(ByVal ps As PageSetup, ByVal wCm As Double, ByVal hCm As Double)
+    If ps.Orientation = wdOrientLandscape Then
+        ps.PageWidth = CmToPt(hCm)
+        ps.PageHeight = CmToPt(wCm)
+    Else
+        ps.PageWidth = CmToPt(wCm)
+        ps.PageHeight = CmToPt(hCm)
+    End If
 End Sub
 
 Private Sub ListSpecToFormat(ByVal spec As String, ByVal level As Long, ByRef fmt As String, ByRef sty As Long)

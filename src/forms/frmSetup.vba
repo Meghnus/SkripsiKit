@@ -78,7 +78,10 @@ Private Sub LoadFields(ByVal allFields As Boolean)
 End Sub
 
 Private Function PaperItems() As Variant
-    PaperItems = Array("A4 - " & T("form.frmSetup.paper.A4"), "Letter - " & T("form.frmSetup.paper.Letter"), "Legal - " & T("form.frmSetup.paper.Legal"))
+    PaperItems = Array("A4 - " & T("form.frmSetup.paper.A4"), "Letter - " & T("form.frmSetup.paper.Letter"), _
+                       "Legal - " & T("form.frmSetup.paper.Legal"), "F4 - " & T("form.frmSetup.paper.F4"), _
+                       "Kuarto - " & T("form.frmSetup.paper.Kuarto"), "B5 - " & T("form.frmSetup.paper.B5"), _
+                       "A5 - " & T("form.frmSetup.paper.A5"))
 End Function
 
 Private Sub UpdateSource()

@@ -35,6 +35,25 @@ def test_page_setup_from_profile(word, new_doc):
     assert approx(ps.PageWidth, cm(21), 1.5)
 
 
+@pytest.mark.parametrize("paper,w,h", [("A5", 14.8, 21), ("B5", 17.6, 25), ("Kuarto", 21.5, 28),
+                                       ("f4", 21.5, 33), ("Legal", 21.59, 35.56)])
+def test_paper_sizes(word, new_doc, paper, w, h):
+    """page.paper beyond A4/Letter/Legal sets the custom size (case-insensitive)."""
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {},
+                                          "overrides": {"page": {"paper": paper}}}))
+    ps = doc.Sections(1).PageSetup
+    assert approx(ps.PageWidth, cm(w), 1) and approx(ps.PageHeight, cm(h), 1)
+
+
+def test_paper_size_landscape_keeps_long_side_wide(word, new_doc):
+    doc = new_doc(["x"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {},
+                                          "overrides": {"page": {"paper": "F4", "orientation": "landscape"}}}))
+    ps = doc.Sections(1).PageSetup
+    assert approx(ps.PageWidth, cm(33), 1) and approx(ps.PageHeight, cm(21.5), 1)
+
+
 def test_heading1_style(word, new_doc):
     doc = new_doc(["x"])
     word.Run("SK_ApplySetup", SPEC_UMUM)
