@@ -1,4 +1,4 @@
-"""Create dist/SkripsiKit-portable.zip, dist/SkripsiKit-source-<version>.zip (the paid Source Code add-on,
+"""Create dist/SkripsiKit-portable.zip, dist/SkripsiKit-source-<version>.zip (the source code,
 SkripsiKit Source Code Licence) and, if Inno Setup is installed, dist/SkripsiKit-Setup.exe."""
 import re
 import shutil

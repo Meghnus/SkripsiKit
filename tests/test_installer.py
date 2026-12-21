@@ -446,7 +446,8 @@ def test_existing_uninstall_tests_leave_real_lex_untouched():
 
 
 def test_source_zip_carries_the_source_licence_and_no_private_folders():
-    """The paid Source Code add-on: tracked files only, source licence at the root, both licences named."""
+    """The source zip: tracked files only, source licence at the root, both licences named; the only PDF is the
+    generated user guide (docs/panduan), never a thesis or a downloaded guideline."""
     import importlib.util
     spec = importlib.util.spec_from_file_location("package", ROOT / "tools" / "package.py")
     package = importlib.util.module_from_spec(spec)
@@ -459,4 +460,5 @@ def test_source_zip_carries_the_source_licence_and_no_private_folders():
         assert z.read(top + "LICENSE").decode("utf-8").startswith("LISENSI KODE SUMBER SKRIPSIKIT")
         assert "PolyForm Noncommercial" in z.read(top + "LICENSE-APP.txt").decode("utf-8")
         assert top + "NOTICE.md" in names
-    assert not [n for n in names if "/.superpowers/" in n or "/dist/" in n or n.endswith((".docx", ".pdf"))]
+    assert not [n for n in names if "/.superpowers/" in n or "/dist/" in n or n.endswith(".docx")
+                or (n.endswith(".pdf") and n != top + "docs/panduan/cara-pakai.pdf")]
