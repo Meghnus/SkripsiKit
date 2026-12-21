@@ -41,6 +41,34 @@ Public Sub RestoreFieldCodes(ByVal wasHidden As Boolean)
     Set mCodesWin = Nothing                         ' R43: the view stays on results
 End Sub
 
+' Word refuses section and page-number work (Section.PageSetup: error 4605 "the object refers to a
+' footnote, endnote or comment") while the cursor is in a note or a comment, as it is right after the
+' writer typed a footnote. The commands that may make sections or page numbers move the cursor to the
+' main text first, behind the note's reference, and give it back afterwards (UnparkSelection).
+' Returns where the cursor was, or Nothing when it already is in the main text.
+Public Function ParkSelection() As Range
+    Dim r As Range
+    Set ParkSelection = Nothing
+    On Error GoTo Done
+    If Documents.Count = 0 Then Exit Function
+    Select Case Selection.StoryType
+        Case wdFootnotesStory: Set r = Selection.Footnotes(1).Reference.Duplicate
+        Case wdEndnotesStory: Set r = Selection.Endnotes(1).Reference.Duplicate
+        Case wdCommentsStory: Set r = Selection.Comments(1).Scope.Duplicate
+        Case Else: Exit Function
+    End Select
+    Set ParkSelection = Selection.Range.Duplicate
+    r.Collapse wdCollapseEnd
+    r.Select
+Done:
+End Function
+
+Public Sub UnparkSelection(ByVal parked As Range)
+    If parked Is Nothing Then Exit Sub
+    On Error Resume Next                            ' the note may be gone (Undo): the cursor stays put
+    parked.Select
+End Sub
+
 ' test hook: make FailPoint(name) raise once, to prove the guarded procedures restore the view
 Public Sub SK_SetFailPoint(ByVal pointName As String)
     mFailAt = pointName

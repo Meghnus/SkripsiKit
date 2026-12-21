@@ -1039,11 +1039,13 @@ Public Function SK_PageNumApply(ByVal cover As Boolean, ByVal rows As String) As
     Dim doc As Document, msg As String, items() As String, f() As String, i As Long, k As Long
     Dim marks As Collection, keep As String, undoOpen As Boolean, codesHidden As Boolean
     Dim screenWas As Boolean, deleted As Boolean, lErrNum As Long, sErrDesc As String, ok As Boolean
+    Dim parked As Range
     On Error GoTo Fail
     Set doc = ActiveDocument
     msg = PageNumRowsError(doc, cover, rows)
     If Len(msg) > 0 Then Notify msg: Exit Function
     codesHidden = HideFieldCodes()
+    Set parked = ParkSelection()                     ' no page setup while the cursor is in a note
     screenWas = Application.ScreenUpdating
     Application.ScreenUpdating = False
     undoOpen = BeginUndo("pagenum.apply")
@@ -1071,6 +1073,7 @@ Done:
     If undoOpen Then EndUndo
     Application.ScreenUpdating = screenWas
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     Exit Function
 Fail:
     lErrNum = Err.Number
@@ -1263,10 +1266,11 @@ End Function
 Public Function SK_PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
                            ByVal oddEven As Boolean) As Boolean
     Dim undoOpen As Boolean, screenWas As Boolean, codesHidden As Boolean
-    Dim lErrNum As Long, sErrDesc As String
+    Dim lErrNum As Long, sErrDesc As String, parked As Range
     On Error GoTo Fail
     BusyStart "msg.busy.pagegen"                     ' walks every section of the document
     codesHidden = HideFieldCodes()
+    Set parked = ParkSelection()                     ' no page setup while the cursor is in a note
     screenWas = Application.ScreenUpdating
     Application.ScreenUpdating = False
     undoOpen = BeginUndo("pagegen")
@@ -1276,6 +1280,7 @@ Done:
     If undoOpen Then EndUndo
     Application.ScreenUpdating = screenWas
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     BusyEnd
     Exit Function
 Fail:
@@ -1300,14 +1305,16 @@ Public Sub PageReset(ByVal doc As Document)
 End Sub
 
 Public Sub SK_PageReset()
-    Dim codesHidden As Boolean, ok As Boolean
+    Dim codesHidden As Boolean, ok As Boolean, parked As Range
     On Error GoTo Fail
     codesHidden = HideFieldCodes()
+    Set parked = ParkSelection()                     ' no page setup while the cursor is in a note
     FailPoint "pagereset"
     PageReset ActiveDocument
     ok = True
 Done:
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     If ok Then Notify T("msg.page.resetDone")
     Exit Sub
 Fail:

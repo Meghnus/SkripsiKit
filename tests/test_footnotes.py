@@ -133,6 +133,24 @@ def test_section_inside_a_later_chapter_is_reported(word, new_doc):
     assert msg.startswith("1 catatan kaki ada di section di tengah bab")
 
 
+def test_commands_with_the_cursor_in_a_footnote(word, new_doc):
+    """Right after typing a note the cursor is in the note. A visible Word refuses section and
+    page-number work there (4605 "the object refers to a footnote"; Setup Dokumen was left half
+    applied); a hidden Word does not, so this pins the cure: the commands work from the note's
+    reference and give the cursor back to the note."""
+    doc = chapters_with_notes(word, new_doc)
+    apply(word, doc, [(2, "page.roman")])                   # a page mark: new chapter sections renumber pages
+    doc.Footnotes(3).Range.Select()
+    spec = json.dumps({"base": "umum", "presets": {}, "overrides": {"footnote": {"restart": "perChapter"}}})
+    assert word.Run("SK_ApplySetupSafe", spec) is True
+    assert word.Selection.StoryType == 2 and word.Selection.Footnotes(1).Index == 3
+    assert shown(doc) == ["1", "1", "2", "1"]
+    for action in ("page.autoChapter", "numbering.update", "page.arabicBottom"):
+        doc.Footnotes(3).Range.Select()
+        assert "gagal" not in run(word, action), action
+        assert word.Selection.StoryType == 2, action
+
+
 def test_list_of_figures_stays_before_the_chapter_section(word, new_doc):
     """Per-chapter notes make BAB I a section at once, so "DAFTAR GAMBAR" just before it ends with the
     section break: the list goes under that title, not onto BAB I's first page."""

@@ -404,9 +404,11 @@ End Sub
 ' around the remap (Rulings R9, R25). Returns False when the user declined the styling.
 Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As Boolean
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, sErrSrc As String, codesHidden As Boolean, busyOn As Boolean
+    Dim parked As Range
     On Error GoTo Fail
     If Not StyleConsent(doc) Then Exit Function
     codesHidden = HideFieldCodes()
+    Set parked = ParkSelection()                        ' new chapters get sections (footnotes per chapter)
     FailPoint "remapcommit"
     BusyStart "msg.busy.remap"                          ' hourglass and status text while the titles are applied
     busyOn = True
@@ -418,6 +420,7 @@ Public Function RemapCommit(ByVal doc As Document, ByVal items As Collection) As
     BusyEnd
     busyOn = False                                      ' the Fail path must not end it a second time
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     RemapCommit = True
     Exit Function
 Fail:
@@ -427,6 +430,7 @@ Fail:
     If undoOpen Then EndUndo
     If busyOn Then BusyEnd
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     Err.Raise lErrNum, sErrSrc, sErrDesc
 End Function
 

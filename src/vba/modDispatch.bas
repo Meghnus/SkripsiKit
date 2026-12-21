@@ -7,7 +7,7 @@ Private mOldFormatNo As Object
 Private mTrackAnswer As Object
 
 Public Sub SK_Run(ByVal actionId As String)
-    Dim undoOpen As Boolean, trackDoc As Document, codesHidden As Boolean
+    Dim undoOpen As Boolean, trackDoc As Document, codesHidden As Boolean, parked As Range
     Dim lErrNum As Long, sErrDesc As String, sErrSrc As String, busyKey As String, busyOn As Boolean
     On Error GoTo Fail
     EnsureStarted
@@ -29,6 +29,9 @@ Public Sub SK_Run(ByVal actionId As String)
     gStep = "prepare"
     ' the EYD checker respects Track Changes and the field-code view and opens its own undo records
     If NeedsDocument(actionId) And Not IsEydAction(actionId) Then codesHidden = HideFieldCodes()   ' R36
+    ' whole-document commands may make sections or page numbers, which Word refuses while the cursor
+    ' is in a footnote (the paragraph commands are kept to the main text by PreCheck)
+    If NeedsDocument(actionId) And Not IsEydAction(actionId) And Not AtCursor(actionId) Then Set parked = ParkSelection()
     If NeedsDocument(actionId) And Not IsEydAction(actionId) Then
         If PauseTracking(ActiveDocument) Then Set trackDoc = ActiveDocument
     End If
@@ -64,6 +67,7 @@ Done:
     If undoOpen Then EndUndo
     If Not trackDoc Is Nothing Then ResumeTracking trackDoc
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     Exit Sub
 Fail:
     lErrNum = Err.Number
@@ -262,6 +266,15 @@ Private Function PreCheck(ByVal actionId As String) As Boolean
     PreCheck = True
 End Function
 
+' Commands that work where the cursor is, also in a note (shading a table cell, copying a format, a
+' caption): the cursor stays in the note.
+Private Function AtCursor(ByVal actionId As String) As Boolean
+    AtCursor = False
+    Select Case Split(actionId, ".")(0)
+        Case "caption", "chart", "format": AtCursor = True
+    End Select
+End Function
+
 ' The EYD checker's own actions (routed to EydRunAction): no paused tracking, no hidden field codes, no
 ' generic undo record (it opens its own).
 Private Function IsEydAction(ByVal actionId As String) As Boolean
@@ -340,9 +353,10 @@ End Sub
 ' Used by frmSetup: same ordering as SK_Run (styles first, then one undo record), errors reported via Notify.
 Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, codesHidden As Boolean
-    Dim spec As Object, wasOwn As Boolean, busyOn As Boolean
+    Dim spec As Object, wasOwn As Boolean, busyOn As Boolean, parked As Range
     On Error GoTo Fail
     codesHidden = HideFieldCodes()
+    Set parked = ParkSelection()                              ' Setup makes chapter sections (footnotes)
     BusyStart "msg.busy.setup"                                ' hourglass and status text: the styles of the whole document change
     busyOn = True
     Set spec = ParseJsonObject(specJson)
@@ -361,6 +375,7 @@ Done:
     If undoOpen Then EndUndo
     If busyOn Then BusyEnd
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     Exit Function
 Fail:
     lErrNum = Err.Number

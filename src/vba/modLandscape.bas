@@ -693,10 +693,11 @@ End Sub
 
 Public Function SK_Landscape(ByVal pageText As String, ByVal toLandscape As Boolean) As Boolean
     Dim undoOpen As Boolean, screenWas As Boolean, codesHidden As Boolean
-    Dim lErrNum As Long, sErrDesc As String
+    Dim lErrNum As Long, sErrDesc As String, parked As Range
     On Error GoTo Fail
     SK_ClearLastMessage
     codesHidden = HideFieldCodes()
+    Set parked = ParkSelection()                         ' no page setup while the cursor is in a note
     screenWas = Application.ScreenUpdating
     Application.ScreenUpdating = False
     undoOpen = BeginUndo(IIf(toLandscape, "page.landscape", "page.portrait"))
@@ -706,6 +707,7 @@ Done:
     If undoOpen Then EndUndo
     Application.ScreenUpdating = screenWas
     RestoreFieldCodes codesHidden
+    UnparkSelection parked
     Exit Function
 Fail:
     lErrNum = Err.Number
