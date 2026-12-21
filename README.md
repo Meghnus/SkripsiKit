@@ -1,6 +1,7 @@
 # SkripsiKit
 
 [![Unduh](https://img.shields.io/github/v/release/Meghnus/SkripsiKit?label=unduh&color=fcbd1d)](https://github.com/Meghnus/SkripsiKit/releases/latest)
+[![Diunduh](https://img.shields.io/github/downloads/Meghnus/SkripsiKit/total?label=diunduh&color=142c52)](https://github.com/Meghnus/SkripsiKit/releases)
 
 <a href="https://trakteer.id/artabangun" target="_blank"><img src="https://edge-cdn.trakteer.id/images/embed/trbtn-red-5.png" height="40" alt="Dukung Saya di Trakteer"></a>
 
