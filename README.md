@@ -1,76 +1,87 @@
 # SkripsiKit
 
-Add-in Microsoft Word (`.dotm`, makro VBA) untuk merapikan format skripsi Indonesia: judul bab, sub-bab,
-caption, daftar isi, dan nomor halaman, lewat shortcut atau tab ribbon. Hasilnya dokumen Word biasa; format
-tetap ada walau add-in dihapus.
+Add-in Microsoft Word (`.dotm`, makro VBA) untuk merapikan skripsi, tesis, makalah, dan proposal menurut
+pedoman kampus di Indonesia, sekaligus memeriksa ejaan menurut EYD Edisi V. Hasilnya dokumen Word biasa:
+formatnya tetap ada walau SkripsiKit dihapus.
 
-SkripsiKit is a Word global add-in for Indonesian thesis formatting. Source-available, free for noncommercial use (PolyForm Noncommercial 1.0.0).
+SkripsiKit is a Microsoft Word add-in that formats Indonesian theses, papers and proposals to campus
+guidelines and checks spelling against EYD Edisi V. Source-available, free for noncommercial use.
 
 ## Fitur
 
-- Judul: BAB (Heading 1), sub-bab level 2-9, judul non-bab (Kata Pengantar, Daftar Pustaka), subjudul, teks biasa.
-- Paragraf isi bertingkat dan poin bernomor (1. / a. / 1)).
-- Caption gambar, tabel, lampiran, dan kustom; daftar isi, daftar gambar/tabel/lampiran.
-- Generator nomor halaman: Romawi untuk bagian awal, angka mulai BAB I, halaman pertama bab di bawah tengah,
-  kanan atas, atau otomatis per bab.
-- Setup Dokumen: profil Umum plus 13 profil pedoman kampus; preset penomoran, spasi, margin, caption.
-- Petakan Ulang judul untuk dokumen lama (dengan pratinjau), salin/tempel format, ubah format bab.
-- Ekspor PDF, bahasa pemeriksa ejaan, dua gaya shortcut (Ctrl dan Alt), tombol matikan/nyalakan (Alt+Shift+0).
-- `Normal.dotm` tidak pernah diubah; tidak butuh hak admin.
+- Judul BAB, sub-bab level 2 sampai 9, judul non-bab (Kata Pengantar, Daftar Pustaka), paragraf isi
+  bertingkat, dan poin bernomor, lewat shortcut atau tab ribbon **SkripsiKit**.
+- Caption gambar, tabel, dan lampiran; daftar isi, daftar gambar, daftar tabel, daftar lampiran.
+- Nomor halaman: Romawi untuk bagian awal, angka mulai BAB I, halaman pertama BAB di posisi tersendiri,
+  sisi luar untuk cetak bolak-balik, atau diatur per halaman.
+- Setup Dokumen: profil Umum, 13 profil pedoman kampus, dan profil tugas (makalah, PKM, proposal kegiatan,
+  hibah), masing-masing dengan sumber pedomannya di [docs/research/pedoman](docs/research/pedoman).
+- Periksa EYD: kata baku, huruf kapital, tanda baca, kata depan, partikel, angka, dan gabungan kata. Saran
+  muncul di gelembung, di menu klik kanan, dan di panel, juga saat mengetik.
+- Petakan Ulang untuk dokumen lama, halaman lanskap, ekspor PDF.
+- `Normal.dotm` tidak pernah diubah, dan pemasangannya tidak butuh hak admin.
+
+Panduan lengkap: [Cara Pakai](docs/panduan/cara-pakai.html) dan [Cara Menghapus](docs/panduan/cara-menghapus.html).
 
 ## Memasang
 
-- **Setup.exe** (`SkripsiKit-Setup.exe`): jalankan, ikuti petunjuk. Pemasang belum ditandatangani kode
-  (code signing), jadi Windows SmartScreen bisa muncul: klik **More info**, lalu **Run anyway**.
-- **ZIP portabel** (`SkripsiKit-portable.zip`): ekstrak, klik dua kali `install.bat`.
+Butuh Microsoft Word untuk Windows. Pengujian rutin memakai Word Microsoft 365.
 
-Buka Word; tab **SkripsiKit** akan muncul. Panduan: [cara-pakai](docs/panduan/cara-pakai.html).
+Installer siap pakai ada di [halaman SkripsiKit di Lynk](https://lynk.id/artabangun/1ok42g076g1k), bayar
+seikhlasnya:
 
-## Menghapus
+- `SkripsiKit-Setup.exe`: jalankan, ikuti petunjuknya. Installer belum ditandatangani kode, jadi Windows
+  SmartScreen bisa muncul: klik **More info**, lalu **Run anyway**.
+- `SkripsiKit-portable.zip`: ekstrak, lalu klik dua kali `install.bat`.
 
-Matikan sementara (Alt+Shift+0), Reset ke Default, atau uninstall total. Lihat
-[cara-menghapus](docs/panduan/cara-menghapus.html). Dokumen yang sudah diformat tetap rapi.
+Buka Word, tab **SkripsiKit** muncul. Anda juga bisa membangun sendiri dari kode ini (lihat bagian
+Developer).
+
+## Dukung SkripsiKit
+
+SkripsiKit dikerjakan sendiri. Kalau SkripsiKit membantu skripsi Anda, traktir lewat
+[Trakteer](https://trakteer.id/artabangun).
+
+Laporan masalah dan usulan profil kampus: buka [Issue](../../issues). Sertakan nama kampus, judul dan tahun
+pedomannya, serta nomor halaman aturannya.
 
 ## Developer
 
-Requirements: Windows, Microsoft Word (dev machine: Word 2021 x64), Python 3.10+.
+Kebutuhan: Windows, Microsoft Word, Python 3.10 atau lebih baru, dan Inno Setup 6 (`ISCC.exe`) untuk
+membuat `Setup.exe`.
 
 ```bash
 pip install -r requirements-dev.txt
-python tools/build.py          # builds dist/SkripsiKit.dotm
-python -m pytest tests -q      # full suite (~6 min, drives a hidden Word)
-python tools/gen_docs.py       # regenerates docs/panduan/cara-pakai.html from profiles/ and modKeys.bas
-python tools/package.py        # dist/SkripsiKit-portable.zip (+ Setup.exe if Inno Setup is installed)
+python tools/build.py                          # dist/SkripsiKit.dotm
+python tools/run_tests.py                      # semua tes, 20-40 menit, menjalankan Word tersembunyi
+python tools/run_tests.py --groups tests/test_pagenum.py
+python tools/gen_docs.py                       # panduan dari docs/src
+python tools/package.py                        # Setup.exe, zip portabel, zip kode sumber
 ```
 
-Notes:
+Catatan:
 
-- The build temporarily enables "Trust access to the VBA project object model" (HKCU `AccessVBOM`) and restores
-  it afterwards. End users never need it.
-- `SkripsiKit-Setup.exe` needs **Inno Setup 6** (`ISCC.exe`); `python tools/package.py` builds it only when
-  ISCC is found, otherwise it prints a notice and produces just the zip.
-- Test harness rules (details in `tools/wordsession.py`): every hidden Word must be started through
-  `wordsession.start_word()` (crash guard that repairs the VBE7 DEP fault and prevents a visible WER relaunch);
-  run only **one Word automation at a time** (never run build and tests in parallel); never kill a Word that is
-  not an `/Automation` instance. Tests that start an extra Word are marked `foreign_word` and run first.
-- VBA sources are ASCII only with CRLF line endings; non-ASCII text in embedded JSON is written as `\uXXXX`.
-- Manual cross-version checks: [tests/manual-checklist.md](tests/manual-checklist.md).
+- Selama build, "Trust access to the VBA project object model" (HKCU `AccessVBOM`) dinyalakan sebentar lalu
+  dikembalikan. Pemakai tidak pernah membutuhkannya.
+- Tes menjalankan Word tersembunyi miliknya sendiri. Jangan jalankan tes selagi Anda bekerja di Word, dan
+  jangan jalankan build bersamaan dengan tes.
+- Kode VBA hanya ASCII, akhir baris tiap berkas dipertahankan (sebagian besar CRLF), semua teks yang tampil
+  lewat `T("kunci")` di `profiles/lang/id.json` dan `en.json`.
+- Aturan lain untuk kontributor dan agen pemrograman: [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Roadmap
-
-1. Sub-project 1 (this repository): formatting core.
-2. Sub-project 2: rule-based EYD/PUEBI spelling and punctuation checker.
-3. Sub-project 3: paid AI features.
-4. Ports to LibreOffice, WPS Office, and Google Docs.
+Sedang dijajaki: versi untuk Word di Mac.
 
 ## Lisensi
 
-- **Aplikasi** (installer, `SkripsiKit.dotm`, panduan): PolyForm Noncommercial 1.0.0
-  ([LICENSE-APP.txt](LICENSE-APP.txt)). Gratis untuk keperluan nonkomersial (skripsi Anda sendiri, belajar,
-  mengajar, riset, kampus) dan boleh dibagikan.
-- **Kode sumber** (repositori ini / paket Source Code): Lisensi Kode Sumber SkripsiKit ([LICENSE](LICENSE)).
-  Boleh dipakai, diubah, dan dibagikan ulang secara gratis untuk keperluan nonkomersial; tidak boleh dijual.
+- **Aplikasi** (installer, `SkripsiKit.dotm`, data pemeriksa EYD yang ikut terpasang, panduan): PolyForm
+  Noncommercial 1.0.0 ([LICENSE-APP.txt](LICENSE-APP.txt)). Gratis untuk keperluan nonkomersial (skripsi
+  Anda sendiri, belajar, mengajar, riset, kampus) dan boleh dibagikan.
+- **Kode sumber** (repositori ini): Lisensi Kode Sumber SkripsiKit 1.1 ([LICENSE](LICENSE)). Boleh dipakai,
+  diubah, dan dibagikan ulang secara gratis untuk keperluan nonkomersial, tetapi tidak boleh dijual.
 - Penggunaan komersial, termasuk jasa joki, rental, atau jasa format skripsi berbayar, butuh lisensi
-  komersial tertulis dari pemegang hak cipta. Ringkasan: [NOTICE.md](NOTICE.md).
-- SkripsiKit untuk merapikan karya Anda sendiri. Perjokian akademik, berbayar maupun gratis, melanggar
-  integritas akademik dan tidak boleh memakai SkripsiKit.
+  komersial tertulis dari pemegang hak cipta (Meghnus). Ringkasan: [NOTICE.md](NOTICE.md).
+- SkripsiKit dibuat untuk merapikan karya Anda sendiri. Perjokian akademik, berbayar maupun gratis,
+  melanggar integritas akademik dan tidak boleh memakai SkripsiKit.
+
+Komponen pihak ketiga (VBA-JSON, hunspell-id, SCOWL) tetap memakai lisensinya sendiri; daftarnya di
+[NOTICE.md](NOTICE.md).
