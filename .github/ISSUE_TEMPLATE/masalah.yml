@@ -24,7 +24,7 @@ body:
     attributes:
       label: Versi SkripsiKit
       description: Lihat di panah tombol Tutorial, baris Cek Pembaruan (Versi ...).
-      placeholder: "1.0.1"
+      placeholder: "1.0.2"
     validations:
       required: true
   - type: input
