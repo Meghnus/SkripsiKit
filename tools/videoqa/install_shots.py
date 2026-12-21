@@ -1,4 +1,4 @@
-"""Screenshots of the whole install, for the scroll-driven install guide on the Lynk landing page.
+"""Screenshots of the whole install, for the scroll-driven install guide on the landing page.
 
     python tools/videoqa/install_shots.py setup    # Explorer, SmartScreen, the Setup wizard pages
     python tools/videoqa/install_shots.py word     # Word's first start: Welcome form, SkripsiKit ribbon
@@ -123,7 +123,7 @@ def mark_downloaded(p: Path, on: bool):
     ads = str(p) + ":Zone.Identifier"
     if on:
         with open(ads, "w", encoding="ascii") as f:
-            f.write("[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://lynk.id/\r\nHostUrl=https://lynk.id/\r\n")
+            f.write("[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://github.com/\r\nHostUrl=https://github.com/\r\n")
     else:
         try:
             os.remove(ads)

@@ -210,7 +210,7 @@ def main():
         stages = (st_boot, st_setup, st_document, st_toc, st_eyd, st_forms)
         if "--only-ribbon" in sys.argv:         # just Word's start and the tab (after a ribbon change)
             stages = (st_boot,)
-        if "--lynk" in sys.argv:                # the page, the lists and EYD with the current layout
+        if "--web" in sys.argv:                # the page, the lists and EYD with the current layout
             stages = (st_boot, st_document, st_toc, st_eyd)
         for stage in stages:
             D.log(f"##### guide stage {stage.__name__}")
