@@ -1,5 +1,6 @@
 import json
 import re
+import time
 from pathlib import Path
 
 from conftest import ROOT, run
@@ -270,6 +271,16 @@ def test_profile_search_uses_keywords(word):
     assert word.Run("SK_ProfileSearch", "skripsi", "DIPONEGORO perikanan") == "kampus-undip-fpik"
     assert "kampus-ub-ft" in word.Run("SK_ProfileSearch", "skripsi", "malang teknik").split("|")
     assert word.Run("SK_ProfileSearch", "skripsi", "gadjah zzzz") == ""
+
+
+def test_profile_search_per_key_is_quick(word):
+    """Every key typed in "Cari pedoman" searches all profiles again: with 70 campus profiles that took
+    5-7 s per key in a visible Word (each profile's base merged through JSON every time)."""
+    word.Run("SK_ProfileSearch", "skripsi", "u")                # the first search may read the profiles
+    t = time.perf_counter()
+    for q in ("ug", "ugm", "ugm h", "ugm hu"):
+        word.Run("SK_ProfileSearch", "skripsi", q)
+    assert (time.perf_counter() - t) / 4 < 0.5
 
 
 def test_setup_head_bold_no_writes_overrides(word, new_doc):

@@ -8,6 +8,7 @@ Private mBroken As Boolean      ' settings.json could not be read: defaults in u
 Private mResCache As Object
 Private mProfCache As Object
 Private mHashCache As Object
+Private mResolvedCache As Object   ' id -> resolved profile (extends merged), shared: callers never change it
 
 ' ---------- settings.json ----------
 
@@ -82,6 +83,7 @@ Public Sub SK_InvalidateCaches()
     Set mResCache = Nothing
     Set mProfCache = Nothing
     Set mHashCache = Nothing
+    Set mResolvedCache = Nothing
 End Sub
 
 Public Function CloneObj(ByVal o As Object) As Object
@@ -210,8 +212,17 @@ Private Function LoadJsonResourceRaw(ByVal key As String) As Object
     If Len(text) > 0 Then Set LoadJsonResourceRaw = TryParseObject(text)
 End Function
 
+' The profile with its "extends" chain merged in. Cached per id like LoadJsonResource: the Setup form
+' reads name, type and keywords of every profile on each key typed in "Cari pedoman", and a merge
+' clones the base profile through JSON (seconds per key with 70 campus profiles). Callers read the
+' result only; a caller that changes a profile works on a CloneObj copy (SpecBaseProfile).
 Public Function ResolveFormatProfile(ByVal id As String, Optional ByVal depth As Long = 0) As Object
     Dim p As Object, base As Object
+    If mResolvedCache Is Nothing Then Set mResolvedCache = CreateObject("Scripting.Dictionary")
+    If mResolvedCache.Exists(id) Then
+        Set ResolveFormatProfile = mResolvedCache(id)
+        Exit Function
+    End If
     Set p = LoadJsonResource("format/" & id)
     If p Is Nothing Then
         If id <> "umum" Then Notify T("msg.settings.noProfile", id), True
@@ -229,6 +240,7 @@ Public Function ResolveFormatProfile(ByVal id As String, Optional ByVal depth As
     Else
         Set ResolveFormatProfile = p
     End If
+    Set mResolvedCache(id) = ResolveFormatProfile
 End Function
 
 Public Function ListFormatProfiles() As Collection
