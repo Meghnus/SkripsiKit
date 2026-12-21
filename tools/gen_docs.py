@@ -184,7 +184,18 @@ def print_pdf(page: Path) -> Path | None:
         subprocess.run([str(edge), "--headless", "--disable-gpu", "--no-first-run", f"--user-data-dir={profile}",
                         "--no-pdf-header-footer", f"--print-to-pdf={out}", page.resolve().as_uri()],
                        check=True, capture_output=True, timeout=180)
+    out.write_bytes(relative_links(out.read_bytes()))
     return out
+
+
+def relative_links(pdf: bytes) -> bytes:
+    """Edge writes links to the other guide page as file:///<this checkout>/...: keep only the file name, so
+    the PDF holds no local path (the reader resolves it next to the PDF). Padded with spaces to the same
+    length, so the cross-reference offsets stay valid."""
+    def short(m: re.Match) -> bytes:
+        new = b"/URI (" + m.group(1) + b")"
+        return new + b" " * (len(m.group(0)) - len(new))
+    return re.sub(rb"/URI \(file:///[^)]*/([^/)]+)\)", short, pdf)
 
 
 if __name__ == "__main__":
