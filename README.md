@@ -1,7 +1,8 @@
 # SkripsiKit
 
 [![Unduh](https://img.shields.io/github/v/release/Meghnus/SkripsiKit?label=unduh&color=fcbd1d)](https://github.com/Meghnus/SkripsiKit/releases/latest)
-[![Traktir di Trakteer](https://img.shields.io/badge/traktir-Trakteer-c4161c)](https://trakteer.id/artabangun)
+
+<a href="https://trakteer.id/artabangun" target="_blank"><img src="https://edge-cdn.trakteer.id/images/embed/trbtn-red-5.png" height="40" alt="Dukung Saya di Trakteer"></a>
 
 Add-in Microsoft Word (`.dotm`, makro VBA) untuk merapikan skripsi, tesis, makalah, dan proposal menurut
 pedoman kampus di Indonesia, sekaligus memeriksa ejaan menurut EYD Edisi V. Hasilnya dokumen Word biasa:
@@ -45,7 +46,7 @@ Developer).
 SkripsiKit dikerjakan sendiri. Kalau SkripsiKit membantu skripsi Anda, traktir lewat
 [Trakteer](https://trakteer.id/artabangun).
 
-[![Traktir di Trakteer](https://img.shields.io/badge/traktir-Trakteer-c4161c?style=for-the-badge)](https://trakteer.id/artabangun)
+<a href="https://trakteer.id/artabangun" target="_blank"><img src="https://edge-cdn.trakteer.id/images/embed/trbtn-red-5.png" height="48" alt="Dukung Saya di Trakteer"></a>
 
 Laporan masalah dan usulan profil kampus: buka [Issue](../../issues). Sertakan nama kampus, judul dan tahun
 pedomannya, serta nomor halaman aturannya.
