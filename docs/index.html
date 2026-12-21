@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SkripsiKit: Format Skripsi Otomatis di Word (Gratis)</title>
+<meta name="description" content="Add-in Microsoft Word gratis untuk skripsi, tesis, makalah, dan proposal: judul bernomor, daftar isi, nomor halaman, caption, dan Periksa EYD Edisi V sesuai pedoman kampus.">
+<link rel="canonical" href="https://meghnus.github.io/SkripsiKit/">
+<link rel="icon" type="image/png" href="web/favicon.png">
+<meta name="theme-color" content="#142c52">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="id_ID">
+<meta property="og:title" content="SkripsiKit: skripsi rapi sesuai pedoman kampus, langsung di Word">
+<meta property="og:description" content="Judul bernomor, daftar isi, caption, nomor halaman, dan Periksa EYD Edisi V dari satu tab Word. Gratis.">
+<meta property="og:url" content="https://meghnus.github.io/SkripsiKit/">
+<meta property="og:image" content="https://meghnus.github.io/SkripsiKit/web/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"SkripsiKit","applicationCategory":"BusinessApplication","operatingSystem":"Windows","softwareVersion":"1.0","description":"Add-in Microsoft Word untuk merapikan skripsi, tesis, makalah, dan proposal sesuai pedoman kampus, dengan Periksa EYD Edisi V.","url":"https://meghnus.github.io/SkripsiKit/","downloadUrl":"https://github.com/Meghnus/SkripsiKit/releases/latest","offers":{"@type":"Offer","price":"0","priceCurrency":"IDR"},"author":{"@type":"Person","name":"Meghnus"}}</script>
+<style>
+html,body{margin:0;background:#142c52}
+.skk{--canvas:#142c52;--canvas-2:#193763;--paper:#ffffff;--ink:#1b1e22;--ink-soft:#4a525c;--mist:#c4d2e8;--amber:#fcbd1d;--amber-2:#ffd45e;--rule:#1b1e22;--key-edge:#b4c0d0;
+  background:var(--canvas);color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.skk *{box-sizing:border-box}
+.skk a{color:inherit;cursor:pointer}
+.skk a:focus-visible,.skk summary:focus-visible{outline:3px solid var(--amber);outline-offset:3px;border-radius:4px}
+.skk .serif{font-family:"Times New Roman",Tinos,"Liberation Serif",Times,serif}
+.skk-top{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1180px;margin:0 auto;padding:22px clamp(16px,4vw,40px)}
+.skk-mark{font-family:"Times New Roman",Tinos,Times,serif;font-size:22px;font-weight:700;letter-spacing:.01em;text-decoration:none}
+.skk-mark span{color:var(--mist);font-weight:400;font-size:15px;margin-left:8px;font-family:system-ui,sans-serif}
+.skk-top nav{display:flex;gap:clamp(14px,3vw,28px);font-size:15px}
+.skk-top nav a{text-decoration:none;color:var(--mist);padding:10px 2px;transition:color .2s}
+.skk-top nav a:hover{color:#fff}
+.skk-hero{max-width:1180px;margin:0 auto;padding:clamp(20px,4vw,44px) clamp(16px,4vw,40px) 0;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,.85fr);gap:clamp(24px,4vw,56px);align-items:end}
+.skk-hero h1{font-family:"Times New Roman",Tinos,Times,serif;font-weight:400;font-size:clamp(32px,4.7vw,58px);line-height:1.06;letter-spacing:-.015em;margin:0}
+.skk-hero h1 em{font-style:normal;color:var(--mist)}
+.skk-lead{font-size:clamp(16px,1.6vw,18px);line-height:1.6;color:#e3eaf5;margin:0 0 22px}
+.skk-get{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:6px;background:var(--amber);color:var(--canvas)!important;font-weight:700;font-size:17px;text-decoration:none;transition:background-color .2s}
+.skk-get:hover{background:var(--amber-2)}
+.skk-get:active{background:#e9a800}
+.skk-meta{display:block;margin-top:12px;font-size:14px;color:var(--mist)}
+.skk-meta span{white-space:nowrap}
+@media (min-width:761px){.skk-hero h1 em{white-space:nowrap}}
+.skk-stage{max-width:1180px;margin:clamp(24px,4vw,40px) auto 0;padding:0 clamp(12px,3vw,40px);perspective:1400px}
+.skk-shot{display:block;width:100%;height:auto;border-radius:10px 10px 0 0;transform-origin:50% 100%}
+.skk-stack{position:relative;padding:0 12px clamp(8px,2vw,16px)}
+.skk-sheet{position:relative;background:var(--paper);color:var(--ink);max-width:794px;margin:0 auto clamp(28px,5vw,48px);
+  padding:clamp(30px,8vw,96px) clamp(20px,7vw,96px) clamp(18px,4vw,40px) clamp(26px,9vw,128px);
+  font-family:"Times New Roman",Tinos,"Liberation Serif",Times,serif;font-size:17px;line-height:1.5;box-shadow:0 2px 3px rgba(8,20,42,.35)}
+.skk-sheet:first-child{margin-top:calc(-1 * clamp(40px,9vw,140px))}
+.skk-sheet p{margin:0;text-align:justify;text-indent:1.27cm;hyphens:auto}
+.skk-sheet p+p{margin-top:0}
+.skk-sheet .noindent{text-indent:0}
+.skk-folio{margin-top:2.4em;text-align:center;font-size:15px;color:var(--ink-soft);text-indent:0}
+.skk-bab{text-align:center;font-weight:700;font-size:18px;line-height:1.5;margin:0 0 1.5em;text-transform:uppercase}
+.skk-sub{display:grid;grid-template-columns:1.27cm 1fr;font-weight:700;font-size:17px;margin:1.5em 0 0;line-height:1.5}
+.skk-sub.l3{grid-template-columns:1.27cm 1fr}
+.skk-ruler{position:absolute;top:0;left:0;right:0;height:10px;pointer-events:none}
+.skk-ruler:before,.skk-ruler:after{content:"";position:absolute;top:clamp(14px,3vw,30px);width:14px;height:14px;border:solid #b8c2cf;border-width:0}
+.skk-ruler:before{left:clamp(12px,4vw,56px);border-left-width:1px;border-top-width:1px}
+.skk-ruler:after{right:clamp(10px,3vw,40px);border-right-width:1px;border-top-width:1px}
+.skk kbd{font-family:system-ui,"Segoe UI",sans-serif;font-size:13px;font-weight:600;line-height:1;display:inline-block;padding:4px 7px 3px;margin:0 1px;border:1px solid var(--key-edge);border-bottom-width:3px;border-radius:5px;background:#f6f8fb;color:#1f2c3d;white-space:nowrap;text-indent:0;vertical-align:1px}
+.skk-toc{list-style:none;margin:0;padding:0}
+.skk-toc li{margin:0}
+.skk-toc a{display:flex;align-items:baseline;gap:6px;text-decoration:none;padding:5px 0;min-height:36px}
+.skk-toc a .t{flex:0 1 auto}
+.skk-toc a .d{flex:1 1 auto;border-bottom:2px dotted #7b8593;transform:translateY(-4px);min-width:24px}
+.skk-toc a .n{flex:0 0 auto}
+.skk-toc a:hover .t{color:#1d4d93}
+.skk-toc .lv2 a{padding-left:1.27cm}
+.skk-toc .lv1 a{font-weight:700}
+.skk-fig{margin:1.4em 0 .4em;text-align:center}
+.skk-fig img{max-width:100%;height:auto;border:1px solid #cfd6df;display:inline-block}
+.skk-fig figcaption,.skk-cap{font-size:16px;text-align:center;margin-top:.5em;text-indent:0}
+.skk-cap{margin:1.4em 0 .5em}
+.skk-sheet p.skk-cap{text-align:center;text-indent:0;margin:1.4em 0 .5em}
+.skk-tbl{width:100%;border-collapse:collapse;font-size:16px;line-height:1.4}
+.skk-tbl th{text-align:left;border-top:2px solid var(--rule);border-bottom:1px solid var(--rule);padding:7px 8px}
+.skk-tbl td{padding:6px 8px;vertical-align:top}
+.skk-tbl tr.g td{font-style:italic;padding-top:12px;color:var(--ink-soft)}
+.skk-tbl tbody tr:last-child td{border-bottom:2px solid var(--rule)}
+.skk-tbl td:first-child{width:44%}
+.skk-campus{overflow:hidden;padding:clamp(24px,5vw,48px) 0;margin:0 0 clamp(28px,5vw,48px)}
+.skk-campus-track{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 28px;max-width:980px;margin:0 auto;padding:0 20px;font-family:"Times New Roman",Tinos,Times,serif;font-size:clamp(19px,2.4vw,26px);color:#dfe7f3;text-align:center}
+.skk-campus-lead{text-align:center;color:var(--mist);font-size:14px;margin:0 0 14px}
+.skk-campus-track span{white-space:nowrap}
+.skk-faq details{border-top:1px solid #d5dbe3}
+.skk-faq details:last-of-type{border-bottom:1px solid #d5dbe3}
+.skk-faq summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1.27cm 1fr 18px;align-items:baseline;font-weight:700;padding:12px 0;min-height:44px}
+.skk-faq summary::-webkit-details-marker{display:none}
+.skk-faq summary:after{content:"";width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg) translateY(-3px);transition:transform .25s ease;justify-self:end}
+.skk-faq details[open] summary:after{transform:rotate(225deg) translateY(-1px)}
+.skk-faq summary:hover span+span{color:#1d4d93}
+.skk-faq details p{padding:0 0 14px 1.27cm;text-indent:0}
+.skk-end{position:relative;padding:clamp(24px,5vw,56px) clamp(16px,4vw,40px) 0;max-width:1180px;margin:0 auto;text-align:center}
+.skk-end p{color:#e3eaf5;font-size:17px;line-height:1.6;max-width:560px;margin:0 auto 22px}
+.skk-end .skk-form{display:inline-block;margin-left:18px;color:var(--mist);text-decoration:underline;text-underline-offset:4px;padding:12px 0}
+.skk-end .skk-form:hover{color:#fff}
+.skk-end .skk-small{font-size:13.5px;line-height:1.6;color:#aebdd5;max-width:620px;margin:28px auto 0}
+.skk-word{font-family:"Times New Roman",Tinos,Times,serif;font-weight:700;font-size:clamp(64px,17vw,230px);line-height:.8;letter-spacing:.01em;color:#1d3a66;margin:clamp(36px,6vw,64px) 0 0;white-space:nowrap;text-align:center;user-select:none;padding-top:.08em;overflow:hidden}
+@media (max-width:760px){
+  .skk-hero{grid-template-columns:1fr;align-items:start}
+  .skk-top nav a.hide-s{display:none}
+  .skk-sheet{font-size:16px}
+  .skk-tbl{font-size:15px}
+  .skk-end .skk-form{display:block;margin:6px 0 0}
+  .skk-sheet p.noindent{text-align:left}
+  .skk kbd{padding:3px 5px 2px;font-size:12px}
+}
+@media (max-width:760px){
+  .skk-top{padding:16px}
+  .skk-hero{padding:18px 16px 0;gap:18px}
+  .skk-hero h1{font-size:clamp(26px,7.6vw,36px)}
+  .skk-sheet p.skk-cap,.skk-sheet p.noindent{text-indent:0}
+  .skk-get{width:100%;justify-content:center}
+  .skk-stage{padding:0;overflow:hidden;margin-top:28px}
+  .skk-shot{width:161%;max-width:none;margin-left:-31%;border-radius:0}
+  .skk-stack{padding:0 4px 8px}
+  .skk-sheet{padding:30px 16px 16px 20px;margin-bottom:22px}
+  .skk-sheet:first-child{margin-top:-28px}
+  .skk-bab{font-size:17px}
+  .skk-sub{grid-template-columns:2.6em 1fr}
+  .skk-sheet p{text-indent:2.2em}
+  .skk-toc a{font-size:15px;min-height:40px}
+  .skk-toc .lv2 a{padding-left:1.4em}
+  .skk-tbl thead{display:none}
+  .skk-tbl tr{display:block;padding:9px 0;border-bottom:1px solid #e1e6ec}
+  .skk-tbl tr.g{border-bottom:0;padding-bottom:0}
+  .skk-tbl td{display:block;width:auto!important;padding:2px 0}
+  .skk-tbl tbody tr:last-child td{border-bottom:0}
+  .skk-tbl tbody tr:last-child{border-bottom:2px solid var(--rule)}
+  .skk-faq summary{grid-template-columns:2.6em 1fr 16px}
+  .skk-faq details p{padding-left:2.6em}
+  .skk-campus-track{font-size:18px;gap:8px 18px}
+  .skk-end{padding:28px 16px 0}
+  .skk-word{font-size:15vw}
+  .skk-ruler:before{left:8px}
+  .skk-ruler:after{right:6px}
+}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .skk-shot{animation:skk-flat linear both;animation-timeline:view();animation-range:entry 30% cover 55%}
+    .skk-sheet{animation:skk-land linear both;animation-timeline:view();animation-range:entry 0% entry 70%}
+    .skk-sheet:nth-child(even){--tilt:.9deg}
+    .skk-word{animation:skk-rise linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+  }
+}
+@keyframes skk-flat{from{transform:rotateX(26deg) scale(.93)}to{transform:none}}
+@keyframes skk-land{from{transform:translateY(64px) rotate(var(--tilt,-.9deg))}to{transform:none}}
+@keyframes skk-slide{from{transform:translateX(0)}to{transform:translateX(-38%)}}
+@keyframes skk-rise{from{transform:translateY(30%)}to{transform:none}}
+/* Gambar 1.1: the install, frame by frame. Without scroll timelines (or with reduced motion) it is a
+   numbered list of screenshots; with them the list pins and the scroll plays it like a video. */
+.skk-film{padding:clamp(8px,2vw,16px) clamp(16px,4vw,40px) clamp(32px,6vw,56px)}
+.skk-film-cap{font-family:"Times New Roman",Tinos,Times,serif;text-align:center;color:var(--mist);font-size:16px;margin:0 auto 14px;max-width:1100px}
+.skk-film-cap .hint{display:none}
+.skk-film-list{list-style:none;margin:0 auto;padding:0;max-width:1100px;display:grid;gap:clamp(24px,4vw,40px)}
+.skk-f{margin:0;background:var(--canvas)}
+.skk-fimg{position:relative;overflow:hidden;border-radius:8px;aspect-ratio:16/9;background:#1f3860;box-shadow:0 2px 3px rgba(8,20,42,.35)}
+.skk-fz{position:absolute;inset:0;transform-origin:var(--x) var(--y)}
+.skk-fz img{display:block;width:100%;height:100%}
+.skk-ring{position:absolute;left:var(--x);top:var(--y);width:5.2%;aspect-ratio:1;border:3px solid var(--amber);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+.skk-f p{margin:12px 0 0;font-size:16px;line-height:1.5;color:#e3eaf5;max-width:780px}
+.skk-f p b{color:#fff}
+.skk-n{display:block;font-family:"Times New Roman",Tinos,Times,serif;color:var(--mist);font-size:15px}
+.skk-film-bar{display:none}
+/* phones: a taller crop around the control to click, and a closer zoom, so the button text is legible */
+@media (max-width:760px){.skk-film{--zoom:1.7}.skk-f p{font-size:15px}.skk-fimg{aspect-ratio:4/3}.skk-fz img{object-fit:cover;object-position:var(--x) var(--y)}}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .skk-film{height:calc(100svh + 9 * 55svh);view-timeline:--skkfilm block;padding:0}
+    .skk-film-pin{position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;padding:12px clamp(16px,4vw,40px)}
+    .skk-film-cap .hint{display:inline}
+    .skk-film-list,.skk-film-bar{width:min(100%,1100px,calc((100svh - 240px) * 16 / 9))}
+    .skk-film-list{display:block;position:relative}
+    .skk-f{position:absolute;inset:0}
+    .skk-f:first-child{position:relative}
+    .skk-f p{height:4.6em;overflow:hidden}
+    .skk-f{background:none}
+    .skk-f p{background:var(--canvas);position:relative}
+    /* the screenshot dissolves into the next one; the step text switches at once (two texts never overlap) */
+    .skk-f:nth-child(n+2) .skk-fimg{animation:skk-fin linear both;animation-timeline:--skkfilm;animation-range:contain var(--a) contain var(--b)}
+    .skk-f:nth-child(n+2) p{animation:skk-fin steps(1,end) both;animation-timeline:--skkfilm;animation-range:contain var(--a) contain var(--b)}
+    .skk-fz{animation:skk-zoom linear both;animation-timeline:--skkfilm;animation-range:contain var(--a) contain var(--c)}
+    .skk-ring{animation:skk-ring linear both;animation-timeline:--skkfilm;animation-range:contain var(--a) contain var(--c)}
+    .skk-film-bar{display:block;height:3px;margin:16px auto 0;background:rgba(196,210,232,.22)}
+    .skk-film-bar span{display:block;height:100%;background:var(--mist);transform-origin:0 50%;animation:skk-bar linear both;animation-timeline:--skkfilm;animation-range:contain 0% contain 100%}
+  }
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){.skk-f p{height:7.6em}.skk-film-list,.skk-film-bar{width:100%}}
+}
+@keyframes skk-fin{from{opacity:0}to{opacity:1}}
+@keyframes skk-zoom{from{transform:none}to{transform:scale(var(--zoom,1.22))}}
+@keyframes skk-ring{0%,35%{opacity:0;transform:translate(-50%,-50%) scale(1.9)}60%,100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes skk-bar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+</style>
+</head>
+<body>
+<div class="skk" lang="id">
+  <header class="skk-top">
+    <a class="skk-mark" href="#skk-awal">SkripsiKit<span>versi 1.0</span></a>
+    <nav aria-label="Halaman SkripsiKit">
+      <a href="#daftar-isi">Daftar isi</a>
+      <a class="hide-s" href="#bab-3">Shortcut</a>
+      <a class="hide-s" href="panduan/cara-pakai.html">Panduan</a>
+      <a href="#unduh">Unduh</a>
+    </nav>
+  </header>
+
+  <section class="skk-hero" id="skk-awal">
+    <h1>Tulis isinya.<br><em>Formatnya biar SkripsiKit.</em></h1>
+    <div>
+      <p class="skk-lead">Add-in Microsoft Word untuk skripsi, tesis, makalah, dan proposal. Judul bernomor, daftar isi, nomor halaman, caption, dan Periksa EYD Edisi V, sesuai pedoman kampus Anda.</p>
+      <a class="skk-get" href="https://github.com/Meghnus/SkripsiKit/releases/latest/download/SkripsiKit-Setup.exe">Unduh SkripsiKit 1.0</a>
+      <span class="skk-meta"><span>Gratis sepenuhnya</span> &middot; <span>Windows</span> &middot; <span>Word 2010 ke atas</span></span>
+    </div>
+  </section>
+
+  <div class="skk-stage">
+    <img class="skk-shot" src="web/hero-word.webp" width="1600" height="843" fetchpriority="high" alt="Microsoft Word dengan tab SkripsiKit terbuka: BAB I Pendahuluan, sub-bab 1.1 dan 1.1.1 bernomor otomatis, paragraf berspasi 1,5 yang sejajar dengan teks judul">
+  </div>
+
+  <div class="skk-stack">
+    <article class="skk-sheet" id="daftar-isi">
+      <div class="skk-ruler" aria-hidden="true"></div>
+      <h2 class="skk-bab">Daftar Isi</h2>
+      <ol class="skk-toc">
+        <li class="lv1"><a href="#bab-1"><span class="t">BAB I MEMASANG</span><span class="d" aria-hidden="true"></span><span class="n">1</span></a></li>
+        <li class="lv2"><a href="#bab-1"><span class="t">1.1 Dari unduhan sampai tab SkripsiKit</span><span class="d" aria-hidden="true"></span><span class="n">1</span></a></li>
+        <li class="lv1"><a href="#bab-2"><span class="t">BAB II YANG DIKERJAKAN SKRIPSIKIT</span><span class="d" aria-hidden="true"></span><span class="n">2</span></a></li>
+        <li class="lv2"><a href="#s-2-1"><span class="t">2.1 Setup Dokumen</span><span class="d" aria-hidden="true"></span><span class="n">2</span></a></li>
+        <li class="lv2"><a href="#s-2-2"><span class="t">2.2 Judul bernomor dan Samakan semua</span><span class="d" aria-hidden="true"></span><span class="n">2</span></a></li>
+        <li class="lv2"><a href="#s-2-3"><span class="t">2.3 Daftar isi, caption, nomor halaman</span><span class="d" aria-hidden="true"></span><span class="n">3</span></a></li>
+        <li class="lv2"><a href="#s-2-4"><span class="t">2.4 Periksa EYD Edisi V</span><span class="d" aria-hidden="true"></span><span class="n">3</span></a></li>
+        <li class="lv1"><a href="#bab-3"><span class="t">BAB III SHORTCUT</span><span class="d" aria-hidden="true"></span><span class="n">4</span></a></li>
+        <li class="lv1"><a href="#bab-4"><span class="t">BAB IV PEDOMAN YANG TERSEDIA</span><span class="d" aria-hidden="true"></span><span class="n">5</span></a></li>
+        <li class="lv1"><a href="#bab-5"><span class="t">BAB V TANYA JAWAB</span><span class="d" aria-hidden="true"></span><span class="n">6</span></a></li>
+        <li class="lv1"><a href="#unduh"><span class="t">LAMPIRAN UNDUH DAN DUKUNGAN</span><span class="d" aria-hidden="true"></span><span class="n">7</span></a></li>
+      </ol>
+      <div class="skk-folio">ii</div>
+    </article>
+
+    <article class="skk-sheet" id="bab-1">
+      <div class="skk-ruler" aria-hidden="true"></div>
+      <h2 class="skk-bab">BAB I<br>Memasang</h2>
+      <h3 class="skk-sub"><span>1.1</span><span>Dari unduhan sampai tab SkripsiKit</span></h3>
+      <p>Tutup semua jendela Word, lalu jalankan <b>SkripsiKit-Setup.exe</b>. Tidak perlu hak admin. Gambar 1.1 di bawah menunjukkan sembilan langkahnya, direkam di Windows 11 dengan Word Microsoft 365.</p>
+      <p>Setelah tab <b>SkripsiKit</b> muncul, klik <b>Setup Dokumen</b>, pilih jenis dokumen dan pedoman kampus, lalu <b>Terapkan</b>. Mulai dari sini, Anda cukup mengetik.</p>
+      <p>Komputer kampus menolak pemasang? Pakai <b>SkripsiKit-portable.zip</b>: ekstrak, tutup Word, jalankan <b>install.bat</b>.</p>
+      <div class="skk-folio">1</div>
+    </article>
+  </div>
+
+  <section class="skk-film" id="pasang" aria-labelledby="pasang-cap">
+    <div class="skk-film-pin">
+      <p class="skk-film-cap" id="pasang-cap">Gambar 1.1 Memasang SkripsiKit<span class="hint">, gulir untuk memutar</span></p>
+      <ol class="skk-film-list">
+        <li class="skk-f" style="--x:39.69%;--y:40.11%;--a:0%;--b:2.5%;--c:11.11%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/01-file.webp" width="1600" height="900" loading="lazy" alt="File Explorer, folder Unduhan berisi SkripsiKit-Setup.exe"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 1 dari 9</span>Tutup Word, lalu klik dua kali <b>SkripsiKit-Setup.exe</b> yang Anda unduh dari halaman ini.</p>
+        </li>
+        <li class="skk-f" style="--x:30%;--y:29.89%;--a:11.11%;--b:13.61%;--c:22.22%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/02-smartscreen.webp" width="1600" height="900" loading="lazy" alt="Layar biru Windows protected your PC dengan tautan More info"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 2 dari 9</span>Muncul layar biru <i>Windows protected your PC</i>? Itu karena pemasangnya belum bertanda tangan digital. Klik <b>More info</b> (Info selengkapnya).</p>
+        </li>
+        <li class="skk-f" style="--x:56.56%;--y:84.44%;--a:22.22%;--b:24.72%;--c:33.33%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/03-run-anyway.webp" width="1600" height="900" loading="lazy" alt="Layar SmartScreen menampilkan App: SkripsiKit-Setup.exe dengan tombol Run anyway dan Don't run"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 3 dari 9</span>Pastikan tertulis <b>SkripsiKit-Setup.exe</b>, lalu klik <b>Run anyway</b> (Tetap jalankan).</p>
+        </li>
+        <li class="skk-f" style="--x:67.12%;--y:88.11%;--a:33.33%;--b:35.83%;--c:44.44%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/04-welcome.webp" width="1600" height="900" loading="lazy" alt="Jendela Setup SkripsiKit: Welcome to the SkripsiKit Setup Wizard, tombol Next"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 4 dari 9</span>Pemasang SkripsiKit terbuka. Klik <b>Next</b>.</p>
+        </li>
+        <li class="skk-f" style="--x:29.5%;--y:76.78%;--a:44.44%;--b:46.94%;--c:55.56%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/05-license.webp" width="1600" height="900" loading="lazy" alt="Halaman License Agreement dengan pilihan I accept the agreement"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 5 dari 9</span>Baca lisensinya, pilih <b>I accept the agreement</b>, lalu <b>Next</b>.</p>
+        </li>
+        <li class="skk-f" style="--x:67.12%;--y:88.11%;--a:55.56%;--b:58.06%;--c:66.67%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/06-ready.webp" width="1600" height="900" loading="lazy" alt="Halaman Ready to Install dengan tombol Install"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 6 dari 9</span>Klik <b>Install</b>. Pemasangnya hanya menyalin add-in ke folder Word Anda sendiri, jadi tidak meminta hak admin.</p>
+        </li>
+        <li class="skk-f" style="--x:67.12%;--y:88.11%;--a:66.67%;--b:69.17%;--c:77.78%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/07-finish.webp" width="1600" height="900" loading="lazy" alt="Halaman Completing the SkripsiKit Setup Wizard dengan tombol Finish"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 7 dari 9</span>Selesai. Klik <b>Finish</b>.</p>
+        </li>
+        <li class="skk-f" style="--x:65.15%;--y:60.91%;--a:77.78%;--b:80.28%;--c:88.89%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/08-word-welcome.webp" width="1600" height="900" loading="lazy" alt="Word terbuka dengan jendela Selamat datang di SkripsiKit: pilihan Gaya Ctrl atau Gaya Alt, pedoman bawaan, dan tombol Mulai"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 8 dari 9</span>Buka Word. Pilih gaya shortcut dan pedoman bawaan, lalu <b>Mulai</b>. Jendela ini hanya muncul sekali.</p>
+        </li>
+        <li class="skk-f" style="--x:2.73%;--y:10.47%;--a:88.89%;--b:91.39%;--c:100%">
+          <div class="skk-fimg"><div class="skk-fz"><img src="web/install/09-ribbon.webp" width="1600" height="900" loading="lazy" alt="Pita Word dengan tab SkripsiKit terbuka: grup Dokumen, Struktur, Isi, Caption dan Daftar, Nomor Halaman, Periksa, dan Bantuan"><span class="skk-ring" aria-hidden="true"></span></div></div>
+          <p><span class="skk-n">Langkah 9 dari 9</span>Tab <b>SkripsiKit</b> sudah ada di pita Word. Lanjutkan dengan <b>Setup Dokumen</b> di ujung kiri.</p>
+        </li>
+      </ol>
+      <div class="skk-film-bar" aria-hidden="true"><span></span></div>
+    </div>
+  </section>
+
+  <div class="skk-stack" style="margin-top:0">
+    <article class="skk-sheet" id="bab-2" style="margin-top:0">
+      <div class="skk-ruler" aria-hidden="true"></div>
+      <h2 class="skk-bab">BAB II<br>Yang Dikerjakan SkripsiKit</h2>
+      <h3 class="skk-sub" id="s-2-1"><span>2.1</span><span>Setup Dokumen</span></h3>
+      <p>Margin, huruf, spasi, dan cara penomoran diambil dari pedoman yang Anda pilih: profil Umum, salah satu dari 13 pedoman kampus, atau mode tugas untuk makalah dan proposal. Ketik nama kampus di kolom <i>Cari pedoman</i>, lalu Terapkan.</p>
+      <figure class="skk-fig">
+        <img src="web/fig-setup.webp" width="760" height="898" loading="lazy" alt="Jendela Setup Dokumen SkripsiKit: jenis dokumen, pedoman, kertas, margin, nomor halaman, penomoran judul, spasi, dan huruf" style="width:min(100%,380px)">
+        <figcaption>Gambar 2.1 Jendela Setup Dokumen</figcaption>
+      </figure>
+      <h3 class="skk-sub" id="s-2-2"><span>2.2</span><span>Judul bernomor dan Samakan semua</span></h3>
+      <p>Ketik judulnya, lalu tekan <kbd>Ctrl</kbd>+<kbd>1</kbd> untuk BAB, <kbd>Ctrl</kbd>+<kbd>2</kbd> untuk sub-bab, dan <kbd>Alt</kbd>+<kbd>1</kbd> untuk paragraf isi. Nomor BAB I, 1.1, dan 1.1.1 menyusul sendiri dan langsung masuk daftar isi.</p>
+      <p>Ingin posisi judul atau paragraf yang lain? Geser satu saja lewat penggaris, klik kanan, lalu pilih <b>Samakan semua</b>. Semua judul pada level itu ikut bergeser, paragraf isi tetap di tempatnya.</p>
+      <div class="skk-folio">2</div>
+    </article>
+
+    <article class="skk-sheet">
+      <div class="skk-ruler" aria-hidden="true"></div>
+      <h3 class="skk-sub" id="s-2-3" style="margin-top:0"><span>2.3</span><span>Daftar isi, caption, nomor halaman</span></h3>
+      <p>Caption gambar dan tabel bernomor per bab. Daftar isi, daftar gambar, dan daftar tabel tersusun dari judul yang ada, dan <kbd>Alt</kbd>+<kbd>U</kbd> memperbarui semuanya sekaligus.</p>
+      <figure class="skk-fig">
+        <img src="web/fig-toc.webp" width="1000" height="330" loading="lazy" alt="Daftar isi hasil SkripsiKit: Kata Pengantar, Daftar Isi, Daftar Gambar, Daftar Tabel, BAB I Pendahuluan, 1.1, 1.1.1, dan 1.2 dengan titik penghubung dan nomor halaman">
+        <figcaption>Gambar 2.2 Daftar isi yang tersusun otomatis</figcaption>
+      </figure>
+      <p>Nomor halaman Romawi untuk bagian awal, angka mulai BAB I, dan halaman pertama tiap bab di bawah tengah: satu klik lewat <b>Otomatis per BAB</b>. Halaman landscape untuk tabel lebar tetap ikut urutan.</p>
+      <h3 class="skk-sub" id="s-2-4"><span>2.4</span><span>Periksa EYD Edisi V</span></h3>
+      <p>Kata tidak baku (analisa menjadi analisis), kata depan (dimana menjadi di mana), tanda baca, huruf kapital, dan angka. Temuan tampil di panel; centang yang ingin dibetulkan, lalu <b>Terapkan yang dipilih</b>. Tiap saran membawa tautan ke kaidahnya.</p>
+      <figure class="skk-fig">
+        <img src="web/fig-eyd.webp" width="1100" height="587" loading="lazy" alt="Panel Periksa EYD di sebelah kanan dokumen dengan tiga temuan: dimana menjadi di mana, analisa menjadi analisis, di analisis menjadi dianalisis">
+        <figcaption>Gambar 2.3 Panel Periksa EYD</figcaption>
+      </figure>
+      <div class="skk-folio">3</div>
+    </article>
+
+    <article class="skk-sheet" id="bab-3">
+      <div class="skk-ruler" aria-hidden="true"></div>
+      <h2 class="skk-bab">BAB III<br>Shortcut</h2>
+      <p>Daftar lengkapnya ada di Word: tekan <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>/</kbd>. Bila bentrok dengan shortcut lain, pilih Gaya Alt di menu SkripsiKit, Pengaturan.</p>
+      <p class="skk-cap">Tabel 3.1 Shortcut utama (Gaya Ctrl)</p>
+      <table class="skk-tbl">
+        <thead><tr><th scope="col">Tombol</th><th scope="col">Fungsi</th></tr></thead>
+        <tbody>
+          <tr class="g"><td colspan="2">Judul dan isi</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd></td><td>Judul BAB</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>2</kbd> sampai <kbd>9</kbd></td><td>Sub-bab level 2 sampai 9</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>1</kbd></td><td>Judul non-bab: Kata Pengantar, Daftar Pustaka</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>2</kbd></td><td>Subjudul</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>1</kbd> sampai <kbd>9</kbd></td><td>Paragraf isi level 1 sampai 9</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>1</kbd>, <kbd>2</kbd>, <kbd>3</kbd></td><td>Poin bernomor level 1, 2, 3</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>0</kbd></td><td>Kembali ke teks biasa</td></tr>
+          <tr class="g"><td colspan="2">Daftar dan caption</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Sisipkan daftar isi</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>G</kbd></td><td>Caption gambar</td></tr>
+          <tr><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd></td><td>Caption tabel</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd>, <kbd>T</kbd>, <kbd>L</kbd></td><td>Daftar gambar, tabel, lampiran</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>U</kbd></td><td>Perbarui daftar isi, caption, dan semua nomor</td></tr>
+          <tr class="g"><td colspan="2">Nomor halaman dan lainnya</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd></td><td>Nomor halaman otomatis per BAB</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>R</kbd></td><td>Romawi kecil mulai halaman ini</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>Petakan ulang judul dokumen lama</td></tr>
+          <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>0</kbd></td><td>Matikan atau nyalakan SkripsiKit</td></tr>
+        </tbody>
+      </table>
+      <div class="skk-folio">4</div>
+    </article>
+  </div>
+
+  <div class="skk-campus">
+    <p class="skk-campus-lead">Pedoman yang sudah ada di Setup Dokumen</p>
+    <div class="skk-campus-track"><span>Universitas Indonesia</span><span>IPB University</span><span>ITS</span><span>UPI</span><span>BINUS</span><span>UGM FIB</span><span>UII PAI</span><span>UIN Sunan Kalijaga</span><span>UNAIR FST</span><span>UNDIP FPIK</span><span>UB Fakultas Teknik</span><span>UM Bandung FAI</span><span>UIN Sunan Gunung Djati</span></div>
+  </div>
+
+  <div class="skk-stack" style="margin-top:0">
+    <article class="skk-sheet" id="bab-4" style="margin-top:0">
+      <div class="skk-ruler" aria-hidden="true"></div>
+      <h2 class="skk-bab">BAB IV<br>Pedoman yang Tersedia</h2>
+      <p>Profil <b>Umum</b> memakai nilai yang paling banyak dipakai pedoman skripsi. Bila pedoman tidak mengatur sesuatu, misalnya jarak judul ke teks, SkripsiKit mengikuti spasi dokumen, bukan mengarang angka sendiri.</p>
+      <h3 class="skk-sub"><span>4.1</span><span>Pedoman kampus</span></h3>
+      <p class="noindent">Universitas Indonesia, IPB University, ITS, Universitas Pendidikan Indonesia, BINUS (Akuntansi), UGM Fakultas Ilmu Budaya, UII Pendidikan Agama Islam, UIN Sunan Kalijaga PAI, UNAIR Fakultas Sains dan Teknologi, UNDIP Fakultas Perikanan dan Ilmu Kelautan, Universitas Brawijaya Fakultas Teknik, Universitas Muhammadiyah Bandung FAI, dan Pascasarjana UIN Sunan Gunung Djati Bandung.</p>
+      <h3 class="skk-sub"><span>4.2</span><span>Mode tugas</span></h3>
+      <p class="noindent">Makalah atau tugas kuliah, proposal kegiatan atau kerja, proposal penelitian PKM (Belmawa 2026), dan proposal penelitian hibah kampus (LPPM).</p>
+      <p style="margin-top:1em">Kampus Anda belum ada? Pakai Umum, sesuaikan di Setup Dokumen, lalu <b>Simpan sebagai Profil Saya</b>. Kirim pedomannya lewat <a href="https://forms.gle/i1pGNP15GKfWbfHv6" style="color:#1d4d93">formulir permintaan</a> agar kami tambahkan.</p>
+      <div class="skk-folio">5</div>
+    </article>
+
+    <article class="skk-sheet" id="bab-5">
+      <div class="skk-ruler" aria-hidden="true"></div>
+      <h2 class="skk-bab">BAB V<br>Tanya Jawab</h2>
+      <div class="skk-faq">
+        <details><summary><span>5.1</span><span>Benar-benar gratis?</span></summary><p>Ya. Tidak ada versi berbayar, tidak ada batas pemakaian. Kode sumbernya bisa dibaca di <a href="https://github.com/Meghnus/SkripsiKit" style="color:#1d4d93">GitHub</a>. Kalau merasa terbantu, Anda bisa mentraktir pengembangnya lewat <a href="https://trakteer.id/artabangun" style="color:#1d4d93">Trakteer</a>.</p></details>
+        <details><summary><span>5.2</span><span>Word versi berapa?</span></summary><p>Word desktop 2010 ke atas di Windows, diuji di Word 2021 dan Microsoft 365. Belum untuk Mac, WPS, Word Online, atau Google Docs.</p></details>
+        <details><summary><span>5.3</span><span>Skripsi saya sudah setengah jadi. Masih bisa?</span></summary><p>Bisa. Jalankan Setup Dokumen, lalu Petakan Ulang (<kbd>Alt</kbd>+<kbd>P</kbd>) untuk mengenali judul yang dulu diketik manual. Pratinjaunya tampil dulu sebelum diterapkan. Simpan cadangan sebelum mulai.</p></details>
+        <details><summary><span>5.4</span><span>Kalau SkripsiKit dihapus, formatnya hilang?</span></summary><p>Tidak. Hasilnya dokumen Word biasa. Dosen yang tidak memasang SkripsiKit melihat format yang sama.</p></details>
+        <details><summary><span>5.5</span><span>Butuh internet?</span></summary><p>Tidak. Semua fitur, termasuk Periksa EYD, berjalan di komputer Anda.</p></details>
+        <details><summary><span>5.6</span><span>Bagaimana memperbarui?</span></summary><p>Unduh versi terbaru dari halaman ini, tutup Word, lalu jalankan pemasangnya. Pengaturan Anda tetap. Daftar semua versi ada di halaman <a href="https://github.com/Meghnus/SkripsiKit/releases" style="color:#1d4d93">rilis GitHub</a>.</p></details>
+        <details><summary><span>5.7</span><span>Boleh dipakai jasa format atau joki?</span></summary><p>Jasa format berbayar butuh lisensi komersial. Perjokian, berbayar maupun gratis, tidak boleh memakai SkripsiKit: alat ini untuk merapikan karya Anda sendiri.</p></details>
+      </div>
+      <div class="skk-folio">6</div>
+    </article>
+  </div>
+
+  <footer class="skk-end" id="unduh">
+    <p>Gratis sepenuhnya. Komputer kampus menolak pemasang? Unduh <a href="https://github.com/Meghnus/SkripsiKit/releases/latest/download/SkripsiKit-portable.zip">versi portabel</a>, ekstrak, lalu jalankan <b>install.bat</b>.</p>
+    <a class="skk-get" href="https://github.com/Meghnus/SkripsiKit/releases/latest/download/SkripsiKit-Setup.exe">Unduh SkripsiKit 1.0</a>
+    <a class="skk-form" href="https://forms.gle/i1pGNP15GKfWbfHv6">Laporkan masalah atau minta fitur</a>
+    <p style="margin-top:28px">Kalau SkripsiKit membantu skripsi Anda, traktir pengembangnya lewat <a href="https://trakteer.id/artabangun">Trakteer</a>. Dukungan itu menambah pedoman kampus berikutnya.</p>
+    <p class="skk-small"><a href="panduan/cara-pakai.html">Cara Pakai</a> &middot; <a href="panduan/cara-menghapus.html">Cara Menghapus</a> &middot; <a href="https://github.com/Meghnus/SkripsiKit">Kode sumber</a> &middot; <a href="https://github.com/Meghnus/SkripsiKit/releases">Semua versi</a></p>
+    <p class="skk-small">Gratis untuk keperluan nonkomersial (PolyForm Noncommercial 1.0.0). Jasa format berbayar butuh lisensi komersial. &copy; 2026 Meghnus</p>
+    <div class="skk-word" aria-hidden="true">SkripsiKit</div>
+  </footer>
+</div>
+</body>
+</html>
