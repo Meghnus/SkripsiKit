@@ -56,6 +56,7 @@ Private Function FieldValues() As Object
     d("label") = txtChapterLabel.Text
     d("paper") = ComboId(cboPaper)
     d("headBold") = ComboId(cboHeadBold)
+    d("footnote") = ComboId(cboFootnote)
     Set FieldValues = d
 End Function
 
@@ -167,6 +168,8 @@ Private Sub UserForm_Initialize()
         "headingText - " & T("form.frmSetup.underHeading.headingText")), PresetOf(spec, "underHeading"), True
     FillCombo cboHeadBold, Array("ya - " & T("form.frmSetup.headBold.ya"), _
         "tidak - " & T("form.frmSetup.headBold.tidak")), SetupHeadBoldChoice(spec), True
+    FillCombo cboFootnote, Array("continuous - " & T("form.frmSetup.footnote.continuous"), _
+        "perChapter - " & T("form.frmSetup.footnote.perChapter")), SetupFootnoteChoice(spec), True
     FillCombo cboPaper, PaperItems(), PStr(p, "page.paper", "A4"), False
     ' current document values (its own overrides included); unchanged values write no override
     txtFont.Text = PStr(p, "body.font", "Times New Roman")
@@ -262,6 +265,7 @@ Public Sub btnSaveProfile_Click()
     cboPage.ListIndex = 0
     cboUnder.ListIndex = 0
     cboHeadBold.ListIndex = 0
+    cboFootnote.ListIndex = 0
     mLoading = False
     UpdateSource
     LoadFields True
