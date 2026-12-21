@@ -1,11 +1,11 @@
-"""Short promo recording of SkripsiKit's key features in a visible Word (tools/videoqa driver).
+"""Screen recording of SkripsiKit's key features in a visible Word (tools/videoqa driver).
 
     python tools/videoqa/promo.py --dry      # no video, snapshots only (check the clicks land)
     python tools/videoqa/promo.py            # records only the Word window -> work/video/promo-raw.mp4
 
 Only the rectangle of the monitor Word is maximized on is recorded (owner 2026-11-27: Word only, nothing
-else on screen). Captions go to work/promo-captions.json (seconds of the raw video) for tools/videoqa/
-promo_cut.py. The document is run.py's made-up thesis; settings and log are restored by the driver.
+else on screen). Captions go to work/promo-captions.json (seconds of the raw video) for
+a video editor. The document is run.py's made-up thesis; settings and log are restored by the driver.
 """
 from __future__ import annotations
 

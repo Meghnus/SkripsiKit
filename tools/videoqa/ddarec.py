@@ -1,4 +1,4 @@
-"""Smoother screen recorder for the affiliate clips. On this laptop gdigrab reaches only about 12 fps at
+"""Smoother screen recorder for the screen clips. On this laptop gdigrab reaches only about 12 fps at
 1920x1128 (Word busy makes it worse); ddagrab gives a fixed frame rate, so under load its timeline drifts
 from real time (fewer frames than seconds) and beats no longer match. gdigrab of a narrower strip keeps
 wall-clock timestamps and about 25 fps: x 300..1700 of the Word window holds the page, the dialogs and the
