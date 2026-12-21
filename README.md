@@ -42,12 +42,7 @@ dan di [situs SkripsiKit](https://meghnus.github.io/SkripsiKit/):
 Buka Word, tab **SkripsiKit** muncul. Anda juga bisa membangun sendiri dari kode ini (lihat bagian
 Developer).
 
-## Dukung SkripsiKit
-
-SkripsiKit dikerjakan sendiri. Kalau SkripsiKit membantu skripsi Anda, traktir lewat
-[Trakteer](https://trakteer.id/artabangun).
-
-<a href="https://trakteer.id/artabangun" target="_blank"><img src="https://edge-cdn.trakteer.id/images/embed/trbtn-red-5.png" height="48" alt="Dukung Saya di Trakteer"></a>
+## Laporan dan permintaan
 
 Laporan masalah dan usulan profil kampus: buka [Issue](../../issues). Sertakan nama kampus, judul dan tahun
 pedomannya, serta nomor halaman aturannya.
