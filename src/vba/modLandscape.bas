@@ -443,6 +443,25 @@ Private Function IsPageNumber(ByVal t As String) As Boolean
     IsPageNumber = (Len(t) > 0 And Len(t) <= 5 And Not (t Like "*[!0-9]*"))
 End Function
 
+' Pages of the landscape sections holding the anchors, measured after the change: text laid out across a
+' landscape page can need more pages than it had (page 14 became pages 14-15), and the message says so.
+Private Function MeasuredRanges(ByVal doc As Document, ByVal anchors As Collection) As String
+    Dim i As Long, sec As Section, p1 As Long, p2 As Long, out As String, seen As String
+    seen = "|"
+    For i = 1 To anchors.Count
+        Set sec = anchors(i).Sections(1)
+        If InStr(seen, "|" & sec.Index & "|") = 0 Then
+            seen = seen & sec.Index & "|"
+            p1 = PageOfPos(doc, sec.Range.Start)
+            p2 = PageOfPos(doc, sec.Range.End - 1)
+            If Len(out) > 0 Then out = out & ", "
+            out = out & p1
+            If p2 > p1 Then out = out & "-" & p2
+        End If
+    Next i
+    MeasuredRanges = out
+End Function
+
 Private Function RangesText(ByRef lo() As Long, ByRef hi() As Long, ByVal n As Long) As String
     Dim i As Long, out As String
     For i = 1 To n
@@ -616,7 +635,7 @@ End Sub
 ' Returns False (with a message, nothing changed) when the input is refused.
 Public Function LandscapePages(ByVal doc As Document, ByVal pageText As String, ByVal toLandscape As Boolean) As Boolean
     Dim total As Long, lo() As Long, hi() As Long, n As Long, msg As String, i As Long
-    Dim work As New Collection, r As Variant, k As Long
+    Dim work As New Collection, r As Variant, k As Long, anchors As New Collection, pos As Long
     doc.Repaginate
     total = doc.ComputeStatistics(wdStatisticPages)
     msg = ParsePages(pageText, total, lo, hi, n)
@@ -636,6 +655,13 @@ Public Function LandscapePages(ByVal doc As Document, ByVal pageText As String, 
         r = work(k)
         msg = RangeError(doc, CLng(r(0)), CLng(r(1)), total)
         If Len(msg) > 0 Then Notify T("msg.land.nothingChanged", msg): Exit Function
+        If toLandscape Then
+            ' a character in the middle of the range's first page: the breaks made at the page's edges
+            ' (and blank paragraphs removed there) never move it out of the landscape section
+            pos = PageStartPos(doc, CLng(r(0)))
+            If CLng(r(0)) < total Then pos = (pos + PageStartPos(doc, CLng(r(0)) + 1)) \ 2
+            anchors.Add doc.Range(pos, pos)
+        End If
     Next k
     For k = work.Count To 1 Step -1                      ' last to first: earlier page numbers stay valid
         r = work(k)
@@ -652,7 +678,7 @@ Public Function LandscapePages(ByVal doc As Document, ByVal pageText As String, 
     End If
     MidChapterNotice SyncFootnoteNumbers(doc)            ' a page inside a chapter: its footnote count
     If toLandscape Then
-        Notify T("msg.land.done", RangesText(lo, hi, n))
+        Notify T("msg.land.done", MeasuredRanges(doc, anchors))
     Else
         Notify T("msg.land.portrait", RangesText(lo, hi, n))
     End If

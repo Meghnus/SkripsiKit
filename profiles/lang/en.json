@@ -498,7 +498,7 @@
  "msg.pagegen.convertAsk": "{0} has the chapter style. Change it to a non-chapter title and continue?",
  "msg.err.pagegen": "Sorry, the page numbers could not be generated.\rDetails: {0}\rFull log: {1}\\log.txt",
  "msg.land.notOurs": "Page {0} is not a landscape page made by SkripsiKit. Nothing was changed.",
- "msg.land.done": "Page {0} is now landscape; other pages are unchanged.\rPage numbering continues. Once bound, the number sits and reads like on portrait pages (the top of the landscape page faces the binding).",
+ "msg.land.done": "Landscape now: page {0}.\rPage numbering continues. Once bound, the number sits and reads like on portrait pages (the top of the landscape page faces the binding).",
  "msg.land.portrait": "Page {0} is back to portrait. The section breaks stay; delete them by hand if they are not needed.",
  "msg.err.landscape": "Sorry, the landscape pages could not be set.\rDetails: {0}\rFull log: {1}\\log.txt",
  "msg.pagegen.pickStartHint": "Choose the title where Roman numbering starts (usually the Approval Page or the Preface).",

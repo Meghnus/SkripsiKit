@@ -498,7 +498,7 @@
  "msg.pagegen.convertAsk": "{0} bergaya BAB (judul bab). Ubah menjadi Judul Non-Bab lalu lanjutkan?",
  "msg.err.pagegen": "Maaf, pembuatan nomor halaman gagal.\rRincian: {0}\rCatatan lengkap: {1}\\log.txt",
  "msg.land.notOurs": "Halaman {0} bukan halaman landscape buatan SkripsiKit. Tidak ada yang diubah.",
- "msg.land.done": "Halaman {0} sekarang landscape; halaman lain tidak berubah.\rNomor halaman berlanjut. Setelah dijilid, letak dan arah nomornya sama dengan halaman tegak (bagian atas halaman landscape menghadap jilid).",
+ "msg.land.done": "Halaman {0} sekarang landscape.\rNomor halaman berlanjut. Setelah dijilid, letak dan arah nomornya sama dengan halaman tegak (bagian atas halaman landscape menghadap jilid).",
  "msg.land.portrait": "Halaman {0} dikembalikan ke portrait. Pemisah bagian (section break) tetap ada; hapus manual bila tidak diperlukan.",
  "msg.err.landscape": "Maaf, halaman landscape gagal diatur.\rRincian: {0}\rCatatan lengkap: {1}\\log.txt",
  "msg.pagegen.pickStartHint": "Pilih judul tempat nomor Romawi dimulai (biasanya Lembar Pengesahan atau Kata Pengantar).",

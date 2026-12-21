@@ -159,6 +159,31 @@ def test_only_chosen_page_turns_landscape(word, new_doc):
     assert len(word.Run("SK_PageMarks").split(";")) == 1    # the new breaks are not marks
 
 
+def test_message_names_every_page_the_landscape_content_takes(word, new_doc):
+    """A full portrait page laid across a landscape page needs two pages: the message names both
+    (it said "page 2 is now landscape; other pages are unchanged")."""
+    doc = five_pages(word, new_doc)
+    r = doc.Paragraphs(2).Range
+    r.MoveEnd(1, -1)
+    def fill(lines):
+        r.Text = "\r".join(["baris"] * lines)
+        r.ParagraphFormat.PageBreakBefore = False        # the new paragraphs inherit page 2's break
+        r.Paragraphs(1).PageBreakBefore = True
+
+    n = 10                                               # short lines: a landscape page holds fewer of them
+    while True:                                          # page 2 as full as it gets on one portrait page
+        fill(n + 2)
+        if pages(doc) > 5:
+            break
+        n += 2
+    fill(n)
+    assert pages(doc) == 5
+    ok, msg = landscape(word, "2")
+    assert ok, msg
+    assert pages(doc) == 6
+    assert msg.startswith("Halaman 2-3 sekarang landscape.")
+
+
 def test_several_ranges_each_become_landscape(word, new_doc):
     doc = five_pages(word, new_doc)
     before = [geometry(doc, n) for n in range(1, 6)]
