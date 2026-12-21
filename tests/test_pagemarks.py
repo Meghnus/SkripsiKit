@@ -724,3 +724,58 @@ def test_generator_numbers_bibliography_when_chapter_pages_have_none(word, new_d
     assert shown(word, doc, 4)[2] == "bottomRight"
     assert shown(word, doc, 5) == (3, "arabic", "bottomRight")
     assert shown(word, doc, 6) == (4, "arabic", "bottomRight")
+
+
+# ---------------- double-sided printing with "kanan bawah, awal BAB bawah tengah" (owner, 2026-12-21) ----------------
+
+def upi_duplex_doc(word, new_doc, presets=None):
+    """UPI document with a three-page BAB I: cover, Kata Pengantar, Daftar Isi, BAB I (3 pages), BAB II (2)."""
+    doc = new_doc(UPI_TEXTS[:8] + ["akhir bab satu"] + UPI_TEXTS[8:])
+    word.Run("SK_ApplySetup", json.dumps({"base": "kampus-upi", "presets": presets or {}, "overrides": {}}))
+    for i, action in ((2, "title.nonchapter"), (4, "title.nonchapter"), (6, "heading.1"), (10, "heading.1")):
+        cursor_in_para(doc, i)
+        run(word, action)
+    for i in (2, 4, 6, 8, 9, 10, 12):
+        doc.Paragraphs(i).PageBreakBefore = True
+    assert pages(doc) == 8
+    word.Run("SK_SetTestAnswer", True)
+    return doc
+
+
+DUPLEX_UPI = [None, (1, "lowerRoman", "bottomCenter"), (2, "lowerRoman", "bottomCenter"),
+              (1, "arabic", "bottomCenter"), (2, "arabic", "bottomLeft"), (3, "arabic", "bottomRight"),
+              (4, "arabic", "bottomCenter"), (5, "arabic", "bottomRight")]
+
+
+def test_duplex_generator_bottom_right_chapter_layout(word, new_doc):
+    """Generator, layout kananBawahBab, odd/even pages on: a BAB's first page stays bottom centre, odd
+    pages bottom right, even pages bottom left; the one empty page Word adds is the back of the cover."""
+    doc = upi_duplex_doc(word, new_doc)
+    assert word.Run("SK_PageGen", 1, "kananBawahBab", False, True) is True
+    shown_pages, empty = content_pages(word, doc)
+    assert shown_pages == DUPLEX_UPI
+    assert empty == 1
+    assert doc.Range(doc.Paragraphs(2).Range.Start, doc.Paragraphs(2).Range.Start).Information(WD_PAGE) == 3
+
+
+def test_duplex_chapter_marks_with_bottom_right_preset(word, new_doc):
+    """No. Halaman per halaman, Pola BAB row, Setup preset kananBawahBab, document already odd/even."""
+    doc = upi_duplex_doc(word, new_doc, {"pagenum": "kananBawahBab"})
+    doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter = True
+    assert word.Run("SK_PageNumApply", True, "2|lowerRoman|bottomCenter;4|arabic|chapter") is True
+    shown_pages, empty = content_pages(word, doc)
+    assert shown_pages == DUPLEX_UPI
+    assert empty == 1
+
+
+def test_mirror_preset_keeps_campus_margins(word, new_doc):
+    """Margin "cermin" with UPI replaced the campus margins by 2.5/2.5/3/2.5 cm. It now only mirrors:
+    UPI's left margin (4 cm) becomes the inside one, the right (3 cm) the outside one."""
+    doc = upi_duplex_doc(word, new_doc, {"pagenum": "kananBawahBab", "margin": "cermin"})
+    ps = doc.Sections(1).PageSetup
+    assert ps.MirrorMargins
+    assert [round(x / 28.3465, 1) for x in (ps.TopMargin, ps.BottomMargin, ps.LeftMargin, ps.RightMargin)] == \
+        [4.0, 3.0, 4.0, 3.0]
+    assert word.Run("SK_PageGen", 1, "kananBawahBab", False, True) is True
+    assert content_pages(word, doc)[0] == DUPLEX_UPI
+    assert doc.Sections(doc.Sections.Count).PageSetup.MirrorMargins

@@ -382,7 +382,7 @@
  "form.frmSetup.margin.4-3-4-3": "atas 4, bawah 3, kiri 4, kanan 3 cm",
  "form.frmSetup.margin.3-3-4-3": "atas 3, bawah 3, kiri 4, kanan 3 cm",
  "form.frmSetup.margin.3-3-3-3": "semua 3 cm",
- "form.frmSetup.margin.cermin": "cetak bolak-balik (dalam 3, luar 2,5 cm)",
+ "form.frmSetup.margin.cermin": "cetak bolak-balik: ukuran margin kampus, kiri jadi sisi dalam",
  "form.frmSetup.caption.perChapter": "Gambar 4.1",
  "form.frmSetup.caption.sequential": "Gambar 1, 2, 3",
  "form.frmSetup.caption.romanChapter": "Gambar IV.1",

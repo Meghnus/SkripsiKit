@@ -382,7 +382,7 @@
  "form.frmSetup.margin.4-3-4-3": "top 4, bottom 3, left 4, right 3 cm",
  "form.frmSetup.margin.3-3-4-3": "top 3, bottom 3, left 4, right 3 cm",
  "form.frmSetup.margin.3-3-3-3": "all 3 cm",
- "form.frmSetup.margin.cermin": "double-sided printing (inside 3, outside 2.5 cm)",
+ "form.frmSetup.margin.cermin": "double-sided printing: campus margin sizes, left becomes the inside",
  "form.frmSetup.caption.perChapter": "Figure 4.1",
  "form.frmSetup.caption.sequential": "Figure 1, 2, 3",
  "form.frmSetup.caption.romanChapter": "Figure IV.1",
