@@ -8,8 +8,8 @@ CAMPUS = sorted((ROOT / "profiles" / "format").glob("kampus-*.json"))
 POSITIONS = {"bottomCenter", "bottomRight", "topRight", "none"}
 
 
-def test_thirteen_campus_profiles():
-    assert len(CAMPUS) == 13
+def test_fourteen_campus_profiles():
+    assert len(CAMPUS) == 14
 
 
 @pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)
@@ -116,6 +116,15 @@ RESOLVED = [
     ("kampus-umbandung-fai", "body.align", "left"), ("kampus-umbandung-fai", "headings.1.size", 14),
     ("kampus-umbandung-fai", "pageNumbers.body.position", "bottomCenter"),
     ("kampus-umbandung-fai", "pageNumbers.body.chapterFirstPage", "bottomCenter"),
+    # UNDIP FEB (Edisi 2008)
+    ("kampus-undip-feb", "body.lineSpacing", 2),                      # hlm. 10
+    ("kampus-undip-feb", "headings.1.size", 14),                      # hlm. 11
+    ("kampus-undip-feb", "numbering.chapterNumber", "roman"),         # hlm. 12
+    ("kampus-undip-feb", "captions.figurePosition", "above"),         # hlm. 13
+    ("kampus-undip-feb", "captions.labelBold", True),                 # contoh hlm. 48-49
+    ("kampus-undip-feb", "blockQuote.leftIndent", 1.0),               # hlm. 14: 4 karakter
+    ("kampus-undip-feb", "toc.depth", 2),                             # contoh hlm. 46
+    ("kampus-undip-feb", "pageNumbers.body.chapterFirstPage", "bottomCenter"),  # hlm. 12
     # UIN SGD Pascasarjana
     ("kampus-uinsgd-pasca", "numbering.preset", "huruf"), ("kampus-uinsgd-pasca", "numbering.chapterNumber", "roman"),
     ("kampus-uinsgd-pasca", "headings.3.case", "title"), ("kampus-uinsgd-pasca", "headings.4.case", "title"),
@@ -128,6 +137,7 @@ RESOLVED = [
     ("kampus-ub-ft", "body.size", 12), ("kampus-binus", "body.lineSpacing", 1.5),
     ("kampus-uinsuka-pai", "page.margin.left", 4),
     ("kampus-umbandung-fai", "body.lineSpacing", 1.5), ("kampus-uinsgd-pasca", "page.margin.left", 4),
+    ("kampus-undip-feb", "page.margin.top", 4),
 ]
 
 

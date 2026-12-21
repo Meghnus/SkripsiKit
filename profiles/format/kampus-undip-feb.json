@@ -1,0 +1,27 @@
+{
+  "id": "kampus-undip-feb",
+  "extends": "umum",
+  "version": 1,
+  "name": "UNDIP - Fakultas Ekonomika dan Bisnis",
+  "nameEn": "UNDIP - Faculty of Economics and Business",
+  "source": "Pedoman Penyusunan Skripsi dan Pelaksanaan Ujian Akhir Program Sarjana (S1) Fakultas Ekonomi UNDIP, Edisi 2008",
+  "body": {
+    "lineSpacing": 2
+  },
+  "headings": {
+    "1": {
+      "size": 14
+    }
+  },
+  "captions": {
+    "figurePosition": "above",
+    "labelBold": true
+  },
+  "blockQuote": {
+    "leftIndent": 1.0
+  },
+  "toc": {
+    "depth": 2
+  },
+  "research": "docs/research/pedoman/kampus-undip-feb.md"
+}
