@@ -81,12 +81,15 @@ Public Function SK_SetupInputError(ByVal bodySizeText As String, ByVal headSizeT
 End Function
 
 Public Sub SK_ApplySetup(ByVal specJson As String)
-    Dim spec As Object
+    Dim spec As Object, prevSpec As String
     SK_InvalidateCaches
     Set spec = ParseJsonObject(specJson)
     If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
+    SyncUndoneSetup ActiveDocument
+    prevSpec = DocSpecText(ActiveDocument)
     SetDocSpec ActiveDocument, spec
     EnsureStyles ActiveDocument, True
+    MarkSetup ActiveDocument, prevSpec
     ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
     MidChapterNotice ApplyFootnoteNumbering(ActiveDocument)
 End Sub

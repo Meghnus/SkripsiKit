@@ -129,6 +129,7 @@ Private Sub UserForm_Initialize()
     Dim spec As Object, i As Long, p As Object, kinds As Variant, kind As String
     ApplyFormCaptions Me
     mLoading = True
+    SyncUndoneSetup ActiveDocument                  ' a Setup undone with Ctrl+Z: show the setup in force
     Set spec = GetDocSpec(ActiveDocument)
     Set p = GetDocProfile(ActiveDocument)
     kind = ProfileDocType(CStr(spec("base")))

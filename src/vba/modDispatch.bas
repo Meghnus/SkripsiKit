@@ -26,6 +26,7 @@ Public Sub SK_Run(ByVal actionId As String)
         Exit Sub
     End If
     If Not PreCheck(actionId) Then Exit Sub
+    If NeedsDocument(actionId) Then SyncUndoneSetup ActiveDocument   ' a Setup undone with Ctrl+Z
     gStep = "prepare"
     ' the EYD checker respects Track Changes and the field-code view and opens its own undo records
     If NeedsDocument(actionId) And Not IsEydAction(actionId) Then codesHidden = HideFieldCodes()   ' R36
@@ -353,7 +354,7 @@ End Sub
 ' Used by frmSetup: same ordering as SK_Run (styles first, then one undo record), errors reported via Notify.
 Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     Dim undoOpen As Boolean, lErrNum As Long, sErrDesc As String, codesHidden As Boolean
-    Dim spec As Object, wasOwn As Boolean, busyOn As Boolean, parked As Range
+    Dim spec As Object, wasOwn As Boolean, busyOn As Boolean, parked As Range, prevSpec As String
     On Error GoTo Fail
     codesHidden = HideFieldCodes()
     Set parked = ParkSelection()                              ' Setup makes chapter sections (footnotes)
@@ -362,11 +363,14 @@ Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     Set spec = ParseJsonObject(specJson)
     If spec Is Nothing Then Err.Raise 5, "SK_ApplySetup", "spec JSON tidak valid"
     If Not SetupSwitchOk(ActiveDocument, spec) Then GoTo Done      ' task 8a: numbered titles knowingly
+    SyncUndoneSetup ActiveDocument                                 ' the backup belongs to the setup in force
+    prevSpec = DocSpecText(ActiveDocument)
     wasOwn = OwnNumbering(ActiveDocument)
     SetDocSpec ActiveDocument, spec
     EnsureStyles ActiveDocument, True
     If wasOwn And Not OwnNumbering(ActiveDocument) Then RenumberTitles ActiveDocument   ' no "BAB I BAB I"
     undoOpen = BeginUndo("setup.open")
+    MarkSetup ActiveDocument, prevSpec                             ' Ctrl+Z brings the previous setup back
     ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
     MidChapterNotice ApplyFootnoteNumbering(ActiveDocument)  ' footnote.restart (modFootnotes)
     SK_ApplySetupSafe = True

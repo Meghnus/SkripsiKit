@@ -2,6 +2,8 @@ Attribute VB_Name = "modSettings"
 Option Explicit
 
 Public Const DOCVAR_SPEC As String = "SkripsiKit.Profile"
+Private Const SETUP_PREFIX As String = "SK_SETUP_"        ' Setup's bookmark and spec backup (MarkSetup)
+Private Const SETUP_NOW As String = "SK_SETUP"            ' the setup number DOCVAR_SPEC belongs to
 Private mSettings As Object
 Private mBroken As Boolean      ' settings.json could not be read: defaults in use, the file not yet rewritten
 ' Parse caches (Ruling R19). Cached objects are SHARED and must be treated as read-only.
@@ -327,6 +329,65 @@ Public Function GetDocSpec(ByVal doc As Document) As Object
     If Not spec.Exists("overrides") Then Set spec("overrides") = CreateObject("Scripting.Dictionary")
     Set GetDocSpec = spec
 End Function
+
+' ---------- Ctrl+Z after Setup Dokumen ----------
+'
+' Word's undo does not cover document variables, where the document keeps its setup (DOCVAR_SPEC): after
+' Ctrl+Z the page setup and footnote numbering of the undone Setup were back, the stored setup was not,
+' so the Setup form showed the undone choice and the next command applied it again. Each Setup therefore
+' also moves a bookmark inside its own undo record: setup n deletes SK_SETUP_<n-1> and adds SK_SETUP_<n>,
+' and the variable SK_SETUP_<k> keeps the spec of setup k ("-" = none yet; the one before setup n stays
+' as a one-step backup). Undo and Redo bring the bookmark of the setup in force back with the rest of
+' the record; SyncUndoneSetup, run before a command reads the setup, makes DOCVAR_SPEC follow it.
+
+Public Function DocSpecText(ByVal doc As Document) As String
+    DocSpecText = DocVar(doc, DOCVAR_SPEC)
+End Function
+
+' Inside Setup's undo record, after the new spec is stored; prevSpec = DocSpecText before it.
+Public Sub MarkSetup(ByVal doc As Document, ByVal prevSpec As String)
+    Dim n As Long, i As Long, nm As String, k As Long
+    n = Val(DocVar(doc, SETUP_NOW))
+    If Len(DocVar(doc, SETUP_PREFIX & n)) = 0 Then SetDocVar doc, SETUP_PREFIX & n, SpecOrNone(prevSpec)
+    If doc.Bookmarks.Exists(SETUP_PREFIX & n) Then doc.Bookmarks(SETUP_PREFIX & n).Delete
+    doc.Bookmarks.Add SETUP_PREFIX & (n + 1), doc.Range(0, 0)
+    SetDocVar doc, SETUP_PREFIX & (n + 1), SpecOrNone(DocVar(doc, DOCVAR_SPEC))
+    SetDocVar doc, SETUP_NOW, CStr(n + 1)
+    For i = doc.Variables.Count To 1 Step -1              ' older backups and an undone branch go
+        nm = doc.Variables(i).Name
+        If Left$(nm, Len(SETUP_PREFIX)) = SETUP_PREFIX Then
+            k = Val(Mid$(nm, Len(SETUP_PREFIX) + 1))
+            If k < n Or k > n + 1 Then doc.Variables(i).Delete
+        End If
+    Next i
+End Sub
+
+Private Function SpecOrNone(ByVal specText As String) As String
+    If Len(specText) = 0 Then SpecOrNone = "-" Else SpecOrNone = specText
+End Function
+
+' DOCVAR_SPEC back to the setup whose bookmark is in the document (after Ctrl+Z / Ctrl+Y of a Setup).
+' Cheap when nothing was undone: one variable, one bookmark lookup.
+Public Sub SyncUndoneSetup(ByVal doc As Document)
+    Dim n As Long, k As Long, bm As Bookmark, want As String, v As Variable
+    n = Val(DocVar(doc, SETUP_NOW))
+    If n = 0 Then Exit Sub
+    If doc.Bookmarks.Exists(SETUP_PREFIX & n) Then Exit Sub
+    For Each bm In doc.Bookmarks
+        If Left$(bm.Name, Len(SETUP_PREFIX)) = SETUP_PREFIX Then k = Val(Mid$(bm.Name, Len(SETUP_PREFIX) + 1))
+    Next bm
+    want = DocVar(doc, SETUP_PREFIX & k)
+    If Len(want) = 0 Then Exit Sub                        ' no backup of that setup: leave the document
+    If want = "-" Then
+        For Each v In doc.Variables
+            If v.Name = DOCVAR_SPEC Then v.Delete: Exit For
+        Next v
+    Else
+        SetDocVar doc, DOCVAR_SPEC, want
+    End If
+    SetDocVar doc, SETUP_NOW, CStr(k)
+    SK_InvalidateCaches
+End Sub
 
 Public Sub SetDocSpec(ByVal doc As Document, ByVal spec As Object)
     SK_InvalidateCaches

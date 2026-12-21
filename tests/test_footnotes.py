@@ -151,6 +151,20 @@ def test_commands_with_the_cursor_in_a_footnote(word, new_doc):
         assert word.Selection.StoryType == 2, action
 
 
+def test_undo_after_setup_brings_back_the_previous_setup(word, new_doc):
+    """Ctrl+Z after Setup Dokumen undid the page setup and the footnote numbering but not the setup the
+    document stores (Word does not undo document variables): the form showed the undone choice and the
+    next command applied it again. Now the stored setup follows the Undo."""
+    doc = chapters_with_notes(word, new_doc)
+    before = doc.Variables("SkripsiKit.Profile").Value
+    per = json.dumps({"base": "umum", "presets": {}, "overrides": {"footnote": {"restart": "perChapter"}}})
+    assert word.Run("SK_ApplySetupSafe", per) is True
+    doc.Undo()
+    run(word, "numbering.update")                           # Perbarui, the next SkripsiKit command
+    assert doc.Variables("SkripsiKit.Profile").Value == before
+    assert shown(doc) == ["1", "2", "3", "4"]
+
+
 def test_list_of_figures_stays_before_the_chapter_section(word, new_doc):
     """Per-chapter notes make BAB I a section at once, so "DAFTAR GAMBAR" just before it ends with the
     section break: the list goes under that title, not onto BAB I's first page."""
