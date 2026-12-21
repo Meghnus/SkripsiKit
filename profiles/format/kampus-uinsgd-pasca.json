@@ -23,5 +23,6 @@
   "toc": {
     "depth": 2
   },
+  "footnote": { "restart": "perChapter" },
   "research": "docs/research/pedoman/kampus-uinsgd-pasca.md"
 }

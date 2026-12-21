@@ -24,6 +24,8 @@
 | captions.numbering | sequential (dari contoh) | contoh hlm. 43-46, 64, 68 (PDF 58-61, 79, 83): "Tabel 1. Judul Tabel", "Tabel 2. Judul Tabel", "Gambar 1. Laporan Bulanan" |
 | captions.figurePosition | below (dari contoh) (warisan Umum, sama) | contoh hlm. 68 (PDF 83): judul gambar di bawah gambar |
 | table.size | 10 (dari contoh) | contoh hlm. 46 (PDF 61): isi tabel bertuliskan "Font 10" |
+| footnote.restart | continuous (sama dengan Umum, ditulis eksplisit) | hlm. 15 (PDF 28): "Nomor-nomor footnote disusun berurutan mulai nomor satu sampai nomor terakhir (nomor footnote pertama dalam bab berikutnya adalah lanjutan nomor footnote terakhir bab sebelumnya)" |
+| footnote.firstLineIndent | 1,5 cm | hlm. 15 (PDF 28): "Tiap-tiap footnote diketik berspasi satu dan dimulai sesudah 1,5 cm dari batas tepi kiri. Baris kedua dan seterusnya dari suatu footnote dimulai pada batas tepi kiri." |
 
 ## Ambigu dan pilihan
 
@@ -32,5 +34,5 @@
 
 ## Aturan tanpa kunci profil
 
-- Catatan kaki bernomor berurutan lintas bab, baris pertama menjorok 1,5 cm, spasi 1 (hlm. 14-15, PDF 27-28); pengulangan memakai Ibid./Op.cit./Loc.cit.
+- Catatan kaki: pengulangan memakai Ibid./Op.cit./Loc.cit. (hlm. 14-15, PDF 27-28); "Jarak antara tiap-tiap footnote adalah satu spasi" tidak dikonversi ke pt.
 - Daftar pustaka berjudul "Daftar Bacaan", urut abjad (hlm. 20, PDF 33).

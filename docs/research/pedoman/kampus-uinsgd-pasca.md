@@ -178,6 +178,7 @@ Perbedaan disertasi: minimal 200/250 halaman (hlm. 3); BAB II 30-35 hlm. (hlm. 1
 | bibliography.hanging | 10 ketukan (±2,1 cm) | tidak | 27 |
 | bibliography.spaceAfter | 1,5 spasi antar entri (satuan baris) | tidak | 27 |
 | footnote.lineSpacing | 1,0 | ya | 24 |
+| footnote.restart | perChapter ("tidak bersambung antara satu bab dengan bab yang lainnya") | ya | 24, 26 |
 | abstract.lineSpacing | 1,0 | ya | 15 |
 | toc.depth | 2 (bab + anak bab) | tidak | 16-17 |
 | pageNumbers.front.style | lowerRoman | ya | 22, 25 |
@@ -195,7 +196,7 @@ Tidak dipetakan karena pedoman tidak menyatakan: body.align, ukuran/tebal headin
 - Font Arab Decotype Naskh 16 + alternatif per prodi (hlm. 21); tidak ada kunci font skrip kedua.
 - Semua varian naskah bahasa Arab: penomoran suplemen awal huruf abiad (hlm. 25); BAB ditulis kata Arab (hlm. 26); judul sub bab digarisbawahi/miring (hlm. 29); nama pengarang daftar pustaka mulai margin kanan (hlm. 27); garis pemisah catatan kaki dari margin kanan (hlm. 23).
 - Transliterasi Arab-Latin SKB 1987 sebagai halaman wajib vii (hlm. 16, 53-59).
-- Catatan kaki: maks 3 per halaman, tidak boleh lanjut halaman, nomor superskrip tanpa titik pada ketukan ke-7, baris pertama menjorok (bukan hanging), garis pemisah 10 huruf vs 14 ketukan (KONFLIK) dengan jarak 2 spasi dari teks, penomoran ulang per bab (hlm. 22-24, 26).
+- Catatan kaki: maks 3 per halaman, tidak boleh lanjut halaman, nomor superskrip tanpa titik pada ketukan ke-7, baris pertama menjorok (bukan hanging), garis pemisah 10 huruf vs 14 ketukan (KONFLIK) dengan jarak 2 spasi dari teks (hlm. 22-24).
 - Larangan Ibid/Op.Cit/Loc.Cit + bentuk pendek nama belakang-judul pendek-halaman; gelar tidak dicantumkan (hlm. 24, 35).
 - Gaya sitasi Chicago 17th vs Turabian (KONFLIK) + kewajiban Zotero/Mendeley (hlm. 12, 19, 26, 35).
 - Aturan kutipan al-Qur'an/hadis/puisi dan istilah asing miring/garis bawah (hlm. 24, 25, 28, 30-32).
@@ -223,4 +224,4 @@ Sengaja tidak ditimpa (tetap nilai `umum`):
   nilai `umum` bila pedoman hanya menyebut ketukan (sama seperti kampus-uii-pai).
 - Jarak antarentri daftar pustaka "1,5 spasi": tetap `umum`, sama seperti keputusan kampus-ub-ft untuk kalimat yang sama.
 - Jarak footer "3 cm dari margin bawah": redaksi ambigu, tidak dipetakan.
-- Nomor catatan kaki diulang per bab (hlm. 24, 26): skema tidak punya kunci; pengguna mengaturnya di Word.
+- Nomor catatan kaki diulang per bab (hlm. 24, 26): footnote.restart = perChapter.

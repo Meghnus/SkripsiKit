@@ -22,5 +22,6 @@
   "numbering": {
     "preset": "huruf"
   },
+  "footnote": { "restart": "perChapter", "firstLineIndent": 1.27 },
   "research": "docs/research/pedoman/kampus-uinjkt-fsh.md"
 }

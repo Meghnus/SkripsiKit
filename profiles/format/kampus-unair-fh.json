@@ -22,5 +22,6 @@
   "bibliography": {
     "hanging": 1.02
   },
+  "footnote": { "restart": "continuous", "firstLineIndent": 1.5 },
   "research": "docs/research/pedoman/kampus-unair-fh.md"
 }

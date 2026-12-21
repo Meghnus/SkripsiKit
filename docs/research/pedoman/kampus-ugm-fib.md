@@ -85,5 +85,5 @@ Jawaban: paragraf isi mulai dari margin kiri, tidak sejajar dengan teks subjudul
 
 - Kutipan blok, hlm. 21: "Pengutipan langsung yang terdiri dari 3 (tiga) baris atau lebih ditempatkan di bawah badan teks dan diketik dengan spasi tunggal menjorok ke dalam dimulai pada ketukan ketujuh dengan disertai dalam kurung: nama akhir penulis, tahun, dan halaman." Kurang dari 3 baris: dalam teks dengan tanda petik.
 - Daftar rujukan, hlm. 12 (gaya nama-tahun, mis. "Genette, 1997:75" pada contoh hlm. 55; nama gaya tidak disebut): "Masing-masing sumber rujukan diketik dengan jarak 1 (satu) spasi." "Jarak antarsumber rujukan diketik dengan jarak 1,5 (satu setengah) spasi." "Baris pertama suatu sumber rujukan diketik dari garis tepi/margin tanpa indensi dan untuk baris berikutnya dengan indensi sebesar 1,27 cm." (hanging 1,27 cm).
-- Catatan kaki, hlm. 23: "Penomoran catatan kaki dimulai dengan angka 1 pada setiap bab baru." Ukuran dan spasi: tidak disebut.
+- Catatan kaki, hlm. 23: "Penomoran catatan kaki dimulai dengan angka 1 pada setiap bab baru." -> profil: footnote.restart = perChapter. Ukuran dan spasi: tidak disebut.
 - Sumber internet: alamat situs di sitasi, tautan lengkap beserta waktu akses di daftar rujukan (hlm. 21).

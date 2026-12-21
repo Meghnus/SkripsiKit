@@ -8,6 +8,7 @@
   "body": {
     "lineSpacing": 2
   },
+  "footnote": { "restart": "continuous" },
   "research": "docs/research/pedoman/kampus-undip-fh.md",
   "keywords": [
     "undip",

@@ -385,6 +385,24 @@ RESOLVED = [
     ("kampus-usu-feb", "body.lineSpacing", 2),                          # hlm. 8
     ("kampus-usu-feb", "page.headerDistance", 2.5),                     # hlm. 7
     ("kampus-usu-feb", "body.firstLineIndent", 1.25),                   # hlm. 15
+    # footnote numbering, indent and spacing (research notes cite the pages)
+    ("kampus-ugm-hukum", "footnote.restart", "perChapter"),              # PDF 11-12
+    ("kampus-ugm-hukum", "footnote.firstLineIndent", 1.0),              # PDF 12
+    ("kampus-undip-fh", "footnote.restart", "continuous"),              # PDF 22 (hlm. 15)
+    ("kampus-unair-fh", "footnote.restart", "continuous"),              # PDF 28 (hlm. 15)
+    ("kampus-unair-fh", "footnote.firstLineIndent", 1.5),               # PDF 28 (hlm. 15)
+    ("kampus-uinjkt-fdk", "footnote.restart", "perChapter"),            # PDF 57 (hlm. 42)
+    ("kampus-uinjkt-fsh", "footnote.restart", "perChapter"),            # PDF 74 (hlm. 63)
+    ("kampus-uinjkt-fsh", "footnote.firstLineIndent", 1.27),            # PDF 74 (hlm. 63)
+    ("kampus-uin-alauddin", "footnote.restart", "perChapter"),          # PDF 54-55 (hlm. 43-44)
+    ("kampus-uin-alauddin", "footnote.firstLineIndent", 1.25),          # PDF 47 (hlm. 36)
+    ("kampus-uin-alauddin", "footnote.spaceAfter", 6),                  # PDF 47 (hlm. 36)
+    ("kampus-uinraniry-ftk", "footnote.restart", "perChapter"),         # PDF 52 (hlm. 45)
+    ("kampus-uinraniry-ftk", "footnote.spaceAfter", 3),                 # PDF 52 (hlm. 45)
+    ("kampus-unj-fip", "footnote.restart", "perChapter"),               # PDF 37 (hlm. 26)
+    ("kampus-ugm-fib", "footnote.restart", "perChapter"),               # hlm. 23
+    ("kampus-uii-pai", "footnote.restart", "continuous"),               # hlm. 22
+    ("kampus-uinsgd-pasca", "footnote.restart", "perChapter"),          # hlm. 24, 26
     # one inherited (not overridden) value per profile
     ("kampus-ui", "body.size", 12), ("kampus-ipb", "body.font", "Times New Roman"),
     ("kampus-ugm-fib", "body.size", 12), ("kampus-upi", "body.lineSpacing", 1.5),
@@ -395,6 +413,17 @@ RESOLVED = [
     ("kampus-umbandung-fai", "body.lineSpacing", 1.5), ("kampus-uinsgd-pasca", "page.margin.left", 4),
     ("kampus-undip-feb", "page.margin.top", 4),
 ]
+
+
+@pytest.mark.parametrize("path", sorted((ROOT / "profiles" / "format").glob("*.json")), ids=lambda p: p.stem)
+def test_footnote_keys_shape(path):
+    """footnote.restart is one SyncFootnoteNumbers knows; indents (cm) and spacing (pt) are numbers >= 0."""
+    fn = json.loads(path.read_text(encoding="utf-8")).get("footnote", {})
+    assert fn.get("restart", "continuous") in {"continuous", "perChapter"}
+    for key in ("size", "lineSpacing", "firstLineIndent", "hanging", "spaceAfter"):
+        if key in fn:
+            assert isinstance(fn[key], (int, float)) and not isinstance(fn[key], bool) and fn[key] >= 0, key
+    assert set(fn) <= {"size", "lineSpacing", "restart", "firstLineIndent", "hanging", "spaceAfter"}
 
 
 def test_resolved_covers_every_profile():

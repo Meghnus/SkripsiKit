@@ -30,5 +30,6 @@
       "chapterFirstPage": "none"
     }
   },
+  "footnote": { "restart": "continuous" },
   "research": "docs/research/pedoman/kampus-uii-pai.md"
 }

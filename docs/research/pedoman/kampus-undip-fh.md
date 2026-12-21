@@ -17,6 +17,7 @@
 | numbering.chapterLabel | BAB + Romawi (warisan Umum, sama) | hlm. 9 (PDF 16): contoh sistematika "BAB I PENDAHULUAN" |
 | blockQuote.lineSpacing | 1 (warisan Umum, sama) | hlm. 14 (PDF 21): "lima baris atau lebih diketik dengan satu spasi" |
 | footnote.lineSpacing | 1 (warisan Umum, sama) | hlm. 15 (PDF 22): "Catatan kaki dibuat dengan jarak 1 spasi" |
+| footnote.restart | continuous (sama dengan Umum, ditulis eksplisit) | hlm. 15 (PDF 22): "Di dalam keseluruhan naskah, penomoran catatan kaki terus berlanjut sampai bab terakhir." |
 
 ## Ambigu dan pilihan
 
@@ -26,6 +27,6 @@
 ## Aturan tanpa kunci profil
 
 - Kutipan blok: baris pertama 7 ketukan, baris berikutnya 3 ketukan, tanpa tanda petik (hlm. 14, PDF 21).
-- Garis catatan kaki sekitar 7 ketukan, 3 spasi di bawah teks; nomor catatan kaki berlanjut sampai bab terakhir; gaya Chicago 17 full note (hlm. 15, PDF 22).
+- Garis catatan kaki sekitar 7 ketukan, 3 spasi di bawah teks; gaya Chicago 17 full note (hlm. 15, PDF 22). "jarak antara catatan kaki dengan yang lain diberi jarak 1 spasi" tidak dikonversi ke pt.
 - Warna sampul menurut bagian peminatan; minimal 60 halaman isi.
 - Posisi judul tabel/gambar, penomoran subbab, dan letak nomor halaman tidak diatur; warisan Umum.

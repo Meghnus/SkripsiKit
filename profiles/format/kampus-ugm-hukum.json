@@ -20,6 +20,7 @@
       "chapterFirstPage": "none"
     }
   },
+  "footnote": { "restart": "perChapter", "firstLineIndent": 1.0 },
   "research": "docs/research/pedoman/kampus-ugm-hukum.md",
   "keywords": [
     "ugm",

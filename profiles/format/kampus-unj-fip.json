@@ -23,5 +23,6 @@
   "numbering": {
     "preset": "huruf"
   },
+  "footnote": { "restart": "perChapter" },
   "research": "docs/research/pedoman/kampus-unj-fip.md"
 }

@@ -38,6 +38,9 @@
 | bibliography.spaceAfter | 6 pt (pedoman: spacing before 6 pt antarentri) | hlm. 36 (PDF 47) | "spacing before 6 pt" |
 | footnote.size | 10 | hlm. 36 (PDF 47) | "Jika dalam catatan kaki keterangan mencapai 2 (dua) baris atau lebih, maka jarak antara setiap ..." |
 | footnote.lineSpacing | 1 (exactly 12 pt) | hlm. 36 (PDF 47) | idem |
+| footnote.firstLineIndent | 1,25 cm | hlm. 36 (PDF 47) | "Baris pertama setiap nomor catatan kaki dimulai setelah 1,25 cm dari margin kiri untuk penulisan huruf Latin ... Baris kedua dan seterusnya tetap kembali ke margin kiri/kanan." |
+| footnote.spaceAfter | 6 pt (pedoman: spacing before 6 pt tiap catatan) | hlm. 36 (PDF 47) | "setiap catatan kaki diformat dengan spacing before 6 pt" |
+| footnote.restart | perChapter | hlm. 43-44 (PDF 54-55) | "Urutan penomoran bermula pada setiap awal bab (bukan kelanjutan nomor catatan kaki terakhir di bab sebelumnya)." |
 
 Baris catatan riset awal yang dibuang (kutipan tidak ada di pedoman, atau tidak ada kunci, atau sama dengan Umum tanpa dasar teks): page.orientation, captions.numbering, captions.figurePosition, captions.align (gambar), captions.lineSpacing, captions.labels.
 
@@ -46,21 +49,20 @@ Baris catatan riset awal yang dibuang (kutipan tidak ada di pedoman, atau tidak 
 - Spasi isi: pedoman menulis "exactly 24 pt" dan menyamakannya dengan "2 (dua) spasi" (hlm. 35, PDF 46). Profil belum punya kunci spasi exact, jadi dipetakan ke lineSpacing 2. Untuk Cambria 12, 2 spasi Word sedikit lebih renggang dari exactly 24 pt.
 - Abstrak "exactly 14 sampai dengan 16 pt" dipetakan ke 1,15; kutipan blok, daftar pustaka, dan catatan kaki "exactly 12 pt" dipetakan ke 1 spasi (warisan Umum).
 - Jarak header 2,7 cm dan footer 1,7 cm (hlm. 51, PDF 62) dipakai sebagai page.headerDistance / footerDistance.
-- Jarak antarentri daftar pustaka ditulis "spacing before 6 pt"; dipetakan ke bibliography.spaceAfter 6 pt (hasil visual sama).
+- Jarak antarentri daftar pustaka ditulis "spacing before 6 pt"; dipetakan ke bibliography.spaceAfter 6 pt (hasil visual sama). Catatan kaki "spacing before 6 pt" dipetakan dengan cara yang sama ke footnote.spaceAfter 6 pt.
 - Catatan riset awal memuat aturan judul tabel/gambar (Arial 10, nomor berurutan, gambar rata kiri-kanan). Kutipan itu tidak ada di pedoman ini (ternyata kutipan pedoman kampus lain) dan dibuang. Pedoman UIN Alauddin tidak mengatur caption, jadi caption mengikuti Umum.
 - Repositori 2024: satu skripsi FAH memakai Cambria 12 tetapi spasi sekitar 1,5; satu skripsi Kedokteran memakai exactly 24 pt tetapi Times New Roman dan kertas Letter. Pedoman 2023 tetap dipakai karena aturan tertulis lebih kuat dari praktik repositori.
 
 ## Aturan tanpa kunci profil
 
 - Judul tabel ditempatkan merapat ke sembir kiri di atas tabel (hlm. PDF 54, cetak 46); judul gambar di bawah gambar, rata kiri-kanan (hlm. PDF 56, cetak 48).
-- Setiap catatan kaki diformat spacing before 6 pt (hlm. PDF 47, cetak 36).
 - Satu halaman hanya satu muka, tidak timbal balik (hlm. PDF 46, cetak 35).
 - Judul bab berjarak 2 spasi (exactly 24 pt) dari nomor bab; jarak judul bab ke subbab 4 spasi (spacing before 12 pt); judul subbab ke teks 2 spasi (after 6 pt) (hlm. PDF 46, cetak 35).
 - Teks rata kiri-kanan tidak disebut eksplisit (warisi Umum); paragraf baru 1,25 cm (hlm. PDF 45, cetak 34).
 - Kutipan langsung <=3 baris di dalam teks dengan tanda petik; >3 baris seperti di atas; saduran 24 pt dengan catatan kaki (hlm. PDF 48-49, cetak 37-38).
 - Daftar pustaka: gaya Modern Humanities Research Association 3rd edition (footnote) untuk fakultas agama & Pascasarjana; American Psychological Association 7th edition (in-note) untuk fakultas umum (Sains dan Teknologi, Kedokteran dan Ilmu Kesehatan, Ekonomi dan Bisnis Islam) (hlm. PDF 44, cetak 33).
 - Daftar pustaka minimal 25 referensi untuk skripsi, sedikitnya 3 literatur berbahasa asing (hlm. PDF 57, cetak 46).
-- Catatan kaki: nomor superscript, baris pertama 1,25 cm dari margin kiri, baris berikutnya kembali ke margin kiri (hlm. PDF 47, cetak 36).
+- Catatan kaki: nomor superscript (hlm. PDF 47, cetak 36).
 - Tabel: tidak boleh dipenggal; lanjutan memakai "Lanjutan Tabel" + nomor; teks tabel 1 spasi; judul tabel tanpa satuan; posisi simetris, jarak 1 spasi dari teks (hlm. PDF 54, cetak 46).
 - Gambar: judul simetris, jarak 2 spasi dari teks; gambar lanskap pada kertas B4 dilipat; sumber dikutip di akhir judul (hlm. PDF 56, cetak 48).
 - Judul tabel/gambar memakai angka arab; format "Tabel 4." / "Gambar 3." (skripsi satu topik)  -  tanpa kurung dan diakhiri titik setelah nomor (hlm. PDF 53, 55; cetak 45, 47).

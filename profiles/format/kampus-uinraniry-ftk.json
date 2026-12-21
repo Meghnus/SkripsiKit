@@ -40,5 +40,6 @@
     "hanging": 1.26,
     "spaceAfter": 6
   },
+  "footnote": { "restart": "perChapter", "spaceAfter": 3 },
   "research": "docs/research/pedoman/kampus-uinraniry-ftk.md"
 }

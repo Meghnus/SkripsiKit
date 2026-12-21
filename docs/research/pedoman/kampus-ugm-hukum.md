@@ -24,6 +24,8 @@
 | blockQuote | 1 spasi, inden kiri 1 cm | PDF 11: "pada indentasi 1 cm dari batas tepi kiri ... dengan menggunakan spasi tunggal" |
 | footnote.lineSpacing | 1 (warisan Umum, sama) | PDF 9: "kecuali untuk kutipan, catatan kaki, tabel, keterangan gambar dan daftar pustaka diketik dengan jarak 1 spasi" |
 | bibliography.lineSpacing | 1 (warisan Umum, sama) | PDF 13: "Daftar pustaka ditulis dengan 1 (satu) spasi" |
+| footnote.restart | perChapter | PDF 11: "Nomor kutipan harus berurut sampai akhir bab."; PDF 12: "Catatan kaki diberi nomor urut sesuai dengan nomor kutipan" |
+| footnote.firstLineIndent | 1 cm | PDF 12: "Catatan kaki ditulis di bagian bawah halaman teks yang dimulai pada indentasi 1 cm dari batas tepi kiri." (dibaca seperti alinea baru PDF 9: baris pertama) |
 
 ## Ambigu dan pilihan
 
@@ -34,5 +36,5 @@
 ## Aturan tanpa kunci profil
 
 - Anak subbab run-in: mulai di inden 1 cm, diakhiri titik, kalimat menyambung (PDF 9).
-- Catatan kaki wajib untuk kutipan; garis pemisah 5 cm, nomor berurutan sampai akhir bab (PDF 11-13).
+- Catatan kaki wajib untuk kutipan; garis pemisah 5 cm; jarak 4 spasi dari teks (PDF 11-13).
 - Sampul manila merah; minimal 75 halaman.

@@ -38,6 +38,8 @@
 | captions.sourceSize | 10 | hlm. 45 (PDF 52) | "Keterangan sumber (jika ada) diketik di sudut kiri bawah, font 10 pt." |
 | footnote.size | 10 | hlm. 45 (PDF 52) | "Catatan kaki diketik 1 spasi, font Times New Roman 10 pt., indentation~special: 1,26 cm, footnote ..." |
 | footnote.lineSpacing | 1 | hlm. 45 (PDF 52) | idem |
+| footnote.spaceAfter | 3 pt | hlm. 45 (PDF 52) | "Jarak antara satu dan lain catatan kaki diberi nilai 3 pt., perhatikan menu Page Layout~spacing~after=3 pt." |
+| footnote.restart | perChapter | hlm. 45 (PDF 52) | "Penomoran referensi menggunakan angka Arab, pada setiap bab dimulai dari angka satu (tidak bersambung antar bab)." |
 | bibliography.lineSpacing | 1 | hlm. 47 (PDF 54) | "Menggunakan font Times New Roman 12 pt. dan jarak antar baris 1 spasi. Hanging indent dari tepi ..." |
 | bibliography.hanging | 1.26 | hlm. 47 (PDF 54) | "Hanging indent dari tepi margin kiri berjarak 1,26 cm" |
 | bibliography.spaceAfter | 6 | hlm. 47 (PDF 54) | "diberi jarak 6 pt. antar paragraf." |
@@ -56,10 +58,10 @@
 
 - Judul tabel di atas tabel, rata tengah, font Times New Roman 10 pt; keterangan sumber di kiri bawah, font 10 pt (hlm. 52/45).
 - Judul gambar di tengah bawah gambar, font Times New Roman 10 pt; jarak judul ke paragraf bawah 6 pt (hlm. 52/45).
-- Penomoran referensi/footnote: angka Arab, mulai dari 1 di setiap bab (tidak bersambung antarbab); pada kutipan langsung setelah titik dua (hlm. 52/45).
+- Nomor referensi pada kutipan langsung diterakan setelah titik dua (hlm. 52/45).
 - Kutipan langsung panjang > 5 baris: paragraf tersendiri, 1 spasi, indentasi 1,26 cm, tanpa first-line indent (hlm. 51/44); kutipan ayat/hadis/kitab mengikuti aturan kutipan langsung dengan terjemahan 1 spasi, indentasi 1,26 cm, Jarak after 6 pt (hlm. 52/45).
 - Skrip Arab memakai Traditional Arabic 16 pt, 1 spasi, after text 1,26 cm (hlm. 52/45).
-- Catatan kaki: 1 spasi, TNR 10 pt, indentasi khusus 1,26 cm, footnote separator 2,52 cm, jarak antarcatatan kaki 3 pt (hlm. 52/45).
+- Catatan kaki: "indentation~special: 1,26 cm" tidak menyebut first line atau hanging, jadi tidak dipetakan; footnote separator 2,52 cm (hlm. 52/45).
 - Daftar pustaka: urut alfabetis tanpa nomor urut; nama pengarang tanpa gelar; format transliterasi Arab; 1 spasi; hanging 1,26 cm; jarak 6 pt antarpustaka (hlm. 54/47); aturan penulisan rujukan mengikuti ketentuan catatan kaki (hlm. 54/47).
 - Abstrak: 5 komponen BPMRC (background, problem, method, result, conclusion); spasi tunggal; maks. 250-300 kata; kata kunci setelah identitas mahasiswa (hlm. 56/49).
 - Halaman awal: memakai angka Romawi mulai i, tengah bawah; halaman sampul luar hard cover biru muda, sampul dalam HVS (hlm. 55/48).

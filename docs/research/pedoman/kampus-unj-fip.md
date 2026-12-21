@@ -25,6 +25,7 @@
 | abstract.lineSpacing | 1 | PDF 26 (hlm. 15): "Abstrak diketik dengan jarak satu spasi" |
 | blockQuote.lineSpacing | 1 | PDF 32 (hlm. 21): "Teks kutipan diketik dalam spasi tunggal" |
 | blockQuote.leftIndent | 1,27 (ketukan ke-5) | PDF 32 (hlm. 21): "Pengetikan dibuat menjorok ke dalam dari teks dengan ketentuan dimulai pada ketukan ke-5 dari garis tepi sebelah kiri" |
+| footnote.restart | perChapter | PDF 37 (hlm. 26): "Catatan kaki pada setiap bab diberi nomor urut mulai dari angka 1." (sistem Turabian; sistem APA tidak memakai catatan kaki) |
 | footnote.lineSpacing | 1 | PDF 39 (hlm. 28): "Catatan kaki ditulis dalam satu spasi dan dimulai langsung dari pinggir halaman, atau dapat dimulai setelah beberapa ketukan dari pinggir halaman, ..." |
 | bibliography.lineSpacing | 1 | PDF 44 (hlm. 33): "Jarak antara baris satu dengan baris berikutnya adalah satu spasi." |
 | page.margin | atas 3, bawah 3, kiri 4, kanan 3 | PDF 23 (hlm. 12): "Margin kiri : 4 cm (1,57 inch) 4. Margin kanan : 3 cm (1,18 inch) 5. Margin atas : 3 cm" |

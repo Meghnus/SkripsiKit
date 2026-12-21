@@ -24,7 +24,8 @@
 | blockQuote.lineSpacing | 1 | PDF 66 (hlm. 55): "Untuk kutipan yang panjangnya lima baris atau lebih: ... c) Jarak pengetikan satu spasi" |
 | blockQuote (indentasi) | baris pertama 1,27 cm; baris kedua dst 0,5 cm (tidak dapat diwakili satu nilai `leftIndent`) | PDF 66 (hlm. 55): "Baris pertama diberi indentasi 1.27 cm dari margin kiri, dan baris kedua serta seterusnya diberi indentasi 0.5 cm" |
 | footnote.lineSpacing | 1 | PDF 74 (hlm. 63): "Penulisan teks dalam satu catatan kaki berjarak satu spasi." |
-| footnote (indentasi) | baris pertama 1,27 cm, baris berikutnya margin kiri; jarak antar catatan 2 spasi | PDF 74 (hlm. 63): "Jarak antara satu catatan kaki dengan catatan kaki lainnya adalah dua spasi." |
+| footnote.firstLineIndent | 1,27 cm | PDF 74 (hlm. 63): "Penulisan baris pertama dari catatan kali diberi indentasi 1.27 cm dari margin kiri, baris kedua dan seterusnya berada pada margin kiri." |
+| footnote.restart | perChapter | PDF 74 (hlm. 63): "Penomoran catatan kaki diurutkan pada setiap bab, jika bab berganti maka nomor catatan kaki harus dimulai dari satu kembali." |
 | bibliography.lineSpacing | 1 | PDF 60 (hlm. 49): "Jarak pengetikan dalam satu sumber adalah 1 (satu) spasi, dan jarak ketikan antara satu sumber dengan sumber yang lain adalah 2 (dua) spasi" |
 | bibliography.hanging | 1,27 | PDF 60 (hlm. 49): "Baris kedua dan seterusnya diberi indentasi 1.27 cm dari margin kiri" |
 | abstract (format lain) | 200-450 kata; abstrak hanya teks, kata kunci, tanpa acuan pustaka/gambar/tabel | PDF 30 (hlm. 19): "Abstrak hanya memuat teks, dan kata kunci, serta tidak perlu ada acuan pustaka, gambar, dan tabel." |
@@ -39,6 +40,7 @@
 ## Aturan tanpa kunci profil
 
 - Naskah dicetak hanya satu muka halaman kertas (hlm. 13 / PDF 24).
+- Jarak antarcatatan kaki "dua spasi" (PDF 74, hlm. 63) tidak dikonversi ke pt; footnote.spaceAfter tetap 0.
 
 ## Nilai yang tidak dipakai
 

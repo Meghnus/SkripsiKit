@@ -13,6 +13,7 @@
     "numbering": "sequential",
     "figurePosition": "above"
   },
+  "footnote": { "restart": "perChapter" },
   "research": "docs/research/pedoman/kampus-ugm-fib.md",
   "headings": {
     "2": {
