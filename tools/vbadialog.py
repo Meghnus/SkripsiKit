@@ -19,6 +19,13 @@ DIALOG_CLASS = "#32770"
 MODAL_CLASSES = ("ThunderDFrame", "bosa_sdm_msword", "NUIDialog")
 
 
+def close_message(cls: str) -> tuple[int, int]:
+    """(message, wParam) that closes a window of this class: WM_SYSCOMMAND SC_CLOSE (the close box, Alt+F4)
+    for a VBA UserForm, WM_CLOSE for the others. WM_CLOSE posted straight to UserForms twice makes Word
+    crash when it exits (VBE7.DLL+0x2c8c2d, 2026-12-22), also with an empty form without any code of ours."""
+    return (0x0112, 0xF060) if cls == "ThunderDFrame" else (0x0010, 0)
+
+
 def is_vba_dialog(title: str, cls: str) -> bool:
     """Pure matcher: the VBA host window by title, a modal window class, other modals by title plus
     dialog class."""
@@ -119,7 +126,7 @@ class DialogWatchdog:
             try:
                 if buttons:
                     win32gui.PostMessage(buttons[0], win32con.BM_CLICK, 0, 0)
-                win32gui.PostMessage(hwnd, win32con.WM_CLOSE, 0, 0)
+                win32gui.PostMessage(hwnd, *close_message(win32gui.GetClassName(hwnd)), 0)
             except Exception:
                 pass
             if self.kill:
