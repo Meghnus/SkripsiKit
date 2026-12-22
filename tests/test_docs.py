@@ -1,5 +1,6 @@
 """The user guide must match the shipped behaviour: shortcut tables are generated from the key
 profiles, campus list from the format profiles, and the known limitations must be documented."""
+import html
 import json
 import re
 import sys
@@ -8,6 +9,7 @@ from conftest import ROOT
 
 sys.path.insert(0, str(ROOT / "tools"))
 import gen_docs  # noqa: E402
+import gen_site_pages  # noqa: E402
 
 PANDUAN = ROOT / "docs" / "panduan"
 
@@ -83,13 +85,35 @@ def test_site_lists_every_campus_profile():
         mark = f' <small class="skk-bukti">terbukti di {pr["theses"]} skripsi {pr["years"]}</small>' if pr else ""
         rp = d.get("repoPractice")
         mark += f' <small class="skk-praktik">praktik repositori {rp["theses"]} skripsi</small>' if rp else ""
-        assert f'<li data-k="{" ".join(d["keywords"])}">{d["name"]}{mark}</li>' in ul, p.stem
+        link = f'<a href="pedoman/{p.stem.removeprefix("kampus-")}.html">{d["name"]}</a>'
+        assert f'<li data-k="{" ".join(d["keywords"])}">{link}{mark}</li>' in ul, p.stem
     assert ul.count('class="skk-bukti"') == sum("practice" in json.loads(p.read_text(encoding="utf-8")) for p in files)
     assert "terbukti di N skripsi" in site and "repositori resmi" in site      # the mark is explained
     assert ul.count('class="skk-praktik"') == sum("repoPractice" in json.loads(p.read_text(encoding="utf-8"))
                                                    for p in files)
     assert "praktik repositori N skripsi" in site and "Ikuti praktik repositori" in site
     assert f"salah satu dari {len(files)} pedoman kampus" in site
+
+
+def test_every_campus_has_a_page_with_the_applied_values():
+    """docs/pedoman (tools/gen_site_pages.py): one page per profile, no leftovers, showing the resolved values."""
+    raw = {d["id"]: d for d in (json.loads(p.read_text(encoding="utf-8"))
+                                for p in (ROOT / "profiles" / "format").glob("*.json"))}
+    campus = {i.removeprefix("kampus-") for i in raw if i.startswith("kampus-")}
+    pages = {p.stem: p.read_text(encoding="utf-8") for p in (ROOT / "docs" / "pedoman").glob("*.html")}
+    assert set(pages) == campus
+    sitemap = (ROOT / "docs" / "sitemap.xml").read_text(encoding="utf-8")
+    for name, text in pages.items():
+        d = raw[f"kampus-{name}"]
+        for _, lines in gen_site_pages.rows(gen_site_pages.resolve(d["id"], raw)):
+            for label, value in lines:
+                row = f'<tr><th scope="row">{html.escape(label)}</th><td>{html.escape(value)}</td></tr>'
+                assert row in text, f"{name}: {label} (run: python tools/gen_site_list.py)"
+        assert html.escape(d["source"]) in text and "bukan situs resmi" in text
+        assert ("Ikuti praktik repositori" in text) == ("repoPractice" in d)
+        assert f"/pedoman/{name}.html</loc>" in sitemap
+    assert "atas 4, bawah 3, kiri 4, kanan 3 cm" in pages["undip-feb"]
+    assert "BAB I → 1.1 → 1.1.1" in pages["undip-feb"] and "BAB I → A. → 1. → a." in pages["uny"]
 
 
 def test_limitations_and_safety_notes_documented():

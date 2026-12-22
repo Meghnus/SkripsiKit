@@ -1,0 +1,29 @@
+/* Campus pages (docs/pedoman, tools/gen_site_pages.py): the paper sheet of the landing page. */
+*{box-sizing:border-box}
+body{margin:0;background:#142c52;color:#1b1e22;font:17px/1.55 "Times New Roman",Tinos,"Liberation Serif",Times,serif}
+a{color:#1d4d93;text-underline-offset:3px}
+a:focus-visible{outline:3px solid #fcbd1d;outline-offset:3px;border-radius:4px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:794px;margin:0 auto;padding:18px 16px}
+header a{color:#c4d2e8;text-decoration:none;padding:10px 2px}
+header a:hover{color:#fff}
+header .mark{color:#fff;font-size:22px;font-weight:700}
+nav{display:flex;gap:22px;font:15px system-ui,"Segoe UI",sans-serif}
+main{background:#fff;max-width:794px;margin:0 auto;padding:clamp(28px,7vw,72px) clamp(18px,8vw,88px)}
+h1{font-size:clamp(25px,5vw,34px);line-height:1.2;margin:0 0 .3em;text-wrap:balance}
+h2{font-size:19px;margin:1.8em 0 .4em}
+p{margin:0 0 .8em}
+.full{color:#4a525c;margin-bottom:1.4em}
+table{width:100%;border-collapse:collapse;margin:1.2em 0;border-top:2px solid #1b1e22;border-bottom:2px solid #1b1e22;line-height:1.4}
+th,td{text-align:left;vertical-align:top;padding:6px 8px}
+th[scope=row]{font-weight:400;width:36%;color:#4a525c}
+.g th{padding-top:16px;border-bottom:1px solid #b4c0d0}
+ol,ul{margin:0 0 1em;padding-left:1.5em}
+li{margin:.25em 0}
+.note{background:#f1f5fa;padding:12px 14px;font-size:16px}
+.get{margin:1.2em 0}
+.get a{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:6px;background:#fcbd1d;color:#142c52;font:700 17px system-ui,"Segoe UI",sans-serif;text-decoration:none}
+.get a:hover{background:#ffd45e}
+.small{font-size:15px;color:#4a525c}
+footer{text-align:center;color:#aebdd5;font:14px/1.6 system-ui,"Segoe UI",sans-serif;padding:24px 16px 36px}
+footer a{color:#c4d2e8}
+@media (max-width:520px){.get a{width:100%;justify-content:center}}

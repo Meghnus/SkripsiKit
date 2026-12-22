@@ -95,6 +95,8 @@ html,body{margin:0;background:#142c52}
 .skk-pedoman{list-style:none;margin:.4em 0 0;padding:0;columns:2 260px;column-gap:28px}
 .skk-pedoman li{break-inside:avoid;padding:2px 0;text-indent:0}
 .skk-pedoman li[hidden]{display:none}
+.skk-pedoman a{text-decoration-color:#b4c0d0;text-underline-offset:3px}
+.skk-pedoman a:hover{color:#1d4d93}
 .skk-bukti,.skk-praktik{font-size:13px;color:var(--ink-soft);font-style:italic;white-space:nowrap;margin-left:.3em}
 .skk-sheet p.skk-find-note{text-indent:0;text-align:left;font-size:14px;line-height:1.5;color:var(--ink-soft);margin:.2em 0 .5em;max-width:620px}
 .skk-find-none{text-indent:0;color:var(--ink-soft);font-style:italic}
@@ -391,87 +393,88 @@ html,body{margin:0;background:#142c52}
       <p>Profil <b>Umum</b> memakai nilai yang paling banyak dipakai pedoman skripsi. Bila pedoman tidak mengatur sesuatu, misalnya jarak judul ke teks, SkripsiKit mengikuti spasi dokumen, bukan mengarang angka sendiri.</p>
       <h3 class="skk-sub"><span>4.1</span><span>Pedoman kampus</span></h3>
       <div class="skk-find"><label for="skk-find-q">Cari kampus, fakultas, atau kota</label><input id="skk-find-q" type="search" autocomplete="off" placeholder="mis. undip ekonomi, bandung" aria-controls="skk-pedoman"></div>
+      <p class="skk-find-note">Klik nama kampus untuk melihat margin, huruf, spasi, dan aturan lainnya.</p>
       <p class="skk-find-note">Tanda <i>terbukti di N skripsi</i> berarti profil itu sudah kami ukur pada sedikitnya 10 skripsi yang terbit di repositori resmi kampusnya: kertas, margin, huruf, spasi, judul bab dan subbab, caption, dan nomor halaman, masing-masing cocok pada sedikitnya 90% di antaranya. Tanda <i>praktik repositori N skripsi</i> berarti skripsi yang disahkan di kampus itu konsisten berbeda dari pedoman tertulisnya; Setup Dokumen lalu menawarkan pilihan <b>Ikuti praktik repositori</b>, sedangkan bawaannya tetap pedoman.</p>
       <!-- one <li> per profile: visible name, data-k = the profile's keywords (lowercase, space-separated) -->
       <ul class="skk-pedoman" id="skk-pedoman">
-        <li data-k="atma jaya atmajaya unika katolik fbis bisnis inovasi sosial feb ekonomi jakarta">Atma Jaya - Fakultas Bisnis dan Inovasi Sosial</li>
-        <li data-k="binus bina nusantara akuntansi jakarta">BINUS University - Akuntansi</li>
-        <li data-k="gunadarma ug fe feb ekonomi akuntansi manajemen depok jakarta">Gunadarma - Fakultas Ekonomi</li>
-        <li data-k="gunadarma ug fikom ilmu komunikasi depok jakarta">Gunadarma - Fakultas Ilmu Komunikasi</li>
-        <li data-k="its institut teknologi sepuluh nopember surabaya">Institut Teknologi Sepuluh Nopember (pedoman universitas)</li>
-        <li data-k="ipb institut pertanian bogor">IPB University (pedoman universitas)</li>
-        <li data-k="mercu buana umb mercubuana jakarta">Mercu Buana (pedoman universitas)</li>
-        <li data-k="telkom telu tel-u feb ekonomi bisnis bandung">Telkom University - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="telkom telu tel-u fkb komunikasi bisnis administrasi adbis bandung">Telkom University - FKB Prodi Administrasi Bisnis</li>
-        <li data-k="trisakti usakti feb ekonomi bisnis jakarta">Trisakti - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="uad ahmad dahlan fh hukum yogyakarta jogja">UAD - Fakultas Hukum</li>
-        <li data-k="uad ahmad dahlan feb ekonomi bisnis akuntansi yogyakarta jogja">UAD - FEB Prodi Akuntansi</li>
-        <li data-k="uad ahmad dahlan fti teknologi industri informatika yogyakarta jogja">UAD - FTI Prodi Informatika</li>
-        <li data-k="ub brawijaya fh hukum ilmu malang">UB - Fakultas Hukum</li>
-        <li data-k="ub brawijaya filkom ilmu komputer informatika malang">UB - Fakultas Ilmu Komputer</li>
-        <li data-k="ub brawijaya feb ekonomi bisnis kewirausahaan malang">UB - FEB Prodi Kewirausahaan</li>
-        <li data-k="ugm gadjah mada feb ekonomika ekonomi bisnis yogyakarta jogja">UGM - Fakultas Ekonomika dan Bisnis</li>
-        <li data-k="ugm gadjah mada fib ilmu budaya yogyakarta jogja">UGM - Fakultas Ilmu Budaya</li>
-        <li data-k="ugm gadjah mada psikologi yogyakarta jogja">UGM - Fakultas Psikologi</li>
-        <li data-k="ugm gadjah mada fh hukum sarjana yogyakarta jogja">UGM - FH Prodi Sarjana Hukum</li>
-        <li data-k="uii universitas islam indonesia fiai pai pendidikan agama yogyakarta jogja">UII - Pendidikan Agama Islam</li>
-        <li data-k="uin alauddin uinam islam negeri makassar">UIN Alauddin Makassar (pedoman universitas)</li>
-        <li data-k="uin ar-raniry raniry ftk tarbiyah keguruan banda aceh">UIN Ar-Raniry - Fakultas Tarbiyah dan Keguruan</li>
-        <li data-k="uin jakarta syarif hidayatullah uinjkt fdk fdikom dakwah komunikasi ciputat">UIN Jakarta - Fakultas Dakwah dan Ilmu Komunikasi</li>
-        <li data-k="uin jakarta syarif hidayatullah uinjkt psikologi fpsi ciputat">UIN Jakarta - Fakultas Psikologi</li>
-        <li data-k="uin jakarta syarif hidayatullah uinjkt fsh syariah hukum ciputat">UIN Jakarta - Fakultas Syariah dan Hukum</li>
-        <li data-k="uin malang maliki maulana malik ibrahim fe ekonomi manajemen akuntansi perbankan">UIN Malang - Fakultas Ekonomi</li>
-        <li data-k="uin malang maliki maulana malik ibrahim fitk tarbiyah keguruan pendidikan pai pgmi">UIN Malang - Fakultas Ilmu Tarbiyah dan Keguruan</li>
-        <li data-k="uin malang maliki maulana malik ibrahim syariah hukum keluarga ekonomi">UIN Malang - Fakultas Syariah</li>
-        <li data-k="uin sgd sunan gunung djati pascasarjana tesis disertasi bandung">UIN Sunan Gunung Djati Bandung - Pascasarjana</li>
-        <li data-k="uin suka sunan kalijaga ftik pai pendidikan agama islam yogyakarta jogja">UIN Sunan Kalijaga - Pendidikan Agama Islam</li>
-        <li data-k="uinsa uin sunan ampel surabaya fst sains teknologi">UINSA - Fakultas Sains dan Teknologi</li>
-        <li data-k="uinsa uin sunan ampel surabaya ftk tarbiyah keguruan pendidikan ipa pipa">UINSA - FTK Prodi Pendidikan IPA</li>
-        <li data-k="ulm lambung mangkurat feb ekonomi bisnis banjarmasin">ULM - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="um universitas negeri malang ppki">UM (pedoman universitas)</li>
-        <li data-k="umm muhammadiyah malang feb ekonomi bisnis manajemen akuntansi">UMM - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="ums muhammadiyah surakarta solo feb ekonomi bisnis manajemen">UMS - FEB Prodi Manajemen</li>
-        <li data-k="umy muhammadiyah yogyakarta jogja feb ekonomi bisnis">UMY - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="unair airlangga fh hukum surabaya">UNAIR - Fakultas Hukum</li>
-        <li data-k="unair airlangga fisip sosial politik komunikasi surabaya">UNAIR - Fakultas Ilmu Sosial dan Ilmu Politik</li>
-        <li data-k="unair airlangga fst sains teknologi surabaya">UNAIR - Fakultas Sains dan Teknologi</li>
-        <li data-k="unand andalas feb ekonomi bisnis padang">UNAND - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="unand andalas fh hukum padang">UNAND - Fakultas Hukum</li>
-        <li data-k="undip diponegoro feb ekonomika ekonomi bisnis semarang">UNDIP - Fakultas Ekonomika dan Bisnis</li>
-        <li data-k="undip diponegoro fisip sosial politik semarang">UNDIP - Fakultas Ilmu Sosial dan Ilmu Politik</li>
-        <li data-k="undip diponegoro fpik perikanan kelautan semarang">UNDIP - Fakultas Perikanan dan Ilmu Kelautan</li>
-        <li data-k="undip diponegoro fh hukum sarjana semarang">UNDIP - FH Prodi Sarjana Hukum</li>
-        <li data-k="undip diponegoro ft teknik komputer tekkom semarang">UNDIP - FT Prodi Teknik Komputer</li>
-        <li data-k="unej universitas jember">UNEJ (pedoman universitas)</li>
-        <li data-k="unesa universitas negeri surabaya">UNESA (pedoman universitas)</li>
-        <li data-k="unhas hasanuddin makassar">UNHAS (pedoman universitas)</li>
-        <li data-k="unila lampung bandar">UNILA (pedoman universitas)</li>
-        <li data-k="unimed negeri medan fip ilmu pendidikan">UNIMED - Fakultas Ilmu Pendidikan <small class="skk-praktik">praktik repositori 12 skripsi</small></li>
-        <li data-k="unisba islam bandung feb ekonomi bisnis akuntansi">UNISBA - FEB Prodi Akuntansi</li>
-        <li data-k="ub brawijaya ft teknik malang">Universitas Brawijaya - Fakultas Teknik</li>
-        <li data-k="ui universitas indonesia depok jakarta">Universitas Indonesia (pedoman universitas)</li>
-        <li data-k="umb muhammadiyah fai agama islam bandung">Universitas Muhammadiyah Bandung - Fakultas Agama Islam</li>
-        <li data-k="upi universitas pendidikan indonesia bandung">Universitas Pendidikan Indonesia (pedoman universitas)</li>
-        <li data-k="unj negeri jakarta fip ilmu pendidikan pgsd rawamangun">UNJ - Fakultas Ilmu Pendidikan</li>
-        <li data-k="unj negeri jakarta ft teknik rawamangun">UNJ - Fakultas Teknik</li>
-        <li data-k="unm negeri makassar">UNM (pedoman universitas)</li>
-        <li data-k="unmul mulawarman fisip sosial politik samarinda">UNMUL - Fakultas Ilmu Sosial dan Ilmu Politik</li>
-        <li data-k="unnes negeri semarang">UNNES (pedoman universitas)</li>
-        <li data-k="unp negeri padang">UNP (pedoman universitas)</li>
-        <li data-k="unpad padjadjaran universitas bandung jatinangor">UNPAD (pedoman universitas)</li>
-        <li data-k="unpad padjadjaran fisip sosial politik bandung jatinangor">UNPAD - Fakultas Ilmu Sosial dan Ilmu Politik</li>
-        <li data-k="unri riau feb ekonomi bisnis pekanbaru">UNRI - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="unri riau fisip sosial politik pekanbaru">UNRI - Fakultas Ilmu Sosial dan Ilmu Politik</li>
-        <li data-k="uns sebelas maret fkip keguruan pendidikan surakarta solo">UNS - Fakultas Keguruan dan Ilmu Pendidikan</li>
-        <li data-k="uns sebelas maret fatisda teknologi informasi sains data surakarta solo">UNS - Fakultas Teknologi Informasi dan Sains Data</li>
-        <li data-k="unsrat sam ratulangi fpik perikanan kelautan manado">UNSRAT - Fakultas Perikanan dan Ilmu Kelautan</li>
-        <li data-k="untan tanjungpura feb ekonomi bisnis pontianak">UNTAN - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="untan tanjungpura feb ekonomi pembangunan ep iesp artikel pontianak">UNTAN - FEB Prodi Ekonomi Pembangunan</li>
-        <li data-k="unud udayana fisip sosial politik denpasar bali">UNUD - Fakultas Ilmu Sosial dan Ilmu Politik</li>
-        <li data-k="uny negeri yogyakarta jogja">UNY (pedoman universitas)</li>
-        <li data-k="upn upnvj veteran jakarta feb ekonomi bisnis pondok labu">UPN Veteran Jakarta - Fakultas Ekonomi dan Bisnis</li>
-        <li data-k="upn upnvjt upnjatim veteran jawa timur feb ekonomi akuntansi surabaya">UPN Veteran Jawa Timur - FEB Prodi Akuntansi</li>
-        <li data-k="usu sumatera utara feb ekonomi bisnis manajemen medan">USU - FEB Prodi Manajemen</li>
+        <li data-k="atma jaya atmajaya unika katolik fbis bisnis inovasi sosial feb ekonomi jakarta"><a href="pedoman/atmajaya-fbis.html">Atma Jaya - Fakultas Bisnis dan Inovasi Sosial</a></li>
+        <li data-k="binus bina nusantara akuntansi jakarta"><a href="pedoman/binus.html">BINUS University - Akuntansi</a></li>
+        <li data-k="gunadarma ug fe feb ekonomi akuntansi manajemen depok jakarta"><a href="pedoman/gunadarma-feb.html">Gunadarma - Fakultas Ekonomi</a></li>
+        <li data-k="gunadarma ug fikom ilmu komunikasi depok jakarta"><a href="pedoman/gunadarma-fikom.html">Gunadarma - Fakultas Ilmu Komunikasi</a></li>
+        <li data-k="its institut teknologi sepuluh nopember surabaya"><a href="pedoman/its.html">Institut Teknologi Sepuluh Nopember (pedoman universitas)</a></li>
+        <li data-k="ipb institut pertanian bogor"><a href="pedoman/ipb.html">IPB University (pedoman universitas)</a></li>
+        <li data-k="mercu buana umb mercubuana jakarta"><a href="pedoman/mercubuana.html">Mercu Buana (pedoman universitas)</a></li>
+        <li data-k="telkom telu tel-u feb ekonomi bisnis bandung"><a href="pedoman/telkom-feb.html">Telkom University - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="telkom telu tel-u fkb komunikasi bisnis administrasi adbis bandung"><a href="pedoman/telkom-fkb.html">Telkom University - FKB Prodi Administrasi Bisnis</a></li>
+        <li data-k="trisakti usakti feb ekonomi bisnis jakarta"><a href="pedoman/trisakti-feb.html">Trisakti - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="uad ahmad dahlan fh hukum yogyakarta jogja"><a href="pedoman/uad-fh.html">UAD - Fakultas Hukum</a></li>
+        <li data-k="uad ahmad dahlan feb ekonomi bisnis akuntansi yogyakarta jogja"><a href="pedoman/uad-feb-akuntansi.html">UAD - FEB Prodi Akuntansi</a></li>
+        <li data-k="uad ahmad dahlan fti teknologi industri informatika yogyakarta jogja"><a href="pedoman/uad-fti-informatika.html">UAD - FTI Prodi Informatika</a></li>
+        <li data-k="ub brawijaya fh hukum ilmu malang"><a href="pedoman/ub-fh.html">UB - Fakultas Hukum</a></li>
+        <li data-k="ub brawijaya filkom ilmu komputer informatika malang"><a href="pedoman/ub-filkom.html">UB - Fakultas Ilmu Komputer</a></li>
+        <li data-k="ub brawijaya feb ekonomi bisnis kewirausahaan malang"><a href="pedoman/ub-feb.html">UB - FEB Prodi Kewirausahaan</a></li>
+        <li data-k="ugm gadjah mada feb ekonomika ekonomi bisnis yogyakarta jogja"><a href="pedoman/ugm-feb.html">UGM - Fakultas Ekonomika dan Bisnis</a></li>
+        <li data-k="ugm gadjah mada fib ilmu budaya yogyakarta jogja"><a href="pedoman/ugm-fib.html">UGM - Fakultas Ilmu Budaya</a></li>
+        <li data-k="ugm gadjah mada psikologi yogyakarta jogja"><a href="pedoman/ugm-psikologi.html">UGM - Fakultas Psikologi</a></li>
+        <li data-k="ugm gadjah mada fh hukum sarjana yogyakarta jogja"><a href="pedoman/ugm-hukum.html">UGM - FH Prodi Sarjana Hukum</a></li>
+        <li data-k="uii universitas islam indonesia fiai pai pendidikan agama yogyakarta jogja"><a href="pedoman/uii-pai.html">UII - Pendidikan Agama Islam</a></li>
+        <li data-k="uin alauddin uinam islam negeri makassar"><a href="pedoman/uin-alauddin.html">UIN Alauddin Makassar (pedoman universitas)</a></li>
+        <li data-k="uin ar-raniry raniry ftk tarbiyah keguruan banda aceh"><a href="pedoman/uinraniry-ftk.html">UIN Ar-Raniry - Fakultas Tarbiyah dan Keguruan</a></li>
+        <li data-k="uin jakarta syarif hidayatullah uinjkt fdk fdikom dakwah komunikasi ciputat"><a href="pedoman/uinjkt-fdk.html">UIN Jakarta - Fakultas Dakwah dan Ilmu Komunikasi</a></li>
+        <li data-k="uin jakarta syarif hidayatullah uinjkt psikologi fpsi ciputat"><a href="pedoman/uinjkt-psikologi.html">UIN Jakarta - Fakultas Psikologi</a></li>
+        <li data-k="uin jakarta syarif hidayatullah uinjkt fsh syariah hukum ciputat"><a href="pedoman/uinjkt-fsh.html">UIN Jakarta - Fakultas Syariah dan Hukum</a></li>
+        <li data-k="uin malang maliki maulana malik ibrahim fe ekonomi manajemen akuntansi perbankan"><a href="pedoman/uinmalang-fe.html">UIN Malang - Fakultas Ekonomi</a></li>
+        <li data-k="uin malang maliki maulana malik ibrahim fitk tarbiyah keguruan pendidikan pai pgmi"><a href="pedoman/uinmalang-fitk.html">UIN Malang - Fakultas Ilmu Tarbiyah dan Keguruan</a></li>
+        <li data-k="uin malang maliki maulana malik ibrahim syariah hukum keluarga ekonomi"><a href="pedoman/uinmalang-syariah.html">UIN Malang - Fakultas Syariah</a></li>
+        <li data-k="uin sgd sunan gunung djati pascasarjana tesis disertasi bandung"><a href="pedoman/uinsgd-pasca.html">UIN Sunan Gunung Djati Bandung - Pascasarjana</a></li>
+        <li data-k="uin suka sunan kalijaga ftik pai pendidikan agama islam yogyakarta jogja"><a href="pedoman/uinsuka-pai.html">UIN Sunan Kalijaga - Pendidikan Agama Islam</a></li>
+        <li data-k="uinsa uin sunan ampel surabaya fst sains teknologi"><a href="pedoman/uinsa-fst.html">UINSA - Fakultas Sains dan Teknologi</a></li>
+        <li data-k="uinsa uin sunan ampel surabaya ftk tarbiyah keguruan pendidikan ipa pipa"><a href="pedoman/uinsa-pipa.html">UINSA - FTK Prodi Pendidikan IPA</a></li>
+        <li data-k="ulm lambung mangkurat feb ekonomi bisnis banjarmasin"><a href="pedoman/ulm-feb.html">ULM - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="um universitas negeri malang ppki"><a href="pedoman/um.html">UM (pedoman universitas)</a></li>
+        <li data-k="umm muhammadiyah malang feb ekonomi bisnis manajemen akuntansi"><a href="pedoman/umm-feb.html">UMM - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="ums muhammadiyah surakarta solo feb ekonomi bisnis manajemen"><a href="pedoman/ums-feb.html">UMS - FEB Prodi Manajemen</a></li>
+        <li data-k="umy muhammadiyah yogyakarta jogja feb ekonomi bisnis"><a href="pedoman/umy-feb.html">UMY - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="unair airlangga fh hukum surabaya"><a href="pedoman/unair-fh.html">UNAIR - Fakultas Hukum</a></li>
+        <li data-k="unair airlangga fisip sosial politik komunikasi surabaya"><a href="pedoman/unair-fisip.html">UNAIR - Fakultas Ilmu Sosial dan Ilmu Politik</a></li>
+        <li data-k="unair airlangga fst sains teknologi surabaya"><a href="pedoman/unair-fst.html">UNAIR - Fakultas Sains dan Teknologi</a></li>
+        <li data-k="unand andalas feb ekonomi bisnis padang"><a href="pedoman/unand-feb.html">UNAND - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="unand andalas fh hukum padang"><a href="pedoman/unand-fh.html">UNAND - Fakultas Hukum</a></li>
+        <li data-k="undip diponegoro feb ekonomika ekonomi bisnis semarang"><a href="pedoman/undip-feb.html">UNDIP - Fakultas Ekonomika dan Bisnis</a></li>
+        <li data-k="undip diponegoro fisip sosial politik semarang"><a href="pedoman/undip-fisip.html">UNDIP - Fakultas Ilmu Sosial dan Ilmu Politik</a></li>
+        <li data-k="undip diponegoro fpik perikanan kelautan semarang"><a href="pedoman/undip-fpik.html">UNDIP - Fakultas Perikanan dan Ilmu Kelautan</a></li>
+        <li data-k="undip diponegoro fh hukum sarjana semarang"><a href="pedoman/undip-fh.html">UNDIP - FH Prodi Sarjana Hukum</a></li>
+        <li data-k="undip diponegoro ft teknik komputer tekkom semarang"><a href="pedoman/undip-ft-tekkom.html">UNDIP - FT Prodi Teknik Komputer</a></li>
+        <li data-k="unej universitas jember"><a href="pedoman/unej.html">UNEJ (pedoman universitas)</a></li>
+        <li data-k="unesa universitas negeri surabaya"><a href="pedoman/unesa.html">UNESA (pedoman universitas)</a></li>
+        <li data-k="unhas hasanuddin makassar"><a href="pedoman/unhas.html">UNHAS (pedoman universitas)</a></li>
+        <li data-k="unila lampung bandar"><a href="pedoman/unila.html">UNILA (pedoman universitas)</a></li>
+        <li data-k="unimed negeri medan fip ilmu pendidikan"><a href="pedoman/unimed-fip.html">UNIMED - Fakultas Ilmu Pendidikan</a> <small class="skk-praktik">praktik repositori 12 skripsi</small></li>
+        <li data-k="unisba islam bandung feb ekonomi bisnis akuntansi"><a href="pedoman/unisba-feb.html">UNISBA - FEB Prodi Akuntansi</a></li>
+        <li data-k="ub brawijaya ft teknik malang"><a href="pedoman/ub-ft.html">Universitas Brawijaya - Fakultas Teknik</a></li>
+        <li data-k="ui universitas indonesia depok jakarta"><a href="pedoman/ui.html">Universitas Indonesia (pedoman universitas)</a></li>
+        <li data-k="umb muhammadiyah fai agama islam bandung"><a href="pedoman/umbandung-fai.html">Universitas Muhammadiyah Bandung - Fakultas Agama Islam</a></li>
+        <li data-k="upi universitas pendidikan indonesia bandung"><a href="pedoman/upi.html">Universitas Pendidikan Indonesia (pedoman universitas)</a></li>
+        <li data-k="unj negeri jakarta fip ilmu pendidikan pgsd rawamangun"><a href="pedoman/unj-fip.html">UNJ - Fakultas Ilmu Pendidikan</a></li>
+        <li data-k="unj negeri jakarta ft teknik rawamangun"><a href="pedoman/unj-ft.html">UNJ - Fakultas Teknik</a></li>
+        <li data-k="unm negeri makassar"><a href="pedoman/unm.html">UNM (pedoman universitas)</a></li>
+        <li data-k="unmul mulawarman fisip sosial politik samarinda"><a href="pedoman/unmul-fisip.html">UNMUL - Fakultas Ilmu Sosial dan Ilmu Politik</a></li>
+        <li data-k="unnes negeri semarang"><a href="pedoman/unnes.html">UNNES (pedoman universitas)</a></li>
+        <li data-k="unp negeri padang"><a href="pedoman/unp.html">UNP (pedoman universitas)</a></li>
+        <li data-k="unpad padjadjaran universitas bandung jatinangor"><a href="pedoman/unpad.html">UNPAD (pedoman universitas)</a></li>
+        <li data-k="unpad padjadjaran fisip sosial politik bandung jatinangor"><a href="pedoman/unpad-fisip.html">UNPAD - Fakultas Ilmu Sosial dan Ilmu Politik</a></li>
+        <li data-k="unri riau feb ekonomi bisnis pekanbaru"><a href="pedoman/unri-feb.html">UNRI - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="unri riau fisip sosial politik pekanbaru"><a href="pedoman/unri-fisip.html">UNRI - Fakultas Ilmu Sosial dan Ilmu Politik</a></li>
+        <li data-k="uns sebelas maret fkip keguruan pendidikan surakarta solo"><a href="pedoman/uns-fkip.html">UNS - Fakultas Keguruan dan Ilmu Pendidikan</a></li>
+        <li data-k="uns sebelas maret fatisda teknologi informasi sains data surakarta solo"><a href="pedoman/uns-fatisda.html">UNS - Fakultas Teknologi Informasi dan Sains Data</a></li>
+        <li data-k="unsrat sam ratulangi fpik perikanan kelautan manado"><a href="pedoman/unsrat-fpik.html">UNSRAT - Fakultas Perikanan dan Ilmu Kelautan</a></li>
+        <li data-k="untan tanjungpura feb ekonomi bisnis pontianak"><a href="pedoman/untan-feb.html">UNTAN - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="untan tanjungpura feb ekonomi pembangunan ep iesp artikel pontianak"><a href="pedoman/untan-feb-ep.html">UNTAN - FEB Prodi Ekonomi Pembangunan</a></li>
+        <li data-k="unud udayana fisip sosial politik denpasar bali"><a href="pedoman/unud-fisip.html">UNUD - Fakultas Ilmu Sosial dan Ilmu Politik</a></li>
+        <li data-k="uny negeri yogyakarta jogja"><a href="pedoman/uny.html">UNY (pedoman universitas)</a></li>
+        <li data-k="upn upnvj veteran jakarta feb ekonomi bisnis pondok labu"><a href="pedoman/upnvj-feb.html">UPN Veteran Jakarta - Fakultas Ekonomi dan Bisnis</a></li>
+        <li data-k="upn upnvjt upnjatim veteran jawa timur feb ekonomi akuntansi surabaya"><a href="pedoman/upnvjt-feb.html">UPN Veteran Jawa Timur - FEB Prodi Akuntansi</a></li>
+        <li data-k="usu sumatera utara feb ekonomi bisnis manajemen medan"><a href="pedoman/usu-feb.html">USU - FEB Prodi Manajemen</a></li>
       </ul>
       <p class="skk-find-none" id="skk-find-none" role="status" aria-live="polite"></p>
       <h3 class="skk-sub"><span>4.2</span><span>Mode tugas</span></h3>

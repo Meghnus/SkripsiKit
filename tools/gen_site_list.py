@@ -3,7 +3,8 @@ the searchable <ul id="skk-pedoman"> (one <li data-k="keywords">name</li> per pr
 profile with a "practice" verdict gets a quiet "terbukti di N skripsi YYYY-YYYY" mark after its name, one with
 "repoPractice" a quiet "praktik repositori N skripsi" mark),
 the profile count in the BAB III sentence and the "dan N lainnya" tail of the campus strip above BAB IV.
-README.md's count is updated too. A new profile is then one command.
+README.md's count is updated too, and every name links to its own page (docs/pedoman, tools/gen_site_pages.py).
+A new profile is then one command.
 
 Run: python tools/gen_site_list.py
 """
@@ -11,6 +12,8 @@ import html
 import json
 import re
 from pathlib import Path
+
+import gen_site_pages
 
 ROOT = Path(__file__).resolve().parents[1]
 INDEX = ROOT / "docs" / "index.html"
@@ -45,7 +48,8 @@ def repo_practice_mark(d: dict) -> str:
 
 
 def site_list(items: list[dict]) -> str:
-    rows = "".join(f'        <li data-k="{html.escape(" ".join(d["keywords"]))}">{html.escape(d["name"])}'
+    rows = "".join(f'        <li data-k="{html.escape(" ".join(d["keywords"]))}">'
+                   f'<a href="pedoman/{gen_site_pages.slug(d)}.html">{html.escape(d["name"])}</a>'
                    f'{practice_mark(d)}{repo_practice_mark(d)}</li>\n' for d in items)
     return f'<ul class="skk-pedoman" id="skk-pedoman">\n{rows}      </ul>'
 
@@ -67,7 +71,8 @@ def main() -> None:
     readme = README.read_text(encoding="utf-8")
     README.write_text(re.sub(r"profil Umum, \d+ profil pedoman kampus", f"profil Umum, {n} profil pedoman kampus",
                              readme), encoding="utf-8", newline="\n")
-    print(f"{n} campus profiles listed")
+    gen_site_pages.write(items)
+    print(f"{n} campus profiles listed, one page each")
 
 
 if __name__ == "__main__":
