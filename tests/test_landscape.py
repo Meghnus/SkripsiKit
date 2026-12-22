@@ -570,7 +570,10 @@ def test_ipb_even_page_number_is_three_cm_from_the_outer_edge(word, new_doc, tmp
     doc.Paragraphs(2).PageBreakBefore = True
     word.Run("SK_SetTestAnswer", False)
     assert word.Run("SK_SetPageNumberFrom", 1, "arabic", "chapter") == 1
-    nums = pdf_numbers(doc, tmp_path / "ipb.pdf")
+    fitz = pytest.importorskip("fitz")
+    doc.ExportAsFixedFormat(str(tmp_path / "ipb.pdf"), 17)
     width = doc.Sections(1).PageSetup.PageWidth
-    assert abs(width - nums[1][1][2] - cm(3)) < 2                   # odd: right end 3 cm from the right edge
-    assert abs(nums[2][1][0] - cm(3)) < 2                           # even: left end 3 cm from the left edge
+    with fitz.open(str(tmp_path / "ipb.pdf")) as pdf:               # words: the line box also holds Word's trailing space
+        box = [[w for w in pg.get_text("words") if w[4] == str(n)][0] for n, pg in enumerate(pdf, start=1)]
+    assert abs(width - box[0][2] - cm(3)) < 2                       # odd: right end 3 cm from the right edge
+    assert abs(box[1][0] - cm(3)) < 2                               # even: left end 3 cm from the left edge

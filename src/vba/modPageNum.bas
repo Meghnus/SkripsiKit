@@ -529,7 +529,7 @@ Private Sub ClearPageBreakBefore(ByVal c As Collection)
 End Sub
 
 Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothing)
-    Dim chapters As Collection, i As Long, wasOddEven As Boolean, sec As Section, pos As String
+    Dim chapters As Collection, i As Long
     If p Is Nothing Then Set p = GetDocProfile(doc)
     Set chapters = ChapterParagraphs(doc)
     If chapters.Count = 0 Then
@@ -550,31 +550,49 @@ Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothi
     For i = chapters.Count To 1 Step -1                ' last to first: see LAST_TO_FIRST
         FormatBodySection chapters(i).Range.Sections(1), p, (i = 1)
     Next i
-    wasOddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
-    If wasOddEven Or IsOutside(BodyPosition(p)) Then
-        If Not wasOddEven Then
-            ' the other sections keep what they show on even pages; one inside a chapter (a landscape page)
-            ' that carries the body number gets the outer side too
-            For i = doc.Sections.Count To 1 Step -1
-                Set sec = doc.Sections(i)
-                BusyBreathe i                                ' let Word repaint
-                CopyPrimaryTo sec, HF_EVEN
-                sec.PageSetup.OddAndEvenPagesHeaderFooter = True
-                pos = StoryPosition(sec, HF_PRIMARY)
-                If i > chapters(1).Range.Sections(1).Index And pos = SidePosition(BodyPosition(p), HF_PRIMARY) Then
-                    pos = BodyPosition(p)
-                End If
-                If pos <> StoryPosition(sec, HF_EVEN) And Not sec.Headers(HF_EVEN).LinkToPrevious Then
-                    PutPageNumber sec, HF_EVEN, pos
-                End If
-            Next i
-        End If
-        For i = chapters.Count To 1 Step -1
-            PutPageNumber chapters(i).Range.Sections(1), HF_EVEN, MirrorPosition(BodyPosition(p))
-        Next i
-    End If
+    AutoChapterEvenPages doc, p, chapters
     LandscapeNumbers doc
     SyncFootnoteNumbers doc                            ' sections made here: footnote starts (modFootnotes)
+End Sub
+
+' Even pages after AutoChapter: nothing to do in a document without odd/even headers, unless the profile
+' numbers the outer side.
+Private Sub AutoChapterEvenPages(ByVal doc As Document, ByVal p As Object, ByVal chapters As Collection)
+    Dim pos() As String, bodyPos As String, wasOddEven As Boolean, i As Long, first As Long, sec As Section
+    bodyPos = BodyPosition(p)
+    wasOddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
+    If Not (wasOddEven Or IsOutside(bodyPos)) Then Exit Sub
+    ReDim pos(1 To doc.Sections.Count)
+    If Not wasOddEven Then
+        ' the other sections show on even pages what they show on odd ones; one inside a chapter (a landscape
+        ' page) that carries the body number gets the outer side. A linked section follows the one before it.
+        first = chapters(1).Range.Sections(1).Index
+        For i = doc.Sections.Count To 1 Step -1
+            Set sec = doc.Sections(i)
+            If Not (i > 1 And sec.Headers(HF_PRIMARY).LinkToPrevious And sec.Footers(HF_PRIMARY).LinkToPrevious) Then
+                UnlinkSection sec
+                pos(i) = StoryPosition(sec, HF_PRIMARY)
+                If i > first And pos(i) = SidePosition(bodyPos, HF_PRIMARY) Then pos(i) = bodyPos
+            End If
+        Next i
+    End If
+    For i = 1 To chapters.Count
+        pos(chapters(i).Range.Sections(1).Index) = MirrorPosition(bodyPos)      ' an outer position stays itself
+    Next i
+    SetEvenPages doc, pos, Not wasOddEven
+End Sub
+
+' Odd/even headers on; pos(i) = the number position on the even pages of section i ("" = leave them as they
+' are). copyText: the even headers and footers first get the text of the primary ones.
+Private Sub SetEvenPages(ByVal doc As Document, ByRef pos() As String, ByVal copyText As Boolean)
+    Dim i As Long, sec As Section
+    For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
+        Set sec = doc.Sections(i)
+        BusyBreathe i                                ' let Word repaint
+        If copyText Then CopyPrimaryTo sec, HF_EVEN
+        sec.PageSetup.OddAndEvenPagesHeaderFooter = True
+        If Len(pos(i)) > 0 Then PutPageNumber sec, HF_EVEN, pos(i)
+    Next i
 End Sub
 
 ' ---------- page-number marks: numbers "from this page on" (round 3) ----------
@@ -1316,14 +1334,13 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         If Not biblioPara Is Nothing Then biblioIdx = biblioPara.Range.Sections(1).Index
     End If
     firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
-    ReDim pos(1 To doc.Sections.Count)               ' position of each section's ordinary pages
+    ReDim pos(1 To doc.Sections.Count)               ' position of each numbered section's ordinary pages
     twoSided = oddEven
     wasOddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
 
     For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
         Set sec = doc.Sections(i)
         BusyBreathe i                                ' every section rewritten: let Word repaint
-        pos(i) = "none"
         If sec.Index < romanIdx Then
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
@@ -1350,18 +1367,17 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
             FormatContinuationSection sec, p
         End If
         If IsOutside(pos(i)) Then twoSided = True
+        If oddEven Then pos(i) = MirrorPosition(pos(i))      ' even pages from here on; an outer position stays itself
     Next i
 
-    For i = doc.Sections.Count To 1 Step -1
-        Set sec = doc.Sections(i)
-        BusyBreathe i                                ' let Word repaint
-        If twoSided And Not wasOddEven Then CopyPrimaryTo sec, HF_EVEN     ' even pages keep header / footer text
-        sec.PageSetup.OddAndEvenPagesHeaderFooter = twoSided
-        If twoSided And sec.Index >= romanIdx Then
-            If oddEven Then pos(i) = MirrorPosition(pos(i))                ' an outer position stays itself
-            PutPageNumber sec, HF_EVEN, pos(i)
-        End If
-    Next i
+    If twoSided Then
+        SetEvenPages doc, pos, Not (oddEven Or wasOddEven)
+    Else
+        For i = doc.Sections.Count To 1 Step -1
+            BusyBreathe i                                ' let Word repaint
+            doc.Sections(i).PageSetup.OddAndEvenPagesHeaderFooter = False
+        Next i
+    End If
     LandscapeNumbers doc
     SyncFootnoteNumbers doc                            ' sections made here: footnote starts (modFootnotes)
     PageGen = True
