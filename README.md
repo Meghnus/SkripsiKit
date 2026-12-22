@@ -30,6 +30,7 @@ guidelines and checks spelling against EYD Edisi V. Source-available, free for n
   muncul di gelembung, di menu klik kanan, dan di panel, juga saat mengetik.
 - Cek Format: membandingkan dokumen dengan pedoman yang dipilih dan menunjukkan tempat yang berbeda, tanpa
   mengubah dokumen.
+- Hapus Halaman Kosong: semua halaman kosong disebutkan dalam satu pesan, lalu dihapus setelah Anda setuju.
 - Kerangka dengan sampul dan lembar pengesahan menurut pedoman kampus; logo kampus dipilih sekali, lalu diingat.
 - Rapikan Daftar Pustaka: inden dan spasi menurut pedoman, sitasi Mendeley, Zotero, dan EndNote tetap tertaut.
 - Petakan Ulang untuk dokumen lama, halaman lanskap, ekspor PDF.
