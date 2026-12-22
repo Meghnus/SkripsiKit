@@ -240,6 +240,7 @@ RIBBON_ITEMS = [
     ("Daftar Tabel", "Daftar Lain", None, "list.tables"),
     ("Daftar Lampiran", "Daftar Lain", None, "list.appendices"),
     ("Daftar Kustom...", "Daftar Lain", None, "list.custom"),
+    ("Rapikan Daftar Pustaka", "Daftar Lain", None, "biblio.format"),
     ("Perbarui Semua", None, None, "fields.update"),
     ("Generator", None, None, "pagegen.open"),
     ("Otomatis per BAB", None, None, "page.autoChapter"),

@@ -1471,7 +1471,7 @@ End Function
 ' out (NewReader) and deleted / moved-from revisions left out. Field results stay as text (the full walk
 ' has a placeholder there, which IsBiblioHeading reads as a space); a heading made only of a field result
 ' is the one case where the two paths can differ.
-Private Function HeadingText(ByVal r As Range, Optional ByVal reader As Range = Nothing) As String
+Public Function HeadingText(ByVal r As Range, Optional ByVal reader As Range = Nothing) As String
     Dim q As Range, rv As Revision, cur As Long, t As String, e As Long
     If reader Is Nothing Then                           ' Task 35: a walk passes one reader for all its
         Set q = NewReader(r)                            ' paragraphs (NewReader is three COM calls)

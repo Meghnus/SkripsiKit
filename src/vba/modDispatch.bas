@@ -104,6 +104,7 @@ Private Sub Route(ByVal actionId As String)
         Case "list.tables": InsertCaptionList "table"
         Case "list.appendices": InsertCaptionList "appendix"
         Case "list.custom": InsertCaptionList "custom", ChooseCustomLabel(GetDocProfile(ActiveDocument))
+        Case "biblio.format": DoTidyBiblio
         Case "toc.insert": InsertToc
         Case "fields.update": UpdateAllFields ActiveDocument
         Case "numbering.update"
@@ -193,6 +194,7 @@ Private Function BusyMessageKey(ByVal actionId As String) As String
         Case "page.autoChapter": BusyMessageKey = "msg.busy.autoChapter"
         Case "export.pdf": BusyMessageKey = "msg.busy.pdf"
         Case "list.figures", "list.tables", "list.appendices", "list.custom": BusyMessageKey = "msg.busy.lists"
+        Case "biblio.format": BusyMessageKey = "msg.busy.biblio"
         Case "numbering.update": BusyMessageKey = "msg.busy.numbering"
         Case "page.roman", "page.romanUpper", "page.arabicBottom", "page.arabicTopRight", "page.arabicTopLeft", _
              "page.arabicTopCenter", "page.arabicBottomLeft", "page.arabicBottomRight", "page.arabicChapter", _

@@ -34,6 +34,7 @@ list.figures
 list.tables
 list.appendices
 list.custom
+biblio.format
 fields.update
 numbering.update
 section.break

@@ -343,7 +343,7 @@ Fail:
 End Function
 
 ' The Find settings the user (or another caller) had: text, direction, wrap, wildcards, case, whole word.
-Private Function SaveFind(ByVal rng As Range) As Variant
+Public Function SaveFind(ByVal rng As Range) As Variant
     Dim a(0 To 5) As Variant
     On Error Resume Next
     With rng.Find
@@ -357,7 +357,7 @@ Private Function SaveFind(ByVal rng As Range) As Variant
     SaveFind = a
 End Function
 
-Private Sub RestoreStyleFind(ByVal rng As Range, ByVal keep As Variant)
+Public Sub RestoreStyleFind(ByVal rng As Range, ByVal keep As Variant)
     On Error Resume Next
     With rng.Find
         .ClearFormatting

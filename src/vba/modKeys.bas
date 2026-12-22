@@ -286,6 +286,7 @@ Public Function ActionLabel(ByVal a As String) As String
         Case "list.tables": ActionLabel = T("action.list.tables")
         Case "list.appendices": ActionLabel = T("action.list.appendices")
         Case "list.custom": ActionLabel = T("action.list.custom")
+        Case "biblio.format": ActionLabel = T("action.biblio.format")
         Case "fields.update": ActionLabel = T("action.fields.update")
         Case "numbering.update": ActionLabel = T("action.numbering.update")
         Case "section.break": ActionLabel = T("action.section.break")

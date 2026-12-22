@@ -12,7 +12,7 @@ Private mPos As Object            ' paragraph index -> start position of every p
 
 Private Const MAX_LEN As Long = 200
 
-Private Function IsNonChapterTitle(ByVal t As String) As Boolean
+Public Function IsNonChapterTitle(ByVal t As String) As Boolean
     Dim x As Variant
     t = UCase$(Trim$(t))
     If Right$(t, 1) = ":" Then t = Trim$(Left$(t, Len(t) - 1))
