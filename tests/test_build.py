@@ -108,7 +108,8 @@ def test_customui14_builder_keeps_the_ribbon_bytes():
 
 
 def test_version_macro(word):
-    assert word.Run("SK_Version") == "1.0"
+    iss = (ROOT / "installer" / "SkripsiKit.iss").read_text(encoding="utf-8")
+    assert word.Run("SK_Version") == re.search(r'#define AppVersion "([^"]+)"', iss).group(1)
 
 
 @pytest.mark.foreign_word

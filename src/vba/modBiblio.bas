@@ -11,7 +11,7 @@ Option Explicit
 Private Const TITLE_MAX As Long = 60        ' a typed title is not longer than this
 Private Const WD_STYLE_BIBLIOGRAPHY As Long = -266
 Private Const WD_FIELD_BIBLIOGRAPHY As Long = 97
-Private Const NUM_NONE As Long = 0
+Public Const NUM_NONE As Long = 0
 Private Const NUM_TAB As Long = 1           ' a number, then a tab: a hanging indent can align it
 Private Const NUM_OTHER As Long = 2         ' a number the profile's indent could put out of line
 
@@ -24,8 +24,7 @@ Private Type TidyResult
 End Type
 
 Public Sub DoTidyBiblio()
-    Dim doc As Document, p As Object, heads As Collection, h As Variant, openers As Object, seen As Object
-    Dim names As Object, tocs As Collection, entries As Collection, res As TidyResult
+    Dim doc As Document, p As Object, zones As Collection, z As Variant, entries As Collection, res As TidyResult
     Dim hang As Double, gap As Double, lines As Double, msg As String
     Set doc = ActiveDocument
     Set p = GetDocProfile(doc)
@@ -33,24 +32,16 @@ Public Sub DoTidyBiblio()
     gap = PNum(p, "bibliography.spaceAfter", 12)
     lines = PNum(p, "bibliography.lineSpacing", 1)
     gStep = "biblio.find"
-    Set names = SkippedStyles(doc)
-    Set tocs = ListRanges(doc)
-    Set heads = FindHeads(doc, names, tocs)
-    If heads.Count = 0 Then
+    Set zones = BiblioZones(doc)
+    If zones.Count = 0 Then
         Notify T("msg.biblio.none")
         Exit Sub
     End If
-    Set openers = CreateObject("Scripting.Dictionary")
-    For Each h In heads
-        openers(h(0)) = h(2)
-    Next h
-    Set seen = CreateObject("Scripting.Dictionary")
-    For Each h In heads
-        gStep = "biblio.collect"
-        Set entries = ZoneEntries(doc, h(1), h(2), openers, seen, names, tocs)
-        gStep = "biblio.format"
+    gStep = "biblio.format"
+    For Each z In zones
+        Set entries = z(3)
         If entries.Count > 0 Then TidyZone doc, entries, CmToPt(hang), gap, lines, res
-    Next h
+    Next z
     If res.done + res.refused = 0 Then
         Notify T("msg.biblio.empty")
         Exit Sub
@@ -68,10 +59,29 @@ Public Sub DoTidyBiblio()
     Notify msg
 End Sub
 
-Private Function NumText(ByVal v As Double) As String
+Public Function NumText(ByVal v As Double) As String
     NumText = Trim$(Str$(v))                                     ' "." on any locale
     If Left$(NumText, 1) = "." Then NumText = "0" & NumText
     If SK_UiLanguage() <> "en" Then NumText = Replace(NumText, ".", ",")
+End Function
+
+' Every bibliography of the main text in document order: Array(heading start, heading end, level, entries as
+' a Collection of Paragraph). Only reads the document (Cek Format uses it too).
+Public Function BiblioZones(ByVal doc As Document) As Collection
+    Dim out As New Collection, heads As Collection, h As Variant, openers As Object, seen As Object
+    Dim names As Object, tocs As Collection
+    Set BiblioZones = out
+    Set names = SkippedStyles(doc)
+    Set tocs = ListRanges(doc)
+    Set heads = FindHeads(doc, names, tocs)
+    Set openers = CreateObject("Scripting.Dictionary")
+    For Each h In heads
+        openers(h(0)) = h(2)
+    Next h
+    Set seen = CreateObject("Scripting.Dictionary")
+    For Each h In heads
+        out.Add Array(h(0), h(1), h(2), ZoneEntries(doc, h(1), h(2), openers, seen, names, tocs))
+    Next h
 End Function
 
 ' ---------- the headings ----------
@@ -94,7 +104,7 @@ Private Function SkippedStyles(ByVal doc As Document) As Object
 End Function
 
 ' Start and end of every table of contents and list of figures / tables.
-Private Function ListRanges(ByVal doc As Document) As Collection
+Public Function ListRanges(ByVal doc As Document) As Collection
     Dim c As New Collection, t As TableOfContents, f As TableOfFigures
     For Each t In doc.TablesOfContents
         c.Add Array(t.Range.Start, t.Range.End)
@@ -227,7 +237,7 @@ Private Function LevelOf(ByVal para As Paragraph, ByVal sn As String) As Long
     If sn = ST_NONCHAPTER Then LevelOf = 1
 End Function
 
-Private Function CleanText(ByVal t As String) As String
+Public Function CleanText(ByVal t As String) As String
     Dim c As Variant
     For Each c In Array(13, 7, 12, 1, 5)
         t = Replace(t, ChrW$(c), "")
@@ -264,7 +274,7 @@ Private Function NearText(ByVal para As Paragraph, ByVal after As Boolean) As St
 End Function
 
 ' A line of a table of contents typed by hand: a tab or a dot leader, then a page number at the end.
-Private Function TocLine(ByVal t As String) As Boolean
+Public Function TocLine(ByVal t As String) As Boolean
     Dim i As Long
     i = Len(t)
     Do While i > 0
@@ -336,7 +346,7 @@ End Function
 
 ' A title that ends the bibliography even when it has no format at all: LAMPIRAN (1, A, II...), BAB II,
 ' RIWAYAT HIDUP and the other non-chapter titles.
-Private Function KnownTitle(ByVal t As String) As Boolean
+Public Function KnownTitle(ByVal t As String) As Boolean
     Dim w() As String, k As String
     If Len(t) <= TITLE_MAX Then
         If IsNonChapterTitle(t) Then KnownTitle = True: Exit Function
@@ -430,7 +440,7 @@ End Function
 
 ' How an entry is numbered. NUM_TAB: the number and its tab fit in the profile's hanging indent, so the
 ' text of every line starts there. NUM_OTHER: no tab, a tab stop before the indent, a number too wide.
-Private Function NumberKind(ByVal para As Paragraph, ByVal hang As Double) As Long
+Public Function NumberKind(ByVal para As Paragraph, ByVal hang As Double) As Long
     Dim t As String, num As String, i As Long, tb As TabStop, lf As ListFormat, lv As ListLevel, size As Single
     NumberKind = NUM_NONE
     Set lf = para.Range.ListFormat

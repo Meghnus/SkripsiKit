@@ -13,7 +13,13 @@
   },
   "body": {
     "font": "Calibri",
-    "lineSpacing": 1
+    "lineSpacing": 1,
+    "firstLineIndent": 0.6,
+    "spaceAfter": 6
+  },
+  "bibliography": {
+    "hanging": 0.9,
+    "spaceAfter": 6
   },
   "numbering": {
     "preset": "bab-arab",

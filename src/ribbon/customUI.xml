@@ -116,6 +116,8 @@
         <!-- Task 29: EYD checker. One large button, the rest stacked small (ribbon width, see test_ribbon) -->
         <group id="grpPeriksa" getLabel="SK_GetLabel" imageMso="FindDialog">
           <button id="bEyd" getLabel="SK_GetLabel" size="large" imageMso="FindDialog" onAction="SK_OnAction" tag="eyd.check" getScreentip="SK_GetScreentip"/>
+          <!-- third small control of the column next to Periksa EYD: the group keeps its width -->
+          <button id="bCekFormat" getLabel="SK_GetLabel" imageMso="AcceptInvitation" onAction="SK_OnAction" tag="format.check" getScreentip="SK_GetScreentip"/>
           <toggleButton id="tEydLive" getLabel="SK_GetLabel" imageMso="Refresh" onAction="SK_OnEydToggle" getPressed="SK_GetEydPressed" tag="eyd.toggleLive" getScreentip="SK_GetScreentip"/>
           <menu id="mEydMore" getLabel="SK_GetLabel" imageMso="Info">
             <button id="bEydPanel" getLabel="SK_GetLabel" imageMso="ViewOutlineView" onAction="SK_OnAction" tag="eyd.panel"/>

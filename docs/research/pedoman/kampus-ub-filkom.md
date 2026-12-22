@@ -16,6 +16,9 @@
 | page.margin | kiri 4; atas, kanan, bawah 3 cm | hlm. 47 (PDF 69): "Margin kiri: 4 cm; Margin atas: 3 cm; Margin kanan: 3 cm; Margin bawah: 3 cm" |
 | body.font / size | Calibri 12 | hlm. 47 (PDF 69): "Jenis huruf yang dipakai dalam skripsi adalah Calibri"; "Badan teks berukuran 12 pt" |
 | body.lineSpacing | 1 | hlm. 47 (PDF 69): "Jarak standar antar baris dalam badan teks adalah satu spasi." |
+| body.firstLineIndent | 0,6 cm | template resmi: gaya Body Text First Indent `firstLine 340` twip (107 paragraf isi); panduan tidak mengaturnya |
+| body.spaceAfter | 6 pt | template resmi: gaya Normal `after 120` twip; panduan tidak mengaturnya |
+| bibliography.hanging / spaceAfter | 0,9 cm / 6 pt | template resmi: gaya References `hanging 510`, `after 120` twip (38 entri); panduan tidak mengaturnya |
 | numbering | BAB 1, subbab 1.2 (preset bab-arab) | hlm. 47 (PDF 69): "misalnya "BAB 1 PENDAHULUAN""; "misalnya "1.2 Rumusan masalah"" |
 | numbering.chapterTitleOnNewLine / chapterSuffix | false / "" ("BAB 1 PENDAHULUAN", satu baris, tanpa titik) | hlm. 47 (PDF 69): "Kepala bab terdiri dari kata "BAB" yang diikuti dengan nomor bab dan judul dari bab tersebut, misalnya "BAB 1 PENDAHULUAN""; judul bab pedoman sendiri PDF 24: "BAB 1 PENDAHULUAN" satu baris 16 pt; template resmi: penomoran Heading 1 `lvlText "BAB %1"`, `suff space`, judul di paragraf yang sama |
 | headings.1 / 2 / 3 / 4 size | 16 / 14 / 14 / 12 (level 4 = Umum) | hlm. 47 (PDF 69): "Judul bab pada level 1 berukuran 16 pt"; level 2 dan 3 "berukuran 14 pt"; level 4 "berukuran 12 pt" |
@@ -27,7 +30,7 @@
 
 ## Ambigu dan pilihan
 
-- Perataan teks, inden paragraf, dan perataan caption tidak diatur di panduan (mengikuti template); diwarisi dari Umum.
+- Perataan teks, inden paragraf, jarak paragraf, perataan caption, dan inden daftar pustaka tidak diatur di panduan, jadi mengikuti template resmi. Perataan teks dan caption di template sama dengan Umum.
 - Judul caption tebal tanpa membedakan label; dipakai labelBold true.
 - Template resmi berbeda dari teks pedoman di dua nilai: Heading 3 13 pt (pedoman: 14 pt) dan margin atas 3,5 cm pada seksi pertama (pedoman: 3 cm). Teks pedoman menang; profil tetap 14 pt dan 3 cm.
 

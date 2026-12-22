@@ -26,14 +26,16 @@ Public Sub SK_Run(ByVal actionId As String)
         Exit Sub
     End If
     If Not PreCheck(actionId) Then Exit Sub
-    If NeedsDocument(actionId) Then SyncUndoneSetup ActiveDocument   ' a Setup undone with Ctrl+Z
+    ' a Setup undone with Ctrl+Z (Cek Format writes nothing: ProfileInForce)
+    If NeedsDocument(actionId) And actionId <> "format.check" Then SyncUndoneSetup ActiveDocument
     gStep = "prepare"
-    ' the EYD checker respects Track Changes and the field-code view and opens its own undo records
-    If NeedsDocument(actionId) And Not IsEydAction(actionId) Then codesHidden = HideFieldCodes()   ' R36
+    ' the EYD checker respects Track Changes and the field-code view and opens its own undo records; Cek
+    ' Format only reads
+    If NeedsDocument(actionId) And Not OwnsItsState(actionId) Then codesHidden = HideFieldCodes()   ' R36
     ' whole-document commands may make sections or page numbers, which Word refuses while the cursor
     ' is in a footnote (the paragraph commands are kept to the main text by PreCheck)
-    If NeedsDocument(actionId) And Not IsEydAction(actionId) And Not AtCursor(actionId) Then Set parked = ParkSelection()
-    If NeedsDocument(actionId) And Not IsEydAction(actionId) Then
+    If NeedsDocument(actionId) And Not OwnsItsState(actionId) And Not AtCursor(actionId) Then Set parked = ParkSelection()
+    If NeedsDocument(actionId) And Not OwnsItsState(actionId) Then
         If PauseTracking(ActiveDocument) Then Set trackDoc = ActiveDocument
     End If
     If NeedsStyles(actionId) Then
@@ -54,7 +56,7 @@ Public Sub SK_Run(ByVal actionId As String)
     Select Case actionId
         Case "setup.open", "pagegen.open", "pagenum.open", "remap.headings", "outline.insert", "chart.gantt", _
              "help.shortcuts", "help.tutorial", "help.tutorialPdf", "help.support", "help.report", "help.update"
-        Case Else: If Not IsEydAction(actionId) Then undoOpen = BeginUndo(actionId)
+        Case Else: If Not OwnsItsState(actionId) Then undoOpen = BeginUndo(actionId)
     End Select
     gStep = "route"
     busyKey = BusyMessageKey(actionId)                     ' long actions: no "Not Responding" look
@@ -105,6 +107,7 @@ Private Sub Route(ByVal actionId As String)
         Case "list.appendices": InsertCaptionList "appendix"
         Case "list.custom": InsertCaptionList "custom", ChooseCustomLabel(GetDocProfile(ActiveDocument))
         Case "biblio.format": DoTidyBiblio
+        Case "format.check": DoCekFormat
         Case "toc.insert": InsertToc
         Case "fields.update": UpdateAllFields ActiveDocument
         Case "numbering.update"
@@ -195,6 +198,7 @@ Private Function BusyMessageKey(ByVal actionId As String) As String
         Case "export.pdf": BusyMessageKey = "msg.busy.pdf"
         Case "list.figures", "list.tables", "list.appendices", "list.custom": BusyMessageKey = "msg.busy.lists"
         Case "biblio.format": BusyMessageKey = "msg.busy.biblio"
+        Case "format.check": BusyMessageKey = "msg.busy.format"
         Case "numbering.update": BusyMessageKey = "msg.busy.numbering"
         Case "page.roman", "page.romanUpper", "page.arabicBottom", "page.arabicTopRight", "page.arabicTopLeft", _
              "page.arabicTopCenter", "page.arabicBottomLeft", "page.arabicBottomRight", "page.arabicChapter", _
@@ -279,9 +283,9 @@ Private Function AtCursor(ByVal actionId As String) As Boolean
 End Function
 
 ' The EYD checker's own actions (routed to EydRunAction): no paused tracking, no hidden field codes, no
-' generic undo record (it opens its own).
-Private Function IsEydAction(ByVal actionId As String) As Boolean
-    IsEydAction = (Left$(actionId, 4) = "eyd.")
+' generic undo record (it opens its own). The same for Cek Format, which only reads the document.
+Private Function OwnsItsState(ByVal actionId As String) As Boolean
+    OwnsItsState = (Left$(actionId, 4) = "eyd." Or actionId = "format.check")
 End Function
 
 ' F41 (Task 25): the EYD mark actions explain a protected document in their own words.
@@ -294,7 +298,7 @@ End Function
 ' F41: checking only reads text (spec 3.2), so a protected, read-only or old-format document is checked too.
 Private Function ReadsOnly(ByVal actionId As String) As Boolean
     Select Case actionId
-        Case "eyd.check", "eyd.panel": ReadsOnly = True
+        Case "eyd.check", "eyd.panel", "format.check": ReadsOnly = True
     End Select
 End Function
 
