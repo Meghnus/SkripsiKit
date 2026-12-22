@@ -627,10 +627,12 @@ def test_the_check_leaves_no_trace_in_the_document(word, tmp_path, numbered):
             doc.Close(WD_DO_NOT_SAVE)
         saved[name] = docx_parts(tmp_path / f"{name}-hasil.docx")
     assert sorted(saved["tanpa"]) == sorted(saved["dengan"])
-    # once shapes were in a header in this Word session (page-number boxes), any Range.WordOpenXML makes Word write its
-    # empty shape-id counter into the settings; the check needs that export to read the sections
+    # once shapes were in a header in this Word session (page-number boxes), any Range.WordOpenXML makes Word move on
+    # its internal shape-id numbers in the settings; the check needs that export to read the sections
+    ids = lambda x: re.sub(r'<w:hdrShapeDefaults>.*?</w:hdrShapeDefaults>|(?<=spidmax=")\d+|(?<= data=")\d+', "", x)  # noqa: E731
     for part, x in saved["tanpa"].items():
-        assert x == re.sub(r"<w:hdrShapeDefaults>.*?</w:hdrShapeDefaults>", "", saved["dengan"][part]), part
+        y = saved["dengan"][part]
+        assert (ids(x) == ids(y)) if part == "word/settings.xml" else (x == y), part
 
 
 def test_undo_and_redo_are_unaffected(word, opened):
