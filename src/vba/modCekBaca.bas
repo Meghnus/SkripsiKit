@@ -297,23 +297,19 @@ End Function
 ' ---------- format ----------
 
 Private Sub ReadParaFormat(ByVal i As Long, ByVal j As Long)
-    Dim pf As ParagraphFormat, st As Style, x As CekPara, k As Long
+    Dim pf As ParagraphFormat, x As CekPara, k As Long
     Breathe
     mRead.SetRange gPara(i).s, gPara(j).e
     Set pf = mRead.ParagraphFormat
-    Set st = pf.Style                                ' Nothing for more than one style
-    If Not st Is Nothing Then
-        x.sn = st.NameLocal
-        x.lvl = pf.OutlineLevel
-        x.al = pf.Alignment
-        x.li = pf.LeftIndent
-        x.ri = pf.RightIndent
-        x.fi = pf.FirstLineIndent
-        x.rule = pf.LineSpacingRule
-        x.ls = pf.LineSpacing
-    End If
+    x.lvl = pf.OutlineLevel
+    x.al = pf.Alignment
+    x.li = pf.LeftIndent
+    x.ri = pf.RightIndent
+    x.fi = pf.FirstLineIndent
+    x.rule = pf.LineSpacingRule
+    x.ls = pf.LineSpacing
     If i < j Then
-        If st Is Nothing Or x.lvl = CEK_UNDEF Or x.al = CEK_UNDEF Or x.li = CEK_UNDEF Or x.ri = CEK_UNDEF _
+        If x.lvl = CEK_UNDEF Or x.al = CEK_UNDEF Or x.li = CEK_UNDEF Or x.ri = CEK_UNDEF _
            Or x.fi = CEK_UNDEF Or x.rule = CEK_UNDEF Or x.ls = CEK_UNDEF Then
             ReadParaFormat i, (i + j) \ 2
             ReadParaFormat (i + j) \ 2 + 1, j
@@ -323,7 +319,7 @@ Private Sub ReadParaFormat(ByVal i As Long, ByVal j As Long)
     If x.lvl < 1 Or x.lvl > 9 Then x.lvl = 0
     For k = i To j
         With gPara(k)
-            .sn = x.sn
+            .sn = StyleAt(.s, .e)
             .lvl = x.lvl
             .al = x.al
             .li = x.li
@@ -334,6 +330,15 @@ Private Sub ReadParaFormat(ByVal i As Long, ByVal j As Long)
         End With
     Next k
 End Sub
+
+' Style name of the paragraph at [s, e): Paragraph.Style. The style of a Range or a ParagraphFormat costs 12 ms per
+' read in a visible Word on 390 pages, the paragraph's own next to nothing (measured 2026-12-22).
+Private Function StyleAt(ByVal s As Long, ByVal e As Long) As String
+    Dim st As Style
+    mRead.SetRange s, e
+    Set st = mRead.Paragraphs(1).Style
+    StyleAt = st.NameLocal
+End Function
 
 Private Sub ReadFonts(ByVal i As Long, ByVal j As Long)
     Dim f As Font, fn As String, fz As Single, b As Long, it As Long, k As Long
@@ -370,7 +375,7 @@ Private Sub ReadShort(ByVal i As Long)
     With gPara(i)
         mRead.SetRange .s, .e
         Set pf = mRead.ParagraphFormat
-        .sn = pf.Style.NameLocal
+        .sn = StyleAt(.s, .e)
         .lvl = pf.OutlineLevel
         If .lvl < 1 Or .lvl > 9 Then .lvl = 0
         k = Neighbour(i, -1)

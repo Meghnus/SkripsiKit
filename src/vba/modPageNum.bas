@@ -586,14 +586,26 @@ End Sub
 ' Odd/even headers on; pos(i) = the number position on the even pages of section i ("" = leave them as they
 ' are). copyText: the even headers and footers first get the text of the primary ones.
 Private Sub SetEvenPages(ByVal doc As Document, ByRef pos() As String, ByVal copyText As Boolean)
-    Dim i As Long, sec As Section
+    Dim i As Long
+    EvenHeadersOn doc, copyText
     For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
-        Set sec = doc.Sections(i)
         BusyBreathe i                                ' let Word repaint
-        If copyText Then CopyPrimaryTo sec, HF_EVEN
-        sec.PageSetup.OddAndEvenPagesHeaderFooter = True
-        If Len(pos(i)) > 0 Then PutPageNumber sec, HF_EVEN, pos(i)
+        If Len(pos(i)) > 0 Then PutPageNumber doc.Sections(i), HF_EVEN, pos(i)
     Next i
+End Sub
+
+' Switches odd/even headers on; copyText: they first get the text of the primary ones (see CopyPrimaryTo).
+' It is one setting for the whole document, written once and after every copy: a write between two copies laid
+' the document out again each time, and copying the next header then crashed Word (wwlib, 2026-12-22, 390 pages).
+Private Sub EvenHeadersOn(ByVal doc As Document, ByVal copyText As Boolean)
+    Dim i As Long
+    If copyText Then
+        For i = doc.Sections.Count To 1 Step -1         ' last to first: see LAST_TO_FIRST
+            BusyBreathe i                            ' let Word repaint
+            CopyPrimaryTo doc.Sections(i), HF_EVEN
+        Next i
+    End If
+    If Not doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter Then doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter = True
 End Sub
 
 ' ---------- page-number marks: numbers "from this page on" (round 3) ----------
@@ -934,23 +946,24 @@ End Function
 ' too; RecomputePageNumbers ends with LandscapeNumbers, which turns them into its number boxes.
 Private Sub ApplyMark(ByVal doc As Document, ByVal sec As Section, ByVal style As String, _
                       ByVal position As String, ByVal restart As Boolean, ByVal p As Object)
-    Dim bodyPos As String, firstPos As String, wasFirst As Boolean
-    wasFirst = sec.PageSetup.DifferentFirstPageHeaderFooter
+    Dim bodyPos As String, firstPos As String, first As Boolean
     ClearSectionNumbers sec
-    sec.PageSetup.DifferentFirstPageHeaderFooter = False
+    If position = "chapter" And style <> "none" Then
+        bodyPos = BodyPosition(p)
+        firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
+        If firstPos <> bodyPos Then first = OpensWithTitle(doc, sec)
+    End If
+    If CBool(sec.PageSetup.DifferentFirstPageHeaderFooter) <> first Then     ' an equal value costs a new layout too
+        If first Then CopyPrimaryTo sec, HF_FIRST
+        sec.PageSetup.DifferentFirstPageHeaderFooter = first
+    End If
     If style = "none" Then
         SetNumbering sec, "arabic", False
         Exit Sub
     End If
     Select Case position
         Case "chapter"
-            bodyPos = BodyPosition(p)
-            firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
-            If firstPos <> bodyPos And OpensWithTitle(doc, sec) Then
-                If Not wasFirst Then CopyPrimaryTo sec, HF_FIRST
-                sec.PageSetup.DifferentFirstPageHeaderFooter = True
-                PutPageNumber sec, HF_FIRST, firstPos
-            End If
+            If first Then PutPageNumber sec, HF_FIRST, firstPos
             PutPageNumber sec, HF_PRIMARY, bodyPos
         Case "outside"
             PutPageNumber sec, HF_PRIMARY, OutsidePosition(p)
@@ -1011,11 +1024,10 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
         End If
     Next k
     If oddEven Then
+        EvenHeadersOn doc, Not wasOddEven                ' even pages keep header / footer text
         For k = doc.Sections.Count To 1 Step -1
             Set sec = doc.Sections(k)
             BusyBreathe k                                ' let Word repaint
-            If Not wasOddEven Then CopyPrimaryTo sec, HF_EVEN     ' even pages keep header / footer text
-            sec.PageSetup.OddAndEvenPagesHeaderFooter = True
             pos = StoryPosition(sec, HF_PRIMARY)
             If pos <> "none" Then
                 ' a section kept as it was gets an even-page number only when it has none
@@ -1232,7 +1244,7 @@ Public Function HfPosition(ByVal sec As Section, ByVal hf As Long) As String
     Dim para As Paragraph
     Set para = FieldPara(sec.Headers(hf).Range)
     If Not para Is Nothing Then
-        Select Case para.Alignment
+        Select Case para.Alignment            ' not para.Format: Word crashed in the header edits after it (2026-12-22)
             Case wdAlignParagraphLeft: HfPosition = "topLeft"
             Case wdAlignParagraphCenter: HfPosition = "topCenter"
             Case Else: HfPosition = "topRight"
