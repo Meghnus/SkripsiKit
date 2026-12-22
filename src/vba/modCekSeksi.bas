@@ -7,6 +7,7 @@ Option Explicit
 ' StoryRanges leaves out the headers of later sections when the first one has none; PageSetup.Orientation fails in
 ' a protected document. Range.WordOpenXML of a section's last character plus the next one gives that section's own
 ' sectPr, the header and footer parts it does not take over from the section before, the styles and the settings.
+' Its only trace: after shapes in a header (this Word session), Word saves an empty shape-id counter in the settings.
 
 Private Const NS_ALL As String = "xmlns:pkg='http://schemas.microsoft.com/office/2006/xmlPackage' " & _
     "xmlns:w='http://schemas.openxmlformats.org/wordprocessingml/2006/main' " & _
