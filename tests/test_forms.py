@@ -47,19 +47,26 @@ def test_setup_practice_line_only_for_measured_profiles(word, new_doc):
     """Setup Dokumen adds "Terbukti pada N skripsi repositori (years)." under the source of a profile with a
     "practice" verdict; other profiles and a custom profile saved from a measured one get no such line."""
     new_doc(["x"])
-    measured = [p for p in (ROOT / "profiles" / "format").glob("kampus-*.json")
-                if "practice" in json.loads(p.read_text(encoding="utf-8"))]
-    assert measured
-    pr = json.loads(measured[0].read_text(encoding="utf-8"))["practice"]
-    assert word.Run("SK_PracticeLine", measured[0].stem) == \
-        f"Terbukti pada {pr['theses']} skripsi repositori ({pr['years']})."
-    assert word.Run("SK_PracticeLine", "umum") == ""
-    spec = json.dumps({"base": measured[0].stem, "presets": {}, "overrides": {}})
-    pid = word.Run("SK_SaveCustomProfile", "Salinan Terbukti", spec)
+    folder = Path(word.Run("SK_HomeDir")) / "profiles" / "format"
+    # no shipped profile may carry the label yet, so give a user profile one
+    measured = word.Run("SK_SaveCustomProfile", "Uji Terbukti", json.dumps({"base": "umum", "presets": {}, "overrides": {}}))
+    copy = ""
     try:
-        assert word.Run("SK_PracticeLine", pid) == ""
+        path = folder / f"{measured}.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["practice"] = {"verdict": "terbukti", "theses": 12, "years": "2024-2026", "checked": "2026-12-22"}
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        word.Run("SK_InvalidateCaches")
+        assert word.Run("SK_PracticeLine", measured) == "Terbukti pada 12 skripsi repositori (2024-2026)."
+        assert word.Run("SK_PracticeLine", "umum") == ""
+        copy = word.Run("SK_SaveCustomProfile", "Salinan Terbukti",
+                        json.dumps({"base": measured, "presets": {}, "overrides": {}}))
+        assert word.Run("SK_PracticeLine", copy) == ""
     finally:
-        (Path(word.Run("SK_HomeDir")) / "profiles" / "format" / f"{pid}.json").unlink()
+        for pid in (measured, copy):
+            if pid:
+                (folder / f"{pid}.json").unlink(missing_ok=True)
+        word.Run("SK_InvalidateCaches")
 
 
 def test_setup_input_validation(word, new_doc):

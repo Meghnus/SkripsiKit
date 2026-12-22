@@ -25,6 +25,5 @@
     "numbering": "sequential",
     "align": "left"
   },
-  "practice": { "verdict": "terbukti", "theses": 7, "years": "2024-2025", "checked": "2026-12-22" },
   "research": "docs/research/pedoman/kampus-unp.md"
 }

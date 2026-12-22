@@ -39,12 +39,13 @@ def test_profile_shape(path):
         for key in ("position", "chapterFirstPage"):
             if key in part:
                 assert part[key] in POSITIONS
-    # optional practice label: only "terbukti" (>= 5 measured repository theses, every core value >= 80%)
+    # optional practice label: only "terbukti" (>= 10 measured repository theses; paper, margins, font, spacing,
+    # chapter and subchapter titles, captions and page numbers all measured, each matching in >= 90% of them)
     pr = data.get("practice")
     if pr is not None:
         assert set(pr) == {"verdict", "theses", "years", "checked"}
         assert pr["verdict"] == "terbukti"
-        assert isinstance(pr["theses"], int) and not isinstance(pr["theses"], bool) and pr["theses"] >= 5
+        assert isinstance(pr["theses"], int) and not isinstance(pr["theses"], bool) and pr["theses"] >= 10
         assert re.fullmatch(r"\d{4}(-\d{4})?", pr["years"]) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", pr["checked"])
 
 
