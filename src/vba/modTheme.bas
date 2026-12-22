@@ -58,6 +58,8 @@ Private Declare PtrSafe Function DwmSetWindowAttribute Lib "dwmapi" (ByVal hwnd 
     ByVal dwAttribute As Long, ByRef pvAttribute As Long, ByVal cbAttribute As Long) As Long
 Private Declare PtrSafe Function ThemeFindWindowEx Lib "user32" Alias "FindWindowExW" (ByVal hWndParent As LongPtr, _
     ByVal hWndChildAfter As LongPtr, ByVal lpszClass As LongPtr, ByVal lpszWindow As LongPtr) As LongPtr
+Private Declare PtrSafe Function ThemeGetWindowRect Lib "user32" Alias "GetWindowRect" (ByVal hwnd As LongPtr, _
+    ByRef lpRect As THEME_RECT) As Long
 Private Declare PtrSafe Function GetWindowThreadProcessId Lib "user32" (ByVal hwnd As LongPtr, ByRef lpdwProcessId As Long) As Long
 Private Declare PtrSafe Function GetCurrentProcessId Lib "kernel32" () As Long
 #Else
@@ -84,6 +86,8 @@ Private Declare Function DwmSetWindowAttribute Lib "dwmapi" (ByVal hwnd As Long,
     ByVal dwAttribute As Long, ByRef pvAttribute As Long, ByVal cbAttribute As Long) As Long
 Private Declare Function ThemeFindWindowEx Lib "user32" Alias "FindWindowExW" (ByVal hWndParent As Long, _
     ByVal hWndChildAfter As Long, ByVal lpszClass As Long, ByVal lpszWindow As Long) As Long
+Private Declare Function ThemeGetWindowRect Lib "user32" Alias "GetWindowRect" (ByVal hwnd As Long, _
+    ByRef lpRect As THEME_RECT) As Long
 Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hwnd As Long, ByRef lpdwProcessId As Long) As Long
 Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 #End If
@@ -328,17 +332,67 @@ Public Sub ApplyFormTheme(ByVal frm As Object)
     FlatButtons frm, pal
     If Not pal Is Nothing Then TrackFocus frm
     PlaceButtonBar frm, pal, CSng(th("bar")("pad"))
-    mLastScroll = False
-    If avail > 0 And frm.Height > avail Then                        ' still too tall: scroll
-        frm.ScrollHeight = frm.InsideHeight
-        frm.ScrollBars = 2                                          ' fmScrollBarsVertical
-        frm.Width = frm.Width + 14
-        frm.Height = avail
-        mLastScroll = True
-    End If
+    FitHeight frm, frm.InsideHeight, avail
     mLastTheme = tname
     mLastCompact = compact
     WindowChrome frm, tname, pal
+End Sub
+
+' The form as tall as contentHeight needs, at most avail points (0 = unknown) with a vertical scroll bar.
+Private Sub FitHeight(ByVal frm As Object, ByVal contentHeight As Single, ByVal avail As Single)
+    Dim chrome As Single
+    On Error Resume Next
+    chrome = frm.Height - frm.InsideHeight
+    mLastScroll = (avail > 0 And contentHeight + chrome > avail)
+    If mLastScroll Then
+        frm.ScrollHeight = contentHeight
+        If frm.ScrollBars = 0 Then
+            frm.ScrollBars = 2                                      ' fmScrollBarsVertical
+            frm.Width = frm.Width + 14
+        End If
+        frm.Height = avail
+    Else
+        If frm.ScrollBars <> 0 Then
+            frm.ScrollTop = 0
+            frm.ScrollBars = 0
+            frm.Width = frm.Width - 14
+        End If
+        frm.Height = contentHeight + chrome
+    End If
+End Sub
+
+' After a form's bottom rows moved down by delta points (frmSetup: the repository practice rows): the
+' height, the scroll bar and the button bar follow, and a form on screen stays inside the work area.
+Public Sub ThemeResize(ByVal frm As Object, ByVal delta As Single)
+    Dim th As Object, contentHeight As Single
+    On Error Resume Next
+    If delta <> 0 Then
+        Set th = ThemeTable()
+        contentHeight = frm.InsideHeight
+        If frm.ScrollBars <> 0 Then contentHeight = frm.ScrollHeight
+        FitHeight frm, contentHeight + delta, WorkAreaPt() - CSng(th("compact")("margin"))
+        If frm.Visible Then KeepOnScreen frm
+    End If
+    ThemeRefit frm
+End Sub
+
+' Moves a shown form up when its bottom edge is below the work area of its monitor.
+Private Sub KeepOnScreen(ByVal frm As Object)
+#If VBA7 Then
+    Dim hwnd As LongPtr
+#Else
+    Dim hwnd As Long
+#End If
+    Dim r As THEME_RECT, mi As MONITORINFO, over As Long
+    On Error Resume Next
+    hwnd = OwnFormWindow("ThunderDFrame", CStr(frm.Caption))
+    If hwnd = 0 Then Exit Sub
+    If ThemeGetWindowRect(hwnd, r) = 0 Then Exit Sub
+    mi.cbSize = LenB(mi)
+    If GetMonitorInfoW(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), mi) = 0 Then Exit Sub
+    over = r.Bottom - mi.rcWork.Bottom
+    If over > r.Top - mi.rcWork.Top Then over = r.Top - mi.rcWork.Top    ' never above the top edge
+    If over > 0 And r.Bottom > r.Top Then frm.Top = frm.Top - over * frm.Height / (r.Bottom - r.Top)
 End Sub
 
 ' After a form moved its own buttons (frmRemap.FitLayout): the button bar follows.

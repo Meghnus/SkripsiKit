@@ -30,19 +30,44 @@ Private Function NeedSize(ByVal m As Object, ByVal ctl As Object, ByVal text As 
     NeedSize = Num(m.Width) & "|" & Num(m.Height)
 End Function
 
+' The widest text a combo box can show (its text column); only the longest texts are measured.
+Private Function WidestItem(ByVal m As Object, ByVal cbo As Object) As String
+    Dim i As Long, col As Long, longest As Long, one As String, best As Double, w As Double
+    WidestItem = "0|0"
+    col = cbo.ColumnCount - 1
+    For i = 0 To cbo.ListCount - 1
+        If Len(cbo.List(i, col)) > longest Then longest = Len(cbo.List(i, col))
+    Next i
+    For i = 0 To cbo.ListCount - 1
+        If Len(cbo.List(i, col)) >= longest * 0.8 Then
+            one = NeedSize(m, cbo, CStr(cbo.List(i, col)), 0)
+            w = Val(one)
+            If w > best Then best = w: WidestItem = one
+        End If
+    Next i
+End Function
+
 ' Test hook: one form as the theme leaves it. First line:
 '   form|Width|Height|InsideWidth|InsideHeight|theme|compact|scroll|ScrollHeight|BackColor|workAreaPt|
 '   hwnd found|dark-mode hr|caption colour hr
 ' then one line per control:
 '   name|type|left|top|width|height|visible|wordwrap|needW|needH|lineH|BackColor|ForeColor|font|size|bold|role
-' needW/needH: what the caption needs (wrapped at the control's text width when it wraps);
+' needW/needH: what the caption needs (wrapped at the control's text width when it wraps), for a combo
+' box its widest item;
 ' lineH: the height of one line of text in the control's font.
-Public Function SK_ThemeProbe(ByVal formName As String) As String
+' profileId (frmSetup): this guideline is chosen in the loaded form first, as the user does it.
+Public Function SK_ThemeProbe(ByVal formName As String, Optional ByVal profileId As String = "") As String
     Dim frm As Object, ctl As Object, s As String, wrap As Boolean, need As String, lineH As String
-    Dim textW As Single, cap As String, kind As String, list As New Collection, m As Object
+    Dim textW As Single, cap As String, kind As String, list As New Collection, m As Object, i As Long
     On Error GoTo Fail
     Set frm = VBA.UserForms.Add(formName)
     If formName = "frmRemap" Then frm.FitLayout                  ' what UserForm_Activate does
+    If Len(profileId) > 0 Then
+        For i = 0 To frm.Controls("cboProfile").ListCount - 1
+            If frm.Controls("cboProfile").List(i, 0) = profileId Then frm.Controls("cboProfile").ListIndex = i
+        Next i
+        If ComboChoiceId(frm.Controls("cboProfile")) <> profileId Then Err.Raise 5, , "no guideline " & profileId
+    End If
     s = "form|" & Num(frm.Width) & "|" & Num(frm.Height) & "|" & Num(frm.InsideWidth) & "|" & _
         Num(frm.InsideHeight) & "|" & ThemeLastState() & "|" & Num(frm.ScrollHeight) & "|" & frm.BackColor & "|" & Num(WorkAreaPt()) & "|" & ThemeLastChrome()
     For Each ctl In frm.Controls                                 ' the list first: measuring adds a control
@@ -65,6 +90,7 @@ Public Function SK_ThemeProbe(ByVal formName As String) As String
             Case "CommandButton": textW = 0: wrap = False
         End Select
         If Len(cap) > 0 Then need = NeedSize(m, ctl, cap, IIf(wrap, textW, 0))
+        If kind = "ComboBox" Then need = WidestItem(m, ctl)
         lineH = Split(NeedSize(m, ctl, "Ag", 0), "|")(1)
         s = s & vbLf & ctl.Name & "|" & kind & "|" & Num(ctl.Left) & "|" & Num(ctl.Top) & "|" & _
             Num(ctl.Width) & "|" & Num(ctl.Height) & "|" & IIf(ctl.Visible, "1", "0") & "|" & _

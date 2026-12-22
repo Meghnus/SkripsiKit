@@ -3,6 +3,7 @@ Indonesian and English, light / dark / compact: no clipped or overlapping text, 
 the form, the buttons visible on a 768 px high screen; light/dark follows the Office theme value."""
 import json
 import re
+from pathlib import Path
 
 import pytest
 
@@ -11,6 +12,7 @@ from conftest import ROOT, run
 FORMS = sorted(p.stem for p in (ROOT / "src" / "forms").glob("*.json"))
 THEME = json.loads((ROOT / "profiles" / "ui" / "theme.json").read_text(encoding="utf-8"))
 FIELD_INSET = 4.5             # pt: MSForms TextBox/ComboBox text inset (top + bottom) around one line
+COMBO_ROOM = 8 + 17           # pt: left text inset of a combo box (measured), its chevron (15 wide, 2 from the edge)
 TOL = 1.0                         # pt: MSForms snaps positions to whole pixels (0.75 pt at 96 dpi)
 WORK_768 = 768 - 40               # work area of a 1366x768 screen with the taskbar
 
@@ -23,8 +25,8 @@ def num(v):
     return float(v.replace(",", "."))
 
 
-def probe(word, form):
-    text = word.Run("SK_ThemeProbe", form)
+def probe(word, form, *profile):
+    text = word.Run("SK_ThemeProbe", form, *profile)
     assert not text.startswith("ERROR"), (form, text)
     lines = text.split("\n")
     f = lines[0].split("|")
@@ -84,6 +86,8 @@ def check_layout(form, head, ctls, where):
             # owner report round 4: one text line + the MSForms text inset (3 pt above the line box,
             # 1.5 pt below, measured in real Word), or descenders (j p y g) are cut off
             assert c["line_h"] + FIELD_INSET <= c["h"] + 0.3, (tag, "field too short", c["line_h"], c["h"])
+            if c["type"] == "ComboBox":                    # the longest option stays readable
+                assert c["need_w"] + COMBO_ROOM <= c["w"] + TOL, (tag, "option cut", c["need_w"], c["w"])
         elif c["type"] == "ListBox":
             assert c["line_h"] <= c["h"], tag
 
@@ -131,12 +135,84 @@ def test_buttons_visible_on_a_768_px_screen(theme, dpi):
             check_layout(form, head, ctls, f"[768px {dpi}dpi {lang}]")
 
 
+@pytest.fixture
+def practice_profile(theme):
+    """A user profile whose repository practice changes many values: checkbox and a wrapped hint."""
+    word = theme
+    folder = Path(word.Run("SK_HomeDir")) / "profiles" / "format"
+    pid = word.Run("SK_SaveCustomProfile", "Uji Praktik Panjang",
+                   json.dumps({"base": "umum", "presets": {}, "overrides": {}}))
+    path = folder / f"{pid}.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["repoPractice"] = {"theses": 12, "years": "2024-2026", "checked": "2026-12-22", "values": {
+        "page.margin.top": 3, "pageNumbers.body.position": "bottomCenter",
+        "pageNumbers.body.chapterFirstPage": "bottomRight", "captions.figurePosition": "above",
+        "footnote.restart": "perChapter"}}
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    word.Run("SK_InvalidateCaches")
+    yield pid
+    path.unlink(missing_ok=True)
+    word.Run("SK_InvalidateCaches")
+
+
+def longest_source(key):
+    files = (ROOT / "profiles" / "format").glob("kampus-*.json")
+    data = [json.loads(p.read_text(encoding="utf-8")) for p in files]
+    return max(data, key=lambda d: len(d.get(key) or d["source"]))["id"]
+
+
+@pytest.mark.parametrize("dpi", [96, 120])
+def test_setup_fits_a_768_px_screen_for_every_guideline_state(theme, practice_profile, dpi):
+    """Setup Dokumen on a 1366x768 screen, the guideline chosen in the open form or already in the document:
+    with "Ikuti praktik repositori" (one changed value, many changed values) and with the longest source."""
+    word = theme
+    word.Run("SK_SetThemeScreen", WORK_768, dpi)
+    work = WORK_768 * 72 / dpi
+    for lang, key in (("id", "source"), ("en", "sourceEn")):
+        run(word, "settings.langEn" if lang == "en" else "settings.langId")
+        states = [("kampus-unimed-fip", True), (practice_profile, True), (longest_source(key), False)]
+        for in_document in (False, True):
+            for pid, offered in states:
+                base = pid if in_document else "umum"
+                word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+                head, ctls = probe(word, "frmSetup", pid)
+                where = f"[768px {dpi}dpi {lang} {pid} in_document={in_document}]"
+                by = {c["name"]: c for c in ctls}
+                assert by["chkRepoPractice"]["visible"] == by["lblRepoHint"]["visible"] == offered, where
+                assert head["height"] <= work and not head["scroll"], (where, head)
+                check_layout("frmSetup", head, ctls, where)
+                assert by["skFacebtnApply"]["top"] == by["btnApply"]["top"], where    # the face follows its button
+                assert abs(by["skBar"]["top"] + by["skBar"]["h"] - head["ih"]) <= TOL, where
+
+
+def test_setup_scrolls_when_the_practice_rows_do_not_fit(theme):
+    """Between the two heights only the state with the practice rows scrolls, down to its buttons."""
+    word = theme
+    word.Run("SK_SetThemeCompact", "on")
+    short, tall = (probe(word, "frmSetup", pid)[0]["height"] for pid in ("umum", "kampus-unimed-fip"))
+    assert tall > short + 10
+    word.Run("SK_SetThemeScreen", round((short + tall) / 2 + THEME["compact"]["margin"]), 72)
+    head, ctls = probe(word, "frmSetup", "umum")
+    assert not head["scroll"] and abs(head["height"] - short) <= TOL
+    check_layout("frmSetup", head, ctls, "[short]")
+    head, ctls = probe(word, "frmSetup", "kampus-unimed-fip")
+    assert head["scroll"] and head["height"] <= head["work"]
+    check_layout("frmSetup", head, ctls, "[tall]")
+
+
+def test_setup_tab_order_follows_the_rows():
+    """Controls are created in reading order (row by row, left to right), which is the tab order."""
+    spec = json.loads((ROOT / "src" / "forms" / "frmSetup.json").read_text(encoding="utf-8"))
+    fields = [c for c in spec["controls"] if c["type"] != "Label"]
+    assert fields == sorted(fields, key=lambda c: (c["top"], c["left"]))
+
+
 def test_compact_only_when_the_form_does_not_fit(theme):
     word = theme
     word.Run("SK_SetThemeScreen", 1040, 96)                 # tall screen: nothing compact
     for form in FORMS:
         assert not probe(word, form)[0]["compact"], form
-    word.Run("SK_SetThemeScreen", WORK_768, 120)            # Setup Dokumen (524 pt) does not fit 437 pt
+    word.Run("SK_SetThemeScreen", WORK_768, 120)            # Setup Dokumen (507 pt) does not fit 437 pt
     head, _ = probe(word, "frmSetup")
     assert head["compact"] and head["height"] <= WORK_768 * 72 / 120
     word.Run("SK_SetThemeScreen", 300, 96)                  # far too small: a scroll bar, buttons reachable

@@ -86,21 +86,24 @@ Private Function PaperItems() As Variant
 End Function
 
 Private Sub UpdateSource()
-    Dim prof As Object, id As String, practice As String
+    Dim prof As Object, id As String, practice As String, note As String
     id = ComboId(cboProfile)
     If Len(id) = 0 Then Exit Sub
     Set prof = ResolveFormatProfile(id)
-    lblSource.Caption = T("form.frmSetup.source", ShownSource(prof, "-"))
     practice = PracticeLine(prof)
-    If Len(practice) > 0 Then lblSource.Caption = lblSource.Caption & vbCr & practice
-    If id <> "umum" Then lblSource.Caption = lblSource.Caption & vbCr & T("form.frmSetup.sourceNote")
+    If id <> "umum" Then note = T("form.frmSetup.sourceNote")
+    If Len(practice) > 0 And Len(note) > 0 Then practice = practice & " "      ' both fit on one line
+    note = practice & note
+    If Len(note) > 0 Then note = vbCr & note
+    lblSource.Caption = T("form.frmSetup.source", ShownSource(prof, "-")) & note
     UpdateRepoPractice prof
 End Sub
 
 ' "Ikuti praktik repositori": shown only for a profile with measured repository values (repoPractice);
-' the rows below move up when it is hidden, so the form has no empty band.
+' the rows below move up when it is hidden, so the form has no empty band. The design layout holds the
+' checkbox, so the theme chooses compact spacing for the tallest state and the form only gets shorter.
 Private Sub UpdateRepoPractice(ByVal prof As Object)
-    Dim wasLoading As Boolean, y As Single, below As Single
+    Dim wasLoading As Boolean, y As Single, moved As Single
     wasLoading = mLoading
     mLoading = True
     If RepoPracticeValues(prof) Is Nothing Then
@@ -116,16 +119,15 @@ Private Sub UpdateRepoPractice(ByVal prof As Object)
         lblRepoHint.Caption = RepoPracticeHint(prof)
         lblRepoHint.AutoSize = True                        ' word-wrapped: grows downwards to fit
         lblRepoHint.Visible = True
-        y = lblRepoHint.Top + lblRepoHint.Height + 4
+        y = lblRepoHint.Top + lblRepoHint.Height + 3
     End If
     mLoading = wasLoading
-    below = Me.Height - btnSaveProfile.Top                 ' buttons, bottom padding and window chrome
+    moved = btnSaveProfile.Top
     lblSource.Top = y
-    btnSaveProfile.Top = lblSource.Top + lblSource.Height + 3
+    btnSaveProfile.Top = lblSource.Top + lblSource.Height + 8
     btnApply.Top = btnSaveProfile.Top
     btnCancel.Top = btnSaveProfile.Top
-    Me.Height = btnSaveProfile.Top + below
-    ThemeRefit Me                                          ' the flat button faces and bar follow (modTheme)
+    ThemeResize Me, btnSaveProfile.Top - moved             ' height, scroll bar, button faces and bar (modTheme)
 End Sub
 
 Private Function ChosenPractice() As Boolean
