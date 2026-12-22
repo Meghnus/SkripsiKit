@@ -69,6 +69,9 @@ def check_layout(form, head, ctls, where):
     mine = own(ctls)
     for i, a in enumerate(mine):                           # no two controls overlap
         for b in mine[i + 1:]:
+            if (a["name"], b["name"]) == ("txtProfileSearch", "lblProfileSearch"):
+                assert a["left"] < b["left"] and b["left"] + b["w"] <= a["left"] + a["w"], where    # hint in the box
+                continue
             ox = min(a["left"] + a["w"], b["left"] + b["w"]) - max(a["left"], b["left"])
             oy = min(a["top"] + a["h"], b["top"] + b["h"]) - max(a["top"], b["top"])
             assert ox <= TOL or oy <= TOL, f"{where} {form}: {a['name']} overlaps {b['name']}"
@@ -437,7 +440,9 @@ def test_setup_and_shortcuts_follow_the_mockup_grid():
     spec = json.loads((ROOT / "src" / "forms" / "frmSetup.json").read_text(encoding="utf-8"))
     tops = sorted({c["top"] for c in spec["controls"] if c["type"] in ("ComboBox", "TextBox")})
     assert {b - a for a, b in zip(tops, tops[1:])} <= {24, 50}           # 24 pt rows, sections in between
-    assert {c["width"] for c in spec["controls"] if c["name"].startswith("lbl") and c["name"] not in ("lblSource", "lblRepoHint")} == {114}
+    labels = [c for c in spec["controls"] if c["name"].startswith("lbl")
+              and c["name"] not in ("lblSource", "lblRepoHint", "lblProfileSearch")]
+    assert {(c["left"], c["width"]) for c in labels} == {(12, 114), (356, 90)}            # one width per column
 
 
 def test_window_chrome_follows_the_theme(theme):

@@ -364,7 +364,7 @@ def test_profile_search_uses_keywords(word):
 
 
 def test_profile_search_per_key_is_quick(word):
-    """Every key typed in "Cari pedoman" searches all profiles again: with 70 campus profiles that took
+    """Every key typed in the search box searches all profiles again: with 70 campus profiles that took
     5-7 s per key in a visible Word (each profile's base merged through JSON every time)."""
     word.Run("SK_ProfileSearch", "skripsi", "u")                # the first search may read the profiles
     t = time.perf_counter()

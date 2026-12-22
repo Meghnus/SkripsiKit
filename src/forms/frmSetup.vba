@@ -159,8 +159,14 @@ Private Sub FillProfiles(ByVal kind As String, ByVal current As String)
     FitListRows cboProfile
 End Sub
 
+' The dimmed text inside the empty search box; a click on it is a click into the box.
+Private Sub lblProfileSearch_Click()
+    txtProfileSearch.SetFocus
+End Sub
+
 Private Sub txtProfileSearch_Change()
     Dim current As String
+    lblProfileSearch.Visible = (Len(txtProfileSearch.Text) = 0)
     If mLoading Then Exit Sub
     mLoading = True
     current = ComboId(cboProfile)
