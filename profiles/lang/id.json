@@ -732,6 +732,7 @@
  "cek.note.noPages": "Nomor halaman: dokumen ini belum bernomor halaman. Buat dengan Generator (grup Nomor Halaman).",
  "cek.note.pagesUnknown": "Letak sebagian nomor halaman: tidak bisa dipastikan (misalnya di dalam tabel atau kotak teks).",
  "cek.note.pagesNoChapter": "Nomor halaman: judul BAB tidak ditemukan.",
+ "cek.note.noYear": "{0} paragraf di bawah judul Daftar Pustaka yang tidak memuat tahun: mungkin bukan entri.",
  "cek.note.noBiblio": "Bentuk daftar pustaka: judul Daftar Pustaka tidak ditemukan.",
  "cek.note.tocTyped": "Daftar isi: diketik manual, jadi nomor halamannya tidak dicocokkan.",
  "cek.note.noToc": "Daftar isi: tidak ada di dokumen ini.",

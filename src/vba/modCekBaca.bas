@@ -430,6 +430,14 @@ Public Function Neighbour(ByVal i As Long, ByVal dirn As Long) As Long
     Loop
 End Function
 
+' True when more than one page surely lies between a and b: a page break, or more text than a page holds.
+Public Function PageBetween(ByVal a As Long, ByVal b As Long) As Boolean
+    If b - a > 4000 Then PageBetween = True: Exit Function
+    If b <= a Then Exit Function
+    mRead.SetRange a, b
+    PageBetween = (InStr(mRead.Text, Chr$(12)) > 0)
+End Function
+
 Public Function TableBetween(ByVal a As Long, ByVal b As Long) As Boolean
     Dim lo As Long, hi As Long, md As Long
     If nT = 0 Then Exit Function

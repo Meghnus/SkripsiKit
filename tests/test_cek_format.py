@@ -204,11 +204,11 @@ def brk(**kw):
 
 
 NUM = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:numbering %s><w:abstractNum w:abstractNumId="0">'
-       '<w:multiLevelType w:val="multilevel"/>'
+       '<w:nsid w:val="10000001"/><w:multiLevelType w:val="multilevel"/><w:tmpl w:val="20000001"/>'
        '<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="upperRoman"/><w:pStyle w:val="Heading1"/><w:suff w:val="space"/><w:lvlText w:val="BAB %%1"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="0" w:firstLine="0"/></w:pPr></w:lvl>'
        '<w:lvl w:ilvl="1"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:pStyle w:val="Heading2"/><w:isLgl/><w:lvlText w:val="%%1.%%2"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="720"/></w:pPr></w:lvl>'
        '<w:lvl w:ilvl="2"><w:start w:val="1"/><w:numFmt w:val="decimal"/><w:pStyle w:val="Heading3"/><w:isLgl/><w:lvlText w:val="%%1.%%2.%%3"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="720"/></w:pPr></w:lvl>'
-       '</w:abstractNum><w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/>'
+       '</w:abstractNum><w:abstractNum w:abstractNumId="1"><w:nsid w:val="10000002"/><w:multiLevelType w:val="singleLevel"/><w:tmpl w:val="20000002"/><w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="decimal"/>'
        '<w:lvlText w:val="%%1."/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum>'
        '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>') % NS
 STYLES = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles {NS}><w:docDefaults><w:rPrDefault><w:rPr>'
@@ -468,6 +468,10 @@ EN = ("The results of the study show that the reading habit of students is relat
       "all of the schools, and this was also found by other researchers. ")
 ODD = {"line": 240, "jc": "left", "first": 0, "size": 11}
 ZONES = {
+    "cover of one page with a number from page 2": {"coverEnd": brk(refs=FRONT["refs"], title=True)},
+    "line above a chapter title": {"h1b": P("Bagian kedua", jc="center", first=0) + H("TINJAUAN PUSTAKA")},
+    "typed footnote": {"p2": P("1Contoh, " + LONG, **ODD)},
+    "instruction under the bibliography title": {"bib1": P("Daftar pustaka disusun menurut abjad. " + LONG, **ODD)},
     "cover": {"cover": P("Diajukan untuk memenuhi sebagian syarat memperoleh gelar Sarjana Pendidikan pada Fakultas Contoh Universitas Contoh", jc="center", first=0, line=240, size=14)},
     "front matter": {"preface": P("LEMBAR PENGESAHAN", jc="center", first=0, bold=True) + b("Skripsi", **ODD) * 2 + P("KATA PENGANTAR", jc="center", first=0, bold=True) + b("Prakata", **ODD)},
     "abstract": {"preface": P("ABSTRAK", jc="center", first=0, bold=True) + b("Abstrak", **ODD) + P("KATA PENGANTAR", jc="center", first=0, bold=True) + b("Prakata")},
@@ -503,6 +507,11 @@ def test_no_false_alarm(word, eyd, opened, zone):
     opened(hand(**ZONES[zone]))
     res = check(word)
     assert texts(res) == [], res["message"]
+
+
+def test_bibliography_paragraphs_without_a_year_are_counted_in_the_notes(word, opened):
+    opened(hand(**ZONES["instruction under the bibliography title"]))
+    assert LANG["cek.note.noYear"].replace("{0}", "1") in check(word)["notes"]
 
 
 def test_what_could_not_be_judged_is_counted_in_the_notes(word, opened):

@@ -249,6 +249,7 @@ Private Function BodyKind(ByVal i As Long, ByVal preset As String, ByVal firstCm
         If InStr(2, .t, vbTab) > 0 Or InStr(.t, Chr$(11)) > 0 Then Exit Function      ' the first may be the indent
         If ParseManualNumber(.c) <> "NONE|0|0" Or Not StartsAsText(.c) Then Exit Function
         If .c Like "*[" & ChrW$(&H600) & "-" & ChrW$(&H6FF) & "]*" Then Exit Function      ' Arabic
+        If .c Like "#[A-Za-z]*" Or .c Like "##[A-Za-z]*" Then Exit Function       ' a typed footnote
         If IsQuoted(.c) Or HasLabel(.c) Then Exit Function
         BodyKind = "?"
         If .al = wdAlignParagraphCenter Or .al = wdAlignParagraphRight Then Exit Function
@@ -438,9 +439,13 @@ End Sub
 
 ' ---------- bibliography ----------
 
+Private Function HasYear(ByVal c As String) As Boolean
+    HasYear = (c Like "*[12][0-9][0-9][0-9]*") Or InStr(c, "n.d.") > 0 Or InStr(c, "t.t.") > 0
+End Function
+
 Private Sub CheckBiblio()
     Dim z As Variant, it As Variant, para As Paragraph, r As Range, pf As ParagraphFormat, hang As Double, lines As Double, gap As Double
-    Dim n As Long, prevEnd As Long, prevAfter As Double, dist As Double, prevAt As Variant, closed As Object, sn As String, st As Style
+    Dim n As Long, yearless As Long, prevEnd As Long, prevAfter As Double, dist As Double, prevAt As Variant, closed As Object, sn As String, st As Style
     hang = CmToPt(PNum(mpr, "bibliography.hanging", 1.27))
     lines = PNum(mpr, "bibliography.lineSpacing", 1)
     gap = PNum(mpr, "bibliography.spaceAfter", 12)
@@ -453,6 +458,10 @@ Private Sub CheckBiblio()
             BusyBreathe n
             Set para = it
             Set r = para.Range
+            If Not HasYear(r.Text) Then                          ' an instruction or a verse, not surely an entry
+                yearless = yearless + 1
+                GoTo NextEntry
+            End If
             Set pf = para.Format
             Set st = pf.Style
             sn = st.NameLocal
@@ -474,8 +483,10 @@ Private Sub CheckBiblio()
             prevAt = r.Start
             prevAfter = pf.SpaceAfter
             If pf.SpaceAfterAuto <> 0 Then prevAfter = -1
+NextEntry:
         Next it
     Next z
+    If yearless > 0 Then AddNote T("cek.note.noYear", yearless)
 End Sub
 
 ' ---------- footnotes ----------
@@ -573,7 +584,7 @@ Private Sub CheckNumberStyle(ByVal kind As String, ByVal k As Long, ByVal want A
 End Sub
 
 Private Sub CheckPageNumbers()
-    Dim k As Long, all As String, frontShown As Boolean, frontAt As Long, it As Variant, pos As String, opens As Boolean
+    Dim k As Long, j As Long, all As String, frontShown As Boolean, frontAt As Long, it As Variant, pos As String
     Dim frontPos As String, frontFmt As String, bodyPos As String, bodyFmt As String, chapPos As String
     For k = 1 To gSecN
         all = all & Join(gSec(k).pos, " ") & " "
@@ -594,6 +605,9 @@ Private Sub CheckPageNumbers()
         pos = gSec(k).pos(1)
         If gSec(k).e <= gFirstChapter Then
             If pos <> "none" Then frontShown = True
+            If gSec(k).first And gSec(k).pos(2) = "none" Then    ' a cover of one page never shows that number
+                If Not PageBetween(gSec(k).s, gSec(k).e - 1) Then pos = "?"
+            End If
             If pos <> "none" And pos <> "?" Then
                 CheckNumberStyle "pageFrontStyle", k, frontFmt, PlaceAt(gSec(k).s)
                 If pos <> frontPos And Not gSec(k).land Then AddDev "pageFrontPos", "section", PosText(pos), PosText(frontPos), PlaceAt(gSec(k).s)
@@ -618,10 +632,14 @@ Private Sub CheckPageNumbers()
     For Each it In gChapters
         k = SectionAt(gPara(it).s)
         pos = gSec(k).pos(1)
-        If gSec(k).first Then                                    ' the title opens the section: its first page
-            opens = Not TableBetween(gSec(k).s, gPara(it).s)
-            If Neighbour(it, -1) > 0 Then opens = opens And gPara(Neighbour(it, -1)).s < gSec(k).s
-            If opens Then pos = gSec(k).pos(2)
+        If gSec(k).first Then
+            j = Neighbour(it, -1)
+            If j > 0 Then If gPara(j).s < gSec(k).s Then j = 0
+            If j = 0 And Not TableBetween(gSec(k).s, gPara(it).s) Then
+                pos = gSec(k).pos(2)                             ' the title opens the section: its first page
+            ElseIf Not PageBetween(gSec(k).s, gPara(it).s) Then
+                pos = "?"                                        ' text before it, perhaps on the same page
+            End If
         End If
         If pos <> "?" And pos <> chapPos And Not (gOddEven And gSec(k).pos(3) = chapPos) Then
             AddDev "pageChapter", "chapter", PosText(pos), PosText(chapPos), PlaceOf(it)

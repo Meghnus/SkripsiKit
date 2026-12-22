@@ -732,6 +732,7 @@
  "cek.note.noPages": "Page numbers: this document has none yet. Make them with Generator (Page Numbers group).",
  "cek.note.pagesUnknown": "Position of some page numbers: cannot be told for sure (for example in a table or a text box).",
  "cek.note.pagesNoChapter": "Page numbers: no chapter title was found.",
+ "cek.note.noYear": "{0} paragraphs under the bibliography title without a year: perhaps not entries.",
  "cek.note.noBiblio": "Layout of the bibliography: no bibliography title was found.",
  "cek.note.tocTyped": "Table of contents: typed by hand, so its page numbers are not compared.",
  "cek.note.noToc": "Table of contents: there is none in this document.",
