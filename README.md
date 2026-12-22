@@ -28,6 +28,10 @@ guidelines and checks spelling against EYD Edisi V. Source-available, free for n
   hibah), masing-masing dengan sumber pedomannya di [docs/research/pedoman](docs/research/pedoman).
 - Periksa EYD: kata baku, huruf kapital, tanda baca, kata depan, partikel, angka, dan gabungan kata. Saran
   muncul di gelembung, di menu klik kanan, dan di panel, juga saat mengetik.
+- Cek Format: membandingkan dokumen dengan pedoman yang dipilih dan menunjukkan tempat yang berbeda, tanpa
+  mengubah dokumen.
+- Kerangka dengan sampul dan lembar pengesahan menurut pedoman kampus; logo kampus dipilih sekali, lalu diingat.
+- Rapikan Daftar Pustaka: inden dan spasi menurut pedoman, sitasi Mendeley, Zotero, dan EndNote tetap tertaut.
 - Petakan Ulang untuk dokumen lama, halaman lanskap, ekspor PDF.
 - `Normal.dotm` tidak pernah diubah, dan pemasangannya tidak butuh hak admin.
 
