@@ -4,6 +4,7 @@ Option Explicit
 Public Const DOCVAR_SPEC As String = "SkripsiKit.Profile"
 Private Const SETUP_PREFIX As String = "SK_SETUP_"        ' Setup's bookmark and spec backup (MarkSetup)
 Private Const SETUP_NOW As String = "SK_SETUP"            ' the setup number DOCVAR_SPEC belongs to
+Private Const SETUP_LOOK As String = "SK_SETUPLOOK"       ' "<setup number>|<look before it>|<look after it>"
 Private mSettings As Object
 Private mBroken As Boolean      ' settings.json could not be read: defaults in use, the file not yet rewritten
 ' Parse caches (Ruling R19). Cached objects are SHARED and must be treated as read-only.
@@ -429,6 +430,9 @@ End Function
 ' and the variable SK_SETUP_<k> keeps the spec of setup k ("-" = none yet; the one before setup n stays
 ' as a one-step backup). Undo and Redo bring the bookmark of the setup in force back with the rest of
 ' the record; SyncUndoneSetup, run before a command reads the setup, makes DOCVAR_SPEC follow it.
+' The bookmark also goes when the user (or a title command, "Bab 1" typed by hand) deletes the first text of
+' the document. With no setup bookmark left at all, SETUP_LOOK decides: undone only when the page and the
+' footnote numbering are back to what they were before that Setup; otherwise the stored setup stays.
 
 Public Function DocSpecText(ByVal doc As Document) As String
     DocSpecText = DocVar(doc, DOCVAR_SPEC)
@@ -443,6 +447,7 @@ Public Sub MarkSetup(ByVal doc As Document, ByVal prevSpec As String)
     doc.Bookmarks.Add SETUP_PREFIX & (n + 1), doc.Range(0, 0)
     SetDocVar doc, SETUP_PREFIX & (n + 1), SpecOrNone(DocVar(doc, DOCVAR_SPEC))
     SetDocVar doc, SETUP_NOW, CStr(n + 1)
+    SetDocVar doc, SETUP_LOOK, (n + 1) & "|" & SetupLook(doc)
     For i = doc.Variables.Count To 1 Step -1              ' older backups and an undone branch go
         nm = doc.Variables(i).Name
         If Left$(nm, Len(SETUP_PREFIX)) = SETUP_PREFIX Then
@@ -452,6 +457,31 @@ Public Sub MarkSetup(ByVal doc As Document, ByVal prevSpec As String)
     Next i
 End Sub
 
+' After Setup changed the page and the footnotes: the second half of SETUP_LOOK.
+Public Sub MarkSetupDone(ByVal doc As Document)
+    SetDocVar doc, SETUP_LOOK, DocVar(doc, SETUP_LOOK) & "|" & SetupLook(doc)
+End Sub
+
+' What a Setup changes inside its undo record, read from the first section; "" when Word does not tell
+' (a protected document).
+Private Function SetupLook(ByVal doc As Document) As String
+    Dim ps As PageSetup
+    On Error Resume Next
+    Set ps = doc.Sections(1).PageSetup
+    SetupLook = Round(ps.PageWidth, 1) & ";" & Round(ps.PageHeight, 1) & ";" & Round(ps.TopMargin, 1) & ";" & _
+        Round(ps.BottomMargin, 1) & ";" & Round(ps.LeftMargin, 1) & ";" & Round(ps.RightMargin, 1) & ";" & _
+        CLng(ps.MirrorMargins) & ";" & doc.Sections(1).Range.FootnoteOptions.NumberingRule
+End Function
+
+' No setup bookmark is left: was setup n undone (True), or did its bookmark go with deleted text?
+Private Function LookIsBefore(ByVal doc As Document, ByVal n As Long) As Boolean
+    Dim parts() As String
+    parts = Split(DocVar(doc, SETUP_LOOK), "|")
+    If UBound(parts) <> 2 Then Exit Function              ' a document of an older SkripsiKit: keep its setup
+    If Val(parts(0)) <> n Or Len(parts(1)) = 0 Or parts(1) = parts(2) Then Exit Function
+    LookIsBefore = (SetupLook(doc) = parts(1))
+End Function
+
 Private Function SpecOrNone(ByVal specText As String) As String
     If Len(specText) = 0 Then SpecOrNone = "-" Else SpecOrNone = specText
 End Function
@@ -460,13 +490,20 @@ End Function
 ' whose bookmark is in the document, want = its stored spec ("-" = none). Only reads. Cheap when nothing
 ' was undone: one variable, one bookmark lookup.
 Private Function SetupUndone(ByVal doc As Document, ByRef k As Long, ByRef want As String) As Boolean
-    Dim n As Long, bm As Bookmark
+    Dim n As Long, bm As Bookmark, found As Boolean
     n = Val(DocVar(doc, SETUP_NOW))
     If n = 0 Then Exit Function
     If doc.Bookmarks.Exists(SETUP_PREFIX & n) Then Exit Function
     For Each bm In doc.Bookmarks
-        If Left$(bm.Name, Len(SETUP_PREFIX)) = SETUP_PREFIX Then k = Val(Mid$(bm.Name, Len(SETUP_PREFIX) + 1))
+        If Left$(bm.Name, Len(SETUP_PREFIX)) = SETUP_PREFIX Then
+            k = Val(Mid$(bm.Name, Len(SETUP_PREFIX) + 1))
+            found = True
+        End If
     Next bm
+    If Not found Then
+        If Not LookIsBefore(doc, n) Then Exit Function
+        k = n - 1
+    End If
     want = DocVar(doc, SETUP_PREFIX & k)
     SetupUndone = (Len(want) > 0)                         ' no backup of that setup: leave the document
 End Function

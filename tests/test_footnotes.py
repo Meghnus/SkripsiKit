@@ -2,6 +2,8 @@
 numbering that runs through the document or restarts in every chapter (modFootnotes)."""
 import json
 
+import pytest
+
 from conftest import cursor_in_para, run
 from test_pagenum import apply, chapter_doc, check_auto_chapter, fields_by_section, pages, rendered
 
@@ -163,6 +165,40 @@ def test_undo_after_setup_brings_back_the_previous_setup(word, new_doc):
     run(word, "numbering.update")                           # Perbarui, the next SkripsiKit command
     assert doc.Variables("SkripsiKit.Profile").Value == before
     assert shown(doc) == ["1", "2", "3", "4"]
+
+
+@pytest.mark.parametrize("lost", ["typed chapter number", "first paragraph deleted", "everything retyped"])
+def test_the_setup_stays_when_the_first_text_is_deleted(word, new_doc, lost):
+    """Setup's undo bookmark sits at the start of the document and goes with the first text. The next
+    command took that for an undone Setup and brought the default guideline back without a word."""
+    doc = new_doc(["Bab 1", "Judul", "Isi"])
+    spec = {"base": "kampus-upi", "presets": {"caption": "sequential"}, "overrides": {}}
+    assert word.Run("SK_ApplySetupSafe", json.dumps(spec)) is True
+    stored = doc.Variables("SkripsiKit.Profile").Value
+    if lost == "typed chapter number":
+        cursor_in_para(doc, 1)
+        run(word, "heading.1")
+    elif lost == "first paragraph deleted":
+        doc.Paragraphs(1).Range.Delete()
+    else:
+        doc.Content.Text = "Teks baru"
+    doc.Bookmarks.ShowHidden = True
+    assert doc.Bookmarks.Count == 0                         # the case under test
+    run(word, "numbering.update")
+    assert doc.Variables("SkripsiKit.Profile").Value == stored
+    assert word.Run("SK_DocProfileValue", "captions.numbering") == "sequential"
+
+
+def test_undo_of_the_first_setup_brings_the_default_back(word, new_doc):
+    doc = new_doc(["Judul", "Isi"])
+    left = doc.PageSetup.LeftMargin
+    spec = {"base": "kampus-upi", "presets": {"caption": "sequential"}, "overrides": {}}
+    assert word.Run("SK_ApplySetupSafe", json.dumps(spec)) is True
+    assert doc.PageSetup.LeftMargin != left
+    doc.Undo()
+    assert doc.PageSetup.LeftMargin == left
+    run(word, "numbering.update")
+    assert word.Run("SK_DocProfileValue", "captions.numbering") == "perChapter"
 
 
 def test_list_of_figures_stays_before_the_chapter_section(word, new_doc):

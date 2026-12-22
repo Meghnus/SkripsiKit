@@ -92,6 +92,7 @@ Public Sub SK_ApplySetup(ByVal specJson As String)
     MarkSetup ActiveDocument, prevSpec
     ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
     MidChapterNotice ApplyFootnoteNumbering(ActiveDocument)
+    MarkSetupDone ActiveDocument
 End Sub
 
 Public Sub SK_EnsureStylesActive()

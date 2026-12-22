@@ -185,9 +185,8 @@ def test_old_style_schema_is_reapplied(word, new_doc):
     word.Run("SK_ApplySetup", SPEC_UMUM)
     doc.Styles("SK Judul Non-Bab").NextParagraphStyle = doc.Styles("SK Judul Non-Bab")
     doc.Styles(-35).NextParagraphStyle = doc.Styles(-35)                 # Caption (schema 9, task 8b)
-    stamp = [v for v in doc.Variables if v.Name.lower().startswith("sk") and "|" in str(v.Value)]
-    assert stamp, [v.Name for v in doc.Variables]
-    stamp[0].Value = "8|" + stamp[0].Value.split("|", 1)[1]
+    stamp = doc.Variables("SkripsiKit.Applied")
+    stamp.Value = "8|" + stamp.Value.split("|", 1)[1]
     word.Run("SK_EnsureStylesActive")
     assert doc.Styles("SK Judul Non-Bab").NextParagraphStyle.NameLocal == "SK Isi 1"
     assert doc.Styles(-35).NextParagraphStyle.NameLocal == "SK Isi 1"

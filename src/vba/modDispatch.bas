@@ -379,6 +379,7 @@ Public Function SK_ApplySetupSafe(ByVal specJson As String) As Boolean
     MarkSetup ActiveDocument, prevSpec                             ' Ctrl+Z brings the previous setup back
     ApplyPageSetup ActiveDocument, GetDocProfile(ActiveDocument)
     MidChapterNotice ApplyFootnoteNumbering(ActiveDocument)  ' footnote.restart (modFootnotes)
+    MarkSetupDone ActiveDocument
     SK_ApplySetupSafe = True
 Done:
     On Error Resume Next
