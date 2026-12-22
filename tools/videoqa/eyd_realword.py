@@ -36,7 +36,7 @@ Safety (house rules, brief of Tasks 39/40):
   which stop on input we did not send; the first send of a launch waits for idle >= 60 s unless the last
   input of the session was our own send.
 * Product macros run over COM from a worker thread; the main thread watches for modal windows of our Word,
-  records their text and closes them with WM_CLOSE (no real input).
+  records their text and closes them (vbadialog.close_message, no real input).
 * --install runs installer/install.ps1 (it refuses while any Word runs). --dotm tests a build without
   installing it: the STARTUP SkripsiKit.dotm is unloaded in our Word process only, after checking that the
   loaded template's folder is Word's STARTUP folder; it is never deleted, and every launch records that the
@@ -1355,9 +1355,10 @@ class RealWord:
     # ---------------------------------------------------------------- COM in a worker thread
     def run(self, macro: str, *args, timeout: float = 180):
         """app.Run(macro, *args) from a worker thread; the main thread records and closes any modal window
-        of our Word (WM_CLOSE), so a MsgBox or form can never block us. Returns the result or raises."""
+        of our Word, so a MsgBox or form can never block us. Returns the result or raises."""
         import pythoncom
         import realword
+        from vbadialog import close_message
         box: dict = {}
         main = self.main
 
@@ -1383,7 +1384,7 @@ class RealWord:
                 if h not in seen:
                     seen.add(h)
                     dialogs.append({"class": c, "title": t, "text": dialog_text(h)})
-                    u32.PostMessageW(h, 0x0010, 0, 0)            # WM_CLOSE
+                    u32.PostMessageW(h, *close_message(c), 0)
             th.join(0.3)
         if dialogs:
             self.res.setdefault("dialogs", []).append({"macro": macro, "dialogs": dialogs})

@@ -1,4 +1,4 @@
-from vbadialog import DialogWatchdog, is_vba_dialog
+from vbadialog import DialogWatchdog, close_message, is_vba_dialog
 
 
 def test_matcher():
@@ -11,6 +11,7 @@ def test_matcher():
     assert not is_vba_dialog("Untitled - Word", "#32770")
     assert is_vba_dialog("Word", "#32770")                          # alert title of newer builds
     assert is_vba_dialog("Setup Dokumen", "ThunderDFrame")          # a UserForm shown modally
+    assert close_message("ThunderDFrame") == (0x0112, 0xF060)       # never WM_CLOSE: Word crashed at exit
     assert is_vba_dialog("Font", "bosa_sdm_msword")                 # a built-in Word dialog
     assert is_vba_dialog("Sign in", "NUIDialog")                    # an Office dialog
     assert not is_vba_dialog("Dokumen1 - Word", "OpusApp")
