@@ -2,9 +2,10 @@
  "id": "kampus-uinsuka-pai",
  "cover": {
   "bold": false,
+  "logo": {"height": 4.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
    ["Diajukan kepada Fakultas Ilmu Tarbiyah dan Keguruan",
     "Universitas Islam Negeri Sunan Kalijaga Yogyakarta",
@@ -23,7 +24,7 @@
  "approval": {
   "bold": false,
   "blocks": [
-   [{"text": "[Kop Surat Fakultas]", "height": 2.0}],
+   [{"text": "[Kop Surat Fakultas]", "height": 2}],
    [{"text": "Pengesahan Tugas Akhir", "title": true, "caps": true}],
    [{"text": "Nomor: [Nomor Surat]", "gap": 0.2}],
    {"fields": [["Tugas Akhir dengan judul", "[Judul Skripsi]"]]},

@@ -3,10 +3,11 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 4.5, "width": 4.5, "source": "hlm 30 (PDF 36)"},
   "blocks": [
    [{"text": "{/Proposal }Skripsi", "size": 16, "caps": true}],
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
-   [{"text": "[Logo Fakultas]", "height": 4.5}],
+   ["[Logo Fakultas]"],
    ["Oleh",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "[NIM]"],

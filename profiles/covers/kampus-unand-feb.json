@@ -3,8 +3,9 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 3.5},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 3.5},
+   ["[Logo Universitas]",
     {"text": "Universitas Andalas", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    [{"text": "[Judul Skripsi]", "caps": true}],

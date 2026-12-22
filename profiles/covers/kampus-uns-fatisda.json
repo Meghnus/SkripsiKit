@@ -2,12 +2,13 @@
  "id": "kampus-uns-fatisda",
  "cover": {
   "bold": true,
+  "logo": {"height": 4.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 12, "caps": true},
     {"text": "Diajukan untuk memenuhi sebagian persyaratan mendapatkan gelar", "size": 12},
     {"text": "Strata Satu Program Studi [Program Studi]", "size": 12}],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    [{"text": "Disusun oleh:", "size": 12}],
    [{"text": "[Nama Mahasiswa]", "size": 14, "caps": true},
     {"text": "NIM [NIM]", "size": 12}],

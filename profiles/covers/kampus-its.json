@@ -4,8 +4,9 @@
   "align": "left",
   "size": 12,
   "bold": false,
+  "logo": {"height": 2.5, "source": "hlm 30 (PDF 32)"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 2.5}],
+   ["[Logo Universitas]"],
    [{"text": "{/Proposal }Tugas Akhir - [Kode Mata Kuliah]", "size": 14, "bold": true, "caps": true}],
    [{"text": "[Judul Skripsi]", "size": 18, "bold": true, "caps": true}],
    [{"text": "[Nama Mahasiswa]", "size": 14, "bold": true, "caps": true},

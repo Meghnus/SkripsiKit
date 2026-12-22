@@ -2,10 +2,11 @@
  "id": "kampus-ulm-feb",
  "cover": {
   "bold": false,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    ["Diajukan Untuk Melengkapi Persyaratan Dalam Memperoleh",
     "Gelar Sarjana [Gelar]"],
    [{"text": "Oleh:", "bold": true},

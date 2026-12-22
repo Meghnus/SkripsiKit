@@ -2,12 +2,13 @@
  "id": "kampus-uinjkt-fdk",
  "cover": {
   "size": 12,
+  "logo": {"height": 4.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    ["{/Proposal }Skripsi",
     "Diajukan untuk Memenuhi Persyaratan Memperoleh",
     "Gelar Sarjana [Gelar]"],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    [{"text": "Disusun oleh:", "bold": true},
     {"text": "[Nama Mahasiswa]", "bold": true},
     {"text": "NIM. [NIM]", "bold": true}],

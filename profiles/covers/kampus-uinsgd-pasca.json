@@ -3,6 +3,7 @@
  "cover": {
   "size": 12,
   "bold": false,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Tesis]", "caps": true}],
    ["[Judul dalam Bahasa Inggris]"],
@@ -13,7 +14,7 @@
    ["Oleh:",
     "[Nama Mahasiswa]",
     "NIM [NIM]"],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "Pascasarjana", "bold": true, "caps": true},
     {"text": "UIN Sunan Gunung Djati Bandung", "bold": true, "caps": true},
     {"text": "[Kota]", "bold": true},

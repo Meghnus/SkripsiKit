@@ -3,10 +3,11 @@
  "cover": {
   "size": 14,
   "bold": true,
+  "logo": {"height": 2.5, "source": "hlm 97 (PDF 120)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "[Nama Mahasiswa]", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 2.5}],
+   ["[Logo Universitas]"],
    [{"text": "[Departemen]", "caps": true},
     {"text": "[Fakultas]", "caps": true},
     {"text": "Institut Pertanian Bogor", "caps": true},

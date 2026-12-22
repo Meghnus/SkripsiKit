@@ -3,6 +3,7 @@
  "cover": {
   "size": 12,
   "bold": false,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true},
@@ -11,7 +12,7 @@
     "NIM: [NIM]"],
    ["Mahasiswa Program Studi [Program Studi]",
     "Fakultas Tarbiyah dan Keguruan UIN Ar-Raniry Banda Aceh"],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "Fakultas Tarbiyah dan Keguruan", "bold": true, "caps": true},
     {"text": "Universitas Islam Negeri Ar-Raniry", "bold": true, "caps": true},
     {"text": "Banda Aceh", "bold": true, "caps": true},

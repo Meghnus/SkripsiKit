@@ -3,8 +3,9 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 3, "width": 3, "source": "hlm 88 (PDF 99)"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 3.0},
+   ["[Logo Universitas]",
     {"text": "{/Proposal }Tugas Akhir", "size": 16, "caps": true}],
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "[Nama Mahasiswa]", "caps": true}],

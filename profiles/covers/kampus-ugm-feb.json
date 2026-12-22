@@ -3,12 +3,13 @@
  "cover": {
   "size": 12,
   "bold": false,
+  "logo": {"height": 5.5, "width": 5.5, "source": "hlm 5 (PDF 12)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    ["{/Proposal }Skripsi",
     "Untuk Memenuhi Sebagian Persyaratan Mencapai Derajat Sarjana S1",
     "Program Studi [Program Studi]"],
-   [{"text": "[Logo Universitas]", "height": 5.5}],
+   ["[Logo Universitas]"],
    ["Oleh:",
     "[Nama Mahasiswa]",
     "[NIM]"],

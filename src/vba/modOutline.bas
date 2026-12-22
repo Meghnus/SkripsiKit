@@ -5,7 +5,7 @@ Option Explicit
 ' skripsi, makalah, proposal kegiatan, PKM or hibah proposal at the caret. Every title already has its
 ' SkripsiKit style (so it is numbered and listed in the Daftar Isi) and body text holds [placeholders].
 ' Outlines: profiles/outlines/*.json; their sections come from docs/research/mode-tugas.md.
-' An item is [kind, text, option]: coverTitle, cover, approval (title of the lembar pengesahan), title
+' An item is [kind, text, option]: coverTitle, cover, logo (its placeholder, modLogo), approval (title of the lembar pengesahan), title
 ' (non-chapter), h1..h9, body, biblio, toc;
 ' option "newpage" starts a title on a new page where its style does not (short proposals).
 ' The user ticks the parts to insert (owner round 4: "pilih bagian kerangka"): a part starts at the
@@ -189,14 +189,16 @@ End Function
 ' parts: one "1"/"0" per part (OutlineParts order); a missing digit counts as "1". hasContent: the document
 ' has text already; a skripsi cover then goes to its start (the rest to the caret) and what follows a cover
 ' or an approval page starts a new page.
-' Returns the parts inserted of "cover" and "approval", each with ":campus" when it is the campus's own.
+' logoPath: the campus logo for the pages that show one, "" = their placeholder.
+' Returns the parts inserted of "cover" and "approval", each with ":campus" when it is the campus's own, and
+' "badLogo" when Word could not read the logo.
 Public Function InsertOutline(ByVal doc As Document, ByVal id As String, ByVal parts As String, _
-                              ByVal hasContent As Boolean) As String
+                              ByVal hasContent As Boolean, ByVal logoPath As String) As String
     Dim o As Object, it As Variant, kind As String, txt As String, opt As String
     Dim para As Paragraph, p As Object, first As Boolean, isThesis As Boolean, ownPage As Object
     Dim nextBody As String, tocPos As Long, level As Long, f As Field, caret As Range, top As Range
     Dim part As Long, plvl As Long, inc As Boolean, skipBelow As Long, campus As String, atStart As Boolean
-    Dim cover As Range, endsPage As Boolean, nxt As Paragraph, pageStart As Long
+    Dim cover As Range, endsPage As Boolean, nxt As Paragraph, pageStart As Long, badLogo As Boolean
     Set o = OutlineOf(id)
     If o Is Nothing Then Err.Raise 5, "InsertOutline", "outline " & id
     isThesis = (PStr(o, "docType", "skripsi") = "skripsi")
@@ -248,13 +250,13 @@ Public Function InsertOutline(ByVal doc As Document, ByVal id As String, ByVal p
         If top Is Nothing Then Set top = doc.Range(para.Range.Start, para.Range.Start)
         If Not ownPage Is Nothing Then
             pageStart = para.Range.Start
-            InsertCampusPage doc, para, ownPage, PBool(o, "proposal", False), (kind = "approval")
+            If Not InsertCampusPage(doc, para, ownPage, PBool(o, "proposal", False), (kind = "approval"), logoPath) Then badLogo = True
             If kind = "coverTitle" Then Set cover = doc.Range(pageStart, para.Range.Start - 1)
             first = True                                   ' para is still empty: the next item takes it
             GoTo NextItem
         End If
         Select Case kind
-            Case "coverTitle", "cover"
+            Case "coverTitle", "cover", "logo"
                 SetParaText para, txt
                 If kind = "coverTitle" Then
                     EnsureCoverStyle doc
@@ -265,6 +267,9 @@ Public Function InsertOutline(ByVal doc As Document, ByVal id As String, ByVal p
                     cover.End = para.Range.End - 1
                 End If
                 para.Reset
+                If kind = "logo" Then
+                    If Not PutLogo(doc, doc.Range(para.Range.Start, para.Range.End - 1), logoPath, Nothing) Then badLogo = True
+                End If
             Case "title", "approval"
                 SetParaText para, txt
                 ApplyNonChapterTitle para, False
@@ -305,7 +310,47 @@ NextItem:
         FixTocBreaks doc
     End If
     top.Select
+    If badLogo Then InsertOutline = InsertOutline & "|badLogo"
 End Function
+
+' The logo placeholder on the ticked pages of outline id for doc, "" when they show none.
+Public Function OutlineLogo(ByVal doc As Document, ByVal id As String, Optional ByVal parts As String = "") As String
+    Dim it As Variant, part As Long, pg As Object
+    If Len(id) = 0 Then Exit Function                      ' the form while its list fills
+    For Each it In OutlineOf(id)("items")
+        If PartLevel(CStr(it(1))) > 0 Then part = part + 1
+        If Mid$(parts & String$(part, "1"), part, 1) <> "0" Then
+            Set pg = Nothing
+            If it(1) = "coverTitle" Then Set pg = CampusPage(OutlineCampus(doc, id), "cover")
+            If it(1) = "approval" Then Set pg = CampusPage(OutlineCampus(doc, id), "approval")
+            If Not pg Is Nothing Then OutlineLogo = PageLogo(pg)
+            If it(1) = "logo" Then OutlineLogo = it(2)      ' the general cover (same text as a campus's own)
+            If Len(OutlineLogo) > 0 Then Exit Function
+        End If
+    Next it
+End Function
+
+' Key of the logo those pages take (modLogo).
+Public Function OutlineLogoKey(ByVal doc As Document, ByVal id As String, ByVal placeholder As String) As String
+    OutlineLogoKey = LogoKey(OutlineCampus(doc, id), placeholder)
+End Function
+
+' Test hooks: choose a logo for the active document's campus as the form does, the remembered file, forget it.
+Public Function SK_UseLogo(ByVal path As String) As Long
+    SK_UseLogo = UseLogo(ActiveDocument, SK_LogoKey(), OutlineLogo(ActiveDocument, "skripsi"), path)
+End Function
+
+Public Function SK_LogoKey() As String
+    SK_LogoKey = OutlineLogoKey(ActiveDocument, "skripsi", OutlineLogo(ActiveDocument, "skripsi"))
+End Function
+
+Public Function SK_LogoFile() As String
+    SK_LogoFile = LogoFile(SK_LogoKey())
+End Function
+
+Public Sub SK_ForgetLogo()
+    ForgetLogo SK_LogoKey()
+End Sub
 
 ' The unused empty paragraph after a campus page; it stays where Word needs it (document end).
 Private Sub DropPara(ByVal doc As Document, ByVal para As Paragraph)
@@ -314,17 +359,20 @@ End Sub
 
 ' What the user is told about the cover and the approval page: from the campus guideline or the general ones.
 Private Function PagesNote(ByVal doc As Document, ByVal id As String, ByVal done As String) As String
-    Dim own As String, general As String, part As Variant, nm As String
+    Dim own As String, general As String, part As Variant, nm As String, badLogo As Boolean
     For Each part In Split(Mid$(done, 2), "|")
+        If part = "badLogo" Then badLogo = True: GoTo NextPart
         nm = T("form.frmOutline." & Split(part, ":")(0))
         If InStr(part, ":") > 0 Then
             own = own & IIf(Len(own) > 0, T("msg.outline.and"), "") & nm
         Else
             general = general & IIf(Len(general) > 0, T("msg.outline.and"), "") & nm
         End If
+NextPart:
     Next part
     If Len(own) > 0 Then PagesNote = vbCr & vbCr & T("msg.outline.ownPages", own, ProfileName(OutlineCampus(doc, id)))
     If Len(general) > 0 Then PagesNote = PagesNote & vbCr & vbCr & T("msg.outline.generalPages", general)
+    If badLogo Then PagesNote = PagesNote & vbCr & vbCr & T("msg.logo.bad")
 End Function
 
 ' Test hook: the whole outline, with or without its cover.
@@ -340,6 +388,7 @@ End Function
 Public Function SK_InsertOutlineParts(ByVal id As String, ByVal parts As String) As Boolean
     Dim doc As Document, undoOpen As Boolean, codesHidden As Boolean, lErrNum As Long, sErrDesc As String
     Dim hasContent As Boolean, screenWas As Boolean, busyOn As Boolean, done As String
+    Dim logo As String, logoPath As String
     screenWas = Application.ScreenUpdating
     On Error GoTo Fail
     Set doc = ActiveDocument
@@ -353,12 +402,18 @@ Public Function SK_InsertOutlineParts(ByVal id As String, ByVal parts As String)
     End If
     codesHidden = HideFieldCodes()
     If Not OutlineFormatOk(doc, id) Then GoTo Done
+    logo = OutlineLogo(doc, id, parts)
+    If Len(logo) > 0 Then
+        OfferLogo OutlineLogoKey(doc, id, logo)
+        logoPath = LogoFile(OutlineLogoKey(doc, id, logo))
+    End If
     BusyStart "msg.busy.outline"
     busyOn = True
     EnsureStyles doc
     Application.ScreenUpdating = False
     undoOpen = BeginUndo("outline.insert")
-    done = InsertOutline(doc, id, parts, hasContent)
+    done = InsertOutline(doc, id, parts, hasContent, logoPath)
+    If InStr(done, "|badLogo") > 0 Then ForgetLogo OutlineLogoKey(doc, id, logo)      ' ask again next time
     SK_InsertOutlineParts = True
 Done:
     On Error Resume Next

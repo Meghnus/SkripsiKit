@@ -2,6 +2,7 @@
  "id": "kampus-uad-feb-akuntansi",
  "cover": {
   "bold": false,
+  "logo": {"height": 5.5, "width": 5.5, "source": "PDF 6"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true},
@@ -10,7 +11,7 @@
     "Pada Fakultas Ekonomi Program Studi Akuntansi",
     "Universitas Ahmad Dahlan",
     "Yogyakarta"],
-   [{"text": "[Logo Universitas]", "height": 5.5}],
+   ["[Logo Universitas]"],
    ["Disusun Oleh:",
     "[Nama Mahasiswa]",
     "NIM: [NIM]"],

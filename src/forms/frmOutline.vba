@@ -5,6 +5,7 @@ Option Explicit
 
 Private mLevels() As Long             ' part level per lstParts row (1 = cover/title/chapter)
 Private mFilling As Boolean
+Private mLogo As String               ' the logo placeholder of the chosen outline's cover, "" = it has none
 
 Private Sub UserForm_Initialize()
     Dim ids As Collection, i As Long, dflt As String
@@ -38,6 +39,41 @@ Public Sub FillParts()
         Next i
     End If
     mFilling = False
+    mLogo = OutlineLogo(ActiveDocument, ComboChoiceId(lstOutlines))
+    ShowLogo 0
+End Sub
+
+' The logo line: whether one is remembered for this campus; placed = placeholders just replaced.
+Private Sub ShowLogo(ByVal placed As Long)
+    Dim known As Boolean
+    If Len(mLogo) > 0 Then known = (Len(LogoFile(LogoId())) > 0)
+    btnLogo.Enabled = (Len(mLogo) > 0)
+    btnLogoForget.Enabled = known
+    If placed > 0 Then
+        lblLogo.Caption = T("form.frmOutline.logoPlaced")
+    ElseIf known Then
+        lblLogo.Caption = T("form.frmOutline.logoKnown")
+    ElseIf Len(mLogo) > 0 Then
+        lblLogo.Caption = T("form.frmOutline.logoNone")
+    Else
+        lblLogo.Caption = ""
+    End If
+End Sub
+
+Private Function LogoId() As String
+    LogoId = OutlineLogoKey(ActiveDocument, ComboChoiceId(lstOutlines), mLogo)
+End Function
+
+' Pick or change the logo; a cover already in the document that still has the placeholder gets it at once.
+Public Sub btnLogo_Click()
+    Dim path As String
+    path = PickLogoFile()
+    If Len(path) > 0 Then ShowLogo UseLogo(ActiveDocument, LogoId(), mLogo, path)
+End Sub
+
+Public Sub btnLogoForget_Click()
+    ForgetLogo LogoId()
+    ShowLogo 0
 End Sub
 
 Private Sub lstOutlines_Change()

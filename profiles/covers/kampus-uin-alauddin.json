@@ -2,9 +2,10 @@
  "id": "kampus-uin-alauddin",
  "cover": {
   "bold": false,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "{/Proposal }Skripsi", "bold": true}],
    ["Diajukan untuk Memenuhi Salah Satu Syarat Memperoleh Gelar Sarjana",
     "[Gelar] Jurusan [Jurusan]",

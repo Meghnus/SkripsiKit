@@ -3,12 +3,13 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 5.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true},
     "Disusun untuk memenuhi sebagian persyaratan",
     "mencapai derajat Sarjana"],
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    ["Disusun Oleh:",
     {"text": "[Nama Mahasiswa]", "bold": false},
     {"text": "[NIM]", "bold": false}],

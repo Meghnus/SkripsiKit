@@ -3,10 +3,11 @@
  "cover": {
   "size": 14,
   "bold": true,
+  "logo": {"height": 5, "width": 5, "source": "hlm 75 (PDF 79)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 16, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    ["Oleh",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "NIM: [NIM]"],

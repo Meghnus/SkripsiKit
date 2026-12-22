@@ -2,13 +2,14 @@
  "id": "kampus-uinmalang-fitk",
  "cover": {
   "bold": true,
+  "logo": {"height": 3.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    [{"text": "Oleh", "caps": true},
     {"text": "[Nama Mahasiswa]", "caps": true},
     "NIM. [NIM]"],
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    [{"text": "Program Studi [Program Studi]", "caps": true},
     {"text": "Fakultas Ilmu Tarbiyah dan Keguruan", "caps": true},
     {"text": "Universitas Islam Negeri Maulana Malik Ibrahim Malang", "caps": true},

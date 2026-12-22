@@ -2,10 +2,11 @@
  "id": "kampus-ugm-fib",
  "cover": {
   "bold": true,
+  "logo": {"height": 5.5, "width": 5.5, "source": "hlm 4 (PDF 13)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 5.5}],
+   ["[Logo Universitas]"],
    ["[Nama Mahasiswa]",
     "[NIM]"],
    [{"text": "Fakultas Ilmu Budaya", "caps": true},

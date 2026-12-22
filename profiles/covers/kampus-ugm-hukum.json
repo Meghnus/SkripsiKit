@@ -2,11 +2,12 @@
  "id": "kampus-ugm-hukum",
  "cover": {
   "bold": true,
+  "logo": {"height": 4.5},
   "blocks": [
    [{"text": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi", "caps": true},
     {"text": "Universitas Gadjah Mada", "caps": true},
     {"text": "Fakultas Hukum", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["[Logo Universitas]"],
    [{"text": "{/Proposal }Penulisan Hukum", "caps": true}],
    [{"text": "[Judul Skripsi]", "caps": true}],
    ["{/Proposal }Penulisan Hukum ini disusun untuk melengkapi persyaratan",

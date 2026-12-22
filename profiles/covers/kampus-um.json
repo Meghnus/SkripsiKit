@@ -3,13 +3,14 @@
  "cover": {
   "size": 11,
   "bold": false,
+  "logo": {"height": 3, "width": 3, "source": "hlm 12 (PDF 26)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 12, "bold": true, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 12, "caps": true}],
    [{"text": "Oleh", "caps": true},
     {"text": "[Nama Mahasiswa]", "caps": true},
     "NIM [NIM]"],
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    [{"text": "Universitas Negeri Malang", "size": 12, "bold": true, "caps": true},
     {"text": "Fakultas [Fakultas]", "size": 12, "bold": true, "caps": true},
     {"text": "Program Studi [Program Studi]", "size": 12, "bold": true, "caps": true},

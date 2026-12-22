@@ -3,10 +3,11 @@
  "cover": {
   "bold": true,
   "lineSpacing": 1.5,
+  "logo": {"height": 5.0},
   "blocks": [
    [{"text": "{/Proposal }Skripsi", "size": 12, "caps": true},
     {"text": "[Judul Skripsi]", "size": 12, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    ["Oleh:",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "NIM [NIM]"],

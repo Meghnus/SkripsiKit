@@ -3,12 +3,13 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 3.5, "width": 3.5, "source": "hlm 11 (PDF 17)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    [{"text": "Untuk Memenuhi Salah Satu Persyaratan Mencapai", "bold": false},
     {"text": "Derajat Sarjana [Gelar]", "bold": false}],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "Oleh:", "bold": false},
     "[Nama Mahasiswa]",
     "[NIM]"],

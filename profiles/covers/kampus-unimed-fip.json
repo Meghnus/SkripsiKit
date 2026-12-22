@@ -2,13 +2,14 @@
  "id": "kampus-unimed-fip",
  "cover": {
   "bold": false,
+  "logo": {"height": 4.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    ["Diajukan Untuk Memenuhi Persyaratan Dalam Memperoleh",
     "Gelar Sarjana [Gelar] pada Program Studi",
     "[Program Studi]"],
-   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["[Logo Universitas]"],
    ["Oleh",
     "[Nama Mahasiswa]",
     "NIM: [NIM]"],

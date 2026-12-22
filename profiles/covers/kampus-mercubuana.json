@@ -1,8 +1,9 @@
 {
  "id": "kampus-mercubuana",
  "cover": {
+  "logo": {"height": 3, "width": 3.5, "source": "hlm 7 (PDF 15)"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    ["[Judul Skripsi]"],
    ["{/Proposal }Skripsi"],
    ["[Nama Mahasiswa]",

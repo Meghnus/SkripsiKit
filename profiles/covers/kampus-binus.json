@@ -3,12 +3,13 @@
  "cover": {
   "bold": true,
   "lineSpacing": 1.5,
+  "logo": {"height": 2.3, "width": 3.8, "source": "hlm 6 (PDF 6)"},
   "blocks": [
    ["[Judul Skripsi]"],
    [{"text": "Laporan {/Proposal }Skripsi", "caps": true}],
    ["Oleh"],
    ["[Nama Mahasiswa]   [NIM]"],
-   [{"text": "[Logo Universitas]", "height": 2.3}],
+   ["[Logo Universitas]"],
    ["Universitas Bina Nusantara",
     "Jakarta",
     "[Tahun]"]

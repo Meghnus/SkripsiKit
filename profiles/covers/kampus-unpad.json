@@ -1,6 +1,7 @@
 {
  "id": "kampus-unpad",
  "cover": {
+  "logo": {"height": 3.5, "width": 3.5, "source": "hlm 25 (PDF 32)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    [{"text": "[Anak Judul]", "bold": false, "caps": true}],
@@ -10,7 +11,7 @@
     {"text": "Universitas Padjadjaran", "bold": false}],
    [{"text": "[Nama Mahasiswa]", "bold": false, "caps": true},
     {"text": "NPM [NPM]", "bold": false}],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "Universitas Padjadjaran", "bold": false, "caps": true},
     {"text": "Fakultas [Fakultas]", "bold": false, "caps": true},
     {"text": "Jurusan [Jurusan]", "bold": false, "caps": true},

@@ -5,9 +5,11 @@ Option Explicit
 ' Kerangka Dokumen (modOutline). Data: profiles/covers/<profile id>.json, keys "cover" and "approval"; a part
 ' the guideline neither describes nor shows is left out there, and the outline inserts its general one.
 '
-' A page: optional size, bold, align ("center") and lineSpacing (1) for all of it, and "blocks" from top to
+' A page: optional size, bold, align ("center") and lineSpacing (1) for all of it, logo = {height, width (cm),
+' source}: the room of its line "[Logo ...]" (source = page of the guideline that states the size; without it the
+' size is SkripsiKit's own; modLogo), and "blocks" from top to
 ' bottom. The free height of the page is shared out as spacing between the blocks. A block is
-'   [line, ...]     a line = text, or {text, size, bold, caps, align, height (cm: room for a logo), title
+'   [line, ...]     a line = text, or {text, size, bold, caps, align, height (cm: room for a picture), title
 '                   (the page's Judul Non-Bab), gap}; an empty line = room to sign above the next line
 '   {fields: [[label, value], ...], indent (cm)}                  "Nama : ..." lines, colons aligned
 '   {table: [[cell, ...], ...], widths (%), align, border, header, rowHeight (cm), bold}
@@ -33,13 +35,16 @@ Public Function CampusPage(ByVal profileId As String, ByVal part As String) As O
 End Function
 
 ' Inserts page pg before the empty paragraph para, which stays empty right after it (Word needs one
-' after a table). startsPage = the first line opens a new page (approval).
-Public Sub InsertCampusPage(ByVal doc As Document, ByVal para As Paragraph, ByVal pg As Object, _
-                            ByVal isProposal As Boolean, ByVal startsPage As Boolean)
+' after a table). startsPage = the first line opens a new page (approval). logoPath = the campus logo, "" = keep
+' the placeholder; False when Word could not read that file.
+Public Function InsertCampusPage(ByVal doc As Document, ByVal para As Paragraph, ByVal pg As Object, _
+                            ByVal isProposal As Boolean, ByVal startsPage As Boolean, _
+                            ByVal logoPath As String) As Boolean
     Dim b As Object, ln As Variant, row As Variant, s As String, txt As String, n As Long, k As Long, i As Long
     Dim recs As New Collection, rec As Variant, p0 As Long, all As Range, r As Range, sign As Boolean, isTab As Boolean
     Dim firstOf() As Range, lastOf() As Range, tabs() As Boolean, weight() As Double, signs As New Collection
     Dim signRows As Long, titleSize As Single, rows As Collection, wasTab As Boolean
+    Dim logos As New Collection, lg As Variant
     n = pg("blocks").Count
     ReDim firstOf(1 To n): ReDim lastOf(1 To n): ReDim tabs(1 To n): ReDim weight(1 To n)
 
@@ -102,6 +107,7 @@ Public Sub InsertCampusPage(ByVal doc As Document, ByVal para As Paragraph, ByVa
             Case "line"
                 If IsObject(rec(3)) Then FormatLine doc, r, rec(3), pg, Not startsPage
                 If rec(5) Then signs.Add r: signRows = signRows + 1
+                If IsLogoText(r.Text) Then logos.Add r
                 If titleSize = 0 And InStr(1, r.Text, "[judul", vbTextCompare) > 0 Then titleSize = r.Font.Size
             Case "fields"
                 FormatFields r, rec(3)
@@ -111,13 +117,36 @@ Public Sub InsertCampusPage(ByVal doc As Document, ByVal para As Paragraph, ByVa
     Next rec
     For Each rec In recs
         If rec(4) = "table" Then
-            signRows = signRows + FillTable(lastOf(rec(2)), rec(3), TableRows(rec(3)("table"), isProposal), signs)
+            signRows = signRows + FillTable(lastOf(rec(2)), rec(3), TableRows(rec(3)("table"), isProposal), signs, logos)
         End If
     Next rec
+    InsertCampusPage = True
+    For Each lg In logos
+        If Not PutLogo(doc, doc.Range(lg.Start, lg.End - 1), logoPath, pg("logo")) Then InsertCampusPage = False
+    Next lg
     If startsPage Then firstOf(1).Paragraphs(1).Format.PageBreakBefore = True
 
     FitPage doc, para, p0, firstOf, lastOf, tabs, weight, signs, signRows, titleSize, startsPage
-End Sub
+End Function
+
+' The page's logo placeholder ("[Logo Universitas]", "[Logo Fakultas]"), "" when it shows no logo.
+Public Function PageLogo(ByVal pg As Object) As String
+    Dim b As Object, v As Variant, c As Variant
+    If Not pg.Exists("logo") Then Exit Function
+    For Each b In pg("blocks")
+        If TypeName(b) = "Collection" Then
+            For Each v In b
+                If IsLogoText(LineText(v)) Then PageLogo = LineText(v): Exit Function
+            Next v
+        ElseIf b.Exists("table") Then
+            For Each v In b("table")
+                For Each c In v
+                    If IsLogoText(CStr(c)) Then PageLogo = c: Exit Function
+                Next c
+            Next v
+        End If
+    Next b
+End Function
 
 Private Function LineText(ByVal ln As Variant) As String
     If IsObject(ln) Then LineText = ln("text") Else LineText = ln
@@ -232,8 +261,9 @@ Private Function TableRows(ByVal src As Object, ByVal isProposal As Boolean) As 
 End Function
 
 ' Turns the tab-separated paragraphs r into the table of block b; returns the rows with room to sign and
-' adds the paragraphs that need it to signs.
-Private Function FillTable(ByVal r As Range, ByVal b As Object, ByVal rows As Collection, ByVal signs As Collection) As Long
+' adds the paragraphs that need it to signs, a logo placeholder to logos.
+Private Function FillTable(ByVal r As Range, ByVal b As Object, ByVal rows As Collection, ByVal signs As Collection, _
+                           ByVal logos As Collection) As Long
     Dim t As Table, i As Long, c As Long, k As Long, n As Long, cols As Long, parts() As String, cellText As String
     Dim row As Variant, isSign As Boolean, rowSigns As Boolean, border As Boolean, at As Collection, v As Variant
     Dim afterSign As Boolean
@@ -284,6 +314,7 @@ Private Function FillTable(ByVal r As Range, ByVal b As Object, ByVal rows As Co
                 Next k
                 With t.Cell(i, c).Range
                     .Text = cellText
+                    If IsLogoText(cellText) Then logos.Add .Paragraphs(1).Range
                     If afterSign Then .Paragraphs(1).Format.SpaceBefore = ROW_GAP
                     ' beside a cell of several lines a number or a role stands at its first line
                     If Not border And (InStr(row(c), vbLf) > 0 Or (c = 1 And InStr(Join(row, ""), vbLf) > 0)) Then

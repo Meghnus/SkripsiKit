@@ -2,9 +2,10 @@
  "id": "kampus-uinsa-fst",
  "cover": {
   "size": 12,
+  "logo": {"height": 5, "width": 5, "source": "hlm 17 (PDF 26)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    [{"text": "Disusun Oleh", "caps": true},
     {"text": "[Nama Mahasiswa]", "caps": true},
     {"text": "NIM. [NIM]", "caps": true}],

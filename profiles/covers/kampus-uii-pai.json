@@ -2,6 +2,7 @@
  "id": "kampus-uii-pai",
  "cover": {
   "bold": false,
+  "logo": {"height": 3.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
@@ -9,7 +10,7 @@
     "Fakultas Ilmu Agama Islam Universitas Islam Indonesia",
     "untuk Memenuhi Salah Satu Syarat guna",
     "Memperoleh Gelar Sarjana Pendidikan"],
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    ["Oleh:",
     "[Nama Mahasiswa]",
     "[NIM]"],
@@ -23,7 +24,7 @@
  "approval": {
   "bold": false,
   "blocks": [
-   [{"text": "[Kop Surat Fakultas]", "height": 2.0}],
+   [{"text": "[Kop Surat Fakultas]", "height": 2}],
    [{"text": "Pengesahan", "title": true, "bold": true, "caps": true}],
    [{"text": "Skripsi ini telah dimunaqasyahkan dalam Sidang Panitia Ujian Program Sarjana Strata Satu (S1) Fakultas Ilmu Agama Islam Universitas Islam Indonesia Program Studi Pendidikan Agama Islam yang dilaksanakan pada:", "align": "justify"}],
    {"fields": [["Hari", "[Hari]"],

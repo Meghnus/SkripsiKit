@@ -2,12 +2,13 @@
  "id": "kampus-uinjkt-fsh",
  "cover": {
   "bold": true,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    ["{/Proposal }Skripsi",
     "Diajukan untuk Memenuhi Salah Satu Syarat",
     "Memperoleh Gelar Sarjana Hukum (S.H.)"],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    ["Oleh:",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "[NIM]"],

@@ -2,6 +2,7 @@
  "id": "kampus-ub-feb",
  "cover": {
   "bold": true,
+  "logo": {"height": 4.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    ["Disusun Oleh:",
@@ -10,7 +11,7 @@
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    ["Diajukan Sebagai Salah Satu Syarat Untuk Meraih Derajat",
     "Sarjana Kewirausahaan"],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    [{"text": "Program Studi Kewirausahaan", "caps": true},
     {"text": "Departemen Manajemen", "caps": true}],
    [{"text": "Fakultas Ekonomi dan Bisnis", "caps": true},

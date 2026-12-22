@@ -2,8 +2,9 @@
  "id": "kampus-undip-fh",
  "cover": {
   "bold": false,
+  "logo": {"height": 3.5},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 3.5},
+   ["[Logo Universitas]",
     {"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    [{"text": "{/Proposal }Tugas Akhir - Skripsi", "bold": true, "caps": true}],
    ["Diajukan untuk melengkapi tugas-tugas dan memenuhi syarat-syarat",

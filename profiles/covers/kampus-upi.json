@@ -2,9 +2,10 @@
  "id": "kampus-upi",
  "cover": {
   "bold": false,
+  "logo": {"height": 3.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    ["diajukan untuk memenuhi sebagian syarat",
     "untuk memperoleh gelar Sarjana [Gelar]"],

@@ -3,8 +3,9 @@
  "cover": {
   "size": 12,
   "bold": false,
+  "logo": {"height": 3.0},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 14, "bold": true},
     "diajukan sebagai salah satu syarat untuk memperoleh gelar",

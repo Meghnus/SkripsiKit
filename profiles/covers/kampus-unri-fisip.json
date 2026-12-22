@@ -3,10 +3,11 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 4, "width": 4, "source": "PDF 74"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    [{"text": "Oleh:", "caps": true}],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "[NIM]"],

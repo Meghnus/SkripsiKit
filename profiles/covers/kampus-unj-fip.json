@@ -3,9 +3,10 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 3.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 16, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    ["Oleh:",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "[Nomor Registrasi]"],

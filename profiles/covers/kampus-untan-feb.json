@@ -3,12 +3,13 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 2.5, "width": 2.5, "source": "hlm 27 (PDF 31)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 16, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true}],
    ["Untuk Memenuhi Persyaratan",
     "Memperoleh Gelar Sarjana"],
-   [{"text": "[Logo Universitas]", "height": 2.5}],
+   ["[Logo Universitas]"],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "NIM. [NIM]"],
    [{"text": "Program Studi [Program Studi]", "caps": true},

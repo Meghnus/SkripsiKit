@@ -3,8 +3,9 @@
  "cover": {
   "size": 14,
   "bold": true,
+  "logo": {"height": 2.5, "width": 5, "source": "hlm 7 (PDF 14)"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 2.5},
+   ["[Logo Universitas]",
     {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
     {"text": "Universitas Trisakti", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],

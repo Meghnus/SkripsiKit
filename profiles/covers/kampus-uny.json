@@ -2,10 +2,11 @@
  "id": "kampus-uny",
  "cover": {
   "bold": false,
+  "logo": {"height": 4.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 12, "bold": true, "caps": true}],
    [{"text": "{/Proposal }Tugas Akhir Skripsi", "size": 12, "bold": true, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    ["Ditulis untuk memenuhi sebagian persyaratan guna mendapatkan gelar",
     "Sarjana [Gelar]",
     "Program Studi [Program Studi]"],

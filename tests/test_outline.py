@@ -7,7 +7,7 @@ import pytest
 from conftest import ROOT, run
 
 OUTLINES = sorted((ROOT / "profiles" / "outlines").glob("*.json"))
-KINDS = {"coverTitle", "cover", "approval", "title", "h1", "h2", "h3", "body", "biblio", "toc"}
+KINDS = {"coverTitle", "cover", "logo", "approval", "title", "h1", "h2", "h3", "body", "biblio", "toc"}
 
 
 def heading_strings(doc, level):

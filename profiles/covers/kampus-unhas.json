@@ -2,9 +2,10 @@
  "id": "kampus-unhas",
  "cover": {
   "bold": true,
+  "logo": {"height": 3.2, "width": 2.5, "source": "hlm 15 (PDF 23)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
-   [{"text": "[Gambar Ilustrasi Penelitian]", "height": 7.0}],
+   [{"text": "[Gambar Ilustrasi Penelitian]", "height": 7}],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "[NIM]"],
    {"table": [["[Logo Universitas]", "PROGRAM STUDI [Program Studi]\nFAKULTAS [Fakultas]\nUNIVERSITAS HASANUDDIN\nMAKASSAR\n[Tahun]", ""]], "widths": [25, 50, 25], "align": "center"}

@@ -2,8 +2,9 @@
  "id": "kampus-ui",
  "cover": {
   "bold": true,
+  "logo": {"height": 2.5, "width": 2.5, "source": "hlm 9 (PDF 15)"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 2.5},
+   ["[Logo Universitas]",
     {"text": "Universitas Indonesia", "caps": true}],
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true}],

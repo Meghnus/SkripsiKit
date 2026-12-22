@@ -2,6 +2,7 @@
  "id": "kampus-unisba-feb",
  "cover": {
   "bold": true,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 16, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 12, "caps": true},
@@ -11,7 +12,7 @@
    [{"text": "Disusun oleh:", "size": 12},
     {"text": "[Nama Mahasiswa]", "size": 12, "caps": true},
     {"text": "[NIM]", "size": 12}],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "Program Studi [Program Studi]", "size": 14, "caps": true},
     {"text": "Fakultas Ekonomi dan Bisnis", "size": 14, "caps": true},
     {"text": "Universitas Islam Bandung", "size": 14, "caps": true},

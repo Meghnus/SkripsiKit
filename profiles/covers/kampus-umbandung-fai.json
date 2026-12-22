@@ -2,12 +2,13 @@
  "id": "kampus-umbandung-fai",
  "cover": {
   "bold": true,
+  "logo": {"height": 5.03, "width": 4.95, "source": "hlm 24 (PDF 31)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true},
     "diajukan untuk memperoleh gelar Sarjana",
     "Program Studi [Program Studi]"],
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    ["disusun oleh:",
     {"text": "[Nama Mahasiswa]", "size": 14},
     "[NIM]"],

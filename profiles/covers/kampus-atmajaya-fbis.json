@@ -2,9 +2,10 @@
  "id": "kampus-atmajaya-fbis",
  "cover": {
   "bold": true,
+  "logo": {"height": 4.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["[Logo Universitas]"],
    ["[Nama Mahasiswa]",
     "[Student ID]/[NIM]"],
    [{"text": "{/Proposal }Skripsi", "caps": true},

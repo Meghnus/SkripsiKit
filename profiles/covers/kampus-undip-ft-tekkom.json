@@ -3,8 +3,9 @@
  "cover": {
   "size": 14,
   "bold": true,
+  "logo": {"height": 6, "width": 4.75, "source": "PDF 4"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 6.0}],
+   ["[Logo Universitas]"],
    [{"text": "Universitas Diponegoro", "caps": true}],
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Tugas Akhir", "caps": true}],

@@ -2,10 +2,11 @@
  "id": "kampus-unair-fisip",
  "cover": {
   "bold": false,
+  "logo": {"height": 5.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    ["Disusun oleh",
     {"text": "[Nama Mahasiswa]", "bold": true},
     {"text": "NIM: [NIM]", "bold": true}],

@@ -2,8 +2,9 @@
  "id": "kampus-upnvj-feb",
  "cover": {
   "bold": true,
+  "logo": {"height": 3, "width": 3, "source": "hlm 25 (PDF 29)"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    [{"text": "[Nama Mahasiswa] [NIM]", "size": 14, "caps": true}],

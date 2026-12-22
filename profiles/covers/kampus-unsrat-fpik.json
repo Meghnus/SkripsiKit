@@ -2,13 +2,14 @@
  "id": "kampus-unsrat-fpik",
  "cover": {
   "bold": true,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    ["Oleh:"],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "NIM [NIM]"],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "Program Studi [Program Studi]", "caps": true},
     {"text": "Fakultas Perikanan dan Ilmu Kelautan", "caps": true},
     {"text": "Universitas Sam Ratulangi", "caps": true},

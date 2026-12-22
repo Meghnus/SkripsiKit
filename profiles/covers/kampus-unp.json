@@ -2,12 +2,13 @@
  "id": "kampus-unp",
  "cover": {
   "bold": true,
+  "logo": {"height": 2.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    ["untuk memenuhi sebagian persyaratan",
     "memperoleh gelar Sarjana [Gelar]"],
-   [{"text": "[Logo Universitas]", "height": 2.5}],
+   ["[Logo Universitas]"],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "NIM [NIM]"],
    [{"text": "Program Studi [Program Studi]", "caps": true},

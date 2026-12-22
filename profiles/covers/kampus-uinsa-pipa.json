@@ -3,10 +3,11 @@
  "cover": {
   "size": 12,
   "bold": true,
+  "logo": {"height": 6, "width": 6, "source": "hlm 48 (PDF 54)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 6.0}],
+   ["[Logo Universitas]"],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "NIM. [NIM]"],
    [{"text": "Universitas Islam Negeri Sunan Ampel Surabaya", "caps": true},

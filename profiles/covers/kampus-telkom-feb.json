@@ -3,6 +3,7 @@
  "cover": {
   "bold": true,
   "lineSpacing": 1.5,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true},
     {"text": "{/Proposal }Skripsi", "bold": false, "caps": true}],
@@ -11,7 +12,7 @@
    ["Disusun Oleh:",
     "Nama: [Nama Mahasiswa]",
     "NPM: [NPM]"],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "[Program Studi]", "caps": true},
     {"text": "[Fakultas]", "caps": true},
     {"text": "Universitas Telkom", "caps": true},
@@ -22,6 +23,7 @@
  "approval": {
   "bold": true,
   "lineSpacing": 1.5,
+  "logo": {"height": 3.0},
   "blocks": [
    [{"text": "Halaman Pengesahan", "title": true, "caps": true}],
    [{"text": "[Judul Skripsi]", "caps": true}],
@@ -30,7 +32,7 @@
    ["Disusun oleh:",
     "Nama: [Nama Mahasiswa]",
     "NPM: [NPM]"],
-   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Logo Universitas]"],
    {"table": [["Pembimbing 1,\n\n([Nama Pembimbing I])", "Pembimbing 2,\n\n([Nama Pembimbing II])"]], "align": "center", "bold": false},
    [{"text": "[Program Studi]", "caps": true},
     {"text": "[Fakultas]", "caps": true},

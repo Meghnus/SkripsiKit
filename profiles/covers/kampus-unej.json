@@ -3,8 +3,9 @@
  "cover": {
   "size": 12,
   "bold": false,
+  "logo": {"height": 5, "width": 5, "source": "hlm 13 (PDF 21)"},
   "blocks": [
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true},
     "diajukan untuk memenuhi sebagian persyaratan memperoleh gelar",
     "Sarjana pada program studi [Program Studi]"],

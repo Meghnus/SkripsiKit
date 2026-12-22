@@ -2,13 +2,14 @@
  "id": "kampus-uinmalang-syariah",
  "cover": {
   "bold": true,
+  "logo": {"height": 3.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 12.8, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 12.1, "caps": true}],
    [{"text": "Oleh:", "size": 12.6, "caps": true},
     {"text": "[Nama Mahasiswa]", "size": 12.8, "caps": true},
     {"text": "NIM [NIM]", "size": 12.8}],
-   [{"text": "[Logo Universitas]", "height": 3.5}],
+   ["[Logo Universitas]"],
    [{"text": "Program Studi [Program Studi]", "size": 12.8, "caps": true},
     {"text": "Fakultas Syariah", "size": 12.8, "caps": true},
     {"text": "Universitas Islam Negeri Maulana Malik Ibrahim Malang", "size": 12.6, "caps": true},

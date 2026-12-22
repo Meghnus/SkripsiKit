@@ -2,10 +2,11 @@
  "id": "kampus-upnvjt-feb",
  "cover": {
   "bold": true,
+  "logo": {"height": 4.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["[Logo Universitas]"],
    ["Oleh:",
     "[Nama Mahasiswa]",
     "[NPM]/FEB/[Kode Program Studi]"],

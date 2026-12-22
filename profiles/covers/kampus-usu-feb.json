@@ -1,13 +1,14 @@
 {
  "id": "kampus-usu-feb",
  "cover": {
+  "logo": {"height": 4.31, "width": 4.31, "source": "hlm 9 (PDF 13)"},
   "blocks": [
    [{"text": "{/Proposal }Skripsi", "caps": true}],
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "Oleh", "caps": true}],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "[NIM]"],
-   [{"text": "[Logo Fakultas]", "height": 4.3}],
+   ["[Logo Fakultas]"],
    [{"text": "Program Studi Strata-1 Manajemen", "caps": true},
     {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
     {"text": "Universitas Sumatera Utara", "caps": true},

@@ -3,12 +3,13 @@
  "cover": {
   "size": 14,
   "bold": true,
+  "logo": {"height": 4.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 16, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 12},
     {"text": "Diajukan untuk Memenuhi Persyaratan Memperoleh", "size": 12},
     {"text": "Gelar Sarjana Psikologi (S.Psi.)", "size": 12}],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    ["Oleh:",
     "[Nama Mahasiswa]",
     "NIM: [NIM]"],

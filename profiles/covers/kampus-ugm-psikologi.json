@@ -2,10 +2,11 @@
  "id": "kampus-ugm-psikologi",
  "cover": {
   "bold": true,
+  "logo": {"height": 5.5, "width": 5.5, "source": "hlm 6 (PDF 9)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 5.5}],
+   ["[Logo Universitas]"],
    [{"text": "[Nama Mahasiswa]", "caps": true},
     "[NIM]"],
    [{"text": "Program Studi Sarjana", "caps": true},

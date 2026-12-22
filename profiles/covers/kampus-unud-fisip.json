@@ -3,10 +3,11 @@
  "cover": {
   "size": 13,
   "bold": false,
+  "logo": {"height": 4, "width": 4, "source": "hlm 51 (PDF 51)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 15, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    ["Disusun Oleh: [Nama Mahasiswa]",
     "NIM. [NIM]"],
    [{"text": "Program Studi [Program Studi]", "bold": true, "caps": true},

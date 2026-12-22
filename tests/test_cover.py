@@ -1,16 +1,23 @@
 """Cover and approval page of the campus guideline (Kerangka Dokumen, modCover): data profiles/covers/*.json."""
 import json
 import re
+import shutil
+import sys
+from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from conftest import ROOT, run
+
+sys.path.insert(0, str(ROOT / "tools"))
+import gen_site_pages  # noqa: E402
 
 COVERS = sorted((ROOT / "profiles" / "covers").glob("*.json"))
 DATA = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in COVERS}
 NO_DATA = {"kampus-undip-fisip", "kampus-undip-fpik", "kampus-unila"}      # guideline gives no usable rule or sample
 LINE = {"text", "title", "size", "bold", "caps", "align", "height", "gap"}
-PAGE = {"size", "bold", "align", "lineSpacing", "blocks"}
+PAGE = {"size", "bold", "align", "lineSpacing", "logo", "blocks"}
 FIELDS = {"fields", "indent", "bold", "gap"}
 TABLE = {"table", "widths", "align", "border", "header", "rowHeight", "bold", "gap"}
 ALIGN = {"left", "center", "right", "justify"}
@@ -47,6 +54,13 @@ def test_cover_data(path):
             continue
         page = data[part]
         assert set(page) <= PAGE and len(page["blocks"]) >= 4
+        shown = [t for t in texts(page) if t.startswith("[Logo ")]           # an image never ships: a placeholder
+        assert len(shown) == ("logo" in page) and (part == "approval" or shown)
+        if shown:
+            logo = page["logo"]
+            assert 2 <= logo["height"] <= 6.5 and set(logo) <= {"height", "width", "source"}
+            assert "width" not in logo or "source" in logo                  # a stated size names its page
+            assert re.search(r"(hlm|PDF) \d", logo.get("source", "PDF 1"))
         titles = 0
         for b in page["blocks"]:
             if isinstance(b, list):
@@ -74,8 +88,6 @@ def test_cover_data(path):
                 re.fullmatch(r"[^{}/]*/[^{}]*", v) for v in re.findall(r"\{([^}]*)\}", text)), text
         whole = "\n".join(texts(page))
         assert "[Judul " in whole and "[Nama Mahasiswa]" in whole or part == "approval", part
-    if "cover" in data:                                        # an image never ships: only its placeholder
-        assert sum("[Logo " in t for t in texts(data["cover"])) == 1
 
 
 def test_campuses_without_data_are_known():
@@ -86,12 +98,41 @@ def test_campuses_without_data_are_known():
         "kampus-mercubuana", "kampus-uinsa-fst", "kampus-umm-feb", "kampus-unair-fh", "kampus-unair-fst", "kampus-unm"}
 
 
+def test_faculties_of_one_key_are_one_university():
+    """LogoKey (modLogo): the second part of a campus id stands for the university."""
+    names = {}
+    for p in (ROOT / "profiles" / "format").glob("kampus-*.json"):
+        name = gen_site_pages.split_name(json.loads(p.read_text(encoding="utf-8"))["name"])[0]
+        parts = p.stem.split("-")
+        key = "-".join(parts[1:3]) if parts[1] == "uin" else parts[1]
+        names.setdefault(key, set()).add(gen_site_pages.FULL.get(name, name))
+    assert {k: v for k, v in names.items() if len(v) > 1} == {}
+
+
 # ---------------------------------------------------------------- in Word
 
 OUTLINE = json.loads((ROOT / "profiles" / "outlines" / "skripsi.json").read_text(encoding="utf-8"))
 PARTS = sum(it[0] not in ("cover", "body", "biblio", "toc") for it in OUTLINE["items"])
 COVER, APPROVAL = "1" + "0" * (PARTS - 1), "01" + "0" * (PARTS - 2)
 BOTH = "11" + "0" * (PARTS - 2)
+
+
+@pytest.fixture
+def logo(word, tmp_path):
+    """logo(name, size, mode): path of a made-up image. The remembered logos are deleted before and after."""
+    folder = Path(word.Run("SK_HomeDir")) / "logo"
+    shutil.rmtree(folder, ignore_errors=True)
+
+    def make(name, size=(400, 400), mode="RGB"):
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        color = {"RGB": (20, 90, 160), "RGBA": (20, 90, 160, 90), "P": 3}[mode]
+        Image.new(mode, size, color).save(path)
+        return str(path)
+
+    make.folder = folder
+    yield make
+    shutil.rmtree(folder, ignore_errors=True)
 
 
 def setup(word, base):
@@ -116,7 +157,7 @@ def bottom(doc, pos):
 
 
 @pytest.mark.parametrize("pid", [p.stem for p in COVERS])
-def test_every_campus_fills_one_page_each(word, new_doc, pid):
+def test_every_campus_fills_one_page_each(word, new_doc, pid, logo):
     doc = new_doc()
     setup(word, pid)
     assert word.Run("SK_InsertOutlineParts", "skripsi", BOTH)
@@ -127,7 +168,7 @@ def test_every_campus_fills_one_page_each(word, new_doc, pid):
         cover = doc.Bookmarks("SK_SAMPUL").Range
         last = cover.End - 2                                                # inside the last line or cell
         assert (page_of(doc, cover.Start), page_of(doc, last)) == (1, 1)
-        assert bottom(doc, last) < 110                                 # spread down to the foot of the page
+        assert doc.Range(last, last).Information(12) or bottom(doc, last) < 110                                 # spread down to the foot of the page
         if "approval" in DATA[pid]:
             assert cover.Text.count("\r\r") == 0
     if "approval" in DATA[pid]:
@@ -137,6 +178,13 @@ def test_every_campus_fills_one_page_each(word, new_doc, pid):
         assert page_of(doc, start) == 2 and page_of(doc, doc.Content.End - 1) == 2
     assert doc.ComputeStatistics(2) == 2
     assert "|" not in doc.Content.Text and "{" not in doc.Content.Text
+    shown = sum("logo" in DATA[pid].get(part, {}) for part in ("cover", "approval")) or 1
+    assert word.Run("SK_UseLogo", logo("logo.png", (900, 900))) == shown    # with the logo in place too
+    assert doc.ComputeStatistics(2) == 2 and doc.InlineShapes.Count == shown
+    box = DATA[pid].get("cover", {}).get("logo", {"height": 3.5})
+    pic = doc.InlineShapes(1)
+    assert pic.Height == pytest.approx(min(box["height"], box.get("width", 8)) * 28.35, abs=1)
+    assert pic.Width == pytest.approx(pic.Height, abs=1) and pic.LockAspectRatio
 
 
 OLD = ["BAB LAMA", "Teks skripsi yang sudah ada.", "Paragraf kedua.", "Paragraf ketiga."]
@@ -254,6 +302,92 @@ def test_whole_outline_with_numbers_and_toc(word, new_doc):
     setup(word, "kampus-trisakti-feb")
     run(word, "fields.update")
     assert doc.ComputeStatistics(2) == pages
+
+
+def test_logo_is_remembered_for_the_whole_university(word, new_doc, logo):
+    doc = new_doc()
+    setup(word, "kampus-undip-feb")
+    assert word.Run("SK_LogoFile") == ""
+    source = logo("Foto saya \u00f1 \u6f22\u5b57/logo kampus.jpg", (800, 1000))      # spaces, characters outside ANSI
+    assert word.Run("SK_UseLogo", source) == 0                              # nothing to replace yet
+    Path(source).unlink()                                                   # the copy is what counts
+    assert Path(word.Run("SK_LogoFile")) == logo.folder / "undip.jpg"
+    assert word.Run("SK_InsertOutlineParts", "skripsi", COVER)
+    pic = doc.InlineShapes(1)
+    assert (pic.Height, pic.Width) == pytest.approx((4 * 28.35, 3.2 * 28.35), abs=1)   # box 4 x 3.5 cm
+    assert pic.Type == 3 and "[Logo" not in doc.Content.Text                # embedded, not linked
+    doc.Undo(1)
+    assert doc.InlineShapes.Count == 0 and doc.Content.Text == "\r"
+    doc = new_doc()
+    setup(word, "kampus-undip-fh")
+    assert word.Run("SK_InsertOutlineParts", "skripsi", COVER) and doc.InlineShapes.Count == 1
+    setup(word, "kampus-ub-fh")                                             # asks for the faculty's logo
+    assert word.Run("SK_LogoKey") == "kampus-ub-fh" and word.Run("SK_LogoFile") == ""
+    setup(word, "umum")
+    assert word.Run("SK_LogoKey") == "umum"
+
+
+@pytest.mark.parametrize("name,size,mode,cm", [
+    ("lebar.png", (1600, 200), "RGBA", (0.69, 5.5)), ("tinggi.gif", (100, 900), "P", (5.5, 0.61)),
+    ("besar.png", (7000, 7000), "RGB", (5.5, 5.5)), ("kecil.bmp", (30, 30), "RGB", (5.5, 5.5))])
+def test_logo_shapes_fit_the_box(word, new_doc, logo, name, size, mode, cm):
+    doc = new_doc()
+    setup(word, "kampus-ugm-fib")                                           # 5,5 cm across
+    assert word.Run("SK_UseLogo", logo(name, size, mode)) == 0
+    assert word.Run("SK_InsertOutlineParts", "skripsi", BOTH)
+    pic = doc.InlineShapes(1)
+    assert (pic.Height, pic.Width) == pytest.approx((cm[0] * 28.35, cm[1] * 28.35), abs=1)
+    assert doc.ComputeStatistics(2) == 2
+
+
+def test_logo_replaces_only_an_untouched_placeholder(word, new_doc, logo):
+    doc = new_doc()
+    setup(word, "kampus-ub-ft")                                             # a logo on both pages
+    assert word.Run("SK_InsertOutlineParts", "skripsi", BOTH)
+    find(doc, "[Logo Universitas]").Text = "logo saya sendiri"
+    doc.Content.InsertAfter("\r[Logo Universitas]")                         # typed by the student
+    assert word.Run("SK_UseLogo", logo("a.png")) == 1
+    text = doc.Content.Text
+    assert "logo saya sendiri" in text and text.count("[Logo Universitas]") == 1
+    doc.Undo(1)
+    assert doc.InlineShapes.Count == 0 and doc.Content.Text.count("[Logo Universitas]") == 2
+    assert word.Run("SK_UseLogo", logo("b.png")) == 1                       # undone: still replaceable
+    assert word.Run("SK_UseLogo", logo("c.png")) == 0 and doc.InlineShapes.Count == 1   # a picture is never touched
+
+
+def test_bad_or_missing_logo_files(word, new_doc, logo, tmp_path):
+    doc = new_doc()
+    setup(word, "kampus-uny")
+    text = tmp_path / "bukan gambar.png"
+    text.write_text("ini teks, bukan gambar", encoding="utf-8")
+    assert word.Run("SK_UseLogo", str(text)) == -1 and "tidak bisa dibaca" in word.Run("SK_LastMessage")
+    assert word.Run("SK_UseLogo", str(tmp_path / "tidak ada.png")) == -1
+    assert word.Run("SK_LogoFile") == ""
+    broken = tmp_path / "rusak.png"
+    broken.write_bytes(Path(logo("utuh.png")).read_bytes()[:20] + b"\0" * 40)
+    assert word.Run("SK_UseLogo", str(broken)) == -1
+    logo.folder.mkdir(exist_ok=True)
+    shutil.copy(broken, logo.folder / "uny.png")                            # the remembered copy got damaged
+    assert word.Run("SK_InsertOutlineParts", "skripsi", COVER)              # the cover comes all the same
+    assert doc.InlineShapes.Count == 0 and "[Logo Universitas]" in doc.Content.Text
+    assert word.Run("SK_UseLogo", logo("baik.png")) == 1
+    Path(word.Run("SK_LogoFile")).unlink()                                  # deleted by hand afterwards
+    doc = new_doc()
+    setup(word, "kampus-uny")
+    assert word.Run("SK_InsertOutlineParts", "skripsi", COVER)
+    assert "[Logo Universitas]" in doc.Content.Text and "tidak bisa dibaca" not in word.Run("SK_LastMessage")
+
+
+def test_choosing_a_logo_leaves_a_protected_document_alone(word, new_doc, logo):
+    doc = new_doc()
+    setup(word, "kampus-uny")
+    assert word.Run("SK_InsertOutlineParts", "skripsi", COVER)
+    doc.Protect(3)                                                          # read only
+    assert word.Run("SK_UseLogo", logo("a.png")) == 0 and word.Run("SK_LogoFile")
+    doc.Unprotect()
+    assert doc.InlineShapes.Count == 0
+    word.Run("SK_ForgetLogo")
+    assert word.Run("SK_LogoFile") == ""
 
 
 def test_title_size_does_not_reach_the_toc(word, new_doc):

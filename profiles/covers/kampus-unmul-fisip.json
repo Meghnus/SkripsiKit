@@ -2,6 +2,7 @@
  "id": "kampus-unmul-fisip",
  "cover": {
   "bold": true,
+  "logo": {"height": 4.5},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{/Proposal }Skripsi", "caps": true},
@@ -10,7 +11,7 @@
    ["Oleh:",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "NIM. [NIM]"],
-   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["[Logo Universitas]"],
    [{"text": "[Program Studi]", "caps": true},
     {"text": "Fakultas Ilmu Sosial dan Ilmu Politik", "caps": true},
     {"text": "Universitas Mulawarman", "caps": true},

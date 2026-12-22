@@ -2,10 +2,11 @@
  "id": "kampus-unesa",
  "cover": {
   "bold": true,
+  "logo": {"height": 4.0},
   "blocks": [
    [{"text": "[Judul Skripsi]", "caps": true}],
    [{"text": "{Laporan/Proposal} Tugas Akhir", "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["[Logo Universitas]"],
    ["Oleh",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "NIM [NIM]"],

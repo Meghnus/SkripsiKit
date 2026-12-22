@@ -2,10 +2,11 @@
  "id": "kampus-gunadarma-feb",
  "cover": {
   "bold": false,
+  "logo": {"height": 4.5},
   "blocks": [
    [{"text": "Universitas Gunadarma", "bold": true, "caps": true},
     {"text": "Fakultas Ekonomi", "bold": true, "caps": true}],
-   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["[Logo Universitas]"],
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    ["Disusun Oleh:"],
    {"fields": [["Nama", "[Nama Mahasiswa]"],

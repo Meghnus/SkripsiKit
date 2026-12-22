@@ -2,6 +2,7 @@
  "id": "kampus-ub-fh",
  "cover": {
   "size": 11,
+  "logo": {"height": 5, "source": "hlm 153 (PDF 157)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "size": 13, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true}],
@@ -10,7 +11,7 @@
    ["Oleh:",
     {"text": "[Nama Mahasiswa]", "caps": true},
     "NIM [NIM]"],
-   [{"text": "[Logo Fakultas]", "height": 5.0}],
+   ["[Logo Fakultas]"],
    [{"text": "Kementerian Pendidikan, Kebudayaan, Riset dan Teknologi", "size": 13, "caps": true},
     {"text": "Universitas Brawijaya", "size": 13, "caps": true},
     {"text": "Fakultas Hukum", "size": 13, "caps": true},

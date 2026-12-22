@@ -2,6 +2,7 @@
  "id": "kampus-ub-filkom",
  "cover": {
   "bold": false,
+  "logo": {"height": 5, "width": 5, "source": "hlm 29 (PDF 51)"},
   "blocks": [
    [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
    [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
@@ -10,7 +11,7 @@
    ["Disusun oleh:",
     "[Nama Mahasiswa]",
     "NIM: [NIM]"],
-   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["[Logo Universitas]"],
    [{"text": "Program Studi [Program Studi]", "caps": true},
     {"text": "Jurusan [Jurusan]", "caps": true},
     {"text": "Fakultas Ilmu Komputer", "caps": true},
