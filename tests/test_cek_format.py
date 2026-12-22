@@ -175,9 +175,10 @@ def cap(label, no, t, inner=None, **kw):
 
 
 def table(*cells):
+    # tblLook stated: without it Word fills in one of two values at random when it saves (10 of 240, checked or not)
     cells = cells or ("Sel satu", "Sel dua")
     tc = "".join(f'<w:tc><w:tcPr><w:tcW w:w="3000" w:type="dxa"/></w:tcPr>{P(c, jc="left", first=0, line=240, size=10)}</w:tc>' for c in cells)
-    return (f'<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>{"<w:gridCol w:w=%s3000%s/>" % (chr(34), chr(34)) * len(cells)}'
+    return (f'<w:tbl><w:tblPr><w:tblW w:w="0" w:type="auto"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="1" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/></w:tblPr><w:tblGrid>{"<w:gridCol w:w=%s3000%s/>" % (chr(34), chr(34)) * len(cells)}'
             f'</w:tblGrid><w:tr>{tc}</w:tr></w:tbl>')
 
 
@@ -632,7 +633,9 @@ def test_the_check_leaves_no_trace_in_the_document(word, tmp_path, numbered):
     ids = lambda x: re.sub(r'<w:hdrShapeDefaults>.*?</w:hdrShapeDefaults>|(?<=spidmax=")\d+|(?<= data=")\d+', "", x)  # noqa: E731
     for part, x in saved["tanpa"].items():
         y = saved["dengan"][part]
-        assert (ids(x) == ids(y)) if part == "word/settings.xml" else (x == y), part
+        if part == "word/settings.xml":
+            x, y = ids(x), ids(y)
+        assert x == y, part
 
 
 def test_undo_and_redo_are_unaffected(word, opened):
