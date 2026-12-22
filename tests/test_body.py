@@ -221,7 +221,7 @@ def test_old_tab_stops_are_removed_on_restyle(word, new_doc):
     act(word, doc, 2, "heading.2")
     lt = doc.Styles(-3).ListTemplate
     lt.ListLevels(2).TabPosition = cm(1.0)                  # as schema 8 left it
-    stamp = [v for v in doc.Variables if v.Name.lower().startswith("sk") and "|" in str(v.Value)]
+    stamp = [v for v in doc.Variables if v.Name == "SkripsiKit.Applied"]
     stamp[0].Value = "8|" + stamp[0].Value.split("|", 1)[1]
     act(word, doc, 2, "heading.2")
     assert doc.Styles(-3).ListTemplate.ListLevels(2).TabPosition == NO_TAB
