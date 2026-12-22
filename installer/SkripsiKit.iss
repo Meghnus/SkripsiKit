@@ -1,4 +1,4 @@
-#define AppVersion "1.0.3"
+#define AppVersion "1.0.4"
 ; tools/package.py passes /DDotmPath=<locked, scrubbed copy>; the default is the plain build
 #ifndef DotmPath
 #define DotmPath "..\dist\SkripsiKit.dotm"
