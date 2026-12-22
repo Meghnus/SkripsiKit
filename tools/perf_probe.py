@@ -175,9 +175,21 @@ def main() -> int:
             place("Kesimpulan") or place("ini")
             timed("right-click label/visible x20 (finished doc)", probes, 20)
             timed("right-click EYD ctx probe x20 (finished doc)", lambda: [run("SK_EYD_CtxProbe") for _ in range(20)][-1])
+        if g("biblio"):
+            timed("Rapikan Daftar Pustaka (biblio.format)", act, "biblio.format")
+            timed("Rapikan Daftar Pustaka again", act, "biblio.format")
+        if g("check"):
+            timed("Cek Format (format.check)", act, "format.check")
+            timed("Cek Format again", act, "format.check")
         if g("pagenum"):
             timed("Page numbers: toggle position", act, "page.togglePosition")
             timed("Page numbers: clear", act, "page.clear")
+            outer = json.dumps({"base": "kampus-ipb", "presets": {}, "overrides": {}})      # a guideline with outer-side numbers
+            timed("Setup Dokumen IPB (outer side)", run, "SK_ApplySetupSafe", outer)
+            timed("Page numbers: autoChapter, outer side", act, "page.autoChapter")
+        if g("outline"):
+            app.Documents.Add().Activate()
+            timed("Kerangka + sampul (blank doc)", lambda: run("SK_InsertOutline", run("SK_DefaultOutline"), True))
     finally:
         try:
             v.quit()
