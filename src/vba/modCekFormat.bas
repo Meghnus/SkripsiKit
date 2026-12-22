@@ -45,6 +45,7 @@ Public Sub DoCekFormat()
     CheckNotes doc
     CekStage "toc"
     CheckToc doc
+    CheckBlankPages doc
     CekForget
     CekKeepSaved doc, wasSaved
     CekShow doc
@@ -56,6 +57,34 @@ Fail:
     CekKeepSaved doc, wasSaved
     CekFailed
     Err.Raise lErrNum, "DoCekFormat", sErrDesc
+End Sub
+
+' Empty pages, in no guideline but the reader sees them first. The check never makes Word lay out pages, so it
+' only names the sure ones: two page breaks with nothing between them. Hapus Halaman Kosong (modBlankPages)
+' looks at the real pages and finds more.
+Private Sub CheckBlankPages(ByVal doc As Document)
+    Dim i As Long, k As Long, from As Long, brk As Long, t As String, parts As Variant
+    from = -1                                        ' where the page began that is empty so far, -1 = none
+    For i = 1 To gParaN
+        If i > 1 Then If gPara(i).s <> gPara(i - 1).e Then from = -1           ' a table or a list between
+        t = gPara(i).t
+        If Right$(t, 1) = Chr$(12) Or Len(t) <> gPara(i).e - gPara(i).s Then   ' a section break; fields inside
+            from = -1
+        ElseIf InStr(t, Chr$(12)) = 0 Then
+            If Not gPara(i).blank Then from = -1
+        Else
+            parts = Split(t, Chr$(12))
+            brk = gPara(i).s
+            For k = 0 To UBound(parts) - 1
+                brk = brk + Len(parts(k)) + 1        ' just after this page break
+                If from >= 0 And OnlyBlanks(parts(k)) Then
+                    If ShowsNothing(doc.Range(from, brk)) Then AddDev "blankPage", "place", "", "", PlaceIn(doc.Range(from, brk))
+                End If
+                from = brk
+            Next k
+            If Not OnlyBlanks(parts(UBound(parts))) Then from = -1
+        End If
+    Next i
 End Sub
 
 ' ---------- texts of values ----------

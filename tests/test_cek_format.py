@@ -713,14 +713,14 @@ def test_every_kind_has_its_texts():
     vba = (ROOT / "src" / "vba" / "modCekFormat.bas").read_text(encoding="ascii")
     lst = (ROOT / "src" / "vba" / "modCekHasil.bas").read_text(encoding="ascii")
     kinds = " ".join(re.findall(r'"([^"]*)"', lst[lst.index("KIND_ORDER As String"):lst.index("Private mKinds")])).split()
-    assert len(kinds) == len(set(kinds)) == 34
+    assert len(kinds) == len(set(kinds)) == 35
     for lang in ("id", "en"):
         table_ = json.loads((ROOT / "profiles" / "lang" / f"{lang}.json").read_text(encoding="utf-8"))
         for k in kinds:
             assert table_[f"cek.k.{k}"] and table_[f"cek.fix.{k}"], (lang, k)
     used = set(re.findall(r'(?:AddDev|CheckNumberStyle) "(\w+)"', vba)) | {"mTop", "mBottom", "mLeft", "mRight", "capTable", "capFigure"}
     assert used == set(kinds)
-    seeded = {s[1].split(".")[0] for s in SEEDS} | {"mirror", "noteSize", "noteRestart"}
+    seeded = {s[1].split(".")[0] for s in SEEDS} | {"mirror", "noteSize", "noteRestart", "blankPage"}   # test_blank_pages
     assert seeded == set(kinds)                                          # every kind has a seeded error above
 
 

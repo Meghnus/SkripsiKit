@@ -120,6 +120,8 @@
           <button id="bCekFormat" getLabel="SK_GetLabel" imageMso="AcceptInvitation" onAction="SK_OnAction" tag="format.check" getScreentip="SK_GetScreentip"/>
           <toggleButton id="tEydLive" getLabel="SK_GetLabel" imageMso="Refresh" onAction="SK_OnEydToggle" getPressed="SK_GetEydPressed" tag="eyd.toggleLive" getScreentip="SK_GetScreentip"/>
           <menu id="mEydMore" getLabel="SK_GetLabel" imageMso="Info">
+            <button id="bBlank" getLabel="SK_GetLabel" imageMso="ClearAllFormatting" onAction="SK_OnAction" tag="page.removeBlank" getScreentip="SK_GetScreentip"/>
+            <menuSeparator id="sepBlank"/>
             <button id="bEydPanel" getLabel="SK_GetLabel" imageMso="ViewOutlineView" onAction="SK_OnAction" tag="eyd.panel"/>
             <button id="bEydData" getLabel="SK_GetLabel" imageMso="TextBoxInsert" onAction="SK_OnAction" tag="eyd.markData"/>
             <button id="bEydSkip" getLabel="SK_GetLabel" imageMso="AcceptInvitation" onAction="SK_OnAction" tag="eyd.skipMark"/>

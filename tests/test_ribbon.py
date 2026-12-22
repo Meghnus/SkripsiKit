@@ -214,7 +214,9 @@ def test_eyd_group_layout_and_tags():
     assert by_id("bCekFormat").get("tag") == "format.check" and not by_id("bCekFormat").get("size")
     assert by_id("bEyd").get("size") == "large" and by_id("bEyd").get("tag") == "eyd.check"
     menu = [(el.tag.replace(NS, ""), el.get("id")) for el in by_id("mEydMore")]
-    assert menu == [("button", "bEydPanel"), ("button", "bEydData"), ("button", "bEydSkip"),
+    assert by_id("bBlank").get("tag") == "page.removeBlank"
+    assert menu == [("button", "bBlank"), ("menuSeparator", "sepBlank"),
+                    ("button", "bEydPanel"), ("button", "bEydData"), ("button", "bEydSkip"),
                     ("button", "bEydClear"), ("menuSeparator", "sepEyd"), ("toggleButton", "tEydAdv"),
                     ("toggleButton", "tEydItalic"), ("toggleButton", "tEydLex"), ("button", "bEydRules"),
                     ("button", "bEydKey")]

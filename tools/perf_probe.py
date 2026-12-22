@@ -178,6 +178,14 @@ def main() -> int:
         if g("biblio"):
             timed("Rapikan Daftar Pustaka (biblio.format)", act, "biblio.format")
             timed("Rapikan Daftar Pustaka again", act, "biblio.format")
+        if g("blank"):
+            p = d.Paragraphs(d.Paragraphs.Count // 2).Range.End
+            for _ in range(2):
+                d.Range(p, p).InsertBreak(7)                # an empty page in the middle
+            run("SK_SetTestAnswer", True)
+            timed("Hapus Halaman Kosong (page.removeBlank)", act, "page.removeBlank")
+            timed("Hapus Halaman Kosong again (none)", act, "page.removeBlank")
+            print("  ", str(run("SK_LastAsk"))[:80].replace("\r", " | "), "->", run("SK_LastMessage"), flush=True)
         if g("check"):
             timed("Cek Format (format.check)", act, "format.check")
             timed("Cek Format again", act, "format.check")

@@ -6,7 +6,7 @@ Option Explicit
 ' vals (found text -> count), pl (Collection of places Array(story, start, end, first characters)). A place is
 ' found again by those first characters (PlaceRange), so a document edited meanwhile never jumps to a wrong one.
 
-Private Const KIND_ORDER As String = "paper mTop mBottom mLeft mRight mirror bodyFont bodySize bodyLines bodyAlign " & _
+Private Const KIND_ORDER As String = "blankPage paper mTop mBottom mLeft mRight mirror bodyFont bodySize bodyLines bodyAlign " & _
     "bodyIndent headSize headBold headItalic headAlign headCaps headTyped pageFrontStyle pageFrontPos pageFrontNone " & _
     "pageBodyStyle pageBodyPos pageChapter capTyped capTable capFigure capAlign bibHang bibLines bibGap " & _
     "noteSize noteRestart tocMissing tocError"

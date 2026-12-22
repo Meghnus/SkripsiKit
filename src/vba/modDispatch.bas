@@ -147,6 +147,7 @@ Private Sub Route(ByVal actionId As String)
         Case "page.restart": DoPageContinue True
         Case "page.landscape": DoLandscape True
         Case "page.portrait": DoLandscape False
+        Case "page.removeBlank": DoRemoveBlankPages
         Case "remap.headings": DoRemap
         Case "addin.toggle": ToggleAddin
         Case "settings.keysCtrl": SwitchKeysProfile "ctrl"
