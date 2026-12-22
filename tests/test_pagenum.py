@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from conftest import cursor_in_para, run
 
 PAGE = 33
@@ -601,3 +603,112 @@ def test_generator_and_auto_chapter_after_an_inline_shape_range(word, new_doc, t
     doc = chapter_doc(word, new_doc)
     apply(word, doc, [(2, "page.autoChapter")])
     check_auto_chapter(doc)
+
+
+# ---------------- profiles that number the outer side (two-sided printing) ----------------
+
+def two_sided_doc(word, new_doc, base, presets=None):
+    """Cover, Kata Pengantar, Daftar Isi, BAB I (3 pages), BAB II (2 pages), set up with profile base."""
+    from test_pagemarks import UPI_TEXTS
+    doc = new_doc(UPI_TEXTS[:8] + ["akhir bab satu"] + UPI_TEXTS[8:])
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": presets or {}, "overrides": {}}))
+    apply(word, doc, [(2, "title.nonchapter"), (4, "title.nonchapter"), (6, "heading.1"), (10, "heading.1")])
+    for i in (2, 4, 6, 8, 9, 10, 12):
+        doc.Paragraphs(i).PageBreakBefore = True
+    assert pages(doc) == 8
+    word.Run("SK_SetTestAnswer", True)
+    return doc
+
+
+# positions of the pages i, ii (front matter), then 1-3 (BAB I) and 4-5 (BAB II)
+OUTER = {
+    "kampus-ipb": ["topRight", "topLeft", "topRight", "topLeft", "topRight", "topLeft", "topRight"],
+    "kampus-binus": ["bottomCenter", "bottomCenter", "bottomCenter", "topLeft", "topRight", "bottomCenter", "topRight"],
+    # front matter "sudut kanan bawah" on every page, body bottom outside
+    "kampus-mercubuana": ["bottomRight", "bottomRight", "bottomCenter", "bottomLeft", "bottomRight", "bottomCenter",
+                          "bottomRight"],
+}
+
+
+def numbered(positions):
+    kinds = [(1, "lowerRoman"), (2, "lowerRoman")] + [(n, "arabic") for n in range(1, 6)]
+    return [None] + [(n, style, pos) for (n, style), pos in zip(kinds, positions)]
+
+
+@pytest.mark.parametrize("base", sorted(OUTER))
+def test_generator_follows_an_outer_profile(word, new_doc, base):
+    from test_pagemarks import content_pages
+    doc = two_sided_doc(word, new_doc, base)
+    doc.Sections(1).Headers(1).Range.Text = "Judul Skripsi"
+    for _ in range(2):                                               # a second run gives the same layout
+        assert word.Run("SK_PageGen", 1, "", False, False) is True
+        assert all(s.PageSetup.OddAndEvenPagesHeaderFooter for s in doc.Sections)
+        assert content_pages(word, doc)[0] == numbered(OUTER[base])
+        for s in doc.Sections:                                       # the running header stays on even pages
+            assert s.Headers(3).Range.Text.count("Judul Skripsi") == 1, s.Index
+
+
+@pytest.mark.parametrize("base", sorted(OUTER))
+def test_page_number_form_defaults_follow_an_outer_profile(word, new_doc, base):
+    from test_pagemarks import content_pages
+    doc = two_sided_doc(word, new_doc, base)
+    rows = word.Run("SK_FormProbe", "pagenumrows")
+    front = {"kampus-ipb": "outside", "kampus-binus": "bottomCenter", "kampus-mercubuana": "bottomRight"}[base]
+    assert rows == f"2|lowerRoman|{front};4|arabic|chapter"
+    assert word.Run("SK_PageNumApply", True, rows) is True
+    assert content_pages(word, doc)[0] == numbered(OUTER[base])
+    word.Run("SK_RecomputePageNumbers")                              # odd/even headers are on by now
+    assert content_pages(word, doc)[0] == numbered(OUTER[base])
+
+
+@pytest.mark.parametrize("base", sorted(OUTER))
+def test_auto_chapter_follows_an_outer_profile(word, new_doc, base):
+    from test_pagemarks import content_pages
+    doc = two_sided_doc(word, new_doc, base)
+    for _ in range(2):
+        apply(word, doc, [(6, "page.autoChapter")])
+        assert content_pages(word, doc)[0] == [None] * 3 + numbered(OUTER[base])[3:]
+
+
+def test_one_sided_layout_over_an_outer_profile(word, new_doc):
+    """A layout picked in the Generator without odd/even pages is one-sided throughout, front matter too."""
+    from test_pagemarks import content_pages
+    doc = two_sided_doc(word, new_doc, "kampus-ipb")
+    assert word.Run("SK_PageGen", 1, "", False, False) is True
+    assert word.Run("SK_PageGen", 1, "kananAtas", False, False) is True
+    assert not any(s.PageSetup.OddAndEvenPagesHeaderFooter for s in doc.Sections)
+    assert content_pages(word, doc)[0] == numbered(
+        ["topRight", "topRight", "bottomCenter", "topRight", "topRight", "bottomCenter", "topRight"])
+
+
+def test_one_sided_profile_stays_one_sided(word, new_doc):
+    from test_pagemarks import content_pages
+    doc = two_sided_doc(word, new_doc, "umum")
+    want = numbered(["bottomCenter", "bottomCenter", "bottomCenter", "topRight", "topRight", "bottomCenter", "topRight"])
+    assert word.Run("SK_PageGen", 1, "", False, False) is True
+    assert not any(s.PageSetup.OddAndEvenPagesHeaderFooter for s in doc.Sections)
+    assert content_pages(word, doc) == (want, 0)
+    apply(word, doc, [(6, "page.autoChapter")])
+    assert not any(s.PageSetup.OddAndEvenPagesHeaderFooter for s in doc.Sections)
+    assert content_pages(word, doc) == (want, 0)
+
+
+def test_toggle_keeps_the_generated_outer_side(word, new_doc):
+    from test_pagemarks import content_pages
+    doc = two_sided_doc(word, new_doc, "kampus-binus")
+    assert word.Run("SK_PageGen", 1, "", False, False) is True
+    cursor_in_para(doc, 7)                                           # BAB I: outer side, kept
+    assert "sisi luar atas" in run(word, "page.togglePosition")
+    assert content_pages(word, doc)[0] == numbered(OUTER["kampus-binus"])
+    cursor_in_para(doc, 2)                                           # front matter: bottom centre, moves on both sides
+    run(word, "page.togglePosition")
+    sec = doc.Paragraphs(2).Range.Sections(1)
+    assert [page_fields(sec.Headers(h).Range) for h in (1, 3)] == [1, 1]
+    assert [page_fields(sec.Footers(h).Range) for h in (1, 3)] == [0, 0]
+
+
+def test_generator_form_shows_odd_even_for_an_outer_profile(word, new_doc):
+    two_sided_doc(word, new_doc, "kampus-ipb")
+    assert word.Run("SK_FormProbe", "pagegenodd") == "-1|0|0|-1"     # ticked and locked; given back with a layout
+    word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {}, "overrides": {}}))
+    assert word.Run("SK_FormProbe", "pagegenodd") == "0|-1|0|-1"

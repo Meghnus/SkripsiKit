@@ -24,7 +24,7 @@
 | captions.sourceSize | 10 | PDF 20 (hlm. 12): "sumber tabel ... ditulis di bagian bawah tabel berjarak 1,5 spasi dari tabel, huruf tegak dengan jenis huruf Times New Roman ukuran 10 poin" |
 | abstract.lineSpacing | 1 | PDF 17 (hlm. 9): "Memuat 250-300 kata dalam satu paragraf, ditik dengan jenis huruf Times New Roman ukuran 12 poin, spasi tunggal (single line spacing)." |
 | pageNumbers.front.style / position | lowerRoman / bottomRight | PDF 15 (hlm. 7): "Angka Romawi Kecil a. Digunakan untuk bagian awal Tugas Akhir ..., kecuali Halaman Sampul. b. Letak: sudut kanan bawah 2 cm dari tepi bawah kertas ..." |
-| pageNumbers.body.style / position | arabic / bottomRight (halaman kanan) dan bottomLeft (halaman kiri) | PDF 15 (hlm. 7): "b. Letak: sudut kanan bawah; 2 cm dari tepi bawah kertas dan 3 cm dari tepi kanan kertas untuk halaman sebelah kanan c. Letak: sudut kiri bawah; 2 cm ..." |
+| pageNumbers.body.style / position | arabic / outsideBottom (ganjil kanan bawah, genap kiri bawah) | PDF 15 (hlm. 7, 3.4.2; Agustus 2025): "b. Letak: sudut kanan bawah; 2 cm dari tepi bawah kertas dan 3 cm dari tepi kanan kertas untuk halaman sebelah kanan c. Letak: sudut kiri bawah; 2 cm dari tepi bawah kertas dan 3 cm dari tepi kiri kertas untuk halaman sebelah kiri" |
 | pageNumbers.body.chapterFirstPage | bottomCenter (2,5 cm dari tepi bawah) | PDF 15 (hlm. 7): "d. Khusus untuk halaman pertama setiap bab, penomorannya diletakkan di tengah, 2,5 cm dari tepi bawah kertas dan ditempatkan pada halaman sebelah ..." |
 | headings.1 | 12 pt, tebal, kapital, tengah, halaman baru (warisan Umum, sama) | PDF 18-19 (hlm. 10-11): "Judul bab seluruhnya ditik dengan huruf kapital, simetris di tengah (center), cetak tebal (bold)" |
 | page.footerDistance | 2 | PDF 15 (hlm. 7): "sudut kanan bawah; 2 cm dari tepi bawah kertas dan 3 cm dari tepi kanan kertas untuk halaman sebelah kanan" |
@@ -32,7 +32,8 @@
 ## Ambigu dan pilihan
 
 - Kertas ditulis "A4 (21,5 cm x 29,7 cm)": 21,5 dianggap salah tulis; dipakai A4.
-- Nomor halaman isi: kanan bawah untuk halaman kanan, kiri bawah untuk halaman kiri -> body.position "bottomRight" (profil tidak mengenal posisi "outside"; untuk cetak bolak-balik pakai tanda halaman "sisi luar" dari menu Nomor Halaman). Halaman pertama bab di tengah bawah (warisan Umum).
+- Nomor halaman isi: kanan bawah untuk halaman kanan, kiri bawah untuk halaman kiri -> body.position "outsideBottom". Halaman pertama bab di tengah bawah (warisan Umum). Bagian awal hanya "sudut kanan bawah" (3.4.1 b, tanpa varian halaman kiri), jadi front.position tetap bottomRight di halaman ganjil dan genap.
+- Margin cermin tidak dinyalakan: pedoman hanya mewajibkan cetak "pada halaman muka depan dan belakang kertas untuk bab isi (laporan praktik profesi dan disertasi) pada hardcover" (PDF 14, hlm. 6, 3.2 butir 4); untuk skripsi cetak bolak-balik tidak disebut, dan cetak satu muka butuh 4 cm di kiri pada semua halaman. Akibatnya nomor halaman genap berada 4 cm, bukan 3 cm, dari tepi kiri; untuk cetak bolak-balik pilih margin "cermin" di Setup Dokumen.
 - Jarak nomor 2 cm dari tepi bawah -> footerDistance 2; halaman pertama bab ditulis 2,5 cm (tidak dapat dibedakan per halaman).
 - Judul tabel: boleh kiri atau tengah; gambar tengah -> center (warisan Umum).
 

@@ -46,7 +46,9 @@ FULL = {
 PAPER = {"A4": "A4 (21 × 29,7 cm)", "A5": "A5 (14,8 × 21 cm)", "B5": "B5 (17,6 × 25 cm)",
          "Kuarto": "Kuarto (21,5 × 28 cm)"}
 POS = {"topRight": "kanan atas", "topCenter": "tengah atas", "topLeft": "kiri atas", "bottomRight": "kanan bawah",
-       "bottomCenter": "tengah bawah", "bottomLeft": "kiri bawah", "none": "tidak ditampilkan"}
+       "bottomCenter": "tengah bawah", "bottomLeft": "kiri bawah", "none": "tidak ditampilkan",
+       "outside": "kanan atas di halaman ganjil, kiri atas di halaman genap",
+       "outsideBottom": "kanan bawah di halaman ganjil, kiri bawah di halaman genap"}
 ALIGN = {"justify": "rata kiri dan kanan", "left": "rata kiri", "center": "tengah", "right": "rata kanan"}
 esc = html.escape
 

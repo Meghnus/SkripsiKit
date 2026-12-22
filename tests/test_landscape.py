@@ -511,3 +511,69 @@ def test_mirror_margins_even_page_number_sits_like_the_portrait_one(word, new_do
     assert [nums[n][0] for n in range(1, 7)] == [1, 2, 3, 4, 5, 6]
     assert close(nums[2][1], nums[4][1]), (nums[2], nums[4])     # even pages
     assert close(nums[3][1], nums[5][1]), (nums[3], nums[5])     # odd pages
+
+
+@pytest.mark.parametrize("base, odd, even", [("kampus-ipb", "topRight", "topLeft"),
+                                             ("kampus-binus", "topRight", "topLeft"),
+                                             ("kampus-mercubuana", "bottomRight", "bottomLeft")])
+def test_outer_profile_numbers_landscape_pages_on_the_outer_side(word, new_doc, tmp_path, base, odd, even):
+    """A profile position "outside" / "outsideBottom": the landscape pages of a chapter carry the odd and the
+    even number where the portrait pages have them (mirror margins included), also after a second run."""
+    from conftest import cursor_in_para
+    doc = new_doc(["Pendahuluan"] + TEXTS[1:] + ["Halaman enam"])
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    for i in (2, 3, 4, 5, 6):
+        doc.Paragraphs(i).PageBreakBefore = True
+    assert pages(doc) == 6
+    run(word, "page.autoChapter")
+    assert landscape(word, "2-3")[0]
+    for again in (False, True):
+        if again:
+            cursor_in_para(doc, 1)
+            run(word, "page.autoChapter")
+        land = sec_of_page(doc, 2)
+        assert boxes(land, 1) == [odd] and boxes(land, 3) == [even]
+        assert plain_fields(land) == 0
+        nums = pdf_numbers(doc, tmp_path / f"{base}-{again}.pdf")
+        assert [nums[n][0] for n in range(2, 7)] == [2, 3, 4, 5, 6]
+        assert close(nums[2][1], nums[4][1]), (nums[2], nums[4])
+        assert close(nums[3][1], nums[5][1]), (nums[3], nums[5])
+        assert not close(nums[4][1], nums[5][1])
+
+
+def test_auto_chapter_turns_an_existing_landscape_page_to_the_outer_side(word, new_doc):
+    """Numbered one-sided first, landscape page made, then the campus profile chosen: the landscape page
+    inside the chapter gets its even number on the outer side too."""
+    from conftest import cursor_in_para
+    doc = new_doc(["Pendahuluan"] + TEXTS[1:] + ["Halaman enam"])
+    setup(word)
+    cursor_in_para(doc, 1)
+    run(word, "heading.1")
+    for i in (2, 3, 4, 5, 6):
+        doc.Paragraphs(i).PageBreakBefore = True
+    run(word, "page.autoChapter")
+    assert landscape(word, "2-3")[0]
+    assert boxes(sec_of_page(doc, 2), 1) == ["topRight"]
+    word.Run("SK_ApplySetup", json.dumps({"base": "kampus-ipb", "presets": {}, "overrides": {}}))
+    cursor_in_para(doc, 1)
+    run(word, "page.autoChapter")
+    land = sec_of_page(doc, 2)
+    assert boxes(land, 1) == ["topRight"] and boxes(land, 3) == ["topLeft"]
+
+
+def test_ipb_even_page_number_is_three_cm_from_the_outer_edge(word, new_doc, tmp_path):
+    """IPB (revision of 4 September 2020, hlm. 138 butir 3): "batas kanan atau kiri 3 cm" on both sides."""
+    doc = new_doc(["Halaman satu", "Halaman dua"])
+    word.Run("SK_ApplySetup", json.dumps({"base": "kampus-ipb", "presets": {}, "overrides": {}}))
+    doc.Paragraphs(2).PageBreakBefore = True
+    word.Run("SK_SetTestAnswer", False)
+    assert word.Run("SK_SetPageNumberFrom", 1, "arabic", "chapter") == 1
+    fitz = pytest.importorskip("fitz")
+    doc.ExportAsFixedFormat(str(tmp_path / "ipb.pdf"), 17)
+    width = doc.Sections(1).PageSetup.PageWidth
+    with fitz.open(str(tmp_path / "ipb.pdf")) as pdf:               # words: the line box also holds Word's trailing space
+        box = [[w for w in pg.get_text("words") if w[4] == str(n)][0] for n, pg in enumerate(pdf, start=1)]
+    assert abs(width - box[0][2] - cm(3)) < 2                       # odd: right end 3 cm from the right edge
+    assert abs(box[1][0] - cm(3)) < 2                               # even: left end 3 cm from the left edge

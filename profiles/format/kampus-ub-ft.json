@@ -1,7 +1,7 @@
 {
   "id": "kampus-ub-ft",
   "extends": "umum",
-  "version": 2,
+  "version": 3,
   "name": "Universitas Brawijaya - Fakultas Teknik",
   "nameEn": "Universitas Brawijaya - Faculty of Engineering",
   "source": "Pedoman Penulisan Skripsi FT UB 2016",
@@ -38,5 +38,10 @@
   },
   "captions": {
     "align": "left"
+  },
+  "pageNumbers": {
+    "body": {
+      "position": "outside"
+    }
   }
 }

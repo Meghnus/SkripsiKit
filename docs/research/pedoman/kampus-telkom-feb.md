@@ -43,7 +43,7 @@
 
 - Nomor bab: aturan 2.5.c menulis "kata 'BAB' lalu angka Arab", contoh halaman memakai BAB I (Romawi). Aturan tertulis menang -> bab-arab, chapterNumber arabic. Pengguna yang mengikuti praktik BAB I dapat mengganti preset.
 - Cetak dua sisi dan kiri 4 cm sudah termasuk 1 cm jilid -> margin.mirror true, gutter 0.
-- Nomor halaman ganjil di kanan, genap di kiri, tetapi atas/bawah tidak disebut -> body.position topRight (warisan Umum); posisi luar di atas belum didukung mesin.
+- Nomor halaman ganjil di kanan, genap di kiri, tetapi atas/bawah tidak disebut -> body.position "outside" (sisi dari pedoman, atas dari warisan Umum). PDF 48 (hlm. 48, 2.2.2 b; KD.0034 2020): "Khusus untuk halaman pertama setiap bab, penomorannya diletakkan di tengah, untuk penomoran angka ganjil di tepi kanan, dan untuk penomoran angka genap di tepi kiri kertas."
 - Judul tabel boleh kiri atau tengah; dipakai center (warisan Umum).
 - Contoh tabel memisah label dan judul, aturan menulis judul langsung mengikuti nomor; aturan menang -> plain.
 

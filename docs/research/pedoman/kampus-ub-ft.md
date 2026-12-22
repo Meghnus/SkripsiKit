@@ -53,7 +53,7 @@ Jawaban: tidak disebut secara eksplisit. Aturan tertulis hanya (a) alinea baru: 
 ## F. Nomor halaman
 
 - Bagian awal, hlm. PDF 25 (4.1.6): "angka kecil Romawi (i, ii, iii, iv dan seterusnya), ditempatkan pada sisi tengah bawah halaman" (dimulai dari halaman pengantar).
-- Isi dan akhir: "angka Arab (1,2,3,........dan seterusnya) yang diletakkan pada sisi luar atas."
+- Isi dan akhir: "angka Arab (1,2,3,........dan seterusnya) yang diletakkan pada sisi luar atas." (hlm. PDF 25, 4.1.6; Revisi 1, 2016) -> `pageNumbers.body.position` = "outside" (ganjil kanan atas, genap kiri atas).
 - Halaman pertama bab: "Untuk setiap halaman bab baru, nomor halaman diketikkan di tengah bagian bawah halaman."
 
 ## G. Caption tabel dan gambar

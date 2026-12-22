@@ -308,6 +308,13 @@ Public Function SK_FormProbe(ByVal which As String) As String
                 s = s & "|" & frmPageGen.lstTitles.List(i)
             Next i
             Unload frmPageGen
+        Case "pagegenodd"                                ' "tick|enabled" following the profile, then with a layout
+            Load frmPageGen
+            frmPageGen.cboLayout.ListIndex = 0
+            s = CStr(CInt(frmPageGen.chkOddEven.Value)) & "|" & CStr(CInt(frmPageGen.chkOddEven.Enabled))
+            frmPageGen.cboLayout.ListIndex = 1
+            s = s & "|" & CStr(CInt(frmPageGen.chkOddEven.Value)) & "|" & CStr(CInt(frmPageGen.chkOddEven.Enabled))
+            Unload frmPageGen
         Case "pagenum"
             Load frmPageNum
             s = IIf(frmPageNum.chkCover.Value, "1", "0")
