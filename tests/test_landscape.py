@@ -515,13 +515,14 @@ def test_mirror_margins_even_page_number_sits_like_the_portrait_one(word, new_do
 
 @pytest.mark.parametrize("base, odd, even", [("kampus-ipb", "topRight", "topLeft"),
                                              ("kampus-binus", "topRight", "topLeft"),
-                                             ("kampus-mercubuana", "bottomRight", "bottomLeft")])
+                                             ("umum", "bottomRight", "bottomLeft")])
 def test_outer_profile_numbers_landscape_pages_on_the_outer_side(word, new_doc, tmp_path, base, odd, even):
     """A profile position "outside" / "outsideBottom": the landscape pages of a chapter carry the odd and the
     even number where the portrait pages have them (mirror margins included), also after a second run."""
     from conftest import cursor_in_para
     doc = new_doc(["Pendahuluan"] + TEXTS[1:] + ["Halaman enam"])
-    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": {}}))
+    over = {"pageNumbers": {"body": {"position": "outsideBottom"}}} if base == "umum" else {}      # no campus asks for it
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": {}, "overrides": over}))
     cursor_in_para(doc, 1)
     run(word, "heading.1")
     for i in (2, 3, 4, 5, 6):

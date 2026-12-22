@@ -239,7 +239,7 @@ RESOLVED = [
     ("kampus-gunadarma-fikom", "page.footerDistance", 2),               # PDF 8 (hlm. 8)
     # Mercu Buana (pedoman universitas)
     ("kampus-mercubuana", "page.margin.top", 3),                        # PDF 14 (hlm. 6)
-    ("kampus-mercubuana", "pageNumbers.body.position", "outsideBottom"),  # PDF 15 (hlm. 7)
+    ("kampus-mercubuana", "pageNumbers.body.position", "bottomRight"),  # PDF 15 (hlm. 7); a thesis is one-sided
     ("kampus-mercubuana", "pageNumbers.body.chapterFirstPage", "bottomCenter"),
     ("kampus-mercubuana", "pageNumbers.front.position", "bottomRight"),
     ("kampus-telkom-feb", "pageNumbers.body.position", "outside"),      # PDF 48 (hlm. 48)

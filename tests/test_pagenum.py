@@ -611,7 +611,10 @@ def two_sided_doc(word, new_doc, base, presets=None):
     """Cover, Kata Pengantar, Daftar Isi, BAB I (3 pages), BAB II (2 pages), set up with profile base."""
     from test_pagemarks import UPI_TEXTS
     doc = new_doc(UPI_TEXTS[:8] + ["akhir bab satu"] + UPI_TEXTS[8:])
-    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": presets or {}, "overrides": {}}))
+    over = {}
+    if base == "outsideBottom":                                      # no campus asks for it: set over Umum
+        base, over = "umum", {"pageNumbers": {"body": {"position": "outsideBottom"}, "front": {"position": "bottomRight"}}}
+    word.Run("SK_ApplySetup", json.dumps({"base": base, "presets": presets or {}, "overrides": over}))
     apply(word, doc, [(2, "title.nonchapter"), (4, "title.nonchapter"), (6, "heading.1"), (10, "heading.1")])
     for i in (2, 4, 6, 8, 9, 10, 12):
         doc.Paragraphs(i).PageBreakBefore = True
@@ -624,8 +627,7 @@ def two_sided_doc(word, new_doc, base, presets=None):
 OUTER = {
     "kampus-ipb": ["topRight", "topLeft", "topRight", "topLeft", "topRight", "topLeft", "topRight"],
     "kampus-binus": ["bottomCenter", "bottomCenter", "bottomCenter", "topLeft", "topRight", "bottomCenter", "topRight"],
-    # front matter "sudut kanan bawah" on every page, body bottom outside
-    "kampus-mercubuana": ["bottomRight", "bottomRight", "bottomCenter", "bottomLeft", "bottomRight", "bottomCenter",
+    "outsideBottom": ["bottomRight", "bottomRight", "bottomCenter", "bottomLeft", "bottomRight", "bottomCenter",
                           "bottomRight"],
 }
 
@@ -653,7 +655,7 @@ def test_page_number_form_defaults_follow_an_outer_profile(word, new_doc, base):
     from test_pagemarks import content_pages
     doc = two_sided_doc(word, new_doc, base)
     rows = word.Run("SK_FormProbe", "pagenumrows")
-    front = {"kampus-ipb": "outside", "kampus-binus": "bottomCenter", "kampus-mercubuana": "bottomRight"}[base]
+    front = {"kampus-ipb": "outside", "kampus-binus": "bottomCenter", "outsideBottom": "bottomRight"}[base]
     assert rows == f"2|lowerRoman|{front};4|arabic|chapter"
     assert word.Run("SK_PageNumApply", True, rows) is True
     assert content_pages(word, doc)[0] == numbered(OUTER[base])

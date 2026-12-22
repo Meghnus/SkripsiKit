@@ -1,7 +1,7 @@
 {
   "id": "kampus-mercubuana",
   "extends": "umum",
-  "version": 2,
+  "version": 1,
   "name": "Mercu Buana (pedoman universitas)",
   "nameEn": "Mercu Buana (university guideline)",
   "source": "Pedoman Teknis Penyusunan dan Penulisan Tugas Akhir Mahasiswa Universitas Mercu Buana, Agustus 2025",
@@ -23,7 +23,7 @@
       "position": "bottomRight"
     },
     "body": {
-      "position": "outsideBottom"
+      "position": "bottomRight"
     }
   },
   "research": "docs/research/pedoman/kampus-mercubuana.md"
