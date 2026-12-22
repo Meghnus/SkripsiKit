@@ -1,0 +1,45 @@
+{
+ "id": "kampus-uny",
+ "cover": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 12, "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Tugas Akhir Skripsi", "size": 12, "bold": true, "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["Ditulis untuk memenuhi sebagian persyaratan guna mendapatkan gelar",
+    "Sarjana [Gelar]",
+    "Program Studi [Program Studi]"],
+   [{"text": "Oleh:", "bold": true},
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "NIM [NIM]", "bold": true}],
+   [{"text": "Fakultas [Fakultas]", "bold": true, "caps": true},
+    {"text": "Universitas Negeri Yogyakarta", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 12, "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Tugas Akhir Skripsi", "bold": true, "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "NIM [NIM]", "bold": true}],
+   ["Telah dipertahankan di depan Tim Penguji Tugas Akhir",
+    "Fakultas [Fakultas] Universitas Negeri Yogyakarta",
+    "Tanggal: [Tanggal Ujian]"],
+   [{"text": "TIM PENGUJI", "bold": true}],
+   {"table": [["Nama/Jabatan", "Tanda Tangan", "Tanggal"],
+     ["[Nama Ketua Penguji]\n(Ketua Tim Penguji)", "....................", "................"],
+     ["[Nama Sekretaris]\n(Sekretaris Tim Penguji)", "....................", "................"],
+     ["[Nama Penguji Utama]\n(Penguji Utama)", "....................", "................"]], "widths": [50, 28, 22], "align": "left", "rowHeight": 1.1, "gap": 0},
+   ["Yogyakarta, [Tanggal]",
+    "Fakultas [Fakultas]",
+    "Universitas Negeri Yogyakarta",
+    "Dekan,",
+    "",
+    "[Nama Dekan]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

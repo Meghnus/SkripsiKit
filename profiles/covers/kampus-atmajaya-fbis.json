@@ -1,0 +1,33 @@
+{
+ "id": "kampus-atmajaya-fbis",
+ "cover": {
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["[Nama Mahasiswa]",
+    "[Student ID]/[NIM]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true},
+    "Diajukan untuk Melengkapi Sebagian Syarat",
+    "Mencapai Gelar Sarjana [Gelar]",
+    "Program Studi [Program Studi]"],
+   [{"text": "Fakultas Bisnis dan Inovasi Sosial", "caps": true},
+    {"text": "Universitas Katolik Indonesia Atma Jaya", "caps": true},
+    {"text": "Jakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Skripsi", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Nama Mahasiswa", "[Nama Mahasiswa]"],
+     ["Nomor Induk", "[NIM]"],
+     ["Judul Tugas Akhir", "[Judul Skripsi]"]]},
+   {"table": [["", "Pembimbing Skripsi\n\n[Nama Pembimbing]"]], "bold": true},
+   [{"text": "Tanggal lulus: [Tanggal Lulus]", "align": "left"}],
+   [{"text": "Mengetahui:", "bold": true}],
+   {"table": [["Ketua Panitia Ujian\n\n[Nama Ketua Panitia Ujian]", "Ketua Program Studi [Program Studi]\n\n[Nama Ketua Program Studi]"]], "bold": true}
+  ]
+ }
+}

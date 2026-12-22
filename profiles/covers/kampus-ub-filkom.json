@@ -1,0 +1,44 @@
+{
+ "id": "kampus-ub-filkom",
+ "cover": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   ["Untuk memenuhi sebagian persyaratan",
+    "memperoleh gelar Sarjana Komputer"],
+   ["Disusun oleh:",
+    "[Nama Mahasiswa]",
+    "NIM: [NIM]"],
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Jurusan [Jurusan]", "caps": true},
+    {"text": "Fakultas Ilmu Komputer", "caps": true},
+    {"text": "Universitas Brawijaya", "caps": true},
+    {"text": "Malang", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["Untuk memenuhi sebagian persyaratan",
+    "memperoleh gelar Sarjana Komputer"],
+   ["Disusun oleh:",
+    "[Nama Mahasiswa]",
+    "NIM: [NIM]"],
+   ["Skripsi ini telah diuji dan dinyatakan lulus pada",
+    "[Tanggal Ujian]",
+    "Telah diperiksa dan disetujui oleh:"],
+   {"table": [["Pembimbing I\n\n[Nama Pembimbing I]\nNIK: [NIK]", "Pembimbing II\n\n[Nama Pembimbing II]\nNIK: [NIK]"]], "align": "center"},
+   ["Mengetahui",
+    "Ketua Jurusan [Jurusan]",
+    "",
+    "[Nama Ketua Jurusan]",
+    "NIP: [NIP]"]
+  ]
+ }
+}

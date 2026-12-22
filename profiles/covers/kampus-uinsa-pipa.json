@@ -1,0 +1,49 @@
+{
+ "id": "kampus-uinsa-pipa",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 6.0}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM. [NIM]"],
+   [{"text": "Universitas Islam Negeri Sunan Ampel Surabaya", "caps": true},
+    {"text": "Fakultas Tarbiyah dan Keguruan", "caps": true},
+    {"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "[Bulan] [Tahun]", "caps": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Tim Penguji Skripsi", "title": true, "bold": true, "caps": true},
+    "Skripsi oleh [Nama Mahasiswa] ini telah dipertahankan di depan Tim Penguji Skripsi",
+    "Surabaya, [Tanggal Ujian]"],
+   ["Mengesahkan Fakultas Tarbiyah dan Keguruan",
+    "Universitas Islam Negeri Sunan Ampel Surabaya"],
+   [{"text": "Dekan,", "bold": true},
+    "",
+    "[Nama Dekan]",
+    "NIP. [NIP]"],
+   [{"text": "Penguji I,", "bold": true},
+    "",
+    "[Nama Penguji I]",
+    "NIP. [NIP]"],
+   [{"text": "Penguji II,", "bold": true},
+    "",
+    "[Nama Penguji II]",
+    "NIP. [NIP]"],
+   [{"text": "Penguji III,", "bold": true},
+    "",
+    "[Nama Penguji III]",
+    "NIP. [NIP]"],
+   [{"text": "Penguji IV,", "bold": true},
+    "",
+    "[Nama Penguji IV]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

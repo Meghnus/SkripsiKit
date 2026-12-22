@@ -1,0 +1,47 @@
+{
+ "id": "kampus-ugm-hukum",
+ "cover": {
+  "bold": true,
+  "blocks": [
+   [{"text": "Kementerian Pendidikan Tinggi, Sains, dan Teknologi", "caps": true},
+    {"text": "Universitas Gadjah Mada", "caps": true},
+    {"text": "Fakultas Hukum", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 4.5}],
+   [{"text": "{/Proposal }Penulisan Hukum", "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["{/Proposal }Penulisan Hukum ini disusun untuk melengkapi persyaratan",
+    "dalam memperoleh gelar Sarjana Hukum"],
+   ["Oleh:"],
+   {"fields": [["NAMA", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["DEPARTEMEN", "[Departemen]"]], "indent": 3},
+   [{"text": "Yogyakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "bold": true, "caps": true}],
+   ["Penulisan Hukum ini telah dipertahankan di hadapan Dewan Penguji",
+    "Fakultas Hukum Universitas Gadjah Mada,",
+    "pada hari [Hari], tanggal [Tanggal Ujian]"],
+   [{"text": "Dewan Penguji", "bold": true},
+    {"text": "Ketua,", "bold": true},
+    "",
+    {"text": "[Nama Ketua Penguji]", "bold": true},
+    "NIP. [NIP]"],
+   {"table": [["Anggota I,\n\n[Nama Penguji I]\nNIP. [NIP]", "Anggota II,\n\n[Nama Pembimbing]\nNIP. [NIP]"]], "align": "center", "bold": true},
+   [{"text": "Mengetahui", "bold": true},
+    {"text": "Ketua Departemen [Departemen],", "bold": true},
+    "",
+    {"text": "[Nama Ketua Departemen]", "bold": true},
+    "NIP. [NIP]"],
+   [{"text": "Mengesahkan", "bold": true},
+    {"text": "Dekan Fakultas Hukum Universitas Gadjah Mada,", "bold": true},
+    "",
+    {"text": "[Nama Dekan]", "bold": true},
+    "NIP. [NIP]"]
+  ]
+ }
+}

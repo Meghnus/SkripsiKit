@@ -1,0 +1,41 @@
+{
+ "id": "kampus-unej",
+ "cover": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true},
+    "diajukan untuk memenuhi sebagian persyaratan memperoleh gelar",
+    "Sarjana pada program studi [Program Studi]"],
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   [{"text": "Oleh", "bold": true},
+    {"text": "[Nama Mahasiswa]", "bold": true},
+    {"text": "[NIM]", "bold": true}],
+   [{"text": "Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi", "bold": true, "caps": true},
+    {"text": "Universitas Jember", "bold": true, "caps": true},
+    {"text": "[Fakultas]", "bold": true, "caps": true},
+    {"text": "[Program Studi]", "bold": true, "caps": true},
+    {"text": "Jember", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Persetujuan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi berjudul [Judul Skripsi] telah diuji dan disetujui oleh Fakultas [Fakultas] Universitas Jember pada:", "align": "justify"}],
+   {"fields": [["Hari", "[Hari]"],
+     ["Tanggal", "[Tanggal Ujian]"],
+     ["Tempat", "Fakultas [Fakultas] Universitas Jember"]], "gap": 0},
+   {"table": [["Pembimbing", "Tanda Tangan"],
+     ["1. Pembimbing Utama\n    Nama : [Nama Pembimbing I]\n    NIP : [NIP]", "(........................)"],
+     ["2. Pembimbing Anggota\n    Nama : [Nama Pembimbing II]\n    NIP : [NIP]", "(........................)"]], "widths": [68, 32], "align": "left", "rowHeight": 0.6},
+   {"table": [["Penguji", ""],
+     ["1. Penguji Utama\n    Nama : [Nama Penguji I]\n    NIP : [NIP]", "(........................)"],
+     ["2. Penguji Anggota 1\n    Nama : [Nama Penguji II]\n    NIP : [NIP]", "(........................)"],
+     ["3. Penguji Anggota 2\n    Nama : [Nama Penguji III]\n    NIP : [NIP]", "(........................)"]], "widths": [68, 32], "align": "left", "rowHeight": 0.6}
+  ]
+ }
+}

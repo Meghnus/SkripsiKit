@@ -5,11 +5,14 @@ Option Explicit
 ' skripsi, makalah, proposal kegiatan, PKM or hibah proposal at the caret. Every title already has its
 ' SkripsiKit style (so it is numbered and listed in the Daftar Isi) and body text holds [placeholders].
 ' Outlines: profiles/outlines/*.json; their sections come from docs/research/mode-tugas.md.
-' An item is [kind, text, option]: coverTitle, cover, title (non-chapter), h1..h9, body, biblio, toc;
+' An item is [kind, text, option]: coverTitle, cover, approval (title of the lembar pengesahan), title
+' (non-chapter), h1..h9, body, biblio, toc;
 ' option "newpage" starts a title on a new page where its style does not (short proposals).
 ' The user ticks the parts to insert (owner round 4: "pilih bagian kerangka"): a part starts at the
 ' cover, a non-chapter title or a heading and holds the body items after it; leaving a chapter out
 ' leaves out its subheadings too.
+' In the skripsi outlines the cover and the approval page are those of the campus guideline where
+' profiles/covers has them (modCover).
 
 Private Function OutlineOf(ByVal id As String) As Object
     Set OutlineOf = LoadJsonResource("outlines/" & id)
@@ -58,7 +61,7 @@ End Function
 ' 0 = the item belongs to the part before it (body, biblio, toc, further cover lines).
 Private Function PartLevel(ByVal kind As String) As Long
     Select Case kind
-        Case "coverTitle", "title", "h1": PartLevel = 1
+        Case "coverTitle", "approval", "title", "h1": PartLevel = 1
         Case "h2", "h3", "h4", "h5", "h6", "h7", "h8", "h9": PartLevel = CLng(Mid$(kind, 2))
     End Select
 End Function
@@ -71,7 +74,11 @@ Public Function OutlineParts(ByVal id As String) As String
         kind = CStr(it(1))
         lvl = PartLevel(kind)
         If lvl > 0 Then
-            If kind = "coverTitle" Then label = T("form.frmOutline.cover") Else label = CStr(it(2))
+            label = CStr(it(2))
+            If kind = "coverTitle" Then label = T("form.frmOutline.cover")
+            If kind = "approval" Then
+                If Not CampusPage(OutlineCampus(ActiveDocument, id), "approval") Is Nothing Then label = T("form.frmOutline.approval")
+            End If
             If Len(OutlineParts) > 0 Then OutlineParts = OutlineParts & vbLf
             OutlineParts = OutlineParts & lvl & "|" & label
         End If
@@ -148,18 +155,49 @@ Private Sub SetParaText(ByVal para As Paragraph, ByVal txt As String)
     r.Text = txt
 End Sub
 
-' parts: one "1"/"0" per part (OutlineParts order); a missing digit counts as "1".
-Public Sub InsertOutline(ByVal doc As Document, ByVal id As String, ByVal parts As String)
+' The campus profile whose cover and approval page outline id takes in doc: the profile the document has, or
+' the one OutlineFormatOk gives it.
+Private Function OutlineCampus(ByVal doc As Document, ByVal id As String) As String
+    OutlineCampus = CStr(GetDocSpec(doc)("base"))
+    If ProfileDocType(OutlineCampus) <> PStr(OutlineOf(id), "docType", "skripsi") Then OutlineCampus = OutlineProfile(id)
+End Function
+
+' An empty paragraph at the very start of doc, before what is there.
+Private Function NewFirstPara(ByVal doc As Document) As Paragraph
+    If doc.Range(0, 0).Information(wdWithInTable) Then doc.Tables(1).Split 1 Else doc.Range(0, 0).InsertBefore vbCr
+    Set NewFirstPara = doc.Range(0, 0).Paragraphs(1)
+    NewFirstPara.Range.ListFormat.RemoveNumbers
+    NewFirstPara.Style = doc.Styles(wdStyleNormal)
+    NewFirstPara.Reset
+    NewFirstPara.Range.Font.Reset
+End Function
+
+' First paragraph with text from para on; Nothing at the document end or when a manual break comes first.
+Private Function NextContent(ByVal para As Paragraph) As Paragraph
+    Do While Not para Is Nothing
+        If Not IsBlankPara(para) Then Set NextContent = para: Exit Function
+        If InStr(para.Range.Text, Chr$(12)) > 0 Then Exit Function
+        Set para = para.Next
+    Loop
+End Function
+
+' parts: one "1"/"0" per part (OutlineParts order); a missing digit counts as "1". hasContent: the document
+' has text already; a skripsi cover then goes to its start (the rest to the caret) and what follows a cover
+' or an approval page starts a new page.
+' Returns the parts inserted of "cover" and "approval", each with ":campus" when it is the campus's own.
+Public Function InsertOutline(ByVal doc As Document, ByVal id As String, ByVal parts As String, _
+                              ByVal hasContent As Boolean) As String
     Dim o As Object, it As Variant, kind As String, txt As String, opt As String
-    Dim para As Paragraph, p As Object, first As Boolean, hasCover As Boolean
-    Dim nextBody As String, tocPos As Long, startPos As Long, level As Long, f As Field
-    Dim part As Long, plvl As Long, inc As Boolean, skipBelow As Long
+    Dim para As Paragraph, p As Object, first As Boolean, isThesis As Boolean, ownPage As Object
+    Dim nextBody As String, tocPos As Long, level As Long, f As Field, caret As Range, top As Range
+    Dim part As Long, plvl As Long, inc As Boolean, skipBelow As Long, campus As String, atStart As Boolean
+    Dim cover As Range, endsPage As Boolean, nxt As Paragraph, pageStart As Long
     Set o = OutlineOf(id)
     If o Is Nothing Then Err.Raise 5, "InsertOutline", "outline " & id
+    isThesis = (PStr(o, "docType", "skripsi") = "skripsi")
     Set p = GetDocProfile(doc)
-    Set para = Selection.Paragraphs(1)
-    If Not IsBlankPara(para) Then Set para = NewParaAfter(para)
-    startPos = para.Range.Start
+    campus = OutlineCampus(doc, id)
+    Set caret = Selection.Paragraphs(1).Range
     tocPos = -1
     first = True
     inc = True
@@ -176,23 +214,53 @@ Public Sub InsertOutline(ByVal doc As Document, ByVal id As String, ByVal parts 
             inc = (Mid$(parts & String$(part, "1"), part, 1) <> "0")
             If skipBelow > 0 And plvl > skipBelow Then inc = False Else skipBelow = 0
             If Not inc And skipBelow = 0 Then skipBelow = plvl
+            Set ownPage = Nothing
+            If inc Then
+                If atStart Then Set para = Nothing: first = True: atStart = False     ' on to the caret
+                If kind = "coverTitle" And isThesis Then Set ownPage = CampusPage(campus, "cover")
+                If kind = "approval" Then Set ownPage = CampusPage(campus, "approval")
+                atStart = (kind = "coverTitle" And isThesis And hasContent)
+                endsPage = (kind = "coverTitle" And isThesis) Or kind = "approval"
+                If endsPage Then InsertOutline = InsertOutline & IIf(kind = "approval", "|approval", "|cover") & _
+                                                 IIf(ownPage Is Nothing, "", ":campus")
+            End If
+        ElseIf Not ownPage Is Nothing Then
+            GoTo NextItem                                  ' the general lines the campus page replaces
         End If
         If Not inc Then GoTo NextItem
-        If Not first Then Set para = NewParaAfter(para)
+        If para Is Nothing Then
+            If atStart Then
+                Set para = NewFirstPara(doc)
+            Else
+                Set para = caret.Paragraphs(caret.Paragraphs.Count)
+                If Not IsBlankPara(para) Then Set para = NewParaAfter(para)
+            End If
+        ElseIf Not first Then
+            Set para = NewParaAfter(para)
+        End If
         first = False
         para.Range.ListFormat.RemoveNumbers
+        If top Is Nothing Then Set top = doc.Range(para.Range.Start, para.Range.Start)
+        If Not ownPage Is Nothing Then
+            pageStart = para.Range.Start
+            InsertCampusPage doc, para, ownPage, PBool(o, "proposal", False), (kind = "approval")
+            If kind = "coverTitle" Then Set cover = doc.Range(pageStart, para.Range.Start - 1)
+            first = True                                   ' para is still empty: the next item takes it
+            GoTo NextItem
+        End If
         Select Case kind
             Case "coverTitle", "cover"
                 SetParaText para, txt
                 If kind = "coverTitle" Then
                     EnsureCoverStyle doc
                     para.Style = doc.Styles(ST_COVER)
+                    Set cover = doc.Range(para.Range.Start, para.Range.End - 1)
                 Else
                     para.Style = doc.Styles(ST_SUBTITLE)
+                    cover.End = para.Range.End - 1
                 End If
                 para.Reset
-                hasCover = True
-            Case "title"
+            Case "title", "approval"
                 SetParaText para, txt
                 ApplyNonChapterTitle para, False
                 nextBody = doc.Styles(ST_NONCHAPTER).NextParagraphStyle.NameLocal
@@ -213,14 +281,46 @@ Public Sub InsertOutline(ByVal doc As Document, ByVal id As String, ByVal parts 
         End Select
 NextItem:
     Next it
-    If hasCover Then SetCover doc, True
+    If top Is Nothing Then Exit Function                   ' nothing ticked
+    If hasContent And endsPage And Not atStart Then
+        Set nxt = NextContent(para.Next)
+        If Not nxt Is Nothing Then nxt.Range.ParagraphFormat.PageBreakBefore = True
+    End If
+    If first Then DropPara doc, para
+    If Not cover Is Nothing Then
+        If hasContent And isThesis Then
+            Set nxt = NextContent(cover.Paragraphs(cover.Paragraphs.Count).Next)
+            If Not nxt Is Nothing Then SplitCoverSection doc, nxt
+        End If
+        MarkCover doc, cover
+    End If
     If tocPos >= 0 Then
         Set f = doc.Fields.Add(doc.Range(tocPos, tocPos), wdFieldEmpty, TocCode(PNum(p, "toc.depth", 3)), False)
         f.Update
         FixTocBreaks doc
     End If
-    doc.Range(startPos, startPos).Select
+    top.Select
+End Function
+
+' The unused empty paragraph after a campus page; it stays where Word needs it (document end).
+Private Sub DropPara(ByVal doc As Document, ByVal para As Paragraph)
+    If para.Range.End < doc.Content.End Then para.Range.Delete
 End Sub
+
+' What the user is told about the cover and the approval page: from the campus guideline or the general ones.
+Private Function PagesNote(ByVal doc As Document, ByVal id As String, ByVal done As String) As String
+    Dim own As String, general As String, part As Variant, nm As String
+    For Each part In Split(Mid$(done, 2), "|")
+        nm = T("form.frmOutline." & Split(part, ":")(0))
+        If InStr(part, ":") > 0 Then
+            own = own & IIf(Len(own) > 0, T("msg.outline.and"), "") & nm
+        Else
+            general = general & IIf(Len(general) > 0, T("msg.outline.and"), "") & nm
+        End If
+    Next part
+    If Len(own) > 0 Then PagesNote = vbCr & vbCr & T("msg.outline.ownPages", own, ProfileName(OutlineCampus(doc, id)))
+    If Len(general) > 0 Then PagesNote = PagesNote & vbCr & vbCr & T("msg.outline.generalPages", general)
+End Function
 
 ' Test hook: the whole outline, with or without its cover.
 Public Function SK_InsertOutline(ByVal id As String, ByVal withCover As Boolean) As Boolean
@@ -234,25 +334,34 @@ End Function
 ' Form action and test hook: same order as SK_Run (styles first, then one undo record).
 Public Function SK_InsertOutlineParts(ByVal id As String, ByVal parts As String) As Boolean
     Dim doc As Document, undoOpen As Boolean, codesHidden As Boolean, lErrNum As Long, sErrDesc As String
+    Dim hasContent As Boolean, screenWas As Boolean, busyOn As Boolean, done As String
+    screenWas = Application.ScreenUpdating
     On Error GoTo Fail
     Set doc = ActiveDocument
     If Selection.StoryType <> wdMainTextStory Then
         Notify T("msg.doc.notBody")
         Exit Function
     End If
-    If DocHasContent(doc) Then
+    hasContent = DocHasContent(doc)
+    If hasContent Then
         If Not Ask(T("msg.outline.hasContent")) Then Exit Function
     End If
     codesHidden = HideFieldCodes()
     If Not OutlineFormatOk(doc, id) Then GoTo Done
+    BusyStart "msg.busy.outline"
+    busyOn = True
     EnsureStyles doc
+    Application.ScreenUpdating = False
     undoOpen = BeginUndo("outline.insert")
-    InsertOutline doc, id, parts
+    done = InsertOutline(doc, id, parts, hasContent)
     SK_InsertOutlineParts = True
 Done:
     On Error Resume Next
     If undoOpen Then EndUndo
+    Application.ScreenUpdating = screenWas
     RestoreFieldCodes codesHidden
+    If busyOn Then BusyEnd
+    If SK_InsertOutlineParts Then Notify T("msg.outline.done", OutlineName(id)) & PagesNote(doc, id, done)
     Exit Function
 Fail:
     lErrNum = Err.Number

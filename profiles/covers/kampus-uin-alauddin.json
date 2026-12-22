@@ -1,0 +1,38 @@
+{
+ "id": "kampus-uin-alauddin",
+ "cover": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 3.5}],
+   [{"text": "{/Proposal }Skripsi", "bold": true}],
+   ["Diajukan untuk Memenuhi Salah Satu Syarat Memperoleh Gelar Sarjana",
+    "[Gelar] Jurusan [Jurusan]",
+    "pada Fakultas [Fakultas]",
+    "UIN Alauddin Makassar"],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    "NIM [NIM]"],
+   [{"text": "Fakultas [Fakultas]", "bold": true, "caps": true},
+    {"text": "Universitas Islam Negeri Alauddin Makassar", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Skripsi", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi berjudul \"[Judul Skripsi]\", yang disusun oleh Saudara [Nama Mahasiswa], NIM: [NIM], mahasiswa Program Studi [Program Studi] Fakultas [Fakultas] UIN Alauddin Makassar, telah diuji dan dipertahankan dalam sidang Ujian Skripsi (Munaqasyah) yang diselenggarakan pada hari [Hari], tanggal [Tanggal Ujian] M. bertepatan dengan tanggal [Tanggal Hijriah] H, dinyatakan telah dapat diterima sebagai salah satu syarat untuk memperoleh gelar Sarjana [Gelar] pada Jurusan [Jurusan] dengan beberapa perbaikan.", "align": "justify"}],
+   [{"text": "Gowa, [Tanggal]", "align": "right"}],
+   [{"text": "DEWAN PENGUJI:", "bold": true},
+    {"text": "Nomor SK [Nomor SK] Tahun [Tahun]", "bold": true}],
+   {"table": [["Ketua Sidang", ": [Nama Ketua Sidang]", "(........................)"],
+     ["Sekretaris Sidang", ": [Nama Sekretaris]", "(........................)"],
+     ["Penguji I", ": [Nama Penguji I]", "(........................)"],
+     ["Penguji II", ": [Nama Penguji II]", "(........................)"],
+     ["Pembimbing I", ": [Nama Pembimbing I]", "(........................)"],
+     ["Pembimbing II", ": [Nama Pembimbing II]", "(........................)"]], "widths": [25, 45, 30], "align": "left", "rowHeight": 0.8},
+   {"table": [["", "Disahkan Oleh:\nDekan Fakultas [Fakultas] UIN Alauddin Makassar,\n\n[Nama Dekan]\nNIP [NIP]"]], "widths": [45, 55], "align": "left"}
+  ]
+ }
+}

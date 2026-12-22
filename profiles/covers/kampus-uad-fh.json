@@ -1,0 +1,39 @@
+{
+ "id": "kampus-uad-fh",
+ "cover": {
+  "bold": true,
+  "lineSpacing": 1.5,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "size": 12, "caps": true},
+    {"text": "[Judul Skripsi]", "size": 12, "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM [NIM]"],
+   ["{/Proposal }Skripsi ini Disusun untuk Melengkapi Persyaratan",
+    "dalam Memperoleh Gelar Sarjana Hukum"],
+   [{"text": "Fakultas Hukum", "caps": true},
+    {"text": "Universitas Ahmad Dahlan", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": true,
+  "lineSpacing": 1.5,
+  "blocks": [
+   [{"text": "Halaman Pengesahan Fakultas", "title": true, "caps": true}],
+   [{"text": "Dipertahankan di Depan Dewan Penguji Skripsi Fakultas Hukum Universitas Ahmad Dahlan untuk Melengkapi Persyaratan dalam Memperoleh Gelar Sarjana Hukum", "caps": true}],
+   ["Pada Tanggal: [Tanggal Ujian]",
+    {"text": "Dewan Penguji", "caps": true}],
+   {"table": [["Ketua Penguji", ": [Nama Ketua Penguji]", ".............................."],
+     ["Anggota Penguji I", ": [Nama Penguji I]", ".............................."],
+     ["Anggota Penguji II", ": [Nama Penguji II]", ".............................."]], "widths": [29, 43, 28], "align": "left", "rowHeight": 1.2},
+   ["Mengesahkan,",
+    "Dekan Fakultas Hukum",
+    "Universitas Ahmad Dahlan",
+    "",
+    "[Nama Dekan]",
+    "NIY/NIP: [NIP]"]
+  ]
+ }
+}

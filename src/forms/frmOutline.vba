@@ -95,7 +95,7 @@ Public Sub btnInsert_Click()
         Exit Sub
     End If
     Me.Hide
-    If SK_InsertOutlineParts(id, mask) Then Notify T("msg.outline.done", OutlineName(id))
+    SK_InsertOutlineParts id, mask                 ' says itself what was inserted
     Unload Me
 End Sub
 

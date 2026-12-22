@@ -1,0 +1,40 @@
+{
+ "id": "kampus-uns-fkip",
+ "cover": {
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 3.0}],
+   [{"text": "{/Proposal }Tugas Akhir", "caps": true}],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Keguruan dan Ilmu Pendidikan", "caps": true},
+    {"text": "Universitas Sebelas Maret", "caps": true},
+    {"text": "Surakarta", "caps": true},
+    "[Bulan] [Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Tugas Akhir", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Judul Tugas Akhir", "[Judul Skripsi]"]]},
+   [{"text": "Tugas Akhir ini telah dipertahankan di hadapan Tim Penguji Tugas Akhir Fakultas Keguruan dan Ilmu Pendidikan Universitas Sebelas Maret pada hari [Hari], tanggal [Tanggal Ujian] dengan hasil [Hasil Ujian] dan revisi maksimal [Lama Revisi] bulan.", "align": "justify"}],
+   [{"text": "Tugas akhir telah direvisi dan mendapat persetujuan dari Tim Penguji.", "align": "justify"}],
+   [{"text": "Persetujuan hasil revisi oleh Tim Penguji", "align": "left"}],
+   {"table": [["Posisi", "Nama Penguji", "Tanda Tangan", "Tanggal"],
+     ["Ketua", ": [Nama Ketua Penguji]", "................", "................"],
+     ["Sekretaris", ": [Nama Sekretaris]", "................", "................"],
+     ["Anggota I", ": [Nama Penguji I]", "................", "................"],
+     ["Anggota II", ": [Nama Penguji II]", "................", "................"]], "widths": [18, 44, 20, 18], "align": "left", "rowHeight": 0.8, "gap": 0},
+   [{"text": "Tugas Akhir disahkan oleh Kepala Program Studi [Program Studi] pada", "align": "left"}],
+   {"fields": [["Hari", "[Hari]"],
+     ["Tanggal", "[Tanggal]"]], "gap": 0},
+   {"table": [["Dekan Fakultas Keguruan dan Ilmu Pendidikan\nUniversitas Sebelas Maret\n\n[Nama Dekan]\nNIP. [NIP]", "Ketua Program Studi\n[Program Studi]\n\n[Nama Ketua Program Studi]\nNIP. [NIP]"]], "align": "left"}
+  ]
+ }
+}

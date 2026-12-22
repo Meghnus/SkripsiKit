@@ -1,0 +1,37 @@
+{
+ "id": "kampus-unnes",
+ "cover": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "[Logo Universitas]", "height": 3.0}],
+   [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 14, "bold": true},
+    "diajukan sebagai salah satu syarat untuk memperoleh gelar",
+    "Sarjana [Gelar]"],
+   ["oleh",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   [{"text": "[Program Studi]", "bold": true, "caps": true},
+    {"text": "[Fakultas]", "bold": true, "caps": true},
+    {"text": "Universitas Negeri Semarang", "bold": true, "caps": true},
+    {"text": "Semarang, [Tahun]", "bold": true, "caps": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Penguji", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi berjudul \"[Judul Skripsi]\" yang disusun oleh", "align": "justify"}],
+   {"fields": [["nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Prodi/Fakultas", "[Program Studi]/[Fakultas]"]], "indent": 0.8, "gap": 0},
+   [{"text": "telah dipertahankan dalam ujian skripsi pada hari [Hari], tanggal [Tanggal Ujian].", "align": "justify"}],
+   ["Tim Penguji"],
+   {"table": [["Ketua Penguji\n[Nama Ketua Penguji]\nNIP [NIP]", ""],
+     ["Sekretaris\n[Nama Sekretaris]\nNIP [NIP]", ""],
+     ["Penguji 1\n[Nama Penguji I]\nNIP [NIP]", ""],
+     ["Penguji 2\n[Nama Penguji II]\nNIP [NIP]", ""]], "widths": [58, 42], "align": "left", "border": true, "rowHeight": 1.7, "gap": 0}
+  ]
+ }
+}

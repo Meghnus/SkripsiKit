@@ -1,0 +1,34 @@
+{
+ "id": "kampus-upnvj-feb",
+ "cover": {
+  "bold": true,
+  "blocks": [
+   [{"text": "[Logo Universitas]", "height": 3.0}],
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "[Nama Mahasiswa] [NIM]", "size": 14, "caps": true}],
+   [{"text": "Program Studi [Program Studi] Program Sarjana", "caps": true},
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Pembangunan Nasional \"Veteran\" Jakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": true,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "Dipersiapkan dan disusun oleh:", "size": 14}],
+   [{"text": "[Nama Mahasiswa] [NIM]", "caps": true}],
+   ["Telah dipertahankan di depan Tim Penguji pada tanggal: [Tanggal Ujian]",
+    "dan dinyatakan memenuhi syarat untuk diterima"],
+   ["",
+    "[Nama Ketua Penguji]",
+    "Ketua Penguji"],
+   {"table": [["\n[Nama Penguji I]\nPenguji I", "\n[Nama Pembimbing]\nPenguji II (Pembimbing)"],
+     ["\n[Nama Dekan]\nDekan", "\n[Nama Koordinator Program Studi]\nKoordinator Program Studi"]], "align": "center"},
+   {"fields": [["Disahkan di", "Jakarta"],
+     ["Pada tanggal", "[Tanggal]"]], "bold": false}
+  ]
+ }
+}

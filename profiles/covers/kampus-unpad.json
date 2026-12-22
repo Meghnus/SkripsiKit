@@ -1,0 +1,37 @@
+{
+ "id": "kampus-unpad",
+ "cover": {
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "[Anak Judul]", "bold": false, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "bold": false, "caps": true}],
+   [{"text": "diajukan untuk menempuh ujian sarjana", "bold": false},
+    {"text": "pada Fakultas [Fakultas]", "bold": false},
+    {"text": "Universitas Padjadjaran", "bold": false}],
+   [{"text": "[Nama Mahasiswa]", "bold": false, "caps": true},
+    {"text": "NPM [NPM]", "bold": false}],
+   [{"text": "[Logo Universitas]", "height": 3.5}],
+   [{"text": "Universitas Padjadjaran", "bold": false, "caps": true},
+    {"text": "Fakultas [Fakultas]", "bold": false, "caps": true},
+    {"text": "Jurusan [Jurusan]", "bold": false, "caps": true},
+    {"text": "Bandung", "bold": false, "caps": true},
+    {"text": "[Tahun]", "bold": false}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   {"fields": [["JUDUL", "[Judul Skripsi]"],
+     ["SUBJUDUL", "[Anak Judul]"],
+     ["PENYUSUN", "[Nama Mahasiswa]"],
+     ["NPM", "[NPM]"]]},
+   ["Bandung, [Bulan] [Tahun]"],
+   ["Mengetahui:"],
+   ["Pembimbing Utama,",
+    "",
+    "[Nama Pembimbing I]",
+    "NIP [NIP]"],
+   {"table": [["Pembimbing Pendamping,\n\n[Nama Pembimbing II]\nNIP [NIP]", "Pembimbing Pendamping,\n\n[Nama Pembimbing III]\nNIP [NIP]"]], "align": "center"}
+  ]
+ }
+}

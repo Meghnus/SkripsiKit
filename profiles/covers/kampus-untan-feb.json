@@ -1,0 +1,49 @@
+{
+ "id": "kampus-untan-feb",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 16, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true}],
+   ["Untuk Memenuhi Persyaratan",
+    "Memperoleh Gelar Sarjana"],
+   [{"text": "[Logo Universitas]", "height": 2.5}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM. [NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Tanjungpura", "caps": true},
+    {"text": "Pontianak", "caps": true},
+    {"text": "[Tahun]", "caps": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Skripsi", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi dengan judul:", "align": "left"},
+    {"text": "[Judul Skripsi]", "align": "left"},
+    {"text": "ini diajukan oleh:", "align": "left"}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["Jurusan", "[Jurusan]"],
+     ["Program Studi", "[Program Studi]"],
+     ["Konsentrasi", "[Konsentrasi]"],
+     ["Tanggal Ujian", "[Tanggal Ujian]"]]},
+   [{"text": "Dinyatakan telah memenuhi persyaratan dan lulus oleh Majelis Penguji dalam Ujian Skripsi dan Komprehensif untuk memperoleh gelar Sarjana.", "align": "justify"}],
+   [{"text": "Majelis Penguji", "caps": true}],
+   {"table": [["Majelis Penguji", "Nama", "Tgl/Bln/Thn", "Tanda Tangan"],
+     ["Pembimbing", "[Nama Pembimbing I]", "", ""],
+     ["Pembimbing", "[Nama Pembimbing II]", "", ""],
+     ["Penguji", "[Nama Penguji I]", "", ""],
+     ["Penguji", "[Nama Penguji II]", "", ""]], "widths": [24, 38, 18, 20], "align": "left", "border": true, "header": true, "rowHeight": 0.8, "gap": 0},
+   ["Pontianak, [Tanggal]"],
+   ["Mengetahui",
+    "Ketua Program Studi [Program Studi]",
+    "",
+    "([Nama Ketua Program Studi])",
+    "NIP [NIP]"]
+  ]
+ }
+}

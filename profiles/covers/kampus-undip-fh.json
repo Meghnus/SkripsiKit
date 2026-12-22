@@ -1,0 +1,36 @@
+{
+ "id": "kampus-undip-fh",
+ "cover": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Logo Universitas]", "height": 3.5},
+    {"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Tugas Akhir - Skripsi", "bold": true, "caps": true}],
+   ["Diajukan untuk melengkapi tugas-tugas dan memenuhi syarat-syarat",
+    "guna menyelesaikan Program Sarjana Hukum"],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    "NIM [NIM]"],
+   [{"text": "Fakultas Hukum", "bold": true, "caps": true},
+    {"text": "Universitas Diponegoro", "bold": true, "caps": true},
+    {"text": "Semarang", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "bold": true, "caps": true},
+    {"text": "[Judul Skripsi]", "bold": true}],
+   [{"text": "{/Proposal }Tugas Akhir - Skripsi", "caps": true}],
+   ["Diajukan untuk melengkapi tugas-tugas dan memenuhi syarat-syarat",
+    "guna menyelesaikan Program Sarjana Hukum"],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    "NIM [NIM]"],
+   ["Tugas Akhir dengan judul di atas telah disahkan",
+    "dan disetujui untuk diperbanyak"],
+   {"table": [["Pembimbing I\n\n[Nama Pembimbing I]\nNIP [NIP]", "Pembimbing II\n\n[Nama Pembimbing II]\nNIP [NIP]"]], "align": "center"}
+  ]
+ }
+}

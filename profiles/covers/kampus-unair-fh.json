@@ -1,0 +1,19 @@
+{
+ "id": "kampus-unair-fh",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "caps": true, "align": "left"}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   [{"text": "Oleh:", "caps": true},
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    {"text": "NIM. [NIM]", "bold": false}],
+   [{"text": "Fakultas Hukum", "caps": true},
+    {"text": "Universitas Airlangga", "caps": true},
+    {"text": "Surabaya", "caps": true},
+    "[Tahun]"]
+  ]
+ }
+}

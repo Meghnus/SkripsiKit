@@ -1,0 +1,38 @@
+{
+ "id": "kampus-um",
+ "cover": {
+  "size": 11,
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 12, "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 12, "caps": true}],
+   [{"text": "Oleh", "caps": true},
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM [NIM]"],
+   [{"text": "[Logo Universitas]", "height": 3.0}],
+   [{"text": "Universitas Negeri Malang", "size": 12, "bold": true, "caps": true},
+    {"text": "Fakultas [Fakultas]", "size": 12, "bold": true, "caps": true},
+    {"text": "Program Studi [Program Studi]", "size": 12, "bold": true, "caps": true},
+    {"text": "[Bulan] [Tahun]", "size": 12, "bold": true, "caps": true}]
+  ]
+ },
+ "approval": {
+  "align": "left",
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   ["Skripsi oleh [Nama Mahasiswa] ini telah dipertahankan di depan dewan penguji pada tanggal [Tanggal Ujian]"],
+   ["Dewan Penguji"],
+   ["",
+    "....................................., Ketua",
+    "[Nama Ketua Penguji]"],
+   ["",
+    "....................................., Anggota",
+    "[Nama Penguji I]"],
+   ["",
+    "....................................., Anggota",
+    "[Nama Penguji II]"],
+   {"table": [["Mengesahkan,\nDekan Fakultas [Fakultas]\n\n[Nama Dekan]", "Mengetahui,\nKetua Jurusan [Jurusan]\n\n[Nama Ketua Jurusan]"]], "align": "left"}
+  ]
+ }
+}

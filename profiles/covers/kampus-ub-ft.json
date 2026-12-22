@@ -1,0 +1,43 @@
+{
+ "id": "kampus-ub-ft",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 16, "caps": true},
+    {"text": "[Program Studi] Konsentrasi [Konsentrasi]", "size": 14, "bold": false, "caps": true}],
+   [{"text": "Ditujukan untuk memenuhi persyaratan", "bold": false},
+    {"text": "memperoleh gelar Sarjana Teknik", "bold": false}],
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM. [NIM]"],
+   [{"text": "Universitas Brawijaya", "size": 14, "caps": true},
+    {"text": "Fakultas Teknik", "size": 14, "caps": true},
+    {"text": "Malang", "size": 14, "caps": true},
+    {"text": "[Tahun]", "size": 14}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   [{"text": "[Program Studi] Konsentrasi [Konsentrasi]", "caps": true}],
+   ["Ditujukan untuk memenuhi persyaratan",
+    "memperoleh gelar Sarjana Teknik"],
+   [{"text": "[Logo Universitas]", "height": 2.5}],
+   [{"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "NIM. [NIM]", "bold": true}],
+   ["Skripsi ini telah direvisi dan disetujui oleh dosen pembimbing",
+    "pada tanggal [Tanggal]"],
+   {"table": [["Dosen Pembimbing I\n\n[Nama Pembimbing I]\nNIP. [NIP]", "Dosen Pembimbing II\n\n[Nama Pembimbing II]\nNIP. [NIP]"]], "align": "center"},
+   ["Mengetahui",
+    "Ketua Program Studi [Program Studi]",
+    "",
+    "[Nama Ketua Program Studi]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

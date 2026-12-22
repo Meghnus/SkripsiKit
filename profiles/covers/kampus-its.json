@@ -1,0 +1,48 @@
+{
+ "id": "kampus-its",
+ "cover": {
+  "align": "left",
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "[Logo Universitas]", "height": 2.5}],
+   [{"text": "{/Proposal }Tugas Akhir - [Kode Mata Kuliah]", "size": 14, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 18, "bold": true, "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "size": 14, "bold": true, "caps": true},
+    {"text": "NRP [NRP]", "size": 14, "bold": false}],
+   [{"text": "Dosen Pembimbing", "size": 14, "bold": false},
+    {"text": "[Nama Pembimbing]", "size": 14, "bold": true},
+    {"text": "NIP [NIP]", "size": 14, "bold": false}],
+   [{"text": "Program Studi [Program Studi]", "bold": true},
+    "Departemen [Departemen]",
+    "Fakultas [Fakultas]",
+    "Institut Teknologi Sepuluh Nopember",
+    "Surabaya",
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Tugas Akhir", "bold": true, "caps": true},
+    "Diajukan untuk memenuhi salah satu syarat",
+    "memperoleh gelar [Gelar] pada",
+    "Program Studi S-1 [Program Studi]",
+    "Departemen [Departemen]",
+    "Fakultas [Fakultas]",
+    "Institut Teknologi Sepuluh Nopember"],
+   ["Oleh: [Nama Mahasiswa]",
+    "NRP. [NRP]"],
+   ["Disetujui oleh Tim Penguji Tugas Akhir:"],
+   {"table": [["1.", "[Nama Pembimbing]", "Pembimbing"],
+     ["2.", "[Nama Ko-pembimbing]", "Ko-pembimbing"],
+     ["3.", "[Nama Penguji I]", "Penguji"],
+     ["4.", "[Nama Penguji II]", "Penguji"],
+     ["5.", "[Nama Penguji III]", "Penguji"]], "widths": [7, 61, 32], "align": "left", "rowHeight": 1},
+   [{"text": "Surabaya", "bold": true, "caps": true},
+    {"text": "[Bulan], [Tahun]", "bold": true}]
+  ]
+ }
+}

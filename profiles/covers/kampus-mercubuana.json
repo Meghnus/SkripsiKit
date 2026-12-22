@@ -1,0 +1,17 @@
+{
+ "id": "kampus-mercubuana",
+ "cover": {
+  "blocks": [
+   [{"text": "[Logo Universitas]", "height": 3.0}],
+   ["[Judul Skripsi]"],
+   ["{/Proposal }Skripsi"],
+   ["[Nama Mahasiswa]",
+    "[NIM]"],
+   ["[Program Studi]",
+    "[Fakultas]",
+    "Universitas Mercu Buana",
+    "[Kota]",
+    "[Tahun]"]
+  ]
+ }
+}

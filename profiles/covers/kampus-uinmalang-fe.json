@@ -1,0 +1,44 @@
+{
+ "id": "kampus-uinmalang-fe",
+ "cover": {
+  "size": 14,
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 16, "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["Oleh",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM: [NIM]"],
+   [{"text": "Jurusan [Jurusan]", "caps": true},
+    {"text": "Fakultas Ekonomi", "caps": true},
+    {"text": "Universitas Islam Negeri (UIN) Maulana Malik Ibrahim Malang", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "size": 10,
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "size": 14, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 14, "bold": true, "caps": true},
+    {"text": "Oleh", "size": 14},
+    {"text": "[Nama Mahasiswa]", "size": 14, "caps": true},
+    {"text": "NIM: [NIM]", "size": 14}],
+   ["Telah Dipertahankan di Depan Dewan Penguji",
+    "dan Dinyatakan Diterima Sebagai Salah Satu Persyaratan",
+    "untuk Memperoleh Gelar Sarjana Ekonomi (SE)",
+    "Pada [Tanggal Ujian]"],
+   [{"text": "Susunan Dewan Penguji", "bold": true, "align": "left"}],
+   {"table": [["1.", "Ketua\n[Nama Ketua Penguji]\nNIP. [NIP]", "(........................)"],
+     ["2.", "Dosen Pembimbing/Sekretaris\n[Nama Pembimbing]\nNIP. [NIP]", "(........................)"],
+     ["3.", "Penguji Utama\n[Nama Penguji I]\nNIP. [NIP]", "(........................)"]], "widths": [6, 60, 34], "align": "left", "rowHeight": 1.6, "gap": 0},
+   ["Disahkan Oleh:",
+    "Ketua Jurusan,",
+    "",
+    "[Nama Ketua Jurusan]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

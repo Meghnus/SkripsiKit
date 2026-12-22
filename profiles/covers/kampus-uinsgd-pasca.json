@@ -1,0 +1,38 @@
+{
+ "id": "kampus-uinsgd-pasca",
+ "cover": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Tesis]", "caps": true}],
+   ["[Judul dalam Bahasa Inggris]"],
+   ["[Judul dalam Bahasa Arab]"],
+   [{"text": "{/Proposal }Tesis", "bold": true, "caps": true},
+    "Diajukan sebagai Salah Satu Syarat Memperoleh Gelar",
+    "Magister [Gelar] pada Program Studi [Program Studi]"],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "NIM [NIM]"],
+   [{"text": "[Logo Universitas]", "height": 3.5}],
+   [{"text": "Pascasarjana", "bold": true, "caps": true},
+    {"text": "UIN Sunan Gunung Djati Bandung", "bold": true, "caps": true},
+    {"text": "[Kota]", "bold": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   ["[Judul Tesis]"],
+   ["[Nama Mahasiswa]",
+    "NIM [NIM]"],
+   ["Lulus Diuji pada Tanggal [Tanggal Ujian]"],
+   ["Tim Penguji"],
+   {"table": [["No", "Nama", "Tanda Tangan"],
+     ["1.", "[Nama Ketua Penguji]", ""],
+     ["2.", "[Nama Sekretaris]", ""],
+     ["3.", "[Nama Penguji I]", ""]], "widths": [10, 62, 28], "align": ["center", "left", "center"], "border": true, "header": true, "rowHeight": 1, "gap": 0}
+  ]
+ }
+}

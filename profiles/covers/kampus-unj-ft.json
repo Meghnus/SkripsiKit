@@ -1,0 +1,37 @@
+{
+ "id": "kampus-unj-ft",
+ "cover": {
+  "size": 14,
+  "bold": true,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "caps": true},
+    {"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 6.0}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "[Nomor Registrasi]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Teknik", "caps": true},
+    {"text": "Universitas Negeri Jakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan Skripsi", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Judul", "[Judul Skripsi]"],
+     ["Penyusun", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Tanggal Ujian", "[Tanggal Ujian]"]]},
+   [{"text": "Disetujui oleh:", "bold": true}],
+   {"table": [["Pembimbing I,\n\n[Nama Pembimbing I]", "Pembimbing II,\n\n[Nama Pembimbing II]"]], "align": "center"},
+   [{"text": "Pengesahan Panitia Ujian Skripsi:", "bold": true}],
+   {"table": [["Ketua Penguji,\n\n[Nama Ketua Penguji]", "Anggota Penguji I,\n\n[Nama Penguji I]", "Anggota Penguji II,\n\n[Nama Penguji II]"]], "align": "center"},
+   ["Mengetahui,",
+    "Koordinator Program Studi Pendidikan [Bidang Pendidikan]",
+    "",
+    "[Nama Koordinator Program Studi]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

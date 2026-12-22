@@ -1,0 +1,42 @@
+{
+ "id": "kampus-binus",
+ "cover": {
+  "bold": true,
+  "lineSpacing": 1.5,
+  "blocks": [
+   ["[Judul Skripsi]"],
+   [{"text": "Laporan {/Proposal }Skripsi", "caps": true}],
+   ["Oleh"],
+   ["[Nama Mahasiswa]   [NIM]"],
+   [{"text": "[Logo Universitas]", "height": 2.3}],
+   ["Universitas Bina Nusantara",
+    "Jakarta",
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": true,
+  "lineSpacing": 1.5,
+  "blocks": [
+   ["[Judul Skripsi]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["Disusun oleh:",
+    "",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   ["Disetujui oleh:",
+    "Pembimbing",
+    "",
+    "[Nama Pembimbing]",
+    "[Kode Dosen]"],
+   ["Disetujui oleh:",
+    "Ketua Jurusan",
+    "",
+    "[Nama Ketua Jurusan]",
+    "Ketua Jurusan Akuntansi dan Keuangan"],
+   ["Universitas Bina Nusantara",
+    "Jakarta",
+    "[Tahun]"]
+  ]
+ }
+}

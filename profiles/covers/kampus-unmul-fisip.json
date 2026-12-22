@@ -1,0 +1,42 @@
+{
+ "id": "kampus-unmul-fisip",
+ "cover": {
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true},
+    "Diajukan Guna Memenuhi Persyaratan",
+    "Memperoleh Gelar Sarjana Strata I"],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM. [NIM]"],
+   [{"text": "[Logo Universitas]", "height": 4.5}],
+   [{"text": "[Program Studi]", "caps": true},
+    {"text": "Fakultas Ilmu Sosial dan Ilmu Politik", "caps": true},
+    {"text": "Universitas Mulawarman", "caps": true},
+    {"text": "Samarinda", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan Skripsi", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Judul Skripsi", "[Judul Skripsi]"],
+     ["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Program Studi", "[Program Studi]"],
+     ["Fakultas", "Ilmu Sosial dan Ilmu Politik"]]},
+   ["Menyetujui",
+    "Pembimbing,",
+    "",
+    "[Nama Pembimbing]",
+    "NIP. [NIP]"],
+   ["Mengesahkan",
+    "Dekan,",
+    "",
+    "[Nama Dekan]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

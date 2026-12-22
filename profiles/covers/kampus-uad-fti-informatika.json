@@ -1,0 +1,46 @@
+{
+ "id": "kampus-uad-fti-informatika",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true},
+    "Disusun untuk memenuhi sebagian persyaratan",
+    "mencapai derajat Sarjana"],
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   ["Disusun Oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": false},
+    {"text": "[NIM]", "bold": false}],
+   [{"text": "Program Studi S1 Informatika", "size": 14, "caps": true},
+    {"text": "Fakultas Teknologi Industri", "size": 14, "caps": true},
+    {"text": "Universitas Ahmad Dahlan", "size": 14, "caps": true},
+    {"text": "[Tahun]", "size": 14, "caps": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "size": 14, "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 14, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true}],
+   ["Dipersiapkan dan disusun oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "[NIM]", "bold": true}],
+   ["Telah dipertahankan di depan Dewan Penguji",
+    "pada tanggal [Tanggal Ujian]",
+    "dan dinyatakan telah memenuhi syarat"],
+   ["Susunan Dewan Penguji"],
+   {"table": [["Ketua", ": [Nama Ketua Penguji]", ".............................."],
+     ["Penguji 1", ": [Nama Penguji I]", ".............................."],
+     ["Penguji 2", ": [Nama Penguji II]", ".............................."]], "widths": [20, 50, 30], "align": "left", "rowHeight": 1},
+   ["Yogyakarta, [Tanggal]",
+    "Dekan Fakultas Teknologi Industri",
+    "Universitas Ahmad Dahlan",
+    "",
+    "[Nama Dekan]",
+    "NIP/NIPM. [NIP]"]
+  ]
+ }
+}

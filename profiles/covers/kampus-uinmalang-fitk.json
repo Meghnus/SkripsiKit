@@ -1,0 +1,36 @@
+{
+ "id": "kampus-uinmalang-fitk",
+ "cover": {
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "Oleh", "caps": true},
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM. [NIM]"],
+   [{"text": "[Logo Universitas]", "height": 3.0}],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Ilmu Tarbiyah dan Keguruan", "caps": true},
+    {"text": "Universitas Islam Negeri Maulana Malik Ibrahim Malang", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi dengan judul \"[Judul Skripsi]\" oleh [Nama Mahasiswa] ini telah dipertahankan di depan sidang penguji dan dinyatakan lulus pada tanggal [Tanggal Ujian].", "align": "justify"}],
+   {"table": [["Dewan Penguji", "Tanda Tangan"],
+     ["Penguji Utama\n[Nama Penguji I]\nNIP. [NIP]", ".............................."],
+     ["Ketua Sidang\n[Nama Ketua Sidang]\nNIP. [NIP]", ".............................."],
+     ["Sekretaris Sidang\n[Nama Sekretaris]\nNIP. [NIP]", ".............................."],
+     ["Dosen Pembimbing\n[Nama Pembimbing]\nNIP. [NIP]", ".............................."]], "widths": [65, 35], "align": "left", "rowHeight": 1},
+   ["Mengesahkan,",
+    "Dekan Fakultas Ilmu Tarbiyah dan Keguruan",
+    "UIN Maulana Malik Ibrahim Malang",
+    "",
+    "[Nama Dekan]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

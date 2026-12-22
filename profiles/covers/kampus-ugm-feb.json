@@ -1,0 +1,41 @@
+{
+ "id": "kampus-ugm-feb",
+ "cover": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["{/Proposal }Skripsi",
+    "Untuk Memenuhi Sebagian Persyaratan Mencapai Derajat Sarjana S1",
+    "Program Studi [Program Studi]"],
+   [{"text": "[Logo Universitas]", "height": 5.5}],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   [{"text": "Program Studi Sarjana [Program Studi]", "bold": true, "caps": true},
+    {"text": "Fakultas Ekonomika dan Bisnis", "bold": true, "caps": true},
+    {"text": "Universitas Gadjah Mada", "bold": true, "caps": true},
+    {"text": "Yogyakarta", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "bold": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["Dipersiapkan dan disusun oleh"],
+   ["[Nama Mahasiswa]",
+    "[NIM]"],
+   ["Pada tanggal [Tanggal Ujian]"],
+   [{"text": "Susunan Dewan Penguji", "bold": true}],
+   {"table": [["Pembimbing Utama\n\n[Nama Pembimbing]", "Anggota Dewan Penguji\n\n[Nama Penguji I]\n\n[Nama Penguji II]"]], "align": "center"},
+   ["Skripsi ini diterima sebagai salah satu persyaratan",
+    "untuk memperoleh gelar Sarjana S1"],
+   ["Tanggal [Tanggal Lulus]"],
+   ["",
+    "[Nama Pengelola Program Studi]",
+    "Pengelola Program Studi [Program Studi]"]
+  ]
+ }
+}

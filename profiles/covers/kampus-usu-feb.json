@@ -1,0 +1,39 @@
+{
+ "id": "kampus-usu-feb",
+ "cover": {
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "Oleh", "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "[Logo Fakultas]", "height": 4.3}],
+   [{"text": "Program Studi Strata-1 Manajemen", "caps": true},
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Sumatera Utara", "caps": true},
+    {"text": "Medan", "caps": true},
+    {"text": "[Tahun]", "caps": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Universitas Sumatera Utara", "bold": true, "caps": true},
+    {"text": "Fakultas Ekonomi dan Bisnis", "bold": true, "caps": true},
+    {"text": "Departemen Manajemen", "bold": true, "caps": true}],
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Program Studi", "S1-Manajemen"],
+     ["Konsentrasi", "[Konsentrasi]"],
+     ["Judul Skripsi", "[Judul Skripsi]"],
+     ["Tanggal Sidang", "[Tanggal Ujian]"]]},
+   {"table": [["Penguji I\n\n[Nama Penguji I]\nNIP. [NIP]", "Penguji II\n\n[Nama Penguji II]\nNIP. [NIP]"]], "align": "left"},
+   ["Pembimbing",
+    "",
+    "[Nama Pembimbing]",
+    "NIP. [NIP]"],
+   {"table": [["Ketua Program Studi S1 Manajemen\n\n[Nama Ketua Program Studi]\nNIP. [NIP]", "Dekan Fakultas Ekonomi dan Bisnis\n\n[Nama Dekan]\nNIP. [NIP]"]], "align": "left"}
+  ]
+ }
+}

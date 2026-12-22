@@ -1,0 +1,17 @@
+{
+ "id": "kampus-uinsa-fst",
+ "cover": {
+  "size": 12,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 5.0}],
+   [{"text": "Disusun Oleh", "caps": true},
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    {"text": "NIM. [NIM]", "caps": true}],
+   [{"text": "[Program Studi]", "caps": true},
+    {"text": "Fakultas Sains dan Teknologi", "caps": true},
+    {"text": "Universitas Islam Negeri Sunan Ampel Surabaya", "caps": true},
+    {"text": "[Tahun]", "caps": true}]
+  ]
+ }
+}

@@ -1,0 +1,46 @@
+{
+ "id": "kampus-umy-feb",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Judul dalam Bahasa Inggris]", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 4.0}],
+   [{"text": "Oleh", "bold": false},
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Muhammadiyah Yogyakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "size": 11,
+  "bold": false,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "[Judul dalam Bahasa Inggris]", "bold": true, "caps": true}],
+   ["Diajukan oleh",
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "[NIM]", "bold": true}],
+   ["Skripsi ini telah Dipertahankan dan Disahkan di depan Dewan Penguji",
+    "Program Studi [Program Studi] Fakultas Ekonomi",
+    "Universitas Muhammadiyah Yogyakarta",
+    {"text": "Tanggal [Tanggal Ujian]", "bold": true},
+    "Yang terdiri dari"],
+   ["",
+    "[Nama Ketua Penguji]",
+    "Ketua Tim Penguji"],
+   {"table": [["\n[Nama Penguji I]\nAnggota Tim Penguji", "\n[Nama Penguji II]\nAnggota Tim Penguji"]], "align": "center"},
+   ["Mengetahui",
+    "Ketua Program Studi [Program Studi]",
+    "Fakultas Ekonomi dan Bisnis UMY",
+    "",
+    "[Nama Ketua Program Studi]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "id": "kampus-unimed-fip",
+ "cover": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["Diajukan Untuk Memenuhi Persyaratan Dalam Memperoleh",
+    "Gelar Sarjana [Gelar] pada Program Studi",
+    "[Program Studi]"],
+   [{"text": "[Logo Universitas]", "height": 4.5}],
+   ["Oleh",
+    "[Nama Mahasiswa]",
+    "NIM: [NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Ilmu Pendidikan", "caps": true},
+    {"text": "Universitas Negeri Medan", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["Skripsi Diajukan Oleh"],
+   ["[Nama Mahasiswa]",
+    "NIM: [NIM]"],
+   ["Program Studi S1 [Program Studi]"],
+   ["Telah Dipertahankan di Depan Panitia Ujian Skripsi Pada Tanggal [Tanggal Ujian]",
+    "dan Dinyatakan Telah Memenuhi Salah Satu Syarat Untuk Memperoleh",
+    "Gelar Sarjana [Gelar] Program Studi",
+    "[Program Studi]."],
+   [{"text": "Medan, [Tanggal]", "align": "right"}],
+   ["Panitia Ujian,"],
+   {"table": [["Ketua\n\n[Nama Ketua Panitia Ujian]\nNIP. [NIP]", "Sekretaris\n\n[Nama Sekretaris Panitia Ujian]\nNIP. [NIP]"]], "align": "center"}
+  ]
+ }
+}

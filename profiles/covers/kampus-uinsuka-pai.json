@@ -1,0 +1,48 @@
+{
+ "id": "kampus-uinsuka-pai",
+ "cover": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "bold": true, "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 4.0}],
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   ["Diajukan kepada Fakultas Ilmu Tarbiyah dan Keguruan",
+    "Universitas Islam Negeri Sunan Kalijaga Yogyakarta",
+    "untuk Memenuhi Sebagian Syarat Memperoleh Gelar",
+    "Strata Satu Sarjana Pendidikan (S.Pd)"],
+   ["Disusun oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": true},
+    {"text": "NIM. [NIM]", "bold": true}],
+   [{"text": "Program Studi Pendidikan Agama Islam", "bold": true, "caps": true},
+    {"text": "Fakultas Ilmu Tarbiyah dan Keguruan", "bold": true, "caps": true},
+    {"text": "Universitas Islam Negeri Sunan Kalijaga", "bold": true, "caps": true},
+    {"text": "Yogyakarta", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Kop Surat Fakultas]", "height": 2.0}],
+   [{"text": "Pengesahan Tugas Akhir", "title": true, "caps": true}],
+   [{"text": "Nomor: [Nomor Surat]", "gap": 0.2}],
+   {"fields": [["Tugas Akhir dengan judul", "[Judul Skripsi]"]]},
+   [{"text": "yang dipersiapkan dan disusun oleh:", "align": "left"}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["Nomor Induk Mahasiswa", "[NIM]"],
+     ["Telah diujikan pada", "[Hari], [Tanggal Ujian]"],
+     ["Nilai ujian Tugas Akhir", "[Nilai]"]]},
+   [{"text": "dinyatakan telah diterima oleh Fakultas Ilmu Tarbiyah dan Keguruan UIN Sunan Kalijaga Yogyakarta", "align": "justify"}],
+   [{"text": "Tim Ujian Tugas Akhir", "caps": true}],
+   ["Ketua Sidang",
+    "",
+    "[Nama Ketua Sidang]"],
+   {"table": [["Penguji I\n\n[Nama Penguji I]", "Penguji II\n\n[Nama Penguji II]"]], "align": "center"},
+   ["Yogyakarta, [Tanggal]",
+    "UIN Sunan Kalijaga",
+    "Dekan Fakultas Ilmu Tarbiyah dan Keguruan",
+    "",
+    "[Nama Dekan]"]
+  ]
+ }
+}

@@ -1,0 +1,34 @@
+{
+ "id": "kampus-unesa",
+ "cover": {
+  "bold": true,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{Laporan/Proposal} Tugas Akhir", "caps": true}],
+   [{"text": "[Logo Universitas]", "height": 4.0}],
+   ["Oleh",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM [NIM]"],
+   [{"text": "Universitas Negeri Surabaya", "caps": true},
+    {"text": "Fakultas [Fakultas]", "caps": true},
+    {"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "[Tahun]", "caps": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan Tugas Akhir", "title": true, "bold": true, "caps": true},
+    {"text": "BENTUK: [Bentuk Tugas Akhir]", "bold": true}],
+   {"fields": [["Nama Mahasiswa", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Judul Penelitian", "[Judul Skripsi]"]]},
+   [{"text": "ini telah dipertahankan di hadapan dewan penguji pada tanggal [Tanggal Ujian].", "align": "justify"}],
+   {"table": [["Dewan Penguji,", "Tanda Tangan", "Tanggal Selesai/Revisi"],
+     ["([Nama Penguji I])\nNIP [NIP]", "....................", "...................."],
+     ["([Nama Penguji II])\nNIP [NIP]", "....................", "...................."],
+     ["([Nama Penguji III])\nNIP [NIP]", "....................", "...................."]], "widths": [46, 27, 27], "align": "left", "rowHeight": 0.9},
+   {"table": [["Mengesahkan,\nDekan Fakultas [Fakultas]\n\n([Nama Dekan])\nNIP [NIP]", "Mengetahui,\nKoordinator Prodi [Program Studi]\n\n([Nama Koordinator Program Studi])\nNIP [NIP]"]], "widths": [52, 48], "align": "left"}
+  ]
+ }
+}

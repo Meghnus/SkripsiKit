@@ -2,6 +2,7 @@
  "id": "proposal-skripsi",
  "order": 2,
  "docType": "skripsi",
+ "proposal": true,
  "name": "Proposal Skripsi (BAB I-III)",
  "nameEn": "Thesis Proposal (Chapters I-III)",
  "items": [
@@ -54,7 +55,7 @@
    "[TAHUN]"
   ],
   [
-   "title",
+   "approval",
    "LEMBAR PERSETUJUAN PEMBIMBING"
   ],
   [
