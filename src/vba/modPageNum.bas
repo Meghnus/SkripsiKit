@@ -1232,7 +1232,7 @@ Public Function HfPosition(ByVal sec As Section, ByVal hf As Long) As String
     Dim para As Paragraph
     Set para = FieldPara(sec.Headers(hf).Range)
     If Not para Is Nothing Then
-        Select Case para.Alignment
+        Select Case para.Format.Alignment      ' Paragraph.X is slow in a visible Word
             Case wdAlignParagraphLeft: HfPosition = "topLeft"
             Case wdAlignParagraphCenter: HfPosition = "topCenter"
             Case Else: HfPosition = "topRight"
@@ -1241,7 +1241,7 @@ Public Function HfPosition(ByVal sec As Section, ByVal hf As Long) As String
     End If
     Set para = FieldPara(sec.Footers(hf).Range)
     If Not para Is Nothing Then
-        Select Case para.Alignment
+        Select Case para.Format.Alignment
             Case wdAlignParagraphLeft: HfPosition = "bottomLeft"
             Case wdAlignParagraphRight: HfPosition = "bottomRight"
             Case Else: HfPosition = "bottomCenter"
