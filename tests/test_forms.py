@@ -69,6 +69,69 @@ def test_setup_practice_line_only_for_measured_profiles(word, new_doc):
         word.Run("SK_InvalidateCaches")
 
 
+def test_setup_repo_practice_option(word, new_doc):
+    """"Ikuti praktik repositori": the checkbox shows only for a profile with "repoPractice"; ticked, the
+    measured values replace the guideline's in the document, unticked the guideline stays; a value typed in
+    Setup still wins; the choice is stored in the document's spec (Setup reopens ticked, Ctrl+Z restores the
+    previous setup); a custom profile saved from it carries no repoPractice."""
+    doc = new_doc(["Pendahuluan", "isi"])
+    folder = Path(word.Run("SK_HomeDir")) / "profiles" / "format"
+    pid = word.Run("SK_SaveCustomProfile", "Uji Praktik", json.dumps({"base": "umum", "presets": {}, "overrides": {}}))
+    copy = ""
+    cm = lambda pt: round(pt / 28.3465, 2)  # noqa: E731
+    try:
+        path = folder / f"{pid}.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["repoPractice"] = {"theses": 12, "years": "2024-2026", "checked": "2026-12-22",
+                                "values": {"page.margin.top": 3, "pageNumbers.body.position": "bottomCenter"}}
+        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        word.Run("SK_InvalidateCaches")
+        assert word.Run("SK_RepoPracticeText", pid) == ("Ikuti praktik repositori (12 skripsi, 2024-2026)|"
+                                                       "Berubah: margin atas 3 cm; nomor halaman isi di bawah tengah.")
+        assert word.Run("SK_RepoPracticeText", "umum") == "|"
+        # unticked (default): the guideline
+        spec = json.loads(word.Run("SK_SetupSpecFor", pid))
+        assert "repoPractice" not in spec
+        assert word.Run("SK_ApplySetupSafe", json.dumps(spec)) is True
+        assert cm(doc.Sections(1).PageSetup.TopMargin) == 4
+        assert word.Run("SK_DocProfileValue", "pageNumbers.body.position") == "topRight"
+        shown = word.Run("SK_FormProbe", "setup").split("|")
+        assert shown[10:12] == ["1", "0"]
+        guideline_spec = doc.Variables("SkripsiKit.Profile").Value
+        # ticked: the measured values, and no override written for them
+        spec = json.loads(word.Run("SK_SetupSpecFor", pid, True))
+        assert spec == {"base": pid, "repoPractice": True, "presets": {}, "overrides": {}}
+        assert word.Run("SK_ApplySetupSafe", json.dumps(spec)) is True
+        assert cm(doc.Sections(1).PageSetup.TopMargin) == 3
+        assert word.Run("SK_DocProfileValue", "pageNumbers.body.position") == "bottomCenter"
+        shown = word.Run("SK_FormProbe", "setup").split("|")
+        assert shown[10:12] == ["1", "1"]                                   # Setup reopens ticked
+        assert float(shown[8]) >= float(shown[12])                          # source note below the hint
+        doc.Undo()
+        run(word, "numbering.update")
+        assert doc.Variables("SkripsiKit.Profile").Value == guideline_spec
+        # a value typed in Setup wins over the practice
+        spec["overrides"] = {"page": {"margin": {"top": 2.5}}}
+        assert word.Run("SK_ApplySetupSafe", json.dumps(spec)) is True
+        assert cm(doc.Sections(1).PageSetup.TopMargin) == 2.5
+        assert word.Run("SK_DocProfileValue", "pageNumbers.body.position") == "bottomCenter"
+        # a custom profile saved from it holds the values but offers no checkbox
+        copy = word.Run("SK_SaveCustomProfile", "Salinan Praktik",
+                        json.dumps({"base": pid, "repoPractice": True, "presets": {}, "overrides": {}}))
+        assert "repoPractice" not in json.loads((folder / f"{copy}.json").read_text(encoding="utf-8"))
+        assert word.Run("SK_ProfileValue", copy, "page.margin.top") == 3
+        assert word.Run("SK_RepoPracticeText", copy) == "|"
+        # a profile without repoPractice: no checkbox, the source note takes its place
+        word.Run("SK_ApplySetup", json.dumps({"base": "umum", "presets": {}, "overrides": {}}))
+        shown = word.Run("SK_FormProbe", "setup").split("|")
+        assert shown[10:12] == ["0", "0"] and float(shown[8]) <= 450
+    finally:
+        for p in (pid, copy):
+            if p:
+                (folder / f"{p}.json").unlink(missing_ok=True)
+        word.Run("SK_InvalidateCaches")
+
+
 def test_setup_input_validation(word, new_doc):
     new_doc(["x"])
     err = lambda a, b, c="BAB": word.Run("SK_SetupInputError", a, b, c)  # noqa: E731

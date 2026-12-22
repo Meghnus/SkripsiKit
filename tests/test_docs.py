@@ -62,6 +62,11 @@ def test_all_campus_profiles_listed():
     for p in files:
         d = json.loads(p.read_text(encoding="utf-8"))
         assert d["source"] in text and d["name"] in text
+        if "repoPractice" in d:
+            assert f"Praktik repositori tersedia ({d['repoPractice']['theses']} skripsi)." in text, p.stem
+    assert text.count("Praktik repositori tersedia (") == sum(
+        "repoPractice" in json.loads(p.read_text(encoding="utf-8")) for p in files)
+    assert "Ikuti praktik repositori" in text and "tetap mengikuti pedoman" in text     # the option is explained
 
 
 def test_site_lists_every_campus_profile():
@@ -76,9 +81,14 @@ def test_site_lists_every_campus_profile():
         d = json.loads(p.read_text(encoding="utf-8"))
         pr = d.get("practice")
         mark = f' <small class="skk-bukti">terbukti di {pr["theses"]} skripsi {pr["years"]}</small>' if pr else ""
+        rp = d.get("repoPractice")
+        mark += f' <small class="skk-praktik">praktik repositori {rp["theses"]} skripsi</small>' if rp else ""
         assert f'<li data-k="{" ".join(d["keywords"])}">{d["name"]}{mark}</li>' in ul, p.stem
     assert ul.count('class="skk-bukti"') == sum("practice" in json.loads(p.read_text(encoding="utf-8")) for p in files)
     assert "terbukti di N skripsi" in site and "repositori resmi" in site      # the mark is explained
+    assert ul.count('class="skk-praktik"') == sum("repoPractice" in json.loads(p.read_text(encoding="utf-8"))
+                                                   for p in files)
+    assert "praktik repositori N skripsi" in site and "Ikuti praktik repositori" in site
     assert f"salah satu dari {len(files)} pedoman kampus" in site
 
 

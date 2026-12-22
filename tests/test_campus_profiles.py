@@ -49,6 +49,51 @@ def test_profile_shape(path):
         assert re.fullmatch(r"\d{4}(-\d{4})?", pr["years"]) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", pr["checked"])
 
 
+def _flat(d: dict, prefix: str = "") -> dict:
+    out = {}
+    for k, v in d.items():
+        if isinstance(v, dict):
+            out.update(_flat(v, f"{prefix}{k}."))
+        else:
+            out[prefix + k] = v
+    return out
+
+
+LANG = {lang: json.loads((ROOT / "profiles" / "lang" / f"{lang}.json").read_text(encoding="utf-8"))
+        for lang in ("id", "en")}
+FREE_TEXT = {"body.font", "page.paper", "numbering.chapterLabel"}      # shown as written, no value key
+
+
+@pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)
+def test_repo_practice_shape(path):
+    """Optional "repoPractice" ("Ikuti praktik repositori" in Setup): >= 10 measured repository theses, years,
+    check date, and values = known dotted profile paths whose measured value differs from the guideline;
+    each path (and each worded value) has its hint text in both languages."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    rp = data.get("repoPractice")
+    if rp is None:
+        return
+    assert set(rp) == {"theses", "years", "checked", "values"}
+    assert isinstance(rp["theses"], int) and not isinstance(rp["theses"], bool) and rp["theses"] >= 10
+    assert re.fullmatch(r"\d{4}(-\d{4})?", rp["years"]) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", rp["checked"])
+    assert isinstance(rp["values"], dict) and rp["values"]
+    umum = json.loads((ROOT / "profiles" / "format" / "umum.json").read_text(encoding="utf-8"))
+    guideline = {**_flat(umum), **_flat({k: v for k, v in data.items() if k != "repoPractice"})}
+    for key, value in rp["values"].items():
+        assert key in guideline, key
+        kinds = {type(value), type(guideline[key])}
+        assert len(kinds) == 1 and kinds <= {str, int, float, bool} or kinds <= {int, float}, key
+        assert value != guideline[key], f"{key}: same as the guideline"
+        if key.startswith("pageNumbers.") and key.endswith(("position", "chapterFirstPage")):
+            assert value in POSITIONS, key
+        for lang in ("id", "en"):
+            assert f"repoPractice.path.{key}" in LANG[lang], (lang, key)
+            if isinstance(value, bool):
+                assert f"repoPractice.value.{str(value).lower()}" in LANG[lang]
+            elif isinstance(value, str) and key not in FREE_TEXT:
+                assert f"repoPractice.value.{value}" in LANG[lang], (lang, value)
+
+
 @pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)
 def test_profile_resolves_in_word(word, path):
     pid = path.stem
