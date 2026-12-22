@@ -35,5 +35,9 @@
       "position": "bottomCenter"
     }
   },
+  "repoPractice": {
+    "theses": 12, "years": "2023-2026", "checked": "2026-12-22",
+    "values": { "pageNumbers.body.position": "topRight" }
+  },
   "research": "docs/research/pedoman/kampus-unimed-fip.md"
 }

@@ -66,3 +66,5 @@ Baris catatan riset awal yang dibuang (kutipan tidak ada di pedoman, atau tidak 
 - Lampiran: nomor urut sesuai tahapan prosedur penelitian, nomor halaman kelanjutan bagian inti (hlm. 38/32).
 - Footnote, daftar isi depth, tebal label caption, orientasi, header/footer distance tidak disebut.
 - Judul tabel/gambar "miring (italic)" belum dipetakan ke kunci style; profil umum memakai plain.
+
+- Praktik repositori (2026-12-22, 12 skripsi FIP 2023-2026 dengan lembar pengesahan): nomor halaman isi di kanan atas pada 12/12, halaman pertama bab di bawah tengah pada 11/12. Pedoman 2026 menulis bawah tengah, jadi profil tetap mengikuti pedoman; nilai praktik tersedia lewat opsi Ikuti praktik repositori. Margin atas 3 cm hanya 10/12 (83%), tidak dimasukkan.
