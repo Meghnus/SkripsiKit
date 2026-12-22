@@ -124,6 +124,8 @@ Public Function SK_FormSmokeTest() As String
     Load frmEydQuote: Unload frmEydQuote
     EydUnloadPanel                                  ' Task 31: an open panel first (the shared form instance)
     Load frmEydPanel: Unload frmEydPanel
+    CekClosePanel
+    Load frmCekFormat: Unload frmCekFormat
     SK_FormSmokeTest = "ok"
 End Function
 
@@ -210,6 +212,13 @@ Public Function SK_FormProbe(ByVal which As String) As String
         End If
         Unload frmEydPanel
         SK_FormProbe = s
+        Exit Function
+    End If
+    If Left$(which, 10) = "cekformat:" Then         ' Cek Format's list after "cekformat:<ops>" (JSON)
+        CekClosePanel
+        Load frmCekFormat
+        SK_FormProbe = frmCekFormat.ProbeOps(Mid$(which, 11))
+        Unload frmCekFormat
         Exit Function
     End If
     If which = "eydquote" Then                      ' Task 32: caption|lblInfo|Miringkan 0/1|petik 0/1|Tandai|Batal

@@ -907,7 +907,7 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
     LandscapeNumbers doc                     ' landscape pages: numbers in their boxes
 End Sub
 
-Private Function StyleLabel(ByVal style As String) As String
+Public Function StyleLabel(ByVal style As String) As String
     Select Case style
         Case "lowerRoman": StyleLabel = T("msg.page.style.lowerRoman")
         Case "upperRoman": StyleLabel = T("msg.page.style.upperRoman")
@@ -915,7 +915,7 @@ Private Function StyleLabel(ByVal style As String) As String
     End Select
 End Function
 
-Private Function PositionLabel(ByVal position As String, ByVal p As Object) As String
+Public Function PositionLabel(ByVal position As String, ByVal p As Object) As String
     Select Case position
         Case "topLeft": PositionLabel = T("msg.page.pos.topLeft")
         Case "topCenter": PositionLabel = T("msg.page.pos.topCenter")

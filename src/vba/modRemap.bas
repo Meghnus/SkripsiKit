@@ -67,7 +67,7 @@ Private Function BlankText(ByVal t As String) As Boolean
 End Function
 
 ' Conservative "looks like a heading title" guard (Ruling R16).
-Private Function TitleOk(ByVal t As String) As Boolean
+Public Function TitleOk(ByVal t As String) As Boolean
     Dim c As String, i As Long
     t = Trim$(Replace(t, Chr$(11), " "))
     If Len(t) = 0 Or Len(t) > 100 Then Exit Function
@@ -83,7 +83,7 @@ Private Function TitleOk(ByVal t As String) As Boolean
     TitleOk = True
 End Function
 
-Private Function MarkerOk(ByVal marker As String) As Boolean
+Public Function MarkerOk(ByVal marker As String) As Boolean
     Dim segs() As String, k As Long
     marker = Trim$(marker)
     If Right$(marker, 1) = "." Then marker = Left$(marker, Len(marker) - 1)
@@ -94,7 +94,7 @@ Private Function MarkerOk(ByVal marker As String) As Boolean
     MarkerOk = True
 End Function
 
-Private Function IsTimeUnit(ByVal title As String) As Boolean
+Public Function IsTimeUnit(ByVal title As String) As Boolean
     Dim w As String
     title = UCase$(Trim$(title))
     w = Split(title & " ", " ")(0)            ' whole first word: "Wibawa Guru" is a title, "WIB peserta" is not
@@ -103,7 +103,7 @@ Private Function IsTimeUnit(ByVal title As String) As Boolean
 End Function
 
 ' Title level of a lettered/numbered marker; 0 = the preset has no such level (angka has no "A.").
-Private Function LetterLevel(ByVal kind As String, ByVal preset As String) As Long
+Public Function LetterLevel(ByVal kind As String, ByVal preset As String) As Long
     If preset = "angka" Then
         Select Case kind
             Case "NUMDOT": LetterLevel = 2

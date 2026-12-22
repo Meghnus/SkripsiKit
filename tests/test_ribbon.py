@@ -210,7 +210,8 @@ def test_eyd_group_layout_and_tags():
     assert groups.index("grpPeriksa") == groups.index("grpPage") + 1
     assert groups.index("grpSk") == groups.index("grpPeriksa") + 1
     g = by_id("grpPeriksa")
-    assert [c.get("id") for c in g] == ["bEyd", "tEydLive", "mEydMore"]
+    assert [c.get("id") for c in g] == ["bEyd", "bCekFormat", "tEydLive", "mEydMore"]
+    assert by_id("bCekFormat").get("tag") == "format.check" and not by_id("bCekFormat").get("size")
     assert by_id("bEyd").get("size") == "large" and by_id("bEyd").get("tag") == "eyd.check"
     menu = [(el.tag.replace(NS, ""), el.get("id")) for el in by_id("mEydMore")]
     assert menu == [("button", "bEydPanel"), ("button", "bEydData"), ("button", "bEydSkip"),

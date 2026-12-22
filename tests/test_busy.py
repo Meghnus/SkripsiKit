@@ -23,7 +23,7 @@ WRAPPED = {
 MORE_WRAPPED = {
     "list.figures": "msg.busy.lists", "list.tables": "msg.busy.lists", "list.appendices": "msg.busy.lists",
     "list.custom": "msg.busy.lists", "numbering.update": "msg.busy.numbering",
-    "biblio.format": "msg.busy.biblio",
+    "biblio.format": "msg.busy.biblio", "format.check": "msg.busy.format",
     "page.roman": "msg.busy.pagemark", "page.arabicChapter": "msg.busy.pagemark",
     "page.romanUpperOutside": "msg.busy.pagemark", "page.togglePosition": "msg.busy.pagemark",
     "page.clear": "msg.busy.pagemark", "page.continue": "msg.busy.pagemark", "page.restart": "msg.busy.pagemark",

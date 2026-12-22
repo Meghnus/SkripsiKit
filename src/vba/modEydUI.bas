@@ -1001,7 +1001,7 @@ Public Sub EydOpenPanel()
     Else
         Load frmEydPanel                                ' UserForm_Initialize fills it
         mPanelLoaded = True
-        PlacePanel
+        PlacePanel frmEydPanel
     End If
     If Not frmEydPanel.Visible Then frmEydPanel.Show vbModeless
     frmEydPanel.FocusList True                          ' the open action is the user's
@@ -1211,8 +1211,9 @@ Fail:
     PanelLog "hint button"
 End Function
 
-' At the right edge of Word's window, below the ribbon (before the first Show; the user may move it).
-Private Sub PlacePanel()
+' frm (a modeless panel) at the right edge of Word's window, below the ribbon (before the first Show; the
+' user may move it).
+Public Sub PlacePanel(ByVal frm As Object)
     Dim wrc As RECT, dpi As Long, how As String, l As Double, t As Double, lo As Double, hi As Double
 #If VBA7 Then
     Dim main As LongPtr
@@ -1226,13 +1227,13 @@ Private Sub PlacePanel()
     dpi = WindowDpi(main, how)
     lo = EydPxToPt(wrc.Top, dpi)
     hi = EydPxToPt(wrc.Bottom, dpi)
-    l = EydPxToPt(wrc.Right, dpi) - frmEydPanel.Width - 24
+    l = EydPxToPt(wrc.Right, dpi) - frm.Width - 24
     If l < EydPxToPt(wrc.Left, dpi) Then l = EydPxToPt(wrc.Left, dpi)
     t = lo + 160
-    If t + frmEydPanel.Height > hi - 24 Then t = hi - frmEydPanel.Height - 24
+    If t + frm.Height > hi - 24 Then t = hi - frm.Height - 24
     If t < lo Then t = lo
-    frmEydPanel.Left = l
-    frmEydPanel.Top = t
+    frm.Left = l
+    frm.Top = t
 End Sub
 
 Private Sub PanelLog(ByVal what As String)

@@ -370,7 +370,7 @@ Private Sub InheritFrom(ByVal st As Style, ByVal base As Style)
     st.Font = base.Font
 End Sub
 
-Private Function AlignOf(ByVal s As String) As Long
+Public Function AlignOf(ByVal s As String) As Long
     Select Case LCase$(s)
         Case "center": AlignOf = wdAlignParagraphCenter
         Case "right": AlignOf = wdAlignParagraphRight
@@ -1053,8 +1053,21 @@ End Sub
 
 ' ---------- page setup ----------
 
+' Portrait width and height in cm of a paper name of the profiles. ISO B5 differs from Word's JIS B5.
+Public Sub PaperCm(ByVal paper As String, ByRef w As Double, ByRef h As Double)
+    Select Case UCase$(paper)
+        Case "LETTER": w = 21.59: h = 27.94
+        Case "LEGAL": w = 21.59: h = 35.56
+        Case "A5": w = 14.8: h = 21
+        Case "B5": w = 17.6: h = 25
+        Case "KUARTO": w = 21.5: h = 28
+        Case "F4": w = 21.5: h = 33
+        Case Else: w = 21: h = 29.7
+    End Select
+End Sub
+
 Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
-    Dim sec As Section, paper As String, landscapes As Collection
+    Dim sec As Section, paper As String, landscapes As Collection, w As Double, h As Double
     paper = UCase$(PStr(p, "page.paper", "A4"))
     Set landscapes = LandscapeSuspend(doc)      ' landscape pages: portrait now, rotated again below
     For Each sec In doc.Sections
@@ -1062,10 +1075,9 @@ Public Sub ApplyPageSetup(ByVal doc As Document, ByVal p As Object)
             Select Case paper                   ' custom sizes: width/height in portrait; Orientation below swaps them
                 Case "LETTER": .PaperSize = wdPaperLetter
                 Case "LEGAL": .PaperSize = wdPaperLegal
-                Case "A5": SetCustomPaper sec.PageSetup, 14.8, 21
-                Case "B5": SetCustomPaper sec.PageSetup, 17.6, 25
-                Case "KUARTO": SetCustomPaper sec.PageSetup, 21.5, 28
-                Case "F4": SetCustomPaper sec.PageSetup, 21.5, 33
+                Case "A5", "B5", "KUARTO", "F4"
+                    PaperCm paper, w, h
+                    SetCustomPaper sec.PageSetup, w, h
                 Case Else: .PaperSize = wdPaperA4
             End Select
             If doc.Sections.Count = 1 Then      ' never flip users' landscape table sections
