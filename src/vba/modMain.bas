@@ -279,7 +279,10 @@ Public Function SK_FormProbe(ByVal which As String) As String
                 frmSetup.cboNumbering.Text & "|" & ComboChoiceId(frmSetup.cboNumbering) & "|" & _
                 frmSetup.cboMargin.Text & "|" & ComboChoiceId(frmSetup.cboMargin) & "|" & _
                 frmSetup.cboPage.Text & "|" & Trim$(Str$(frmSetup.btnApply.Top)) & "|" & _
-                Trim$(Str$(frmSetup.lblSource.Top)) & "|" & Trim$(Str$(frmSetup.lblSource.Height))   ' "." on any locale
+                Trim$(Str$(frmSetup.lblSource.Top)) & "|" & Trim$(Str$(frmSetup.lblSource.Height)) & "|" & _
+                CStr(Abs(frmSetup.chkRepoPractice.Visible)) & "|" & CStr(Abs(CBool(frmSetup.chkRepoPractice.Value))) & _
+                "|" & Trim$(Str$(frmSetup.lblRepoHint.Top + frmSetup.lblRepoHint.Height)) & "|" & _
+                Trim$(Str$(frmSetup.Height))                  ' "." on any locale
             Unload frmSetup
         Case "welcome"
             Load frmWelcome

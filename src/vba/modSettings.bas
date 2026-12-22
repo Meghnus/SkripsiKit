@@ -318,6 +318,84 @@ Public Function SK_PracticeLine(ByVal id As String) As String
     SK_PracticeLine = PracticeLine(ResolveFormatProfile(id))
 End Function
 
+' ---------- "Ikuti praktik repositori" (profile key "repoPractice") ----------
+'
+' A campus profile may carry the values its approved repository theses use where they consistently
+' differ from the written guideline ("repoPractice.values": dotted profile path -> value; theses, years).
+' The guideline stays the default; a document spec with "repoPractice": true lays those values over the
+' base profile, under the presets and the user's own overrides (both still win).
+
+' The measured values of profile p, Nothing when it has none.
+Public Function RepoPracticeValues(ByVal p As Object) As Object
+    Set RepoPracticeValues = Nothing
+    If p Is Nothing Then Exit Function
+    If Not p.Exists("repoPractice") Then Exit Function
+    If TypeName(p("repoPractice")) <> "Dictionary" Then Exit Function
+    If Not p("repoPractice").Exists("values") Then Exit Function
+    If TypeName(p("repoPractice")("values")) <> "Dictionary" Then Exit Function
+    If p("repoPractice")("values").Count = 0 Then Exit Function
+    Set RepoPracticeValues = p("repoPractice")("values")
+End Function
+
+Public Function SpecRepoPractice(ByVal spec As Object) As Boolean
+    SpecRepoPractice = False
+    If Not spec.Exists("repoPractice") Then Exit Function
+    If VarType(spec("repoPractice")) = vbBoolean Then SpecRepoPractice = spec("repoPractice")
+End Function
+
+Private Sub ApplyRepoPractice(ByVal p As Object)
+    Dim vals As Object, k As Variant
+    Set vals = RepoPracticeValues(p)
+    If vals Is Nothing Then Exit Sub
+    For Each k In vals.Keys
+        If Not IsObject(vals(k)) Then SetPath p, CStr(k), vals(k)
+    Next k
+End Sub
+
+' Setup checkbox caption: "Ikuti praktik repositori (N skripsi, years)"; "" for a profile without values.
+Public Function RepoPracticeCaption(ByVal p As Object) As String
+    RepoPracticeCaption = ""
+    If RepoPracticeValues(p) Is Nothing Then Exit Function
+    RepoPracticeCaption = T("form.frmSetup.repoPractice", PStr(p, "repoPractice.theses", ""), _
+                            PStr(p, "repoPractice.years", ""))
+End Function
+
+' The hint under the checkbox: what the practice changes, in plain words ("Berubah: margin atas 3 cm; ...").
+Public Function RepoPracticeHint(ByVal p As Object) As String
+    Dim vals As Object, k As Variant, s As String, one As String
+    RepoPracticeHint = ""
+    Set vals = RepoPracticeValues(p)
+    If vals Is Nothing Then Exit Function
+    For Each k In vals.Keys
+        If Not IsObject(vals(k)) Then
+            one = T("repoPractice.path." & CStr(k), RepoValueText(vals(k)))
+            If Len(s) > 0 Then s = s & "; "
+            s = s & one
+        End If
+    Next k
+    RepoPracticeHint = T("form.frmSetup.repoPracticeHint", s)
+End Function
+
+Private Function RepoValueText(ByVal v As Variant) As String
+    Dim s As String
+    If VarType(v) = vbBoolean Then
+        If v Then RepoValueText = T("repoPractice.value.true") Else RepoValueText = T("repoPractice.value.false")
+    ElseIf VarType(v) = vbString Then
+        If TryT("repoPractice.value." & v, s) Then RepoValueText = s Else RepoValueText = v
+    Else
+        s = Replace(CStr(v), ",", ".")                       ' a number: the interface's decimal mark
+        If SK_UiLanguage() <> "en" Then s = Replace(s, ".", ",")
+        RepoValueText = s
+    End If
+End Function
+
+' Test hook: "caption|hint" for profile id.
+Public Function SK_RepoPracticeText(ByVal id As String) As String
+    Dim p As Object
+    Set p = ResolveFormatProfile(id)
+    SK_RepoPracticeText = RepoPracticeCaption(p) & "|" & RepoPracticeHint(p)
+End Function
+
 Public Function PBool(ByVal p As Object, ByVal path As String, ByVal dflt As Boolean) As Boolean
     Dim v As Variant
     v = ProfileGet(p, path)
@@ -409,6 +487,7 @@ End Sub
 Public Function ProfileFromSpec(ByVal spec As Object) As Object
     Dim p As Object, presets As Object, group As Variant, choice As String
     Set p = SpecBaseProfile(spec)
+    If SpecRepoPractice(spec) Then ApplyRepoPractice p           ' under the presets and the overrides
     Set presets = LoadJsonResource("presets")
     If Not presets Is Nothing And spec.Exists("presets") Then
         For Each group In spec("presets").Keys
@@ -529,6 +608,7 @@ Public Function SaveCustomProfile(ByVal displayName As String, ByVal specJson As
     p("name") = displayName
     If p.Exists("nameEn") Then p.Remove "nameEn"                ' the base profile's English name
     If p.Exists("practice") Then p.Remove "practice"            ' measured for the campus profile, not this one
+    If p.Exists("repoPractice") Then p.Remove "repoPractice"    ' (a chosen practice is already in the values)
     ' stored in the profile file as data (shown by the setup form), in both interface languages
     p("source") = "Profil buatan pengguna (" & Format$(Date, "yyyy-mm-dd") & ")"
     p("sourceEn") = "User-made profile (" & Format$(Date, "yyyy-mm-dd") & ")"
@@ -687,10 +767,12 @@ Public Function LabelId(ByVal text As String) As String
     LabelId = Trim$(Split(text & " - ", " - ")(0))
 End Function
 
-Private Function NewSpec(ByVal base As String, ByVal presets As Object, ByVal ov As Object) As Object
+Private Function NewSpec(ByVal base As String, ByVal presets As Object, ByVal ov As Object, _
+                         Optional ByVal practice As Boolean = False) As Object
     Dim spec As Object
     Set spec = CreateObject("Scripting.Dictionary")
     spec("base") = base
+    If practice Then spec("repoPractice") = True
     If presets Is Nothing Then Set presets = CreateObject("Scripting.Dictionary")
     If ov Is Nothing Then Set ov = CreateObject("Scripting.Dictionary")
     Set spec("presets") = presets
@@ -699,9 +781,10 @@ Private Function NewSpec(ByVal base As String, ByVal presets As Object, ByVal ov
 End Function
 
 ' Text-box values the Setup dialog shows for a base profile plus the chosen presets.
-Public Function SetupFieldValues(ByVal base As String, ByVal presets As Object) As Object
+Public Function SetupFieldValues(ByVal base As String, ByVal presets As Object, _
+                                 Optional ByVal practice As Boolean = False) As Object
     Dim p As Object, d As Object
-    Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing))
+    Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing, practice))
     Set d = CreateObject("Scripting.Dictionary")
     d("font") = PStr(p, "body.font", "Times New Roman")
     d("size") = CStr(PNum(p, "body.size", 12))
@@ -716,8 +799,9 @@ End Function
 ' The spec the Setup dialog applies. presets holds only the groups the user picked (not "ikuti
 ' profil"); a field becomes an override only when it differs from base+presets. Overrides the
 ' dialog does not show (e.g. chapterNumber from Ubah Format Bab) are kept while the base stays (M8).
+' practice = "Ikuti praktik repositori" ticked: stored as "repoPractice": true, fields compared with it.
 Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVal presets As Object, _
-                               ByVal vals As Object) As Object
+                               ByVal vals As Object, Optional ByVal practice As Boolean = False) As Object
     Dim old As Object, ov As Object, p As Object, path As Variant, s As String, i As Long
     Set old = GetDocSpec(doc)
     If CStr(old("base")) = base Then
@@ -732,7 +816,8 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
     Next i
     RemovePath ov, "footnote.restart"                     ' the dialog owns the footnote numbering choice
     If presets.Exists("numbering") Then RemovePath ov, "numbering.chapterNumber"
-    Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing))
+    If practice Then practice = Not RepoPracticeValues(ResolveFormatProfile(base)) Is Nothing
+    Set p = ProfileFromSpec(NewSpec(base, CloneObj(presets), Nothing, practice))
     s = Trim$(CStr(vals("font")))
     If Len(s) > 0 And s <> PStr(p, "body.font", "Times New Roman") Then SetPath ov, "body.font", s
     s = Trim$(CStr(vals("size")))
@@ -761,7 +846,7 @@ Public Function BuildSetupSpec(ByVal doc As Document, ByVal base As String, ByVa
     If s = "continuous" Or s = "perChapter" Then
         If s <> PStr(p, "footnote.restart", "continuous") Then SetPath ov, "footnote.restart", s
     End If
-    Set BuildSetupSpec = NewSpec(base, CloneObj(presets), ov)
+    Set BuildSetupSpec = NewSpec(base, CloneObj(presets), ov, practice)
     DropStaleNumberFormats doc, BuildSetupSpec, ov
 End Function
 
@@ -785,11 +870,11 @@ Private Sub DropStaleNumberFormats(ByVal doc As Document, ByVal spec As Object, 
 End Sub
 
 ' Test hook: the spec Setup Dokumen builds when the user picks profileId and touches nothing else.
-Public Function SK_SetupSpecFor(ByVal profileId As String) As String
+Public Function SK_SetupSpecFor(ByVal profileId As String, Optional ByVal practice As Boolean = False) As String
     Dim presets As Object
     Set presets = CreateObject("Scripting.Dictionary")
-    SK_SetupSpecFor = JsonConverter.ConvertToJson( _
-        BuildSetupSpec(ActiveDocument, profileId, presets, SetupFieldValues(profileId, presets)))
+    SK_SetupSpecFor = JsonConverter.ConvertToJson(BuildSetupSpec(ActiveDocument, profileId, presets, _
+        SetupFieldValues(profileId, presets, practice), practice))
 End Function
 
 ' B2: the "Subjudul tebal" choice a document spec holds. BuildSetupSpec writes headings.2-6.bold only

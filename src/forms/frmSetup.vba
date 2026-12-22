@@ -67,7 +67,7 @@ Private Sub LoadFields(ByVal allFields As Boolean)
     If Len(ComboId(cboProfile)) = 0 Then Exit Sub
     wasLoading = mLoading
     mLoading = True
-    Set f = SetupFieldValues(ComboId(cboProfile), ChosenPresets())
+    Set f = SetupFieldValues(ComboId(cboProfile), ChosenPresets(), ChosenPractice())
     If allFields Then
         txtFont.Text = f("font")
         txtSize.Text = f("size")
@@ -94,6 +94,45 @@ Private Sub UpdateSource()
     practice = PracticeLine(prof)
     If Len(practice) > 0 Then lblSource.Caption = lblSource.Caption & vbCr & practice
     If id <> "umum" Then lblSource.Caption = lblSource.Caption & vbCr & T("form.frmSetup.sourceNote")
+    UpdateRepoPractice prof
+End Sub
+
+' "Ikuti praktik repositori": shown only for a profile with measured repository values (repoPractice);
+' the rows below move up when it is hidden, so the form has no empty band.
+Private Sub UpdateRepoPractice(ByVal prof As Object)
+    Dim wasLoading As Boolean, y As Single
+    wasLoading = mLoading
+    mLoading = True
+    If RepoPracticeValues(prof) Is Nothing Then
+        chkRepoPractice.Value = False
+        chkRepoPractice.Visible = False
+        lblRepoHint.Visible = False
+        y = chkRepoPractice.Top
+    Else
+        chkRepoPractice.Caption = RepoPracticeCaption(prof)
+        chkRepoPractice.Visible = True
+        lblRepoHint.AutoSize = False
+        lblRepoHint.Width = lblSource.Left + lblSource.Width - lblRepoHint.Left
+        lblRepoHint.Caption = RepoPracticeHint(prof)
+        lblRepoHint.AutoSize = True                        ' word-wrapped: grows downwards to fit
+        lblRepoHint.Visible = True
+        y = lblRepoHint.Top + lblRepoHint.Height + 4
+    End If
+    mLoading = wasLoading
+    lblSource.Top = y
+    btnSaveProfile.Top = lblSource.Top + lblSource.Height + 3
+    btnApply.Top = btnSaveProfile.Top
+    btnCancel.Top = btnSaveProfile.Top
+    Me.Height = btnSaveProfile.Top + 58
+End Sub
+
+Private Function ChosenPractice() As Boolean
+    ChosenPractice = chkRepoPractice.Visible And chkRepoPractice.Value
+End Function
+
+Private Sub chkRepoPractice_Click()
+    If mLoading Then Exit Sub
+    LoadFields True
 End Sub
 
 ' Mode Tugas (owner round 4): the "Pedoman" list shows the profiles of the chosen document type only.
@@ -181,6 +220,9 @@ Private Sub UserForm_Initialize()
     txtChapterLabel.Text = PStr(p, "numbering.chapterLabel", "BAB")
     mLoading = False
     UpdateSource
+    mLoading = True
+    chkRepoPractice.Value = chkRepoPractice.Visible And SpecRepoPractice(spec)   ' the setup in force
+    mLoading = False
 End Sub
 
 Private Sub cboKind_Change()
@@ -205,7 +247,7 @@ End Sub
 
 Private Function BuildSpecJson() As String
     BuildSpecJson = JsonConverter.ConvertToJson( _
-        BuildSetupSpec(ActiveDocument, ComboId(cboProfile), ChosenPresets(), FieldValues()))
+        BuildSetupSpec(ActiveDocument, ComboId(cboProfile), ChosenPresets(), FieldValues(), ChosenPractice()))
 End Function
 
 Public Sub btnApply_Click()
