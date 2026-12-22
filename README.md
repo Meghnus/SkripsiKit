@@ -1,9 +1,12 @@
-# SkripsiKit
-
-[![Unduh](https://img.shields.io/github/v/release/Meghnus/SkripsiKit?label=unduh&color=fcbd1d)](https://github.com/Meghnus/SkripsiKit/releases/latest)
-[![Diunduh](https://img.shields.io/github/downloads/Meghnus/SkripsiKit/total?label=diunduh&color=142c52)](https://github.com/Meghnus/SkripsiKit/releases)
-
-<a href="https://trakteer.id/artabangun" target="_blank"><img src="https://edge-cdn.trakteer.id/images/embed/trbtn-red-5.png" height="40" alt="Dukung Saya di Trakteer"></a>
+<div align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/png/symbol-dark-128.png">
+    <img src="assets/brand/png/symbol-128.png" width="96" height="96" alt="Logo SkripsiKit">
+  </picture>
+  <h1>SkripsiKit</h1>
+  <a href="https://github.com/Meghnus/SkripsiKit/releases/latest"><img src="https://img.shields.io/github/v/release/Meghnus/SkripsiKit?label=unduh&color=fcbd1d" alt="Unduh"></a>
+  <a href="https://github.com/Meghnus/SkripsiKit/releases"><img src="https://img.shields.io/github/downloads/Meghnus/SkripsiKit/total?label=diunduh&color=142c52" alt="Diunduh"></a>
+</div>
 
 Add-in Microsoft Word (`.dotm`, makro VBA) untuk merapikan skripsi, tesis, makalah, dan proposal menurut
 pedoman kampus di Indonesia, sekaligus memeriksa ejaan menurut EYD Edisi V. Hasilnya dokumen Word biasa:
@@ -11,6 +14,8 @@ formatnya tetap ada walau SkripsiKit dihapus.
 
 SkripsiKit is a Microsoft Word add-in that formats Indonesian theses, papers and proposals to campus
 guidelines and checks spelling against EYD Edisi V. Source-available, free for noncommercial use.
+
+<a href="https://trakteer.id/artabangun" target="_blank"><img src="https://edge-cdn.trakteer.id/images/embed/trbtn-red-5.png" height="40" alt="Dukung Saya di Trakteer"></a>
 
 ## Fitur
 
