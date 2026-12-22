@@ -25,11 +25,11 @@
    [{"text": "Skripsi yang berjudul \"[Judul Skripsi]\" telah diajukan dalam sidang munaqasyah Fakultas Syariah dan Hukum Program Studi [Program Studi] Universitas Islam Negeri Syarif Hidayatullah Jakarta pada [Tanggal Ujian]. Skripsi ini telah diterima sebagai salah satu syarat untuk memperoleh gelar Sarjana Program Strata Satu (S-1) pada Program Studi [Program Studi].", "align": "justify"}],
    {"table": [["", "Jakarta, [Tanggal]\nMengesahkan\nDekan,\n\n[Nama Dekan]\nNIP. [NIP]"]], "widths": [55, 45], "align": "left"},
    [{"text": "Panitia Ujian Munaqasyah", "bold": true, "caps": true}],
-   {"table": [["1. Ketua", ": [Nama Ketua Penguji]\n  NIP. [NIP]", "(........................)"],
-     ["2. Sekretaris", ": [Nama Sekretaris]\n  NIP. [NIP]", "(........................)"],
-     ["3. Pembimbing", ": [Nama Pembimbing]\n  NIP. [NIP]", "(........................)"],
-     ["4. Penguji I", ": [Nama Penguji I]\n  NIP. [NIP]", "(........................)"],
-     ["5. Penguji II", ": [Nama Penguji II]\n  NIP. [NIP]", "(........................)"]], "widths": [24, 46, 30], "align": "left", "rowHeight": 1.1}
+   {"table": [["1. Ketua", "[Nama Ketua Penguji]\nNIP. [NIP]", "(........................)"],
+     ["2. Sekretaris", "[Nama Sekretaris]\nNIP. [NIP]", "(........................)"],
+     ["3. Pembimbing", "[Nama Pembimbing]\nNIP. [NIP]", "(........................)"],
+     ["4. Penguji I", "[Nama Penguji I]\nNIP. [NIP]", "(........................)"],
+     ["5. Penguji II", "[Nama Penguji II]\nNIP. [NIP]", "(........................)"]], "widths": [24, 46, 30], "align": "left", "rowHeight": 1.1}
   ]
  }
 }

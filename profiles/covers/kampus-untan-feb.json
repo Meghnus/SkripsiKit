@@ -37,7 +37,7 @@
      ["Pembimbing", "[Nama Pembimbing I]", "", ""],
      ["Pembimbing", "[Nama Pembimbing II]", "", ""],
      ["Penguji", "[Nama Penguji I]", "", ""],
-     ["Penguji", "[Nama Penguji II]", "", ""]], "widths": [24, 38, 18, 20], "align": "left", "border": true, "header": true, "rowHeight": 0.8, "gap": 0},
+     ["Penguji", "[Nama Penguji II]", "", ""]], "widths": [24, 34, 22, 20], "align": "left", "border": true, "header": true, "rowHeight": 0.8, "gap": 0},
    ["Pontianak, [Tanggal]"],
    ["Mengetahui",
     "Ketua Program Studi [Program Studi]",

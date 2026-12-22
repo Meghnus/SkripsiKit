@@ -31,7 +31,7 @@
    [{"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
     {"text": "[NIM]", "bold": true}],
    ["Telah dipertahankan di depan Tim Penguji",
-    "Pada [Tanggal Ujian] dan Dinyatakan Lulus Oleh Tim Penguji yang Terdiri Dari:"],
+    "Pada [Tanggal Ujian] dan Dinyatakan Lulus Oleh Tim Penguji yang Terdiri Dari"],
    ["This Minor Thesis Was Defended in The Comprehensive Examination Session",
     "on [Tanggal Ujian] and Approved by a Team of Examiners Consisting of:"],
    [{"text": "Dekan", "bold": true},

@@ -29,13 +29,13 @@
    {"fields": [["Hari", "[Hari]"],
      ["Tanggal", "[Tanggal Ujian]"],
      ["Tempat", "Fakultas [Fakultas] Universitas Jember"]], "gap": 0},
-   {"table": [["Pembimbing", "Tanda Tangan"],
-     ["1. Pembimbing Utama\n    Nama : [Nama Pembimbing I]\n    NIP : [NIP]", "(........................)"],
-     ["2. Pembimbing Anggota\n    Nama : [Nama Pembimbing II]\n    NIP : [NIP]", "(........................)"]], "widths": [68, 32], "align": "left", "rowHeight": 0.6},
-   {"table": [["Penguji", ""],
-     ["1. Penguji Utama\n    Nama : [Nama Penguji I]\n    NIP : [NIP]", "(........................)"],
-     ["2. Penguji Anggota 1\n    Nama : [Nama Penguji II]\n    NIP : [NIP]", "(........................)"],
-     ["3. Penguji Anggota 2\n    Nama : [Nama Penguji III]\n    NIP : [NIP]", "(........................)"]], "widths": [68, 32], "align": "left", "rowHeight": 0.6}
+   {"table": [["", "Pembimbing", "Tanda Tangan"],
+     ["1.", "Pembimbing Utama\nNama: [Nama Pembimbing I]\nNIP: [NIP]", "(........................)"],
+     ["2.", "Pembimbing Anggota\nNama: [Nama Pembimbing II]\nNIP: [NIP]", "(........................)"]], "widths": [6, 60, 34], "align": "left", "rowHeight": 0.6},
+   {"table": [["", "Penguji", ""],
+     ["1.", "Penguji Utama\nNama: [Nama Penguji I]\nNIP: [NIP]", "(........................)"],
+     ["2.", "Penguji Anggota 1\nNama: [Nama Penguji II]\nNIP: [NIP]", "(........................)"],
+     ["3.", "Penguji Anggota 2\nNama: [Nama Penguji III]\nNIP: [NIP]", "(........................)"]], "widths": [6, 60, 34], "align": "left", "rowHeight": 0.6}
   ]
  }
 }

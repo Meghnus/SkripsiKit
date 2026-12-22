@@ -164,7 +164,12 @@ End Function
 
 ' An empty paragraph at the very start of doc, before what is there.
 Private Function NewFirstPara(ByVal doc As Document) As Paragraph
-    If doc.Range(0, 0).Information(wdWithInTable) Then doc.Tables(1).Split 1 Else doc.Range(0, 0).InsertBefore vbCr
+    If doc.Range(0, 0).Information(wdWithInTable) Then
+        doc.Range(0, 0).Select
+        Selection.SplitTable                               ' in the first row: a paragraph above the table
+    Else
+        doc.Range(0, 0).InsertBefore vbCr
+    End If
     Set NewFirstPara = doc.Range(0, 0).Paragraphs(1)
     NewFirstPara.Range.ListFormat.RemoveNumbers
     NewFirstPara.Style = doc.Styles(wdStyleNormal)

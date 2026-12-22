@@ -119,16 +119,19 @@ def bottom(doc, pos):
 def test_every_campus_fills_one_page_each(word, new_doc, pid):
     doc = new_doc()
     setup(word, pid)
-    assert word.Run("SK_InsertOutlineParts", "skripsi", BOTH + "")
+    assert word.Run("SK_InsertOutlineParts", "skripsi", BOTH)
+    msg = word.Run("SK_LastMessage")
+    own = [n for k, n in (("cover", "Sampul"), ("approval", "Lembar Pengesahan")) if k in DATA[pid]]
+    assert " dan ".join(own) + " mengikuti pedoman " in msg and ("bentuk umum" in msg) == (len(own) < 2)
     if "cover" in DATA[pid]:
         cover = doc.Bookmarks("SK_SAMPUL").Range
-        assert (page_of(doc, cover.Start), page_of(doc, cover.End)) == (1, 1)
-        assert page_of(doc, cover.End + 1) in (1, 2)
-        assert bottom(doc, cover.End) < 110                                 # spread down to the foot of the page
+        last = cover.End - 2                                                # inside the last line or cell
+        assert (page_of(doc, cover.Start), page_of(doc, last)) == (1, 1)
+        assert bottom(doc, last) < 110                                 # spread down to the foot of the page
         if "approval" in DATA[pid]:
             assert cover.Text.count("\r\r") == 0
     if "approval" in DATA[pid]:
-        start = doc.Bookmarks("SK_SAMPUL").Range.End + 1 
+        start = doc.Bookmarks("SK_SAMPUL").Range.End + 1
         while page_of(doc, start) == 1:
             start = doc.Range(start, start).Paragraphs(1).Range.End
         assert page_of(doc, start) == 2 and page_of(doc, doc.Content.End - 1) == 2
@@ -251,6 +254,40 @@ def test_whole_outline_with_numbers_and_toc(word, new_doc):
     setup(word, "kampus-trisakti-feb")
     run(word, "fields.update")
     assert doc.ComputeStatistics(2) == pages
+
+
+def test_title_size_does_not_reach_the_toc(word, new_doc):
+    doc = new_doc()
+    setup(word, "kampus-unri-feb")                                          # page title 14 pt, others 12
+    assert word.Run("SK_InsertOutline", "skripsi", True)
+    assert find(doc, "LEMBAR PENGESAHAN SKRIPSI").Font.Size == 14
+    toc = doc.TablesOfContents(1).Range
+    assert "LEMBAR PENGESAHAN SKRIPSI" in toc.Text and toc.Font.Size == 12
+
+
+def test_cover_before_a_page_number_mark(word, new_doc):
+    """Numbers set with "Nomor dari halaman ini" on page 1: they stay with that page, the cover has none."""
+    doc = old_thesis(word, new_doc, "kampus-ui")
+    doc.Content.InsertAfter("\r\x0cHalaman dua.")
+    word.Run("SK_SetTestAnswer", False)                                     # page 1 is no cover
+    try:
+        assert word.Run("SK_SetPageNumberFrom", 1, "lowerRoman", "bottomCenter") == 1
+    finally:
+        word.Run("SK_SetTestAnswer", True)
+    assert word.Run("SK_InsertOutlineParts", "skripsi", COVER)
+    assert doc.Sections(1).Footers(1).Range.Fields.Count == 0
+    assert doc.Sections(2).Footers(1).Range.Fields.Count == 1
+    assert find(doc, "BAB LAMA").Information(3) == 2
+    assert word.Run("SK_PageMarks") == "2|lowerRoman|bottomCenter"
+
+
+def test_cover_before_a_table_at_the_document_start(word, new_doc):
+    doc = new_doc(["", "Teks."])
+    setup(word, "kampus-uny")
+    doc.Tables.Add(doc.Range(0, 0), 1, 2).Cell(1, 1).Range.Text = "sel lama"
+    assert word.Run("SK_InsertOutlineParts", "skripsi", COVER)
+    assert doc.Content.Text.startswith("[JUDUL SKRIPSI]\r")
+    assert find(doc, "sel lama").Information(3) == 2 and doc.Tables.Count == 1
 
 
 def test_eyd_check_stays_quiet_on_the_inserted_pages(word, new_doc, eyd):

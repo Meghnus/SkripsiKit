@@ -126,6 +126,15 @@ def numbering(p: dict) -> list[str]:
     return [chapter] + (["A.", "1.", "a."] if n["preset"] == "huruf" else ["1.1", "1.1.1", "1.1.1.1"])
 
 
+def front_pages(pid: str) -> list[tuple[str, str]]:
+    """Whether Kerangka Dokumen has the campus's own cover and approval page (profiles/covers)."""
+    path = ROOT / "profiles" / "covers" / f"{pid}.json"
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    return [(label, "sesuai pedoman ini, lewat tombol Kerangka" if key in data
+             else "bentuk umum (contoh lengkapnya belum ditemukan di pedoman)")
+            for key, label in (("cover", "Sampul"), ("approval", "Lembar pengesahan"))]
+
+
 def rows(p: dict) -> list[tuple[str, list[tuple[str, str]]]]:
     pg, m, b, h, c = p["page"], p["page"]["margin"], p["body"], p["headings"], p["captions"]
     fn, bib, q, pn = p["footnote"], p["bibliography"], p["blockQuote"], p["pageNumbers"]
@@ -167,6 +176,7 @@ def rows(p: dict) -> list[tuple[str, list[tuple[str, str]]]]:
                              if fn["restart"] == "perChapter" else "berlanjut sampai akhir")),
             ("Daftar pustaka", f"baris kedua menjorok {num(bib['hanging'])} cm, spasi {num(bib['lineSpacing'])}, "
                                f"jarak antarsumber {num(bib['spaceAfter'])} pt")]),
+        ("Sampul dan lembar pengesahan", front_pages(p["id"])),
     ]
 
 

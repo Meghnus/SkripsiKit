@@ -12,7 +12,8 @@ Option Explicit
 '   {fields: [[label, value], ...], indent (cm)}                  "Nama : ..." lines, colons aligned
 '   {table: [[cell, ...], ...], widths (%), align, border, header, rowHeight (cm), bold}
 '                   a cell holds lines separated by \n, an empty one = room to sign
-' Any block: gap = its share of the free height (1). What a page does not state stays with SK Subjudul.
+' Any block: gap = its share of the free height (1). What a page does not state stays with SK Subjudul
+' (cover) or SK Isi 1 (approval page: sentences, so Periksa EYD reads them as text, not as titles).
 ' "{a/b}" in a text = a in a skripsi, b in a proposal skripsi.
 
 Private Const SIGN_ROOM As Single = 50           ' points kept free above a name for the signature
@@ -20,6 +21,8 @@ Private Const SIGN_MIN As Single = 26            ' ... on a page that is short o
 Private Const GAP_MIN As Single = 6              ' between two blocks
 Private Const APPROVAL_GAP_MAX As Single = 30    ' an approval page is not stretched to the foot of the page
 Private Const FIELD_GAP As Single = 8            ' colon to value
+Private Const LIST_PADDING As Single = 5         ' below each row of an examiner list
+Private Const ROW_GAP As Single = 10             ' above a table row that follows signatures
 
 ' Part "cover" / "approval" of a campus profile, Nothing when its guideline does not give one.
 Public Function CampusPage(ByVal profileId As String, ByVal part As String) As Object
@@ -87,7 +90,7 @@ Public Sub InsertCampusPage(ByVal doc As Document, ByVal para As Paragraph, ByVa
     p0 = para.Range.Start
     doc.Range(p0, p0).InsertBefore txt
     Set all = doc.Range(p0, p0 + Len(txt))
-    FormatPage all, pg, doc.Styles(ST_SUBTITLE)
+    If startsPage Then FormatPage all, pg, doc.Styles(ST_BODY_PREFIX & 1) Else FormatPage all, pg, doc.Styles(ST_SUBTITLE)
 
     ' 2. what single lines, field lists and tables add to that (tables last: they move the offsets)
     For Each rec In recs
@@ -145,6 +148,8 @@ Private Sub FormatPage(ByVal r As Range, ByVal pg As Object, ByVal st As Style)
     With r.ParagraphFormat
         .SpaceBefore = 0
         .SpaceAfter = 0
+        .LeftIndent = 0
+        .FirstLineIndent = 0
         .Alignment = AlignOf(PStr(pg, "align", "center"))
     End With
     SetLineSpacing r.ParagraphFormat, PNum(pg, "lineSpacing", 1)
@@ -184,7 +189,8 @@ Private Sub FormatFields(ByVal r As Range, ByVal b As Object)
     Dim row As Variant, w As Single, x As Single, indent As Single
     For Each row In b("fields")
         x = TextWidth(CStr(row(1)), r.Font.Size)
-        If x > w Then w = x
+        If UCase$(row(1)) = row(1) Then x = 1.3 * x
+        If x + 3 > w Then w = x + 3
     Next row
     indent = CmToPt(PNum(b, "indent", 0))
     FormatFont r, b
@@ -230,6 +236,7 @@ End Function
 Private Function FillTable(ByVal r As Range, ByVal b As Object, ByVal rows As Collection, ByVal signs As Collection) As Long
     Dim t As Table, i As Long, c As Long, k As Long, n As Long, cols As Long, parts() As String, cellText As String
     Dim row As Variant, isSign As Boolean, rowSigns As Boolean, border As Boolean, at As Collection, v As Variant
+    Dim afterSign As Boolean
     cols = UBound(rows(1))
     border = PBool(b, "border", False)
     If cols = 1 Then Err.Raise 5, "FillTable", "one column"
@@ -248,6 +255,7 @@ Private Function FillTable(ByVal r As Range, ByVal b As Object, ByVal rows As Co
         t.rows.HeightRule = wdRowHeightAtLeast
         t.rows.Height = CmToPt(b("rowHeight"))
         t.Range.Cells.VerticalAlignment = wdCellAlignVerticalCenter
+        If Not border Then t.BottomPadding = LIST_PADDING
     End If
     For c = 1 To cols
         t.Columns(c).PreferredWidthType = wdPreferredWidthPercent
@@ -255,6 +263,7 @@ Private Function FillTable(ByVal r As Range, ByVal b As Object, ByVal rows As Co
     Next c
     For Each row In rows
         i = i + 1
+        afterSign = rowSigns
         rowSigns = False
         For c = 1 To cols
             If Len(row(c)) > 0 Then
@@ -275,6 +284,11 @@ Private Function FillTable(ByVal r As Range, ByVal b As Object, ByVal rows As Co
                 Next k
                 With t.Cell(i, c).Range
                     .Text = cellText
+                    If afterSign Then .Paragraphs(1).Format.SpaceBefore = ROW_GAP
+                    ' beside a cell of several lines a number or a role stands at its first line
+                    If Not border And (InStr(row(c), vbLf) > 0 Or (c = 1 And InStr(Join(row, ""), vbLf) > 0)) Then
+                        .Cells.VerticalAlignment = wdCellAlignVerticalTop
+                    End If
                     If IsObject(ProfileGet(b, "align")) Then .ParagraphFormat.Alignment = AlignOf(b("align")(c))
                     For Each v In at
                         signs.Add .Paragraphs(v).Range
@@ -314,7 +328,6 @@ Private Sub FitPage(ByVal doc As Document, ByVal para As Paragraph, ByVal p0 As 
     End With
     para.Reset
     free = free - 1.2 * para.Range.ParagraphFormat.LineSpacing      ' para may have to stay on this page
-    If y < 0 Then free = GAP_MIN * total                 ' a view without pages (Draft): no position to read
 
     room = SIGN_ROOM
     need = GAP_MIN * total - free

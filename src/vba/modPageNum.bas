@@ -690,10 +690,16 @@ End Sub
 ' A cover was inserted before the text of a document: para, the first paragraph after it, opens a section of
 ' its own that keeps the headers and page numbers the document had; the cover shows no number.
 Public Sub SplitCoverSection(ByVal doc As Document, ByVal para As Paragraph)
+    Dim marks As Collection, m As Variant, s As Long
     EnsureSectionStart doc, para
     UnlinkSection doc.Sections(2)
     ClearSectionNumbers doc.Sections(1)
-    If PageMarks(doc).Count > 0 Then RecomputePageNumbers doc, True
+    Set marks = ReadMarks(doc)
+    s = doc.Sections(2).Range.Start
+    For Each m In marks
+        If m(2) = 1 Then doc.Bookmarks.Add m(0), doc.Range(s, s)     ' page 1's mark moves on with its page
+    Next m
+    If marks.Count > 0 Then RecomputePageNumbers doc, True
     SyncFootnoteNumbers doc
 End Sub
 
@@ -1298,7 +1304,7 @@ Private Function PageOpener(ByVal para As Paragraph) As Paragraph
     If para.Format.PageBreakBefore Then Exit Function
     Set q = para.Previous
     Do While Not q Is Nothing And i < 4
-        If ParaStyleName(q) <> ST_SUBTITLE Then Exit Function
+        If ParaStyleName(q) <> ST_BODY_PREFIX & 1 Then Exit Function
         If q.Format.PageBreakBefore Then Set PageOpener = q: Exit Function
         Set q = q.Previous
         i = i + 1

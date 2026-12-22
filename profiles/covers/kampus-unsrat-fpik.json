@@ -26,7 +26,7 @@
      ["NIM", "[NIM]"],
      ["Judul Skripsi", "[Judul Skripsi]"],
      ["Tanggal ujian", "[Tanggal Ujian]"]], "indent": 1, "gap": 0},
-   [{"text": "lulus ujian Skripsi, dan Skripsi tersebut telah diperiksa, diperbaiki dan disetujui oleh Komisi Pembimbing.", "align": "justify"}],
+   [{"text": "lulus ujian Skripsi, dan Skripsi tersebut telah diperiksa, diperbaiki, dan disetujui oleh Komisi Pembimbing.", "align": "justify"}],
    ["Menyetujui,",
     "Komisi Pembimbing,"],
    {"table": [["Utama\n\n[Nama Pembimbing I]\nNIP. [NIP]", "Pendamping\n\n[Nama Pembimbing II]\nNIP. [NIP]"]], "align": "center"},
