@@ -346,7 +346,7 @@ def test_setup_and_shortcuts_follow_the_mockup_grid():
     spec = json.loads((ROOT / "src" / "forms" / "frmSetup.json").read_text(encoding="utf-8"))
     tops = sorted({c["top"] for c in spec["controls"] if c["type"] in ("ComboBox", "TextBox")})
     assert {b - a for a, b in zip(tops, tops[1:])} <= {24, 50}           # 24 pt rows, sections in between
-    assert {c["width"] for c in spec["controls"] if c["name"].startswith("lbl") and c["name"] != "lblSource"} == {114}
+    assert {c["width"] for c in spec["controls"] if c["name"].startswith("lbl") and c["name"] not in ("lblSource", "lblRepoHint")} == {114}
 
 
 def test_window_chrome_follows_the_theme(theme):

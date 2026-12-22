@@ -100,7 +100,7 @@ End Sub
 ' "Ikuti praktik repositori": shown only for a profile with measured repository values (repoPractice);
 ' the rows below move up when it is hidden, so the form has no empty band.
 Private Sub UpdateRepoPractice(ByVal prof As Object)
-    Dim wasLoading As Boolean, y As Single
+    Dim wasLoading As Boolean, y As Single, below As Single
     wasLoading = mLoading
     mLoading = True
     If RepoPracticeValues(prof) Is Nothing Then
@@ -119,11 +119,13 @@ Private Sub UpdateRepoPractice(ByVal prof As Object)
         y = lblRepoHint.Top + lblRepoHint.Height + 4
     End If
     mLoading = wasLoading
+    below = Me.Height - btnSaveProfile.Top                 ' buttons, bottom padding and window chrome
     lblSource.Top = y
     btnSaveProfile.Top = lblSource.Top + lblSource.Height + 3
     btnApply.Top = btnSaveProfile.Top
     btnCancel.Top = btnSaveProfile.Top
-    Me.Height = btnSaveProfile.Top + 58
+    Me.Height = btnSaveProfile.Top + below
+    ThemeRefit Me                                          ' the flat button faces and bar follow (modTheme)
 End Sub
 
 Private Function ChosenPractice() As Boolean

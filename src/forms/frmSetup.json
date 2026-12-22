@@ -1,4 +1,4 @@
-{ "name": "frmSetup", "caption": "Setup Dokumen SkripsiKit", "width": 460, "height": 612,
+{ "name": "frmSetup", "caption": "Setup Dokumen SkripsiKit", "width": 460, "height": 562,
   "controls": [
     {"type": "Label", "name": "secDoc", "left": 12, "top": 9, "width": 428, "height": 16, "props": {"Caption": "Dokumen", "Tag": "section"}},
     {"type": "Label", "name": "lblKind", "left": 12, "top": 33, "width": 114, "height": 15, "props": {"Caption": "Jenis dokumen"}},
@@ -36,9 +36,9 @@
     {"type": "TextBox", "name": "txtHeadSize", "left": 132, "top": 421, "width": 48, "height": 18, "props": {}},
     {"type": "Label", "name": "lblHeadBold", "left": 204, "top": 423, "width": 114, "height": 15, "props": {"Caption": "Subjudul tebal"}},
     {"type": "ComboBox", "name": "cboHeadBold", "left": 324, "top": 421, "width": 116, "height": 18, "props": {"Style": 2}},
-    {"type": "CheckBox", "name": "chkRepoPractice", "left": 12, "top": 449, "width": 428, "height": 18, "props": {}},
-    {"type": "Label", "name": "lblRepoHint", "left": 30, "top": 469, "width": 410, "height": 26, "props": {"WordWrap": true, "Tag": "note"}},
-    {"type": "Label", "name": "lblSource", "left": 12, "top": 499, "width": 428, "height": 52, "props": {"WordWrap": true, "Tag": "note"}},
-    {"type": "CommandButton", "name": "btnSaveProfile", "left": 12, "top": 554, "width": 150, "height": 21, "props": {"Caption": "Simpan sebagai Profil Saya"}},
-    {"type": "CommandButton", "name": "btnApply", "left": 284, "top": 554, "width": 75, "height": 21, "props": {"Caption": "Terapkan", "Default": true}},
-    {"type": "CommandButton", "name": "btnCancel", "left": 365, "top": 554, "width": 75, "height": 21, "props": {"Caption": "Batal", "Cancel": true}} ] }
+    {"type": "CheckBox", "name": "chkRepoPractice", "left": 12, "top": 449, "width": 428, "height": 18, "props": {"Visible": false}},
+    {"type": "Label", "name": "lblRepoHint", "left": 30, "top": 469, "width": 410, "height": 22, "props": {"WordWrap": true, "Tag": "note", "Visible": false}},
+    {"type": "Label", "name": "lblSource", "left": 12, "top": 449, "width": 428, "height": 52, "props": {"WordWrap": true, "Tag": "note"}},
+    {"type": "CommandButton", "name": "btnSaveProfile", "left": 12, "top": 504, "width": 150, "height": 21, "props": {"Caption": "Simpan sebagai Profil Saya"}},
+    {"type": "CommandButton", "name": "btnApply", "left": 284, "top": 504, "width": 75, "height": 21, "props": {"Caption": "Terapkan", "Default": true}},
+    {"type": "CommandButton", "name": "btnCancel", "left": 365, "top": 504, "width": 75, "height": 21, "props": {"Caption": "Batal", "Cancel": true}} ] }
