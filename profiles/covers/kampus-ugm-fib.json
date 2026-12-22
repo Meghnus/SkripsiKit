@@ -1,0 +1,36 @@
+{
+ "id": "kampus-ugm-fib",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 5.5, "width": 5.5, "source": "hlm 4 (PDF 13)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["[Logo Universitas]"],
+   ["[Nama Mahasiswa]",
+    "[NIM]"],
+   [{"text": "Fakultas Ilmu Budaya", "caps": true},
+    {"text": "Universitas Gadjah Mada", "caps": true},
+    {"text": "Yogyakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["oleh",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   ["Skripsi ini telah diuji pada [Tanggal Ujian] dan dinyatakan lulus."],
+   {"table": [["", "\n[Nama Ketua Penguji]\nKetua Penguji"],
+     ["", "\n[Nama Penguji I]\nAnggota Penguji"],
+     ["", "\n[Nama Penguji II]\nAnggota Penguji"]], "widths": [55, 45], "align": "left"},
+   ["Mengetahui,",
+    "Ketua Program Studi",
+    "",
+    "[Nama Ketua Program Studi]"]
+  ]
+ }
+}

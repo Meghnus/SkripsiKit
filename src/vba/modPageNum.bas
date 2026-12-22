@@ -6,6 +6,7 @@ Private Const HF_FIRST As Long = 2
 Private Const HF_EVEN As Long = 3
 Private Const MARK_PREFIX As String = "SK_PN_"       ' page-number marks (see "page-number marks")
 Private Const COVER_VAR As String = "SK_Cover"
+Private Const COVER_MARK As String = "SK_SAMPUL"     ' bookmark on a cover that Kerangka Dokumen inserted
 
 ' ---------- the outer side (two-sided printing) ----------
 '
@@ -611,7 +612,8 @@ End Sub
 '             outsideBottom = the same, always in the footer
 '             none    = (with style none) no number
 ' Document variable SK_Cover: "1" = page 1 is a cover and never shows a number, "0" = it is not,
-' missing = not asked yet. Odd/even headers are a document-wide Word setting: when they are on
+' missing = not asked yet. A cover inserted by Kerangka Dokumen is known by its bookmark SK_SAMPUL instead:
+' undoing the insertion takes the bookmark away too (Word's undo does not cover variables). Odd/even headers are a document-wide Word setting: when they are on
 ' (by the user, the generator or an "outside" mark), even pages get the mirrored position. A profile that
 ' itself asks for the outer side names it where it wants it, so there a fixed position stays fixed.
 '
@@ -665,14 +667,40 @@ Private Function PageOf(ByVal r As Range) As Long
 End Function
 
 Public Function CoverState(ByVal doc As Document) As String
-    CoverState = DocVar(doc, COVER_VAR)
+    If doc.Bookmarks.Exists(COVER_MARK) Then CoverState = "1" Else CoverState = DocVar(doc, COVER_VAR)
 End Function
 
 ' The cover answer also decides the style of a title on page 1: with a cover it is ST_COVER (not in the
 ' Daftar Isi, its page shows no number), without one ST_NONCHAPTER again. The Daftar Isi follows.
 Public Sub SetCover(ByVal doc As Document, ByVal isCover As Boolean)
+    If Not isCover Then DeleteCoverMark doc
     SetDocVar doc, COVER_VAR, IIf(isCover, "1", "0")
     If SyncCoverTitles(doc, isCover) Then RefreshTocs doc
+End Sub
+
+' r = the text of a cover just inserted at the start of doc.
+Public Sub MarkCover(ByVal doc As Document, ByVal r As Range)
+    doc.Bookmarks.Add COVER_MARK, r
+End Sub
+
+Private Sub DeleteCoverMark(ByVal doc As Document)
+    If doc.Bookmarks.Exists(COVER_MARK) Then doc.Bookmarks(COVER_MARK).Delete
+End Sub
+
+' A cover was inserted before the text of a document: para, the first paragraph after it, opens a section of
+' its own that keeps the headers and page numbers the document had; the cover shows no number.
+Public Sub SplitCoverSection(ByVal doc As Document, ByVal para As Paragraph)
+    Dim marks As Collection, m As Variant, s As Long
+    EnsureSectionStart doc, para
+    UnlinkSection doc.Sections(2)
+    ClearSectionNumbers doc.Sections(1)
+    Set marks = ReadMarks(doc)
+    s = doc.Sections(2).Range.Start
+    For Each m In marks
+        If m(2) = 1 Then doc.Bookmarks.Add m(0), doc.Range(s, s)     ' page 1's mark moves on with its page
+    Next m
+    If marks.Count > 0 Then RecomputePageNumbers doc, True
+    SyncFootnoteNumbers doc
 End Sub
 
 ' True when the document has a cover and para starts on page 1.
@@ -764,7 +792,10 @@ Public Sub DeletePageMarks(ByVal doc As Document, Optional ByVal withCover As Bo
     For i = doc.Variables.Count To 1 Step -1
         If IsMarkName(doc.Variables(i).Name) Then doc.Variables(i).Delete
     Next i
-    If withCover Then DeleteDocVar doc, COVER_VAR
+    If withCover Then
+        DeleteDocVar doc, COVER_VAR
+        DeleteCoverMark doc
+    End If
 End Sub
 
 Public Function DeletePageMarkAt(ByVal doc As Document, ByVal pageNo As Long) As Boolean
@@ -1265,6 +1296,21 @@ Private Function ChapterLabel(ByVal para As Paragraph) As String
     ChapterLabel = t
 End Function
 
+' The paragraph that opens the page of title para: para itself, or on an approval page with a letterhead above
+' its title (modCover) the line that has the page break.
+Private Function PageOpener(ByVal para As Paragraph) As Paragraph
+    Dim q As Paragraph, i As Long
+    Set PageOpener = para
+    If para.Format.PageBreakBefore Then Exit Function
+    Set q = para.Previous
+    Do While Not q Is Nothing And i < 4
+        If ParaStyleName(q) <> ST_BODY_PREFIX & 1 Then Exit Function
+        If q.Format.PageBreakBefore Then Set PageOpener = q: Exit Function
+        Set q = q.Previous
+        i = i + 1
+    Loop
+End Function
+
 ' Returns True when the layout was generated, False when the request was rejected (a message was shown).
 ' oddEven: every number is mirrored on even pages. Without it odd/even headers still go on when a position
 ' of the profile is an outer one; the other positions then stay the same on both sides.
@@ -1321,7 +1367,7 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         If Not biblioPara Is Nothing Then EnsureSectionStart doc, biblioPara
     End If
     EnsureStarts doc, chapters
-    EnsureSectionStart doc, startPara
+    EnsureSectionStart doc, PageOpener(startPara)
 
     Set titles = TitleParagraphs(doc)
     Set chapters = ChapterParagraphs(doc)

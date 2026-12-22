@@ -1,0 +1,20 @@
+{
+ "id": "kampus-unair-fst",
+ "cover": {
+  "size": 14,
+  "bold": true,
+  "logo": {"height": 6, "width": 6, "source": "hlm 10"},
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 18, "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM [NIM]"],
+   [{"text": "Program Studi S-1 [Program Studi]", "caps": true},
+    {"text": "Departemen [Departemen]", "caps": true},
+    {"text": "Fakultas Sains dan Teknologi", "caps": true},
+    {"text": "Universitas Airlangga", "caps": true},
+    "[Tahun]"]
+  ]
+ }
+}

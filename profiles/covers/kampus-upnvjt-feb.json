@@ -1,0 +1,45 @@
+{
+ "id": "kampus-upnvjt-feb",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 4.5},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["[Logo Universitas]"],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "[NPM]/FEB/[Kode Program Studi]"],
+   ["Kepada",
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Pembangunan Nasional \"Veteran\"", "caps": true},
+    {"text": "Jawa Timur", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["Disusun Oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": true},
+    {"text": "[NPM]/FEB/[Kode Program Studi]", "bold": true}],
+   ["telah dipertahankan di hadapan",
+    "dan diterima oleh Tim Penguji Skripsi",
+    "Program Studi Akuntansi Fakultas Ekonomi dan Bisnis",
+    "Universitas Pembangunan Nasional \"Veteran\" Jawa Timur",
+    "pada tanggal [Tanggal Ujian]"],
+   {"table": [["Pembimbing:\nPembimbing Utama\n\n[Nama Pembimbing I]", "Tim Penguji:\nKetua\n\n[Nama Ketua Penguji]"],
+     ["Pembimbing Pendamping\n\n[Nama Pembimbing II]", "Sekretaris\n\n[Nama Sekretaris]"],
+     ["", "Anggota\n\n[Nama Penguji I]"]], "widths": [60, 40], "align": "left"},
+   ["Mengetahui",
+    "Dekan Fakultas Ekonomi dan Bisnis",
+    "Universitas Pembangunan Nasional \"Veteran\"",
+    "Jawa Timur",
+    "",
+    "[Nama Dekan]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

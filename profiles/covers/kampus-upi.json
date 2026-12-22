@@ -1,0 +1,42 @@
+{
+ "id": "kampus-upi",
+ "cover": {
+  "bold": false,
+  "logo": {"height": 3.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["diajukan untuk memenuhi sebagian syarat",
+    "untuk memperoleh gelar Sarjana [Gelar]"],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "[Fakultas]", "caps": true},
+    {"text": "Universitas Pendidikan Indonesia", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    {"text": "[Judul Skripsi]", "caps": true}],
+   ["disetujui dan disahkan oleh pembimbing:"],
+   ["Pembimbing I",
+    "",
+    "[Nama Pembimbing I]",
+    "NIP. [NIP]"],
+   ["Pembimbing II",
+    "",
+    "[Nama Pembimbing II]",
+    "NIP. [NIP]"],
+   ["Mengetahui",
+    "Ketua Program Studi [Program Studi]",
+    "",
+    "[Nama Ketua Program Studi]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

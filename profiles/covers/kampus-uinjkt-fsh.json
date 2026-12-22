@@ -1,0 +1,36 @@
+{
+ "id": "kampus-uinjkt-fsh",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 3.5},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["{/Proposal }Skripsi",
+    "Diajukan untuk Memenuhi Salah Satu Syarat",
+    "Memperoleh Gelar Sarjana Hukum (S.H.)"],
+   ["[Logo Universitas]"],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Syariah dan Hukum", "caps": true},
+    {"text": "Universitas Islam Negeri", "caps": true},
+    {"text": "Syarif Hidayatullah Jakarta", "caps": true},
+    "[Tahun Hijriah] H / [Tahun] M"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Panitia Ujian Skripsi", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi yang berjudul \"[Judul Skripsi]\" telah diajukan dalam sidang munaqasyah Fakultas Syariah dan Hukum Program Studi [Program Studi] Universitas Islam Negeri Syarif Hidayatullah Jakarta pada [Tanggal Ujian]. Skripsi ini telah diterima sebagai salah satu syarat untuk memperoleh gelar Sarjana Program Strata Satu (S-1) pada Program Studi [Program Studi].", "align": "justify"}],
+   {"table": [["", "Jakarta, [Tanggal]\nMengesahkan\nDekan,\n\n[Nama Dekan]\nNIP. [NIP]"]], "widths": [55, 45], "align": "left"},
+   [{"text": "Panitia Ujian Munaqasyah", "bold": true, "caps": true}],
+   {"table": [["1. Ketua", "[Nama Ketua Penguji]\nNIP. [NIP]", "(........................)"],
+     ["2. Sekretaris", "[Nama Sekretaris]\nNIP. [NIP]", "(........................)"],
+     ["3. Pembimbing", "[Nama Pembimbing]\nNIP. [NIP]", "(........................)"],
+     ["4. Penguji I", "[Nama Penguji I]\nNIP. [NIP]", "(........................)"],
+     ["5. Penguji II", "[Nama Penguji II]\nNIP. [NIP]", "(........................)"]], "widths": [24, 46, 30], "align": "left", "rowHeight": 1.1}
+  ]
+ }
+}

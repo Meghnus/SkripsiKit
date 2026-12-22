@@ -1,0 +1,41 @@
+{
+ "id": "kampus-unj-fip",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "logo": {"height": 3.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 16, "caps": true}],
+   ["[Logo Universitas]"],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "[Nomor Registrasi]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["Ditulis untuk Memenuhi Sebagian Persyaratan dalam",
+    "Mendapatkan Gelar Sarjana Pendidikan"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Ilmu Pendidikan", "caps": true},
+    {"text": "Universitas Negeri Jakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Persetujuan Pembimbing dan Pengesahan Panitia Ujian/Sidang Skripsi", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Judul", "[Judul Skripsi]"],
+     ["Nama Mahasiswa", "[Nama Mahasiswa]"],
+     ["Nomor Registrasi", "[Nomor Registrasi]"],
+     ["Program Studi", "[Program Studi]"],
+     ["Tanggal Ujian", "[Tanggal Ujian]"]]},
+   {"table": [["Pembimbing I\n\n[Nama Pembimbing I]\nNIP. [NIP]", "Pembimbing II\n\n[Nama Pembimbing II]\nNIP. [NIP]"]], "align": "left"},
+   [{"text": "Panitia Ujian/Sidang Skripsi", "bold": true, "align": "left"}],
+   {"table": [["Nama", "Tanda Tangan", "Tanggal"],
+     ["[Nama Dekan]\n(Penanggung Jawab)", "", ""],
+     ["[Nama Wakil Dekan I]\n(Wakil Penanggung Jawab)", "", ""],
+     ["[Nama Ketua Penguji]\n(Ketua Penguji)", "", ""],
+     ["[Nama Penguji I]\n(Anggota)", "", ""],
+     ["[Nama Penguji II]\n(Anggota)", "", ""]], "widths": [54, 25, 21], "align": "left", "border": true, "header": true, "gap": 0}
+  ]
+ }
+}

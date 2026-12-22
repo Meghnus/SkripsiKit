@@ -1,0 +1,43 @@
+{
+ "id": "kampus-uns-fatisda",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 4.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 12, "caps": true},
+    {"text": "Diajukan untuk memenuhi sebagian persyaratan mendapatkan gelar", "size": 12},
+    {"text": "Strata Satu Program Studi [Program Studi]", "size": 12}],
+   ["[Logo Universitas]"],
+   [{"text": "Disusun oleh:", "size": 12}],
+   [{"text": "[Nama Mahasiswa]", "size": 14, "caps": true},
+    {"text": "NIM [NIM]", "size": 12}],
+   [{"text": "Fakultas Teknologi Informasi dan Sains Data", "caps": true},
+    {"text": "Universitas Sebelas Maret", "caps": true},
+    {"text": "Surakarta", "size": 14, "caps": true},
+    {"text": "[Tahun]", "size": 14}]
+  ]
+ },
+ "approval": {
+  "bold": true,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "caps": true},
+    {"text": "[Judul Skripsi]", "caps": true}],
+   ["Disusun oleh:"],
+   ["[Nama Mahasiswa]",
+    "[NIM]"],
+   ["telah dipertahankan di hadapan Dewan Penguji",
+    "pada tanggal: [Tanggal Ujian]"],
+   ["Susunan Dewan Penguji"],
+   {"table": [["1.", "[Nama Pembimbing I]\nNIP. [NIP]", "(Ketua)", "(........................)"],
+     ["2.", "[Nama Pembimbing II]\nNIP. [NIP]", "(Sekretaris)", "(........................)"],
+     ["3.", "[Nama Penguji Utama]\nNIP. [NIP]", "(Anggota)", "(........................)"],
+     ["4.", "[Nama Penguji Pendamping]\nNIP. [NIP]", "(Anggota)", "(........................)"]], "widths": [5, 45, 18, 32], "align": "left", "rowHeight": 1.1},
+   ["Disahkan Oleh",
+    "Program Studi [Program Studi]",
+    "",
+    "[Nama Ketua Program Studi]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

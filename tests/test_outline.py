@@ -7,7 +7,7 @@ import pytest
 from conftest import ROOT, run
 
 OUTLINES = sorted((ROOT / "profiles" / "outlines").glob("*.json"))
-KINDS = {"coverTitle", "cover", "title", "h1", "h2", "h3", "body", "biblio", "toc"}
+KINDS = {"coverTitle", "cover", "logo", "approval", "title", "h1", "h2", "h3", "body", "biblio", "toc"}
 
 
 def heading_strings(doc, level):
@@ -44,7 +44,7 @@ def test_makalah_outline_in_a_new_document(word, new_doc):
     assert [s for s, _ in heading_strings(doc, 2)][:3] == ["A.", "B.", "C."]
     assert style_texts(doc, "SK Judul Non-Bab") == ["KATA PENGANTAR", "DAFTAR ISI", "DAFTAR PUSTAKA"]
     assert style_texts(doc, "SK Judul Cover") == ["MAKALAH"]
-    assert doc.Variables("SK_Cover").Value == "1"
+    assert doc.Bookmarks.Exists("SK_SAMPUL")                              # the cover: no page number
     assert doc.TablesOfContents.Count == 1
     toc = doc.TablesOfContents(1).Range.Text
     assert "PENDAHULUAN" in toc and "Latar Belakang" in toc and "MAKALAH" not in toc

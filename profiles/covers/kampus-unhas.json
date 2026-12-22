@@ -1,0 +1,34 @@
+{
+ "id": "kampus-unhas",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 3.2, "width": 2.5, "source": "hlm 15 (PDF 23)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Gambar Ilustrasi Penelitian]", "height": 7}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   {"table": [["[Logo Universitas]", "PROGRAM STUDI [Program Studi]\nFAKULTAS [Fakultas]\nUNIVERSITAS HASANUDDIN\nMAKASSAR\n[Tahun]", ""]], "widths": [25, 50, 25], "align": "center"}
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "bold": true}],
+   [{"text": "[Nama Mahasiswa]", "bold": true},
+    {"text": "[NIM]", "bold": true}],
+   ["Skripsi,"],
+   ["telah dipertahankan di depan Panitia Ujian Sarjana [Program Studi]",
+    "pada tanggal [Tanggal Ujian]",
+    "dan dinyatakan telah memenuhi syarat kelulusan",
+    "pada"],
+   ["Program Studi [Program Studi]",
+    "Departemen [Departemen]",
+    "Fakultas [Fakultas]",
+    "Universitas Hasanuddin",
+    "Makassar"],
+   {"table": [["Mengesahkan:\nPembimbing tugas akhir,\n\n[Nama Pembimbing]\nNIP [NIP]", "Mengetahui:\nKetua Program Studi,\n\n[Nama Ketua Program Studi]\nNIP [NIP]"]], "align": "left"}
+  ]
+ }
+}

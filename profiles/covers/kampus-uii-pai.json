@@ -1,0 +1,44 @@
+{
+ "id": "kampus-uii-pai",
+ "cover": {
+  "bold": false,
+  "logo": {"height": 3.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["Diajukan kepada Program Studi Pendidikan Agama Islam",
+    "Fakultas Ilmu Agama Islam Universitas Islam Indonesia",
+    "untuk Memenuhi Salah Satu Syarat guna",
+    "Memperoleh Gelar Sarjana Pendidikan"],
+   ["[Logo Universitas]"],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   [{"text": "Program Studi Pendidikan Agama Islam", "caps": true},
+    {"text": "Fakultas Ilmu Agama Islam", "caps": true},
+    {"text": "Universitas Islam Indonesia", "caps": true}],
+   [{"text": "Yogyakarta", "bold": true, "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Kop Surat Fakultas]", "height": 2}],
+   [{"text": "Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi ini telah dimunaqasyahkan dalam Sidang Panitia Ujian Program Sarjana Strata Satu (S1) Fakultas Ilmu Agama Islam Universitas Islam Indonesia Program Studi Pendidikan Agama Islam yang dilaksanakan pada:", "align": "justify"}],
+   {"fields": [["Hari", "[Hari]"],
+     ["Tanggal", "[Tanggal Ujian]"],
+     ["Judul Skripsi", "[Judul Skripsi]"],
+     ["Disusun oleh", "[Nama Mahasiswa]"],
+     ["Nomor Mahasiswa", "[NIM]"]], "indent": 1},
+   [{"text": "Sehingga dapat diterima sebagai salah satu syarat untuk memperoleh gelar Sarjana Strata Satu (S1) Pendidikan Agama Islam pada Fakultas Ilmu Agama Islam Universitas Islam Indonesia Yogyakarta.", "align": "justify"}],
+   [{"text": "TIM PENGUJI:", "bold": true, "align": "left"}],
+   {"table": [["Ketua", ": [Nama Ketua Penguji]", "(........................)"],
+     ["Penguji I", ": [Nama Penguji I]", "(........................)"],
+     ["Penguji II", ": [Nama Penguji II]", "(........................)"],
+     ["Pembimbing", ": [Nama Pembimbing]", "(........................)"]], "widths": [22, 48, 30], "align": "left", "rowHeight": 0.9, "gap": 0},
+   {"table": [["", "Yogyakarta, [Tanggal]\nDekan,\n\n[Nama Dekan]"]], "widths": [50, 50], "align": "left"}
+  ]
+ }
+}

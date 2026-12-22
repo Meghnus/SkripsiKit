@@ -1,0 +1,44 @@
+{
+ "id": "kampus-unp",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 2.5},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["untuk memenuhi sebagian persyaratan",
+    "memperoleh gelar Sarjana [Gelar]"],
+   ["[Logo Universitas]"],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM [NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Jurusan [Jurusan]", "caps": true},
+    {"text": "Fakultas [Fakultas]", "caps": true},
+    {"text": "Universitas Negeri Padang", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Tim Penguji", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"]], "indent": 4},
+   ["Dinyatakan lulus setelah mempertahankan skripsi di depan Tim Penguji",
+    "Program Studi [Program Studi]",
+    "Jurusan [Jurusan]",
+    "Fakultas [Fakultas]",
+    "Universitas Negeri Padang",
+    "dengan judul"],
+   [{"text": "[Judul Skripsi]", "bold": true}],
+   [{"text": "Padang, [Bulan] [Tahun]", "align": "right"}],
+   [{"text": "Tim Penguji", "align": "left"}],
+   {"table": [["", "", "Tanda Tangan"],
+     ["1. Ketua", ": [Nama Ketua Penguji]", "1. ____________"],
+     ["2. Sekretaris", ": [Nama Sekretaris]", "2. ____________"],
+     ["3. Anggota", ": [Nama Penguji I]", "3. ____________"],
+     ["4. Anggota", ": [Nama Penguji II]", "4. ____________"],
+     ["5. Anggota", ": [Nama Penguji III]", "5. ____________"]], "widths": [24, 48, 28], "align": "left", "rowHeight": 0.9, "gap": 0}
+  ]
+ }
+}

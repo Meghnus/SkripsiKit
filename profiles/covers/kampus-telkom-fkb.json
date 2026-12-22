@@ -1,0 +1,49 @@
+{
+ "id": "kampus-telkom-fkb",
+ "cover": {
+  "size": 12,
+  "bold": false,
+  "logo": {"height": 3.5, "width": 3.5, "source": "hlm 28 (PDF 35)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 16, "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Tugas Akhir", "size": 14, "bold": true, "caps": true}],
+   ["Diajukan sebagai Salah Satu Syarat untuk",
+    "Memperoleh Gelar Sarjana [Gelar]",
+    "Program Studi [Program Studi]"],
+   ["Disusun Oleh:",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   ["[Logo Universitas]"],
+   [{"text": "Program Studi [Program Studi]", "size": 14, "bold": true, "caps": true},
+    {"text": "Fakultas Komunikasi dan Bisnis", "size": 14, "bold": true, "caps": true},
+    {"text": "Universitas Telkom", "size": 14, "bold": true, "caps": true},
+    {"text": "Bandung", "size": 14, "bold": true, "caps": true},
+    {"text": "[Tahun]", "size": 14, "bold": true, "caps": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "logo": {"height": 3.0},
+  "blocks": [
+   [{"text": "Halaman Persetujuan", "title": true, "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Tugas Akhir", "bold": true, "caps": true}],
+   ["Diajukan sebagai Salah Satu Syarat untuk",
+    "Memperoleh Gelar Sarjana [Gelar]",
+    "Program Studi [Program Studi]"],
+   ["Disusun Oleh:",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   ["[Logo Universitas]"],
+   ["Pembimbing",
+    "",
+    "[Nama Pembimbing]",
+    "NIP. [NIP]"],
+   [{"text": "Program Studi [Program Studi]", "bold": true, "caps": true},
+    {"text": "Fakultas Komunikasi dan Bisnis", "bold": true, "caps": true},
+    {"text": "Universitas Telkom", "bold": true, "caps": true},
+    {"text": "Bandung", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true, "caps": true}]
+  ]
+ }
+}

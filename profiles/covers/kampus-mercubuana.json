@@ -1,0 +1,18 @@
+{
+ "id": "kampus-mercubuana",
+ "cover": {
+  "logo": {"height": 3, "width": 3.5, "source": "hlm 7 (PDF 15)"},
+  "blocks": [
+   ["[Logo Universitas]"],
+   ["[Judul Skripsi]"],
+   ["{/Proposal }Skripsi"],
+   ["[Nama Mahasiswa]",
+    "[NIM]"],
+   ["[Program Studi]",
+    "[Fakultas]",
+    "Universitas Mercu Buana",
+    "[Kota]",
+    "[Tahun]"]
+  ]
+ }
+}

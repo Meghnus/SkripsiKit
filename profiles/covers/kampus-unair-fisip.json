@@ -1,0 +1,41 @@
+{
+ "id": "kampus-unair-fisip",
+ "cover": {
+  "bold": false,
+  "logo": {"height": 5.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["[Logo Universitas]"],
+   ["Disusun oleh",
+    {"text": "[Nama Mahasiswa]", "bold": true},
+    {"text": "NIM: [NIM]", "bold": true}],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Departemen [Departemen]", "caps": true},
+    {"text": "Fakultas Ilmu Sosial dan Ilmu Politik", "caps": true},
+    {"text": "Universitas Airlangga", "caps": true}],
+   ["Semester [Semester]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan Panitia Penguji", "title": true, "bold": false, "caps": true}],
+   ["Skripsi ini telah diujikan dan disahkan di hadapan Komisi Penguji"],
+   ["Program Studi: [Program Studi]",
+    "Departemen: [Departemen]",
+    "Fakultas Ilmu Sosial dan Ilmu Politik",
+    "Universitas Airlangga"],
+   ["Pada hari: [Hari]",
+    "Tanggal: [Tanggal Ujian]",
+    "Pukul: [Pukul]"],
+   ["Komisi Penguji terdiri dari"],
+   ["Ketua Penguji",
+    "",
+    "([Nama Ketua Penguji])",
+    "NIP. [NIP]"],
+   ["Anggota"],
+   {"table": [["\n([Nama Penguji I])\nNIP. [NIP]", "\n([Nama Penguji II])\nNIP. [NIP]"]], "align": "center", "gap": 0}
+  ]
+ }
+}

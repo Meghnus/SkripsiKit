@@ -1,0 +1,22 @@
+{
+ "id": "kampus-umm-feb",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "logo": {"height": 3.5, "width": 3.5, "source": "hlm 11 (PDF 17)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "Untuk Memenuhi Salah Satu Persyaratan Mencapai", "bold": false},
+    {"text": "Derajat Sarjana [Gelar]", "bold": false}],
+   ["[Logo Universitas]"],
+   [{"text": "Oleh:", "bold": false},
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Muhammadiyah Malang", "caps": true},
+    {"text": "[Bulan] [Tahun]", "caps": true}]
+  ]
+ }
+}

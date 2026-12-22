@@ -1,0 +1,47 @@
+{
+ "id": "kampus-unpad-fisip",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "lineSpacing": 1.5,
+  "logo": {"height": 2.5},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "[Judul dalam Bahasa Inggris]", "size": 14, "caps": true}],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "[NPM]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true},
+    "Untuk memenuhi salah satu syarat ujian",
+    "guna memperoleh gelar Sarjana [Gelar]",
+    "Program Studi [Program Studi]",
+    "Peminatan [Peminatan]"],
+   ["[Logo Universitas]"],
+   [{"text": "Program Sarjana", "size": 14, "caps": true},
+    {"text": "Fakultas Ilmu Sosial dan Ilmu Politik", "size": 14, "caps": true},
+    {"text": "Universitas Padjadjaran", "size": 14, "caps": true},
+    {"text": "Bandung", "size": 14, "caps": true},
+    {"text": "[Tahun]", "size": 14}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": true,
+  "lineSpacing": 1.5,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "[Judul dalam Bahasa Inggris]", "size": 14, "caps": true}],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "[NPM]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true},
+    "Untuk memenuhi salah satu syarat ujian",
+    "guna memperoleh gelar Sarjana [Gelar]",
+    "Program Studi [Program Studi]",
+    "Peminatan [Peminatan]"],
+   ["Telah disetujui oleh Pembimbing pada tanggal seperti tertera di bawah ini"],
+   ["Bandung, [Tanggal]"],
+   {"table": [["\n[Nama Pembimbing I]\nPembimbing Utama", "\n[Nama Pembimbing II]\nPembimbing Pendamping"]], "align": "center"}
+  ]
+ }
+}

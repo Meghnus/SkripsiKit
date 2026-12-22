@@ -1,0 +1,41 @@
+{
+ "id": "kampus-undip-ft-tekkom",
+ "cover": {
+  "size": 14,
+  "bold": true,
+  "logo": {"height": 6, "width": 4.75, "source": "PDF 4"},
+  "blocks": [
+   ["[Logo Universitas]"],
+   [{"text": "Universitas Diponegoro", "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Tugas Akhir", "caps": true}],
+   ["Diajukan sebagai salah satu syarat",
+    "untuk memperoleh gelar Sarjana Teknik"],
+   ["[Nama Mahasiswa]",
+    "[NIM]"],
+   [{"text": "Fakultas Teknik", "caps": true},
+    {"text": "Departemen Teknik Komputer", "caps": true}],
+   [{"text": "Semarang", "caps": true},
+    {"text": "[Bulan] [Tahun]", "caps": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Tugas Akhir ini diajukan oleh", "align": "left"}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Departemen", "Teknik Komputer"],
+     ["Judul Tugas Akhir", "[Judul Skripsi]"]], "gap": 0},
+   [{"text": "Telah berhasil dipertahankan di hadapan Tim Penguji dan diterima sebagai bagian persyaratan yang diperlukan untuk memperoleh gelar Sarjana Teknik pada Departemen Teknik Komputer, Fakultas Teknik, Universitas Diponegoro.", "align": "justify"}],
+   [{"text": "Tim Penguji", "bold": true, "caps": true}],
+   {"table": [["Pembimbing I", ": [Nama Pembimbing I]", "(........................)"],
+     ["Pembimbing II", ": [Nama Pembimbing II]", "(........................)"],
+     ["Ketua Penguji", ": [Nama Ketua Penguji]", "(........................)"],
+     ["Anggota Penguji", ": [Nama Penguji I]", "(........................)"]], "widths": [24, 46, 30], "align": "left", "rowHeight": 1},
+   {"table": [["", "Semarang, [Tanggal]\nKetua Departemen Teknik Komputer\n\n[Nama Ketua Departemen]\nNIP. [NIP]"]], "widths": [45, 55], "align": "center"}
+  ]
+ }
+}

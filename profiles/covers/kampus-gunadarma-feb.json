@@ -1,0 +1,44 @@
+{
+ "id": "kampus-gunadarma-feb",
+ "cover": {
+  "bold": false,
+  "logo": {"height": 4.5},
+  "blocks": [
+   [{"text": "Universitas Gunadarma", "bold": true, "caps": true},
+    {"text": "Fakultas Ekonomi", "bold": true, "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["Disusun Oleh:"],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NPM", "[NPM]"],
+     ["Prodi", "[Program Studi]"],
+     ["Pembimbing", "[Nama Pembimbing]"]], "indent": 2},
+   ["Diajukan Guna Melengkapi Sebagian Syarat",
+    "Dalam Mencapai Gelar Sarjana Strata Satu (S1)"],
+   [{"text": "Jakarta", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Komisi Pembimbing", "caps": true}],
+   {"table": [["NO", "NAMA", "KEDUDUKAN"],
+     ["1.", "[Nama Pembimbing]", "Ketua"],
+     ["2.", "[Nama Penguji I]", "Anggota"],
+     ["3.", "[Nama Penguji II]", "Anggota"]], "widths": [10, 62, 28], "align": ["center", "left", "center"], "border": true, "header": true, "gap": 0},
+   [{"text": "Tanggal Sidang: [Tanggal Ujian]", "align": "right"}],
+   [{"text": "Panitia Ujian", "caps": true}],
+   {"table": [["NO", "NAMA", "KEDUDUKAN"],
+     ["1.", "[Nama Ketua Panitia Ujian]", "Ketua"],
+     ["2.", "[Nama Sekretaris Panitia Ujian]", "Sekretaris"],
+     ["3.", "[Nama Pembimbing]", "Anggota"],
+     ["4.", "[Nama Penguji I]", "Anggota"],
+     ["5.", "[Nama Penguji II]", "Anggota"]], "widths": [10, 62, 28], "align": ["center", "left", "center"], "border": true, "header": true, "gap": 0},
+   [{"text": "Tanggal Lulus: [Tanggal Lulus]", "align": "right"}],
+   [{"text": "Mengetahui,", "bold": true}],
+   {"table": [["Pembimbing\n\n([Nama Pembimbing])", "Bagian Sidang Ujian\n\n([Nama Kepala Bagian Sidang Ujian])"]], "align": "center", "bold": true}
+  ]
+ }
+}

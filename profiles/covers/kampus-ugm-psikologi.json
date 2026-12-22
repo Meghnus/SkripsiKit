@@ -1,0 +1,48 @@
+{
+ "id": "kampus-ugm-psikologi",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 5.5, "width": 5.5, "source": "hlm 6 (PDF 9)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "Program Studi Sarjana", "caps": true},
+    {"text": "Fakultas Psikologi", "caps": true},
+    {"text": "Universitas Gadjah Mada", "caps": true},
+    {"text": "Yogyakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   ["Skripsi ini untuk memenuhi sebagian persyaratan guna memperoleh",
+    "gelar Sarjana dalam Ilmu Psikologi dan dipertahankan di depan sidang",
+    "Tim Penguji Skripsi Fakultas Psikologi Universitas Gadjah Mada"],
+   ["Pada tanggal [Tanggal Ujian]"],
+   ["Tim Penguji"],
+   ["",
+    "[Nama Ketua Penguji]",
+    "Ketua"],
+   ["",
+    "[Nama Penguji I]",
+    "Anggota"],
+   ["",
+    "[Nama Penguji II]",
+    "Anggota"],
+   ["Skripsi ini telah diterima sebagai salah satu syarat untuk memperoleh",
+    "gelar Sarjana Psikologi"],
+   ["Yogyakarta, [Tanggal]",
+    "Dekan,",
+    "",
+    "[Nama Dekan]"]
+  ]
+ }
+}

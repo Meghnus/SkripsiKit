@@ -1,0 +1,47 @@
+{
+ "id": "kampus-unand-fh",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "logo": {"height": 3.5},
+  "blocks": [
+   ["[Logo Universitas]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   ["Program Kekhususan: [Program Kekhususan]"],
+   [{"text": "Fakultas Hukum", "caps": true},
+    {"text": "Universitas Andalas", "caps": true},
+    {"text": "Padang", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true},
+    {"text": "Validity Sheet", "bold": true, "caps": true},
+    "No. Reg. [Nomor Registrasi]"],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true},
+    {"text": "[Judul dalam Bahasa Inggris]", "bold": true, "caps": true}],
+   ["Disusun oleh:",
+    "Author"],
+   [{"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "[NIM]", "bold": true}],
+   ["Telah dipertahankan di depan Tim Penguji",
+    "Pada [Tanggal Ujian] dan Dinyatakan Lulus Oleh Tim Penguji yang Terdiri Dari"],
+   ["This Minor Thesis Was Defended in The Comprehensive Examination Session",
+    "on [Tanggal Ujian] and Approved by a Team of Examiners Consisting of:"],
+   [{"text": "Dekan", "bold": true},
+    "Dean",
+    "",
+    {"text": "[Nama Dekan]", "bold": true},
+    {"text": "NIP. [NIP]", "bold": true}],
+   {"table": [["Pembimbing\nSupervisor\n\n[Nama Pembimbing]\nNIP. [NIP]", "Ketua Prodi S1\nHead of Study Program\n\n[Nama Ketua Program Studi]\nNIP. [NIP]"],
+     ["Penguji I\nExaminer I\n\n[Nama Penguji I]\nNIP. [NIP]", "Penguji II\nExaminer II\n\n[Nama Penguji II]\nNIP. [NIP]"]], "align": "center", "bold": true}
+  ]
+ }
+}

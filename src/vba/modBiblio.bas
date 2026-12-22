@@ -479,8 +479,9 @@ Private Function TypedNumberLen(ByVal t As String) As Long
     TypedNumberLen = i
 End Function
 
-' Width of an entry number in points, rounded up (Times New Roman: a digit is half the font size).
-Private Function TextWidth(ByVal s As String, ByVal size As Single) As Double
+' Width of a short text (an entry number, a label) in points, rounded up (Times New Roman: a digit is half
+' the font size).
+Public Function TextWidth(ByVal s As String, ByVal size As Single) As Double
     Dim i As Long
     For i = 1 To Len(s)
         If Mid$(s, i, 1) Like "[[().,: ]" Or Mid$(s, i, 1) = "]" Then TextWidth = TextWidth + 0.35 * size Else TextWidth = TextWidth + 0.57 * size

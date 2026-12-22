@@ -1,0 +1,46 @@
+{
+ "id": "kampus-unri-fisip",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "logo": {"height": 4, "width": 4, "source": "PDF 74"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "Oleh:", "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "Program Studi [Program Studi]", "size": 14, "caps": true},
+    {"text": "Jurusan [Jurusan]", "size": 14, "caps": true},
+    {"text": "Fakultas Ilmu Sosial dan Ilmu Politik", "size": 14, "caps": true},
+    {"text": "Universitas Riau", "size": 14, "caps": true},
+    {"text": "Pekanbaru", "size": 14, "caps": true},
+    {"text": "[Tahun]", "size": 14, "caps": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan Skripsi", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Program Studi", "[Program Studi]"],
+     ["Jurusan", "[Jurusan]"],
+     ["Judul", "[Judul Skripsi]"]]},
+   [{"text": "Skripsi ini telah diuji di depan sidang ujian skripsi pada hari [Hari], tanggal [Tanggal Ujian], bertempat di ruangan [Tempat], Fakultas Ilmu Sosial dan Ilmu Politik Universitas Riau. Dengan tim penguji:", "align": "justify"}],
+   {"table": [["", "Tanggal", "Tanda Tangan"],
+     ["Ketua\n([Nama Ketua Penguji])\nNIP. [NIP]", "____________", "____________________"],
+     ["Sekretaris\n([Nama Sekretaris])\nNIP. [NIP]", "____________", "____________________"],
+     ["Anggota\n([Nama Penguji I])\nNIP. [NIP]", "____________", "____________________"],
+     ["Anggota\n([Nama Penguji II])\nNIP. [NIP]", "____________", "____________________"]], "widths": [46, 22, 32], "align": ["left", "center", "center"], "rowHeight": 0.6},
+   ["Mengetahui:",
+    "Fakultas Ilmu Sosial dan Ilmu Politik",
+    "Universitas Riau",
+    "Dekan",
+    "",
+    "([Nama Dekan])",
+    "NIP. [NIP]"]
+  ]
+ }
+}

@@ -1,0 +1,41 @@
+{
+ "id": "kampus-ums-feb",
+ "cover": {
+  "bold": false,
+  "logo": {"height": 4.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true},
+    "Diajukan Untuk Memenuhi Tugas dan Syarat-Syarat",
+    "Guna Memperoleh Gelar Sarjana Ekonomi Jurusan Manajemen",
+    "Pada Fakultas Ekonomi dan Bisnis",
+    "Universitas Muhammadiyah Surakarta"],
+   [{"text": "Disusun oleh:", "bold": true},
+    {"text": "[Nama Mahasiswa]", "bold": true},
+    {"text": "[NIM]", "bold": true}],
+   [{"text": "Fakultas Ekonomi dan Bisnis", "bold": true, "caps": true},
+    {"text": "Universitas Muhammadiyah Surakarta", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "size": 13, "bold": true, "caps": true}],
+   [{"text": "Yang bertanda tangan di bawah ini telah membaca Skripsi dengan judul:", "align": "justify"}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true, "align": "justify"}],
+   ["Yang ditulis dan disusun oleh:"],
+   [{"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "[NIM]", "bold": true}],
+   [{"text": "Penandatangan berpendapat bahwa Skripsi tersebut telah memenuhi syarat untuk diterima.", "align": "justify"}],
+   {"table": [["", "Surakarta, [Tanggal]\nPembimbing Utama\n\n([Nama Pembimbing])"]], "widths": [50, 50], "align": "left"},
+   ["Mengetahui",
+    "Dekan Fakultas Ekonomi dan Bisnis",
+    "Universitas Muhammadiyah Surakarta",
+    "",
+    {"text": "([Nama Dekan])", "bold": true}]
+  ]
+ }
+}

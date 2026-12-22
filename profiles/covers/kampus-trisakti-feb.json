@@ -1,0 +1,45 @@
+{
+ "id": "kampus-trisakti-feb",
+ "cover": {
+  "size": 14,
+  "bold": true,
+  "logo": {"height": 2.5, "width": 5, "source": "hlm 7 (PDF 14)"},
+  "blocks": [
+   ["[Logo Universitas]",
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Trisakti", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "Diajukan Oleh:", "size": 12},
+    {"text": "[Nama Mahasiswa]", "size": 12, "caps": true},
+    {"text": "[NIM]", "size": 12, "caps": true}],
+   [{"text": "Untuk memenuhi sebagian dari syarat-syarat", "caps": true},
+    {"text": "guna mencapai gelar Sarjana [Gelar]", "caps": true},
+    {"text": "Jakarta", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Universitas Trisakti", "bold": true, "caps": true, "align": "left"},
+    {"text": "Fakultas Ekonomi dan Bisnis", "bold": true, "caps": true, "align": "left"}],
+   [{"text": "Tanda Pengesahan Skripsi", "title": true, "bold": true, "caps": true}],
+   {"fields": [["1. Nama", "[Nama Mahasiswa]"],
+     ["2. NIM", "[NIM]"],
+     ["3. Program Studi", "[Program Studi]"],
+     ["4. Konsentrasi", "[Konsentrasi]"],
+     ["5. Judul Skripsi", "[Judul Skripsi]"]]},
+   [{"text": "Panitia Penguji Skripsi", "bold": true, "caps": true}],
+   {"table": [["Tanggal: ..............", "Ketua", ": [Nama Ketua Penguji]", "(........................)"],
+     ["Tanggal: ..............", "Pembimbing", ": [Nama Pembimbing]", "(........................)"],
+     ["Tanggal: ..............", "Anggota", ": [Nama Penguji I]", "(........................)"]], "widths": [25, 17, 33, 25], "align": "left", "rowHeight": 1},
+   [{"text": "Telah disetujui dan diterima untuk memenuhi sebagian dari persyaratan guna memperoleh gelar Sarjana [Gelar].", "align": "justify"}],
+   ["Jakarta, [Tanggal]",
+    "Mengetahui,",
+    "Ketua Program Studi [Program Studi]",
+    "",
+    "([Nama Ketua Program Studi])"]
+  ]
+ }
+}

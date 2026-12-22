@@ -1,0 +1,36 @@
+{
+ "id": "kampus-uinjkt-fdk",
+ "cover": {
+  "size": 12,
+  "logo": {"height": 4.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["{/Proposal }Skripsi",
+    "Diajukan untuk Memenuhi Persyaratan Memperoleh",
+    "Gelar Sarjana [Gelar]"],
+   ["[Logo Universitas]"],
+   [{"text": "Disusun oleh:", "bold": true},
+    {"text": "[Nama Mahasiswa]", "bold": true},
+    {"text": "NIM. [NIM]", "bold": true}],
+   [{"text": "Program Studi [Program Studi]", "bold": true, "caps": true},
+    {"text": "Fakultas Dakwah dan Ilmu Komunikasi", "bold": true, "caps": true},
+    {"text": "UIN Syarif Hidayatullah Jakarta", "bold": true, "caps": true},
+    {"text": "[Tahun Hijriah] H / [Tahun] M", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan Ujian", "title": true, "caps": true}],
+   [{"text": "Skripsi berjudul \"[Judul Skripsi]\". Disusun oleh [Nama Mahasiswa] dengan Nomor Induk Mahasiswa [NIM], telah diujikan dalam sidang munaqasyah Fakultas Dakwah dan Ilmu Komunikasi, Universitas Islam Negeri Syarif Hidayatullah Jakarta pada [Tanggal Ujian], di hadapan dewan penguji. Skripsi ini telah diterima sebagai salah satu syarat memperoleh gelar Sarjana [Gelar] pada Jurusan [Jurusan].", "align": "justify"}],
+   [{"text": "Jakarta, [Tanggal]", "align": "left"}],
+   [{"text": "Tim Sidang Munaqasyah", "align": "left"}],
+   {"table": [["Ketua\n\n[Nama Ketua Penguji]\nNIP. [NIP]", "Sekretaris\n\n[Nama Sekretaris]\nNIP. [NIP]"],
+     ["Penguji I\n\n[Nama Penguji I]\nNIP. [NIP]", "Penguji II\n\n[Nama Penguji II]\nNIP. [NIP]"]], "align": "center"},
+   [{"text": "Pembimbing", "bold": true},
+    "",
+    "[Nama Pembimbing]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

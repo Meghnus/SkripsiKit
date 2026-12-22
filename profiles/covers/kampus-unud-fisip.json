@@ -1,0 +1,42 @@
+{
+ "id": "kampus-unud-fisip",
+ "cover": {
+  "size": 13,
+  "bold": false,
+  "logo": {"height": 4, "width": 4, "source": "hlm 51 (PDF 51)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 15, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["[Logo Universitas]"],
+   ["Disusun Oleh: [Nama Mahasiswa]",
+    "NIM. [NIM]"],
+   [{"text": "Program Studi [Program Studi]", "bold": true, "caps": true},
+    {"text": "Fakultas Ilmu Sosial dan Ilmu Politik", "bold": true, "caps": true},
+    {"text": "Universitas Udayana", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi yang diajukan oleh:", "align": "left"}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Judul", "[Judul Skripsi]"]], "indent": 1, "gap": 0},
+   [{"text": "Telah berhasil dipertahankan di hadapan Dewan Seminar dan dinyatakan memenuhi persyaratan untuk memperoleh gelar Sarjana Ilmu [Bidang Ilmu] pada Program Studi [Program Studi] Fakultas Ilmu Sosial dan Ilmu Politik Universitas Udayana", "bold": true, "align": "justify"}],
+   {"fields": [["Pada Hari", "[Hari]"],
+     ["Tanggal", "[Tanggal Ujian]"],
+     ["Pukul", "[Pukul]"],
+     ["Tempat", "[Tempat]"]]},
+   [{"text": "Dewan Seminar Skripsi", "bold": true}],
+   {"table": [["Pembimbing Utama\n\n[Nama Pembimbing I]\nNIP. [NIP]", "", "Pembimbing Pendamping\n\n[Nama Pembimbing II]\nNIP. [NIP]"],
+     ["Penguji I\n\n[Nama Penguji I]\nNIP. [NIP]", "Penguji II\n\n[Nama Penguji II]\nNIP. [NIP]", "Penguji III\n\n[Nama Penguji III]\nNIP. [NIP]"]], "align": "center"},
+   ["Disahkan di Denpasar, [Tanggal]",
+    "Dekan",
+    "",
+    "[Nama Dekan]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

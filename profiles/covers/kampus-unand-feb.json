@@ -1,0 +1,41 @@
+{
+ "id": "kampus-unand-feb",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "logo": {"height": 3.5},
+  "blocks": [
+   ["[Logo Universitas]",
+    {"text": "Universitas Andalas", "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Padang", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembaran Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Dengan ini menyatakan bahwa:", "bold": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["Oleh:",
+    "[Nama Mahasiswa]"],
+   ["Telah diuji dan dinyatakan lulus pada [Hari], [Tanggal Ujian]",
+    "Diajukan ke Program Studi [Program Studi]",
+    "untuk memenuhi sebagian syarat dalam mencapai derajat",
+    "Sarjana [Gelar]",
+    "di",
+    "UNIVERSITAS ANDALAS"],
+   {"table": [["Penulis", "\n[Nama Mahasiswa]\nDepartemen [Departemen]\n[Bulan] [Tahun]"],
+     ["Mengesahkan", "\n[Nama Pembimbing]\nPembimbing Skripsi"],
+     ["Menerima", "\n[Nama Ketua Program Studi]\nKetua Program Studi [Program Studi]"],
+     ["Menyetujui", "\n[Nama Ketua Departemen]\nKetua Departemen [Departemen]"]], "widths": [40, 60], "align": ["left", "right"]}
+  ]
+ }
+}

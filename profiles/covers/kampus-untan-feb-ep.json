@@ -1,0 +1,29 @@
+{
+ "id": "kampus-untan-feb-ep",
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Yuridis", "title": true, "bold": true, "caps": true},
+    "[Judul Skripsi]"],
+   ["Penanggung Jawab Yuridis"],
+   ["",
+    "[Nama Mahasiswa]",
+    "[NIM]"],
+   {"fields": [["Jurusan", "Ilmu Ekonomi dan Studi Pembangunan"],
+     ["Program Studi", "Ekonomi Pembangunan"],
+     ["Tanggal Ujian Tugas Akhir (TA)", "[Tanggal Ujian]"]]},
+   [{"text": "Majelis Penguji", "bold": true}],
+   {"table": [["No.", "Majelis Penguji", "Nama/NIP", "Tgl/Bln/Thn", "Tanda Tangan"],
+     ["1", "Pembimbing", "[Nama Pembimbing]\n[NIP]", "", ""],
+     ["2", "Ketua Penguji", "[Nama Ketua Penguji]\n[NIP]", "", ""],
+     ["3", "Anggota Penguji", "[Nama Penguji I]\n[NIP]", "", ""]], "widths": [7, 20, 32, 22, 19], "align": ["center", "left", "left", "center", "center"], "border": true, "header": true, "rowHeight": 1.2, "gap": 0},
+   ["Dinyatakan Telah Memenuhi Syarat dan Lulus",
+    "dalam Ujian Tugas Akhir (TA)"],
+   ["Pontianak, [Tanggal]",
+    "Ketua Program Studi Ekonomi Pembangunan",
+    "",
+    "[Nama Ketua Program Studi]",
+    "NIP [NIP]"]
+  ]
+ }
+}

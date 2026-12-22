@@ -1,0 +1,36 @@
+{
+ "id": "kampus-ub-fh",
+ "cover": {
+  "size": 11,
+  "logo": {"height": 5, "source": "hlm 153 (PDF 157)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 13, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true}],
+   ["Diajukan Untuk Memenuhi Sebagian Syarat-Syarat",
+    "Memperoleh Gelar Sarjana Hukum"],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM [NIM]"],
+   ["[Logo Fakultas]"],
+   [{"text": "Kementerian Pendidikan, Kebudayaan, Riset dan Teknologi", "size": 13, "caps": true},
+    {"text": "Universitas Brawijaya", "size": 13, "caps": true},
+    {"text": "Fakultas Hukum", "size": 13, "caps": true},
+    {"text": "Malang", "size": 13, "caps": true},
+    {"text": "[Tahun]", "size": 13, "caps": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["Oleh:",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "Skripsi ini telah disahkan pada tanggal [Tanggal] oleh:", "align": "left"}],
+   {"table": [["Pembimbing I\n\n[Nama Pembimbing I]\nNIP [NIP]", "Pembimbing II\n\n[Nama Pembimbing II]\nNIP [NIP]"]], "align": "center"},
+   ["Mengetahui,"],
+   {"table": [["Ketua Jurusan Ilmu Hukum\n\n[Nama Ketua Jurusan]\nNIP [NIP]", "Dekan Fakultas Hukum\n\n[Nama Dekan]\nNIP [NIP]"]], "align": "center"}
+  ]
+ }
+}

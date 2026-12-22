@@ -1,0 +1,19 @@
+{
+ "id": "kampus-unm",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "logo": {"height": 3, "width": 3, "source": "hlm 88 (PDF 99)"},
+  "blocks": [
+   ["[Logo Universitas]",
+    {"text": "{/Proposal }Tugas Akhir", "size": 16, "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "caps": true}],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Jurusan [Jurusan]", "caps": true},
+    {"text": "Fakultas Matematika dan Ilmu Pengetahuan Alam", "caps": true},
+    {"text": "Universitas Negeri Makassar", "caps": true},
+    {"text": "[Tahun]", "caps": true}]
+  ]
+ }
+}

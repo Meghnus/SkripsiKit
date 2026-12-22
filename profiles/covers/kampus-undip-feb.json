@@ -1,0 +1,40 @@
+{
+ "id": "kampus-undip-feb",
+ "cover": {
+  "size": 12,
+  "bold": false,
+  "logo": {"height": 4, "width": 3.5, "source": "hlm 40 (PDF 60)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 18, "bold": true, "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "{/Proposal }Skripsi", "size": 16, "bold": true, "caps": true}],
+   ["Diajukan sebagai salah satu syarat",
+    "untuk menyelesaikan Program Sarjana (S1)",
+    "pada Program Sarjana Fakultas Ekonomi",
+    "Universitas Diponegoro"],
+   ["Disusun oleh:",
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "NIM. [NIM]", "bold": true}],
+   [{"text": "Fakultas Ekonomi", "size": 16, "bold": true, "caps": true},
+    {"text": "Universitas Diponegoro", "size": 16, "bold": true, "caps": true},
+    {"text": "Semarang", "size": 16, "bold": true, "caps": true},
+    {"text": "[Tahun]", "size": 16, "bold": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Pengesahan Kelulusan Ujian", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Nama Mahasiswa", "[Nama Mahasiswa]"],
+     ["Nomor Induk Mahasiswa", "[NIM]"],
+     ["Fakultas/Jurusan", "Ekonomi/[Jurusan]"],
+     ["Judul Skripsi", "[Judul Skripsi]"]]},
+   [{"text": "Telah dinyatakan lulus ujian pada tanggal [Tanggal Ujian]", "bold": true, "align": "left"}],
+   [{"text": "Tim Penguji:", "align": "left"}],
+   {"table": [["1. [Nama Penguji I]", "(........................)"],
+     ["2. [Nama Penguji II]", "(........................)"],
+     ["3. [Nama Penguji III]", "(........................)"]], "widths": [60, 40], "align": "left", "rowHeight": 1.3, "gap": 0}
+  ]
+ }
+}

@@ -370,7 +370,7 @@ Private Sub InheritFrom(ByVal st As Style, ByVal base As Style)
     st.Font = base.Font
 End Sub
 
-Private Function AlignOf(ByVal s As String) As Long
+Public Function AlignOf(ByVal s As String) As Long
     Select Case LCase$(s)
         Case "center": AlignOf = wdAlignParagraphCenter
         Case "right": AlignOf = wdAlignParagraphRight

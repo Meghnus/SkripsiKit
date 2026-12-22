@@ -1,0 +1,42 @@
+{
+ "id": "kampus-ub-feb",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 4.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   ["Disusun Oleh:",
+    "[Nama Mahasiswa]",
+    "NIM. [NIM]"],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["Diajukan Sebagai Salah Satu Syarat Untuk Meraih Derajat",
+    "Sarjana Kewirausahaan"],
+   ["[Logo Universitas]"],
+   [{"text": "Program Studi Kewirausahaan", "caps": true},
+    {"text": "Departemen Manajemen", "caps": true}],
+   [{"text": "Fakultas Ekonomi dan Bisnis", "caps": true},
+    {"text": "Universitas Brawijaya", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Skripsi dengan judul:", "align": "left"},
+    {"text": "[Judul Skripsi]", "bold": true, "caps": true, "align": "left"}],
+   [{"text": "dalam bentuk skripsi [Bentuk Skripsi]", "align": "justify"}],
+   [{"text": "Yang disusun oleh:", "align": "left"}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Fakultas", "Ekonomi dan Bisnis"],
+     ["Departemen", "Manajemen"],
+     ["Program Studi", "S-1 Kewirausahaan"]], "indent": 1, "gap": 0},
+   [{"text": "Telah dipertahankan di depan Dewan Penguji pada tanggal [Tanggal Ujian] dan dinyatakan memenuhi syarat untuk diterima.", "align": "justify"}],
+   {"table": [["1.", "[Nama Pembimbing]\nNIP. [NIP]\n(Dosen Pembimbing)"],
+     ["2.", "[Nama Penguji I]\nNIP. [NIP]\n(Dosen Penguji 1)"],
+     ["3.", "[Nama Penguji II]\nNIP. [NIP]\n(Dosen Penguji 2)"]], "widths": [6, 94], "align": "left", "rowHeight": 1.7},
+   {"table": [["", "Malang, [Tanggal]\nKetua Program Studi S1 Kewirausahaan\n\n[Nama Ketua Program Studi]\nNIK. [NIK]"]], "widths": [45, 55], "align": "left"}
+  ]
+ }
+}

@@ -1,0 +1,38 @@
+{
+ "id": "kampus-ui",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 2.5, "width": 2.5, "source": "hlm 9 (PDF 15)"},
+  "blocks": [
+   ["[Logo Universitas]",
+    {"text": "Universitas Indonesia", "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 14, "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "[NPM]"],
+   [{"text": "Fakultas [Fakultas]", "caps": true},
+    {"text": "Program Studi [Program Studi]", "caps": true}],
+   [{"text": "[Kota]", "caps": true},
+    {"text": "[Bulan] [Tahun]", "caps": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "bold": true, "caps": true}],
+   {"fields": [["Skripsi ini diajukan oleh", ""],
+     ["Nama", "[Nama Mahasiswa]"],
+     ["NPM", "[NPM]"],
+     ["Program Studi", "[Program Studi]"],
+     ["Judul Skripsi", "[Judul Skripsi]"]]},
+   [{"text": "Telah berhasil dipertahankan di hadapan Dewan Penguji dan diterima sebagai bagian persyaratan yang diperlukan untuk memperoleh gelar Sarjana [Gelar] pada Program Studi [Program Studi], Fakultas [Fakultas], Universitas Indonesia", "bold": true, "align": "justify"}],
+   [{"text": "Dewan Penguji", "bold": true, "caps": true}],
+   {"table": [["Pembimbing", ": [Nama Pembimbing I]", "(........................)"],
+     ["Pembimbing", ": [Nama Pembimbing II]", "(........................)"],
+     ["Penguji", ": [Nama Penguji I]", "(........................)"],
+     ["Penguji", ": [Nama Penguji II]", "(........................)"]], "widths": [22, 48, 30], "align": "left", "rowHeight": 1},
+   {"fields": [["Ditetapkan di", "[Kota]"],
+     ["Tanggal", "[Tanggal]"]]}
+  ]
+ }
+}

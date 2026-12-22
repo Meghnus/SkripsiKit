@@ -1,0 +1,37 @@
+{
+ "id": "kampus-uinjkt-psikologi",
+ "cover": {
+  "size": 14,
+  "bold": true,
+  "logo": {"height": 4.0},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 16, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "size": 12},
+    {"text": "Diajukan untuk Memenuhi Persyaratan Memperoleh", "size": 12},
+    {"text": "Gelar Sarjana Psikologi (S.Psi.)", "size": 12}],
+   ["[Logo Universitas]"],
+   ["Oleh:",
+    "[Nama Mahasiswa]",
+    "NIM: [NIM]"],
+   [{"text": "Fakultas Psikologi", "caps": true},
+    {"text": "Universitas Islam Negeri Syarif Hidayatullah Jakarta", "caps": true},
+    "[Tahun Hijriah] H / [Tahun] M"]
+  ]
+ },
+ "approval": {
+  "size": 11,
+  "bold": false,
+  "blocks": [
+   [{"text": "Lembar Pengesahan", "title": true, "size": 11, "bold": true, "caps": true}],
+   [{"text": "Skripsi berjudul \"[Judul Skripsi]\" telah diujikan dalam sidang munaqasyah Fakultas Psikologi Universitas Islam Negeri Syarif Hidayatullah Jakarta pada [Tanggal Ujian]. Skripsi ini telah diterima sebagai salah satu syarat memperoleh gelar Sarjana Psikologi (S.Psi.) pada Fakultas Psikologi.", "align": "justify"}],
+   [{"text": "Jakarta, [Tanggal]", "align": "right"}],
+   [{"text": "Sidang Munaqasyah", "bold": true}],
+   {"table": [["Dekan/\nKetua Merangkap Anggota\n\n[Nama Dekan]\nNIP. [NIP]", "Wakil Dekan/\nSekretaris Merangkap Anggota\n\n[Nama Wakil Dekan]\nNIP. [NIP]"]], "align": "left"},
+   ["Anggota"],
+   {"table": [["\n[Nama Penguji I]\nNIP. [NIP]", "\n[Nama Penguji II]\nNIP. [NIP]"]], "align": "left", "gap": 0},
+   ["",
+    "[Nama Pembimbing]",
+    "NIP. [NIP]"]
+  ]
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "id": "kampus-ipb",
+ "cover": {
+  "size": 14,
+  "bold": true,
+  "logo": {"height": 2.5, "source": "hlm 97 (PDF 120)"},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "[Nama Mahasiswa]", "caps": true}],
+   ["[Logo Universitas]"],
+   [{"text": "[Departemen]", "caps": true},
+    {"text": "[Fakultas]", "caps": true},
+    {"text": "Institut Pertanian Bogor", "caps": true},
+    {"text": "Bogor", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   {"fields": [["Judul Skripsi", "[Judul Skripsi]"],
+     ["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"]]},
+   ["Disetujui oleh"],
+   {"table": [["Pembimbing 1:\n[Nama Pembimbing I]", "____________________"],
+     ["Pembimbing 2:\n[Nama Pembimbing II]", "____________________"]], "widths": [65, 35], "align": "left", "rowHeight": 1.5},
+   ["Diketahui oleh"],
+   {"table": [["Ketua Departemen [Departemen]:\n[Nama Ketua Departemen]\nNIP [NIP]", "____________________"]], "widths": [65, 35], "align": "left", "rowHeight": 1.5},
+   {"table": [["Tanggal Ujian:\n[Tanggal Ujian]", "Tanggal Lulus:\n[Tanggal Lulus]"]], "align": "left"}
+  ]
+ }
+}

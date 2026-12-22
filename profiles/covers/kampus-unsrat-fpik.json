@@ -1,0 +1,38 @@
+{
+ "id": "kampus-unsrat-fpik",
+ "cover": {
+  "bold": true,
+  "logo": {"height": 3.5},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   [{"text": "{/Proposal }Skripsi", "caps": true}],
+   ["Oleh:"],
+   [{"text": "[Nama Mahasiswa]", "caps": true},
+    "NIM [NIM]"],
+   ["[Logo Universitas]"],
+   [{"text": "Program Studi [Program Studi]", "caps": true},
+    {"text": "Fakultas Perikanan dan Ilmu Kelautan", "caps": true},
+    {"text": "Universitas Sam Ratulangi", "caps": true},
+    {"text": "Manado", "caps": true},
+    {"text": "[Tahun]", "caps": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": false,
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "bold": true, "caps": true}],
+   [{"text": "Yang bertanda tangan di bawah ini menyatakan bahwa:", "align": "left"}],
+   {"fields": [["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Judul Skripsi", "[Judul Skripsi]"],
+     ["Tanggal ujian", "[Tanggal Ujian]"]], "indent": 1, "gap": 0},
+   [{"text": "lulus ujian Skripsi, dan Skripsi tersebut telah diperiksa, diperbaiki, dan disetujui oleh Komisi Pembimbing.", "align": "justify"}],
+   ["Menyetujui,",
+    "Komisi Pembimbing,"],
+   {"table": [["Utama\n\n[Nama Pembimbing I]\nNIP. [NIP]", "Pendamping\n\n[Nama Pembimbing II]\nNIP. [NIP]"]], "align": "center"},
+   ["Mengetahui:"],
+   {"table": [["Wakil Dekan\nBidang Akademik dan Kerja Sama\n\n[Nama Wakil Dekan]\nNIP. [NIP]\nTanggal: [Tanggal]", "Koordinator Program Studi\n[Program Studi]\n\n[Nama Koordinator Program Studi]\nNIP. [NIP]\nTanggal: [Tanggal]"]], "align": "left"}
+  ]
+ }
+}

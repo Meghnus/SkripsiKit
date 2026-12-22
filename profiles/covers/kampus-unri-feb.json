@@ -1,0 +1,39 @@
+{
+ "id": "kampus-unri-feb",
+ "cover": {
+  "size": 12,
+  "bold": true,
+  "logo": {"height": 4.5, "width": 4.5, "source": "hlm 30 (PDF 36)"},
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "size": 16, "caps": true}],
+   [{"text": "[Judul Skripsi]", "size": 14, "caps": true}],
+   ["[Logo Fakultas]"],
+   ["Oleh",
+    {"text": "[Nama Mahasiswa]", "caps": true},
+    "[NIM]"],
+   [{"text": "[Program Studi]", "caps": true},
+    {"text": "[Jurusan]", "caps": true}],
+   [{"text": "Fakultas Ekonomi dan Bisnis", "size": 14, "caps": true},
+    {"text": "Universitas Riau", "size": 14, "caps": true},
+    {"text": "Pekanbaru", "size": 14, "caps": true},
+    {"text": "[Tahun]", "size": 14, "caps": true}]
+  ]
+ },
+ "approval": {
+  "size": 12,
+  "bold": true,
+  "blocks": [
+   [{"text": "Lembar Pengesahan Skripsi", "title": true, "size": 14, "caps": true}],
+   {"fields": [["Judul Skripsi", "[Judul Skripsi]"],
+     ["Nama", "[Nama Mahasiswa]"],
+     ["NIM", "[NIM]"],
+     ["Program Studi", "[Program Studi]"],
+     ["Jurusan", "[Jurusan]"],
+     ["Fakultas", "Ekonomi dan Bisnis"]]},
+   ["Menyetujui"],
+   {"table": [["Pembimbing 1\n\n[Nama Pembimbing I]\nNIP. [NIP]", "Pembimbing 2\n\n[Nama Pembimbing II]\nNIP. [NIP]"],
+     ["Dekan Fakultas Ekonomi dan Bisnis\nUniversitas Riau\n\n[Nama Dekan]\nNIP. [NIP]", "Ketua Jurusan [Jurusan]\n\n[Nama Ketua Jurusan]\nNIP. [NIP]"]], "align": "center"},
+   [{"text": "Diujikan: [Tanggal Ujian]", "bold": false, "align": "left"}]
+  ]
+ }
+}

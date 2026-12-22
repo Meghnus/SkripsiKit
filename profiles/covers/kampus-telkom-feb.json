@@ -1,0 +1,44 @@
+{
+ "id": "kampus-telkom-feb",
+ "cover": {
+  "bold": true,
+  "lineSpacing": 1.5,
+  "logo": {"height": 3.5},
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true},
+    {"text": "{/Proposal }Skripsi", "bold": false, "caps": true}],
+   [{"text": "Diajukan sebagai salah satu syarat untuk memperoleh gelar", "bold": false},
+    {"text": "[Gelar] dari Program Studi [Program Studi]", "bold": false}],
+   ["Disusun Oleh:",
+    "Nama: [Nama Mahasiswa]",
+    "NPM: [NPM]"],
+   ["[Logo Universitas]"],
+   [{"text": "[Program Studi]", "caps": true},
+    {"text": "[Fakultas]", "caps": true},
+    {"text": "Universitas Telkom", "caps": true},
+    {"text": "[Kota]", "caps": true},
+    "[Tahun]"]
+  ]
+ },
+ "approval": {
+  "bold": true,
+  "lineSpacing": 1.5,
+  "logo": {"height": 3.0},
+  "blocks": [
+   [{"text": "Halaman Pengesahan", "title": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "caps": true}],
+   [{"text": "Diajukan sebagai salah satu syarat untuk memperoleh gelar", "bold": false},
+    {"text": "[Gelar] dari Program Studi [Program Studi]", "bold": false}],
+   ["Disusun oleh:",
+    "Nama: [Nama Mahasiswa]",
+    "NPM: [NPM]"],
+   ["[Logo Universitas]"],
+   {"table": [["Pembimbing 1,\n\n([Nama Pembimbing I])", "Pembimbing 2,\n\n([Nama Pembimbing II])"]], "align": "center", "bold": false},
+   [{"text": "[Program Studi]", "caps": true},
+    {"text": "[Fakultas]", "caps": true},
+    {"text": "Universitas Telkom", "caps": true},
+    {"text": "[Kota]", "caps": true},
+    "[Tahun]"]
+  ]
+ }
+}

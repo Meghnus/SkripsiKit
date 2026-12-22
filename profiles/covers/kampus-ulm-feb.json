@@ -1,0 +1,43 @@
+{
+ "id": "kampus-ulm-feb",
+ "cover": {
+  "bold": false,
+  "logo": {"height": 3.5},
+  "blocks": [
+   [{"text": "{/Proposal }Skripsi", "bold": true, "caps": true}],
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["[Logo Universitas]"],
+   ["Diajukan Untuk Melengkapi Persyaratan Dalam Memperoleh",
+    "Gelar Sarjana [Gelar]"],
+   [{"text": "Oleh:", "bold": true},
+    {"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "NIM. [NIM]", "bold": true},
+    {"text": "Program Studi: [Program Studi]", "bold": true, "caps": true}],
+   [{"text": "Fakultas Ekonomi dan Bisnis", "bold": true, "caps": true},
+    {"text": "Universitas Lambung Mangkurat", "bold": true, "caps": true},
+    {"text": "Banjarmasin", "bold": true, "caps": true},
+    {"text": "[Tahun]", "bold": true}]
+  ]
+ },
+ "approval": {
+  "bold": false,
+  "blocks": [
+   [{"text": "[Judul Skripsi]", "bold": true, "caps": true}],
+   ["Yang dipersiapkan dan disusun oleh:"],
+   [{"text": "[Nama Mahasiswa]", "bold": true, "caps": true},
+    {"text": "NIM. [NIM]", "bold": true}],
+   ["Telah dipertahankan di depan Tim Penguji pada tanggal [Tanggal Ujian]",
+    "dan dinyatakan telah memenuhi syarat untuk diterima"],
+   ["Pembimbing",
+    "",
+    "[Nama Pembimbing]",
+    "NIP. [NIP]"],
+   {"table": [["Penguji I\n\n[Nama Penguji I]\nNIP. [NIP]", "Penguji II\n\n[Nama Penguji II]\nNIP. [NIP]"]], "align": "center"},
+   ["Mengetahui,",
+    "Ketua Jurusan [Jurusan]",
+    "",
+    "[Nama Ketua Jurusan]",
+    "NIP [NIP]"]
+  ]
+ }
+}
