@@ -60,8 +60,8 @@ Private Sub ShowRow()
         n = CekPlaceCount(RowNo())
         lblPos.Caption = T("cek.panel.pos", mPlace, n)
     End If
-    btnPrev.Enabled = (n > 1)
-    btnNext.Enabled = (n > 1)
+    ThemeEnable Me, btnPrev, (n > 1)
+    ThemeEnable Me, btnNext, (n > 1)
 End Sub
 
 Private Sub GoToPlace(ByVal k As Long)

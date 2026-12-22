@@ -47,8 +47,8 @@ End Sub
 Private Sub ShowLogo(ByVal placed As Long)
     Dim known As Boolean
     If Len(mLogo) > 0 Then known = (Len(LogoFile(LogoId())) > 0)
-    btnLogo.Enabled = (Len(mLogo) > 0)
-    btnLogoForget.Enabled = known
+    ThemeEnable Me, btnLogo, (Len(mLogo) > 0)
+    ThemeEnable Me, btnLogoForget, known
     If placed > 0 Then
         lblLogo.Caption = T("form.frmOutline.logoPlaced")
     ElseIf known Then

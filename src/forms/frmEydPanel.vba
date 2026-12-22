@@ -359,7 +359,7 @@ Private Sub SyncPickTicks()
     chkAll.Value = (n > 0 And n = tickable)
     mFilling = was
     btnApplySafe.Caption = T("eyd.panel.applyPicked", n)
-    btnApplySafe.Enabled = (n > 0)
+    ThemeEnable Me, btnApplySafe, (n > 0)
 End Sub
 
 ' The ids of the ticked rows, "|" joined in row order (the confirm list orders them itself).

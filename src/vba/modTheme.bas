@@ -596,15 +596,13 @@ Private Sub FlatButtons(ByVal frm As Object, ByVal pal As Object)
         face.Width = ctl.Width
         face.Height = ctl.Height
         face.Visible = ctl.Visible
-        face.BackColor = ThemeColor(CStr(pal(IIf(primary, "accent", "button"))))
         face.BorderStyle = 1
-        face.BorderColor = ThemeColor(CStr(pal(IIf(primary, "accent", "border"))))
+        PaintButton ctl, face, cap, primary, pal
         cap.BackStyle = 0
         cap.Caption = ctl.Caption
         cap.Font.Name = ctl.Font.Name
         cap.Font.Size = ctl.Font.Size
         cap.Font.Bold = ctl.Font.Bold
-        cap.ForeColor = ThemeColor(CStr(pal(IIf(primary, "onAccent", "text"))))
         cap.TextAlign = 2                                           ' fmTextAlignCenter
         textH = ctl.Font.Size * 1.4
         cap.Left = ctl.Left + 2
@@ -629,6 +627,32 @@ Private Sub FlatButtons(ByVal frm As Object, ByVal pal As Object)
             KeepHandler frm, h
         End If
     Next ctl
+End Sub
+
+' Colours of a button's face and caption; a disabled button loses the accent and gets a dimmed caption.
+Private Sub PaintButton(ByVal btn As Object, ByVal face As Object, ByVal cap As Object, _
+                        ByVal primary As Boolean, ByVal pal As Object)
+    Dim fill As String, edge As String, ink As String
+    fill = "button": edge = "border": ink = "text"
+    If Not btn.Enabled Then
+        ink = "disabled"
+    ElseIf primary Then
+        fill = "accent": edge = "accent": ink = "onAccent"
+    End If
+    face.BackColor = ThemeColor(CStr(pal(fill)))
+    face.BorderColor = ThemeColor(CStr(pal(edge)))
+    cap.ForeColor = ThemeColor(CStr(pal(ink)))
+End Sub
+
+' Enables or disables a button of a themed form; its flat face shows it.
+Public Sub ThemeEnable(ByVal frm As Object, ByVal btn As Object, ByVal turnOn As Boolean)
+    Dim face As Object, cap As Object
+    btn.Enabled = turnOn
+    On Error Resume Next
+    Set face = frm.Controls("skFace" & btn.Name)
+    Set cap = frm.Controls("skCap" & btn.Name)
+    If face Is Nothing Or cap Is Nothing Then Exit Sub              ' not themed (yet): FlatButtons paints it
+    PaintButton btn, face, cap, IsPrimary(btn), ThemeTable()("palettes")(CurrentThemeName())
 End Sub
 
 Private Function IsPrimary(ByVal btn As Object) As Boolean

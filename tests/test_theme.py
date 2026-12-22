@@ -328,8 +328,9 @@ def test_theme_reads_the_registry_only():
 # ---- polish round (owner: match mockup B/C) ------------------------------------------------------
 
 def test_flat_buttons_keep_the_real_button_on_top(theme):
-    """Every CommandButton gets a flat face (accent fill for the primary one, button fill + border for
-    the others) at exactly its rectangle; the real button stays (Default/Cancel/Tab/accelerator/focus)."""
+    """Every CommandButton gets a flat face (accent fill for the primary one, button fill + border for the
+    others and for a disabled one) at exactly its rectangle; the real button stays
+    (Default/Cancel/Tab/accelerator/focus)."""
     word = theme
     for name in ("light", "dark"):
         pal = THEME["palettes"][name]
@@ -342,7 +343,8 @@ def test_flat_buttons_keep_the_real_button_on_top(theme):
                     continue
                 face = by["skFace" + c["name"]]
                 assert (face["left"], face["top"], face["w"], face["h"]) == (c["left"], c["top"], c["w"], c["h"])
-                primary = c["role"] == "primary" or c["back"] == ole(pal["accent"])
+                off = by["skCap" + c["name"]]["fore"] == ole(pal["disabled"])      # no accent on a disabled one
+                primary = (c["role"] == "primary" or c["back"] == ole(pal["accent"])) and not off
                 assert face["back"] == ole(pal["accent" if primary else "button"]), (name, form, c["name"])
     spec = json.loads((ROOT / "src" / "forms" / "frmSetup.json").read_text(encoding="utf-8"))
     props = {c["name"]: c.get("props", {}) for c in spec["controls"]}
@@ -357,6 +359,19 @@ def test_flat_buttons_keep_the_real_button_on_top(theme):
         assert not re.search(r"^Private Sub btn\w+_Click\(", src, re.M), p.name
         act = re.search(r"Private Sub UserForm_Activate\(\)(.*?)End Sub", src, re.S)
         assert act and "ThemeActivate Me" in act.group(1), p.name
+
+
+def test_a_disabled_button_looks_disabled(theme):
+    """MSForms greys a disabled CommandButton, but the flat face covers it: "Berikutnya" in Cek Format and
+    "Lupakan Logo" in Kerangka looked clickable while a click did nothing."""
+    word = theme
+    for name in ("light", "dark"):
+        pal = THEME["palettes"][name]
+        word.Run("SK_SetThemeOverride", name)
+        for form, off, on in (("frmCekFormat", "btnNext", "btnRecheck"), ("frmOutline", "btnLogoForget", "btnLogo")):
+            by = {c["name"]: c for c in probe(word, form)[1]}
+            assert by["skCap" + off]["fore"] == ole(pal["disabled"]), (name, form)
+            assert by["skCap" + on]["fore"] == ole(pal["text"]), (name, form)
 
 
 def test_button_captions_sit_centred_on_their_faces(theme):
