@@ -1,6 +1,7 @@
 """Regenerate the campus guideline list on the site (docs/index.html) from profiles/format/kampus-*.json:
 the searchable <ul id="skk-pedoman"> (one <li data-k="keywords">name</li> per profile, sorted by name; a
-profile with a "practice" verdict gets a quiet "terbukti di N skripsi YYYY-YYYY" mark after its name),
+profile with a "practice" verdict gets a quiet "terbukti di N skripsi YYYY-YYYY" mark after its name, one with
+"repoPractice" a quiet "praktik repositori N skripsi" mark),
 the profile count in the BAB III sentence and the "dan N lainnya" tail of the campus strip above BAB IV.
 README.md's count is updated too. A new profile is then one command.
 
@@ -34,9 +35,18 @@ def practice_mark(d: dict) -> str:
     return f' <small class="skk-bukti">terbukti di {pr["theses"]} skripsi {html.escape(pr["years"])}</small>'
 
 
+def repo_practice_mark(d: dict) -> str:
+    """' <small class="skk-praktik">praktik repositori N skripsi</small>' for a profile whose Setup offers
+    "Ikuti praktik repositori" (profile key "repoPractice"), else ''."""
+    rp = d.get("repoPractice")
+    if not rp:
+        return ""
+    return f' <small class="skk-praktik">praktik repositori {rp["theses"]} skripsi</small>'
+
+
 def site_list(items: list[dict]) -> str:
     rows = "".join(f'        <li data-k="{html.escape(" ".join(d["keywords"]))}">{html.escape(d["name"])}'
-                   f'{practice_mark(d)}</li>\n' for d in items)
+                   f'{practice_mark(d)}{repo_practice_mark(d)}</li>\n' for d in items)
     return f'<ul class="skk-pedoman" id="skk-pedoman">\n{rows}      </ul>'
 
 

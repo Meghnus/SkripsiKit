@@ -67,8 +67,10 @@ def campus_list() -> str:
         pr = d.get("practice")
         proven = (f"<br><small><em>Terbukti pada {pr['theses']} skripsi repositori ({html.escape(pr['years'])}).</em>"
                   "</small>" if pr else "")
+        rp = d.get("repoPractice")
+        repo = (f"<br><small><em>Praktik repositori tersedia ({rp['theses']} skripsi).</em></small>" if rp else "")
         items.append(f"<li><strong>{html.escape(d['name'])}</strong><br>"
-                     f"<small>Sumber: {html.escape(d['source'])}</small>{proven}</li>")
+                     f"<small>Sumber: {html.escape(d['source'])}</small>{proven}{repo}</li>")
     return '<ul class="campus">\n' + "\n".join(items) + "\n</ul>"
 
 
