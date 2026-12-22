@@ -1,7 +1,7 @@
 Attribute VB_Name = "modMain"
 Option Explicit
 
-Public Const APP_VERSION As String = "1.0.5"
+Public Const APP_VERSION As String = "1.1.0"
 Private mStarted As Boolean
 Private mDeferTries As Long
 Private mDeferPending As Boolean    ' an OnTime for SK_DeferredStartup is scheduled (EYD arms no tick meanwhile)
