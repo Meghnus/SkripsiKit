@@ -597,7 +597,7 @@ Private Function HeadingCaseOf(ByVal lvl As Long) As String
     mCaseOf(lvl) = HeadingCaseOf
 End Function
 
-Private Function IsCodeFont(ByVal fontName As String) As Boolean
+Public Function IsCodeFont(ByVal fontName As String) As Boolean
     Select Case LCase$(Trim$(fontName))
     Case "courier new", "consolas", "lucida console", "courier"
         IsCodeFont = True
@@ -813,7 +813,8 @@ Private Sub CollectStory(ByVal doc As Document, ByVal sr As Range)
     End If
 End Sub
 
-Private Function NewReader(ByVal src As Range) As Range
+' A copy of src whose Text is what the reader sees: no hidden text, field results instead of codes.
+Public Function NewReader(ByVal src As Range) As Range
     Dim q As Range
     Set q = src.Duplicate
     q.TextRetrievalMode.IncludeHiddenText = False

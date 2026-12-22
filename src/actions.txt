@@ -97,6 +97,7 @@ help.tutorialPdf
 help.support
 help.report
 help.update
+format.check
 eyd.check
 eyd.panel
 eyd.toggleLive
