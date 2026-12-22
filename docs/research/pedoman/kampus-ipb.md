@@ -4,6 +4,7 @@
 - **Tahun/edisi:** Edisi ke-4, cetakan pertama Desember 2019.
 - **URL sumber:** https://simak.ipb.ac.id/Foto/Panduan/Panduan_31.pdf (situs SIMAK IPB).
 - **Tanggal akses:** 2026-10-23
+- **Revisi berkas (dipakai):** berkas yang dibuat 4 September 2020 (https://simak.ipb.ac.id/Foto/Panduan/Dokumen_38.pdf, salinan Wayback; edisi dan ISBN sama). Berkas 2019 hanya dipakai sebagai pembanding: butir 3 (nomor halaman) berbeda, lihat F.
 - **File lokal:** salinan lokal sesi riset (tidak disertakan di repo) (+ `ipb4.txt`)
 - **Konvensi halaman:** "hlm." = nomor cetak buku (Arab); "PDF" = indeks berkas (hlm. cetak = PDF - 23).
 - **Catatan:** Ringkasan aturan ada di Lampiran 16 (hlm. 138-139) dan contoh tata letak di Lampiran 17 (hlm. 140). Contoh Lampiran 17 hanya terbaca lewat ekstraksi teks berposisi, bukan gambar; posisi dalam cm tidak terukur, hanya relatif.
@@ -41,9 +42,12 @@
 - HVS 80 g putih, A4 (21,0 x 29,7 cm). "Pias (margin) kiri dari bidang tulisan adalah 4 cm, sedangkan batas kanan, atas, dan bawah masing-masing 3 cm." (hlm. 138, butir 2). Cetak bolak-balik (butir 4).
 
 ## F. Nomor halaman
-- "Nomor halaman diketik di pojok atas kanan dengan batas kanan 3 cm dan batas atas 2 cm." (hlm. 138, butir 3).
+- **Dipakai (berkas revisi 4 September 2020):** "Nomor halaman diketik di pojok atas kanan atau kiri (mirror) dengan batas kanan atau kiri 3 cm dan batas atas 2 cm." (hlm. 138, PDF 161, butir 3) -> `pageNumbers.body.position`, `body.chapterFirstPage`, dan `front.position` = "outside" (halaman ganjil kanan atas, genap kiri atas).
+- Berkas 2019 menulis kanan saja: "Nomor halaman diketik di pojok atas kanan dengan batas kanan 3 cm dan batas atas 2 cm." (hlm. 138, PDF 161, butir 3). Revisi yang lebih baru menang.
+- Bagian awal ikut sisi luar: "Naskah diketik pada halaman bolak-balik termasuk bagian awal, kecuali lembar pengesahan." (hlm. 138, butir 4).
+- **page.margin.mirror = true (disimpulkan, tidak tertulis untuk margin):** nomor halaman genap harus 3 cm dari tepi kiri, sedangkan margin kiri 4 cm. Tanpa margin cermin nomor itu jatuh 4 cm dari tepi, dan sisi jilid halaman genap hanya mendapat 3 cm. Dengan margin cermin 4 cm selalu di sisi jilid dan 3 cm di sisi luar, sehingga butir 2, 3, dan 4 terpenuhi sekaligus. Contoh di Lampiran 6-17 tidak membantu: halaman contoh tidak memuat nomor halaman skripsi dan bukunya sendiri memakai margin kiri = kanan (3 cm).
 - Awal: "dimulai dari Abstrak sampai Daftar Lampiran dinyatakan dengan i, ii, iii, iv" (hlm. 139, butir 13). Isi: "dimulai dari bab Pendahuluan dengan menggunakan angka Arab 1, 2, 3" (butir 14).
-- Halaman pertama bab: tidak disebut (tidak ada pengecualian).
+- Halaman pertama bab: tidak disebut (tidak ada pengecualian), jadi ikut posisi isi.
 
 ## G. Caption
 - Tabel: judul di atas tabel; "Antara nomor tabel dan huruf pertama judul tabel diberi jarak dua ketukan, tidak perlu diberi titik setelah nomor tabel. Antara judul tabel dan garis atas tabel diberi jarak 3 pt." (hlm. 50, PDF 73, 6.1.1 a(1)). Penomoran: dua cara, berurutan (Tabel 1, 2) atau per bab (Tabel 1.1) (hlm. 51, a(2)). Judul "di tengah bidang tabel"; hanya huruf pertama kapital; frasa; tanpa titik (a(3)-(6)). Baris kedua judul sejajar huruf pertama judul. Label tebal: tidak disebut.

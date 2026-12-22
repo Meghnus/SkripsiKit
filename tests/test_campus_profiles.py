@@ -6,7 +6,8 @@ import pytest
 from conftest import ROOT
 
 CAMPUS = sorted((ROOT / "profiles" / "format").glob("kampus-*.json"))
-POSITIONS = {"bottomCenter", "bottomRight", "topRight", "none"}
+OUTER = {"outside", "outsideBottom"}                 # odd pages right, even pages left: top / bottom
+POSITIONS = {"bottomCenter", "bottomRight", "topRight", "none"} | OUTER
 
 
 PAPERS = {"a4", "letter", "legal", "a5", "b5", "kuarto", "f4"}
@@ -39,6 +40,13 @@ def test_profile_shape(path):
         for key in ("position", "chapterFirstPage"):
             if key in part:
                 assert part[key] in POSITIONS
+    # a chapter's first page has one header for both sides, so it takes the outer side only with the body;
+    # an outer front-matter number needs a two-sided body (FrontPosition in modPageNum)
+    body, front = pn.get("body", {}), pn.get("front", {})
+    if body.get("chapterFirstPage") in OUTER:
+        assert body["chapterFirstPage"] == body.get("position")
+    if front.get("position") in OUTER:
+        assert front["position"] == body.get("position")
     # optional practice label: only "terbukti" (>= 10 measured repository theses; paper, margins, font, spacing,
     # chapter and subchapter titles, captions and page numbers all measured, each matching in >= 90% of them)
     pr = data.get("practice")
@@ -94,6 +102,18 @@ def test_repo_practice_shape(path):
                 assert f"repoPractice.value.{value}" in LANG[lang], (lang, value)
 
 
+def test_every_position_has_its_labels():
+    """The outer positions read well wherever a position is named: repository practice hint, page-number
+    messages and form (both languages), the campus pages of the site."""
+    import gen_site_pages
+    for value in POSITIONS:
+        assert value in gen_site_pages.POS, value
+        for lang in LANG.values():
+            assert f"repoPractice.value.{value}" in lang, value
+            assert f"form.frmPageNum.pos.{value}" in lang, value
+            assert value == "none" or f"msg.page.pos.{value}" in lang, value
+
+
 @pytest.mark.parametrize("path", CAMPUS, ids=lambda p: p.stem)
 def test_profile_resolves_in_word(word, path):
     pid = path.stem
@@ -126,10 +146,16 @@ RESOLVED = [
     ("kampus-ipb", "numbering.chapterTitleOnNewLine", False),
     ("kampus-ipb", "headings.1.size", 14), ("kampus-ipb", "headings.3.bold", False),
     ("kampus-ipb", "headings.2.bold", True),
-    ("kampus-ipb", "pageNumbers.body.position", "topRight"),
-    ("kampus-ipb", "pageNumbers.body.chapterFirstPage", "topRight"),
+    ("kampus-ipb", "pageNumbers.body.position", "outside"),          # hlm. 138 butir 3, revisi 4 Sep 2020
+    ("kampus-ipb", "pageNumbers.body.chapterFirstPage", "outside"),
     ("kampus-ipb", "pageNumbers.front.style", "lowerRoman"),
-    ("kampus-ipb", "pageNumbers.front.position", "topRight"),        # hlm. 138 butir 3
+    ("kampus-ipb", "pageNumbers.front.position", "outside"),         # hlm. 138 butir 3-4
+    ("kampus-ipb", "page.margin.mirror", True),
+    ("kampus-binus", "pageNumbers.body.position", "outside"),        # hlm. 7
+    ("kampus-binus", "pageNumbers.body.chapterFirstPage", "bottomCenter"),
+    ("kampus-binus", "pageNumbers.front.position", "bottomCenter"),  # hlm. 6
+    ("kampus-binus", "page.margin.mirror", True),
+    ("kampus-ub-ft", "pageNumbers.body.position", "outside"),        # hlm. PDF 25 (4.1.6)
     ("kampus-binus", "captions.numbering", "sequential"),            # contoh hlm. 15-16
     ("kampus-ub-ft", "captions.align", "left"),                      # hlm. PDF 31-32
     # UGM FIB
@@ -213,7 +239,10 @@ RESOLVED = [
     ("kampus-gunadarma-fikom", "page.footerDistance", 2),               # PDF 8 (hlm. 8)
     # Mercu Buana (pedoman universitas)
     ("kampus-mercubuana", "page.margin.top", 3),                        # PDF 14 (hlm. 6)
-    ("kampus-mercubuana", "pageNumbers.body.position", "bottomRight"),  # PDF 15 (hlm. 7)
+    ("kampus-mercubuana", "pageNumbers.body.position", "outsideBottom"),  # PDF 15 (hlm. 7)
+    ("kampus-mercubuana", "pageNumbers.body.chapterFirstPage", "bottomCenter"),
+    ("kampus-mercubuana", "pageNumbers.front.position", "bottomRight"),
+    ("kampus-telkom-feb", "pageNumbers.body.position", "outside"),      # PDF 48 (hlm. 48)
     ("kampus-mercubuana", "page.footerDistance", 2),                    # PDF 15 (hlm. 7)
     # Telkom University - Fakultas Ekonomi dan Bisnis
     ("kampus-telkom-feb", "numbering.preset", "bab-arab"),              # PDF 51 (hlm. 51)

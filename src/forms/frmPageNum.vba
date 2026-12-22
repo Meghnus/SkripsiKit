@@ -19,6 +19,7 @@ Private Sub UserForm_Initialize()
         AddIdItem Me.Controls("cboPos" & i), "topLeft", T("form.frmPageNum.pos.topLeft")
         AddIdItem Me.Controls("cboPos" & i), "chapter", T("form.frmPageNum.pos.chapter")
         AddIdItem Me.Controls("cboPos" & i), "outside", T("form.frmPageNum.pos.outside")
+        AddIdItem Me.Controls("cboPos" & i), "outsideBottom", T("form.frmPageNum.pos.outsideBottom")
         AddIdItem Me.Controls("cboPos" & i), "none", T("form.frmPageNum.pos.none")
     Next i
     ' state: "cover;page|kind|position;..." (what the document holds now, or sensible defaults)

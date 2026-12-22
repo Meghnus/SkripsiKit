@@ -7,6 +7,46 @@ Private Const HF_EVEN As Long = 3
 Private Const MARK_PREFIX As String = "SK_PN_"       ' page-number marks (see "page-number marks")
 Private Const COVER_VAR As String = "SK_Cover"
 
+' ---------- the outer side (two-sided printing) ----------
+'
+' "outside" / "outsideBottom" (profile positions pageNumbers.*.position, and marks): in the header / footer,
+' odd pages right, even pages left. PutPageNumber resolves them per header, so a caller only passes them on;
+' it also has to switch odd/even headers on (a document-wide Word setting) and fill the even header.
+' A chapter's first page has one header for odd and even pages, so there they mean the right side (a chapter
+' of a two-sided book opens on a right-hand page); chapterFirstPage equal to the body position needs no
+' first-page header and follows the page's side.
+
+Public Function IsOutside(ByVal position As String) As Boolean
+    IsOutside = (position = "outside" Or position = "outsideBottom")
+End Function
+
+' The fixed position of an outer number in header / footer hf (any other position: unchanged).
+Private Function SidePosition(ByVal position As String, ByVal hf As Long) As String
+    SidePosition = position
+    If position = "outside" Then SidePosition = "topRight"
+    If position = "outsideBottom" Then SidePosition = "bottomRight"
+    If IsOutside(position) And hf = HF_EVEN Then SidePosition = MirrorPosition(SidePosition)
+End Function
+
+Private Function BodyPosition(ByVal p As Object) As String
+    BodyPosition = PStr(p, "pageNumbers.body.position", "topRight")
+End Function
+
+' Front-matter position. An outer one belongs to two-sided printing: with a one-sided body position
+' (chosen in the Generator or in Setup over the campus rule) it is the plain right side.
+Private Function FrontPosition(ByVal p As Object) As String
+    FrontPosition = PStr(p, "pageNumbers.front.position", "bottomCenter")
+    If Not IsOutside(BodyPosition(p)) Then FrontPosition = SidePosition(FrontPosition, HF_PRIMARY)
+End Function
+
+' True when the document's own profile (without a layout chosen over it) numbers the outer side.
+Public Function ProfileNumbersOutside(ByVal doc As Document) As Boolean
+    Dim spec As Object
+    Set spec = GetDocSpec(doc)
+    If spec("presets").Exists("pagenum") Then spec("presets").Remove "pagenum"
+    ProfileNumbersOutside = IsOutside(BodyPosition(ProfileFromSpec(spec)))
+End Function
+
 ' ---------- primitives ----------
 
 ' LAST_TO_FIRST: every loop that rewrites the headers / footers of several sections runs from the last
@@ -174,6 +214,7 @@ End Function
 
 Public Sub PutPageNumber(ByVal sec As Section, ByVal hf As Long, ByVal position As String)
     Dim target As HeaderFooter, pr As Range, r As Range
+    position = SidePosition(position, hf)
     RemovePageFields sec.Headers(hf).Range
     RemovePageFields sec.Footers(hf).Range
     RemoveBoxes sec, hf
@@ -221,7 +262,7 @@ End Sub
 Public Sub DoPageMark(ByVal style As String, ByVal position As String)
     Dim doc As Document, r As Range, asked As Long, used As Long, msg As String
     Set doc = ActiveDocument
-    If position = "front" Then position = PStr(GetDocProfile(doc), "pageNumbers.front.position", "bottomCenter")
+    If position = "front" Then position = FrontPosition(GetDocProfile(doc))
     Set r = Selection.Range.Duplicate
     r.Collapse wdCollapseStart
     asked = r.Information(wdActiveEndPageNumber)
@@ -234,16 +275,25 @@ End Sub
 
 ' page.togglePosition: top <-> bottom for the mark that governs the caret's section; a section
 ' that no mark governs (numbers made by hand or by the generator) is toggled on its own as before.
-' A "chapter" or "outside" mark is a pattern, not one position: it is kept (final review #9).
+' A "chapter" or "outside" mark is a pattern, not one position: it is kept (final review #9), and so are
+' unmarked numbers on the outer side (the generator's).
 Public Sub DoTogglePosition()
-    Dim doc As Document, sec As Section, pos As String, gov As Variant
+    Dim doc As Document, sec As Section, cur As String, evenPos As String, pos As String, gov As Variant
     Set doc = ActiveDocument
     Set sec = Selection.Sections(1)
-    If Left$(PrimaryPosition(sec), 3) = "top" Then pos = "bottomCenter" Else pos = "topRight"
+    cur = StoryPosition(sec, HF_PRIMARY)
+    If Left$(cur, 3) = "top" Then pos = "bottomCenter" Else pos = "topRight"
     gov = GoverningMark(ReadMarks(doc), sec.Index)
     If IsEmpty(gov) Then
+        evenPos = "none"
+        If sec.PageSetup.OddAndEvenPagesHeaderFooter Then evenPos = StoryPosition(sec, HF_EVEN)
+        If evenPos <> cur And evenPos = MirrorPosition(cur) Then
+            Notify T("msg.page.togglePattern", PositionLabel(IIf(Left$(cur, 3) = "top", "outside", "outsideBottom"), Nothing))
+            Exit Sub
+        End If
         UnlinkSection sec
         PutPageNumber sec, HF_PRIMARY, pos
+        If evenPos <> "none" Then PutPageNumber sec, HF_EVEN, pos
         LandscapeNumbers doc
         Exit Sub
     End If
@@ -251,7 +301,7 @@ Public Sub DoTogglePosition()
         Notify T("msg.page.noneHere")
         Exit Sub
     End If
-    If gov(4) = "chapter" Or gov(4) = "outside" Then
+    If gov(4) = "chapter" Or IsOutside(CStr(gov(4))) Then
         Notify T("msg.page.togglePattern", PositionLabel(CStr(gov(4)), GetDocProfile(doc)))
         Exit Sub
     End If
@@ -430,10 +480,11 @@ End Sub
 
 ' ---------- automatic per-chapter numbering ----------
 
-' Page numbering of one body section: chapter first page and other pages per the profile.
+' Page numbering of one body section: chapter first page and other pages per the profile (the even
+' header is the caller's, after every section has its primary one).
 Private Sub FormatBodySection(ByVal sec As Section, ByVal p As Object, ByVal restart As Boolean)
     Dim bodyPos As String, firstPos As String
-    bodyPos = PStr(p, "pageNumbers.body.position", "topRight")
+    bodyPos = BodyPosition(p)
     firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
     ClearSectionNumbers sec
     If firstPos <> bodyPos Then
@@ -451,7 +502,7 @@ End Sub
 Private Sub FormatContinuationSection(ByVal sec As Section, ByVal p As Object)
     ClearSectionNumbers sec
     sec.PageSetup.DifferentFirstPageHeaderFooter = False
-    PutPageNumber sec, HF_PRIMARY, PStr(p, "pageNumbers.body.position", "topRight")
+    PutPageNumber sec, HF_PRIMARY, BodyPosition(p)
     SetNumbering sec, "arabic", False
 End Sub
 
@@ -478,7 +529,7 @@ Private Sub ClearPageBreakBefore(ByVal c As Collection)
 End Sub
 
 Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothing)
-    Dim chapters As Collection, i As Long
+    Dim chapters As Collection, i As Long, wasOddEven As Boolean, sec As Section, pos As String
     If p Is Nothing Then Set p = GetDocProfile(doc)
     Set chapters = ChapterParagraphs(doc)
     If chapters.Count = 0 Then
@@ -499,6 +550,29 @@ Public Sub AutoChapter(ByVal doc As Document, Optional ByVal p As Object = Nothi
     For i = chapters.Count To 1 Step -1                ' last to first: see LAST_TO_FIRST
         FormatBodySection chapters(i).Range.Sections(1), p, (i = 1)
     Next i
+    wasOddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
+    If wasOddEven Or IsOutside(BodyPosition(p)) Then
+        If Not wasOddEven Then
+            ' the other sections keep what they show on even pages; one inside a chapter (a landscape page)
+            ' that carries the body number gets the outer side too
+            For i = doc.Sections.Count To 1 Step -1
+                Set sec = doc.Sections(i)
+                BusyBreathe i                                ' let Word repaint
+                CopyPrimaryTo sec, HF_EVEN
+                sec.PageSetup.OddAndEvenPagesHeaderFooter = True
+                pos = StoryPosition(sec, HF_PRIMARY)
+                If i > chapters(1).Range.Sections(1).Index And pos = SidePosition(BodyPosition(p), HF_PRIMARY) Then
+                    pos = BodyPosition(p)
+                End If
+                If pos <> StoryPosition(sec, HF_EVEN) And Not sec.Headers(HF_EVEN).LinkToPrevious Then
+                    PutPageNumber sec, HF_EVEN, pos
+                End If
+            Next i
+        End If
+        For i = chapters.Count To 1 Step -1
+            PutPageNumber chapters(i).Range.Sections(1), HF_EVEN, MirrorPosition(BodyPosition(p))
+        Next i
+    End If
     LandscapeNumbers doc
     SyncFootnoteNumbers doc                            ' sections made here: footnote starts (modFootnotes)
 End Sub
@@ -516,10 +590,12 @@ End Sub
 '                       gets pageNumbers.body.position (no extra section breaks are made)
 '             outside = odd pages right, even pages left, in the header when the profile's body
 '                       position is a top one, else in the footer; switches odd/even headers on
+'             outsideBottom = the same, always in the footer
 '             none    = (with style none) no number
 ' Document variable SK_Cover: "1" = page 1 is a cover and never shows a number, "0" = it is not,
 ' missing = not asked yet. Odd/even headers are a document-wide Word setting: when they are on
-' (by the user, the generator or an "outside" mark), even pages get the mirrored position.
+' (by the user, the generator or an "outside" mark), even pages get the mirrored position. A profile that
+' itself asks for the outer side names it where it wants it, so there a fixed position stays fixed.
 '
 ' Public entry points (actions here, the "No. Halaman" form, landscape pages):
 '   SetPageNumberFrom(doc, pageNo, style, position) As Long
@@ -792,11 +868,17 @@ Private Sub SplitChaptersInMarkRange(ByVal doc As Document, ByVal markStart As L
 End Sub
 
 Private Function OutsidePosition(ByVal p As Object) As String
-    If Left$(PStr(p, "pageNumbers.body.position", "topRight"), 3) = "top" Then
-        OutsidePosition = "topRight"
+    If BodyPosition(p) = "outside" Or Left$(BodyPosition(p), 3) = "top" Then
+        OutsidePosition = "outside"
     Else
-        OutsidePosition = "bottomRight"
+        OutsidePosition = "outsideBottom"
     End If
+End Function
+
+' True when a mark at position numbers the outer side: by itself, or "chapter" with such a body position.
+Private Function MarkIsOutside(ByVal position As String, ByVal p As Object) As Boolean
+    If position = "chapter" Then position = BodyPosition(p)
+    MarkIsOutside = IsOutside(position)
 End Function
 
 ' Numbers of one section under a mark. A landscape section (modLandscape) gets plain fields here
@@ -813,7 +895,7 @@ Private Sub ApplyMark(ByVal doc As Document, ByVal sec As Section, ByVal style A
     End If
     Select Case position
         Case "chapter"
-            bodyPos = PStr(p, "pageNumbers.body.position", "topRight")
+            bodyPos = BodyPosition(p)
             firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
             If firstPos <> bodyPos And OpensWithTitle(doc, sec) Then
                 If Not wasFirst Then CopyPrimaryTo sec, HF_FIRST
@@ -857,10 +939,11 @@ End Function
 
 Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmarked As Boolean = False)
     Dim m As Collection, sec As Section, gov As Variant, p As Object, k As Long
-    Dim oddEven As Boolean, marked() As Boolean, wasOddEven As Boolean
+    Dim oddEven As Boolean, marked() As Boolean, wasOddEven As Boolean, outer() As Boolean, pos As String
     Set m = ReadMarks(doc)
     Set p = GetDocProfile(doc)
     ReDim marked(1 To doc.Sections.Count)
+    ReDim outer(1 To doc.Sections.Count)
     oddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
     wasOddEven = oddEven
     For k = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
@@ -870,7 +953,8 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
         If Not IsEmpty(gov) Then
             marked(sec.Index) = True
             ApplyMark doc, sec, CStr(gov(3)), CStr(gov(4)), (gov(2) = sec.Index) And MarkRestarts(m, gov), p
-            If gov(4) = "outside" And gov(3) <> "none" Then oddEven = True
+            If gov(3) <> "none" Then outer(sec.Index) = MarkIsOutside(CStr(gov(4)), p)
+            If outer(sec.Index) Then oddEven = True
         ElseIf Not keepUnmarked Then
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
@@ -883,12 +967,14 @@ Public Sub RecomputePageNumbers(ByVal doc As Document, Optional ByVal keepUnmark
             BusyBreathe k                                ' let Word repaint
             If Not wasOddEven Then CopyPrimaryTo sec, HF_EVEN     ' even pages keep header / footer text
             sec.PageSetup.OddAndEvenPagesHeaderFooter = True
-            If PrimaryPosition(sec) <> "none" Then
+            pos = StoryPosition(sec, HF_PRIMARY)
+            If pos <> "none" Then
                 ' a section kept as it was gets an even-page number only when it has none
                 If marked(sec.Index) Or Not (HasPageField(sec.Headers(HF_EVEN).Range) Or _
                                              HasPageField(sec.Footers(HF_EVEN).Range)) Then
                     UnlinkSection sec
-                    PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
+                    If outer(sec.Index) Or Not IsOutside(BodyPosition(p)) Then pos = MirrorPosition(pos)
+                    PutPageNumber sec, HF_EVEN, pos
                 End If
             End If
         Next k
@@ -926,8 +1012,13 @@ Private Function PositionLabel(ByVal position As String, ByVal p As Object) As S
         Case "chapter"
             PositionLabel = T("msg.page.pos.chapter", _
                 PositionLabel(PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter"), p), _
-                PositionLabel(PStr(p, "pageNumbers.body.position", "topRight"), p))
-        Case "outside": PositionLabel = T("msg.page.pos.outside")
+                PositionLabel(BodyPosition(p), p))
+        Case "outside"
+            PositionLabel = T("msg.page.pos.outside")
+            If Not p Is Nothing Then
+                If OutsidePosition(p) = "outsideBottom" Then PositionLabel = T("msg.page.pos.outsideBottom")
+            End If
+        Case "outsideBottom": PositionLabel = T("msg.page.pos.outsideBottom")
         Case Else: PositionLabel = position
     End Select
 End Function
@@ -978,9 +1069,9 @@ Public Function SK_PageNumFormState() As String
         Next k
     Else
         Set p = GetDocProfile(doc)
-        pos = PStr(p, "pageNumbers.front.position", "bottomCenter")
+        pos = FrontPosition(p)
         Select Case pos
-            Case "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight"
+            Case "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "outside", "outsideBottom"
             Case Else: pos = "bottomCenter"
         End Select
         doc.Repaginate
@@ -1000,7 +1091,8 @@ End Function
 
 Private Function ValidPosition(ByVal s As String) As Boolean
     Select Case s
-        Case "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "chapter", "outside", "none"
+        Case "topLeft", "topCenter", "topRight", "bottomLeft", "bottomCenter", "bottomRight", "chapter", _
+             "outside", "outsideBottom", "none"
             ValidPosition = True
     End Select
 End Function
@@ -1110,11 +1202,13 @@ Public Function HfPosition(ByVal sec As Section, ByVal hf As Long) As String
     HfPosition = "none"
 End Function
 
-' Position of the odd-page number: the plain field, else a landscape page's number box.
-Private Function PrimaryPosition(ByVal sec As Section) As String
-    PrimaryPosition = HfPosition(sec, HF_PRIMARY)
-    If PrimaryPosition = "none" Then
-        If Len(BoxPosition(sec, HF_PRIMARY)) > 0 Then PrimaryPosition = BoxPosition(sec, HF_PRIMARY)
+' Position of the number of header / footer hf: the plain field, else a landscape page's number box.
+Private Function StoryPosition(ByVal sec As Section, ByVal hf As Long) As String
+    Dim box As String
+    StoryPosition = HfPosition(sec, hf)
+    If StoryPosition = "none" Then
+        box = BoxPosition(sec, hf)
+        If Len(box) > 0 Then StoryPosition = box
     End If
 End Function
 
@@ -1154,11 +1248,14 @@ Private Function ChapterLabel(ByVal para As Paragraph) As String
 End Function
 
 ' Returns True when the layout was generated, False when the request was rejected (a message was shown).
+' oddEven: every number is mirrored on even pages. Without it odd/even headers still go on when a position
+' of the profile is an outer one; the other positions then stay the same on both sides.
 Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal biblioBottom As Boolean, _
                         ByVal oddEven As Boolean) As Boolean
     Dim doc As Document, p As Object, spec As Object
     Dim titles As Collection, chapters As Collection, startPara As Paragraph, biblioPara As Paragraph
     Dim romanIdx As Long, chapIdx As Long, biblioIdx As Long, sec As Section, firstPos As String, i As Long
+    Dim pos() As String, twoSided As Boolean, wasOddEven As Boolean
     Set doc = ActiveDocument
 
     ' validate first: a rejected request must not change the saved layout
@@ -1219,10 +1316,14 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         If Not biblioPara Is Nothing Then biblioIdx = biblioPara.Range.Sections(1).Index
     End If
     firstPos = PStr(p, "pageNumbers.body.chapterFirstPage", "bottomCenter")
+    ReDim pos(1 To doc.Sections.Count)               ' position of each section's ordinary pages
+    twoSided = oddEven
+    wasOddEven = doc.Sections(1).PageSetup.OddAndEvenPagesHeaderFooter
 
     For i = doc.Sections.Count To 1 Step -1             ' last to first: see LAST_TO_FIRST
         Set sec = doc.Sections(i)
         BusyBreathe i                                ' every section rewritten: let Word repaint
+        pos(i) = "none"
         If sec.Index < romanIdx Then
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
@@ -1230,32 +1331,35 @@ Public Function PageGen(ByVal startIndex As Long, ByVal layout As String, ByVal 
         ElseIf sec.Index < chapIdx Then
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
-            PutPageNumber sec, HF_PRIMARY, PStr(p, "pageNumbers.front.position", "bottomCenter")
+            pos(i) = FrontPosition(p)
+            PutPageNumber sec, HF_PRIMARY, pos(i)
             SetNumbering sec, "lowerRoman", (sec.Index = romanIdx)
         ElseIf biblioIdx > 0 And sec.Index >= biblioIdx Then    ' Daftar Pustaka and every section after it (M12)
             ClearSectionNumbers sec
             sec.PageSetup.DifferentFirstPageHeaderFooter = False
             ' "no number on a chapter's first page" (UII, UNAIR, UNDIP) is about BAB pages: the
             ' bibliography and appendices still carry numbers, at the body position
-            If firstPos = "none" Then
-                PutPageNumber sec, HF_PRIMARY, PStr(p, "pageNumbers.body.position", "topRight")
-            Else
-                PutPageNumber sec, HF_PRIMARY, firstPos
-            End If
+            If firstPos = "none" Then pos(i) = BodyPosition(p) Else pos(i) = firstPos
+            PutPageNumber sec, HF_PRIMARY, pos(i)
             SetNumbering sec, "arabic", False
         ElseIf OpensWithTitle(doc, sec) Then
+            pos(i) = BodyPosition(p)
             FormatBodySection sec, p, (sec.Index = chapIdx)
         Else
+            pos(i) = BodyPosition(p)
             FormatContinuationSection sec, p
         End If
+        If IsOutside(pos(i)) Then twoSided = True
     Next i
 
     For i = doc.Sections.Count To 1 Step -1
         Set sec = doc.Sections(i)
         BusyBreathe i                                ' let Word repaint
-        sec.PageSetup.OddAndEvenPagesHeaderFooter = oddEven
-        If oddEven And sec.Index >= romanIdx Then
-            PutPageNumber sec, HF_EVEN, MirrorPosition(PrimaryPosition(sec))
+        If twoSided And Not wasOddEven Then CopyPrimaryTo sec, HF_EVEN     ' even pages keep header / footer text
+        sec.PageSetup.OddAndEvenPagesHeaderFooter = twoSided
+        If twoSided And sec.Index >= romanIdx Then
+            If oddEven Then pos(i) = MirrorPosition(pos(i))                ' an outer position stays itself
+            PutPageNumber sec, HF_EVEN, pos(i)
         End If
     Next i
     LandscapeNumbers doc

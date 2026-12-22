@@ -25,7 +25,7 @@ Aturan baca:
 | nonChapterTitle.size | 14 | REFERENSI TNR 14 tebal kapital tengah | hlm. 9 | TETAP |
 | headings.2 / 3 case | title / sentence | tebal; rumusan ambigu ("hanya huruf pertama pada kata" vs "hanya yang paling depan"), contoh condong Title Case | hlm. 5 butir 12; hlm. 7; contoh hlm. 26 | TETAP (ambigu, level 3 tidak jelas) |
 | pageNumbers.front | lowerRoman, bottomCenter | romawi kecil, bawah tengah | hlm. 6 | TETAP |
-| pageNumbers.body | arabic, topRight, chapterFirstPage bottomCenter | ganjil kanan atas; halaman judul bab bawah tengah | hlm. 7 | TETAP (genap kiri atas: lihat bagian 3) |
+| pageNumbers.body | arabic, topRight, chapterFirstPage bottomCenter | ganjil kanan atas, genap kiri atas; halaman judul bab bawah tengah | hlm. 7 | UBAH position ke outside (2026-12-22) |
 | page.headerDistance | 1,5 | 1,5 cm dari atas | hlm. 7 | TETAP |
 | page.footerDistance | 1,5 | front 2,5 cm dari bawah; halaman judul bab 1,5 cm | hlm. 6 dan hlm. 7 | TETAP (konflik antar bagian; satu nilai global) |
 | captions.numbering | perChapter | berurutan "Tabel 1", "Tabel 2" tanpa per bab | hlm. 15 contoh: "Tabel 1 Distribusi Frekuensi Mahasiswa" (dari contoh) | UBAH ke sequential |
@@ -53,7 +53,7 @@ Catatan: aturan tertulis tidak menyebut pemisah per bab; penomoran berurutan dia
 | headings.3 spasi | spaceBefore 12 | "1,5 spasi dengan paragraf di atasnya, 1 spasi di bawahnya" | hlm. 139 butir 11 | TETAP (tafsir pt tidak pasti) |
 | page.headerDistance | 1,5 | nomor halaman: batas atas 2 cm | hlm. 138 butir 3 | UBAH ke 2 |
 | pageNumbers.front | lowerRoman, bottomCenter | romawi; posisi umum "pojok atas kanan" | hlm. 138 butir 3, hlm. 139 butir 13 | UBAH position ke topRight (sedang: butir 3 bersifat umum, butir 13 hanya menyebut gaya) |
-| pageNumbers.body | arabic, topRight, chapterFirstPage topRight | pojok atas kanan, tanpa pengecualian bab | hlm. 138 butir 3, hlm. 139 butir 14 | TETAP |
+| pageNumbers.body | arabic, topRight, chapterFirstPage topRight | pojok atas kanan, tanpa pengecualian bab (berkas 2019); "kanan atau kiri (mirror)" (berkas 4 September 2020) | hlm. 138 butir 3, hlm. 139 butir 14 | UBAH body dan front ke outside, margin.mirror true (2026-12-22) |
 | captions.numbering | perChapter | dua cara dibolehkan: berurutan atau per bab | hlm. 51 a(2) | TETAP |
 | captions.figurePosition / align | below / center | gambar di bawah, judul di tengah bidang; tabel di atas | hlm. 50, 56 | TETAP |
 | captions.labelBold | false | tidak disebut | - | TIDAK DISEBUT |
@@ -102,7 +102,7 @@ Catatan: aturan tertulis tidak menyebut pemisah per bab; penomoran berurutan dia
 | captions.align | center | tabel dan gambar "diformat rata kiri (left alignment)" | hlm. PDF 31, 32 | UBAH ke left (sedang: rumusan bisa merujuk objek tabel; contoh Lampiran 17 tidak konsisten) |
 | captions.lineSpacing | 1,0 | judul tabel 1 spasi; judul gambar 1 spasi | hlm. PDF 31, 32 | TETAP |
 | pageNumbers.front | lowerRoman, bottomCenter | romawi, sisi tengah bawah | hlm. PDF 25 (4.1.6) | TETAP |
-| pageNumbers.body | arabic, topRight, chapterFirstPage bottomCenter | sisi luar atas; halaman bab baru tengah bawah | hlm. PDF 25 (4.1.6) | TETAP (luar atas = kanan atas pada halaman ganjil; mirror) |
+| pageNumbers.body | arabic, topRight, chapterFirstPage bottomCenter | sisi luar atas; halaman bab baru tengah bawah | hlm. PDF 25 (4.1.6) | UBAH position ke outside (2026-12-22) |
 | bibliography.lineSpacing | 1,0 | 1 spasi | hlm. PDF 27 (4.2.2) | TETAP |
 | bibliography.hanging | 0,75 | 7 ketukan = 0,75 cm | hlm. PDF 27 | TETAP |
 | bibliography.spaceAfter | 12 | antar pustaka "jarak 1.5 spasi" | hlm. PDF 27 | TETAP (konversi ke pt tidak pasti) |
@@ -406,7 +406,7 @@ Aturan pedoman yang tidak dapat diekspresikan oleh kunci yang didukung (kunci `u
 - **IPB**: sub-subbab (2.1.1) sendiri menjorok sekitar 0,5 cm dari margin; paragraf bertingkat menjorok 0,5 cm per tingkat (hlm. 138 butir 7); judul panjang berpola hanging di bawah huruf pertama teks judul; spasi sub-subbab "1,5 spasi dengan paragraf di atas dan 1 spasi di bawah" (tidak ada konversi pt yang disebut).
 - **UGM FIB**: judul sub-subbab run-in pada ketukan ke-5, diikuti titik, kalimat pertama langsung menyatu satu baris (hlm. 19); penomoran huruf setelah 4 digit; jarak uraian ke subbab 4 spasi; penomoran catatan kaki diulang tiap bab (hlm. 23); inden daftar bertahap dalam cm tidak disebut.
 - **UB FT**: halaman pertama bab margin atas 4 cm (hlm. PDF 25); judul tabel dan label "Gambar" dicetak miring (italic), tidak ada kunci miring untuk caption; catatan kaki isi saja.
-- **BINUS**: bab selalu mulai dari halaman ganjil dengan satu halaman genap kosong jika perlu (hlm. 7); judul bab sekitar 3 cm dari atas; nomor halaman genap di kiri atas dan ganjil di kanan atas (cetak bolak-balik); abstrak dan referensi memakai ukuran 14 pt hanya untuk referensi (sudah di `nonChapterTitle`), tidak ada kunci terpisah per judul non-bab.
+- **BINUS**: bab selalu mulai dari halaman ganjil dengan satu halaman genap kosong jika perlu (hlm. 7); judul bab sekitar 3 cm dari atas; abstrak dan referensi memakai ukuran 14 pt hanya untuk referensi (sudah di `nonChapterTitle`), tidak ada kunci terpisah per judul non-bab.
 - **UI**: footer "Universitas Indonesia" Arial 10 tebal rata kanan pada tiap halaman Abstrak sampai Daftar Referensi (hlm. 6 3.2 b); sumber tabel di bawah tabel dan sumber gambar di bawah judul gambar (hanya satu `figurePosition`); jarak judul ke tabel 1,5 spasi vs `tableSpaceAfter` pt.
 - **UII PAI**: halaman pertama bab margin atas 5 cm (hlm. 9); judul gambar huruf kapital semua berbentuk piramida terbalik; spasi catatan kaki 2 spasi antar catatan, penomoran catatan kaki berurut seluruh skripsi, baris pertama catatan menjorok 5 ketukan; skripsi satu muka (tidak bolak-balik); "Pertama," miring sebagai level terakhir.
 - **UIN Suka PAI**: caption gambar 1,5 spasi sedangkan tabel 1,0 (satu `captions.lineSpacing`); sumber tabel di kiri bawah tabel dan sumber gambar tengah; tidak ada pemisahan pola proposal (spasi 1,5, hlm. 14) dan laporan (2); jumlah halaman dan referensi minimum.

@@ -54,6 +54,8 @@
 
 - Bagian awal: angka Romawi kecil i, ii, iii, di bawah tengah, 2,5 cm dari bawah; sampul dan judul tidak diberi nomor (hlm. 6).
 - Isi (bolak-balik): halaman ganjil di sudut kanan atas, 1,5 cm dari atas, 2,5 cm dari kanan; halaman genap di sudut kiri atas, 1,5 cm dari atas, 2,5 cm dari kiri (hlm. 7).
+  - Kutipan (hlm. 7, II.2.2; edisi 19 September 2016, Versi 1 Revisi 0): "Nomor halaman ganjil ditulis dengan angka latin: 1, 3, 5, 7, 9, dst. pada sudut kanan atas, 1,5 cm dari atas, 2,5 cm dari kanan." dan "Nomor halaman genap ditulis dengan angka latin: 2, 4, 6, 8, 10, dst. pada sudut kiri atas, 1,5 cm dari atas, 2,5 cm dari kiri." -> `pageNumbers.body.position` = "outside".
+  - `page.margin.mirror` = true (disimpulkan): nomor genap 2,5 cm dari tepi kiri hanya mungkin bila margin luar halaman genap 2,5 cm, sedangkan margin kiri 4 cm (hlm. 5 butir 2); naskah "mulai dari Bab 1 sampai halaman lampiran skripsi dicetak dengan format bolak balik" (hlm. 5 butir 1). Margin cermin di Word berlaku untuk seluruh dokumen, jadi bagian awal (yang tidak disebut bolak-balik) ikut tercermin di halaman genapnya.
 - Halaman pertama bab (halaman judul bab): nomor di bawah tengah, 1,5 cm dari bawah (hlm. 7).
 - Penutup (referensi, lampiran): lanjutan nomor isi (hlm. 9).
 

@@ -1,17 +1,18 @@
 {
   "id": "kampus-ipb",
   "extends": "umum",
-  "version": 3,
+  "version": 4,
   "name": "IPB University (pedoman universitas)",
   "nameEn": "IPB University (university guideline)",
-  "source": "Pedoman Penulisan Karya Ilmiah IPB edisi 4, 2019",
+  "source": "Pedoman Penulisan Karya Ilmiah IPB edisi 4, 2019 (berkas revisi 4 September 2020)",
   "keywords": ["ipb", "institut", "pertanian", "bogor"],
   "page": {
     "margin": {
       "top": 3,
       "bottom": 3,
       "left": 4,
-      "right": 3
+      "right": 3,
+      "mirror": true
     },
     "headerDistance": 2
   },
@@ -43,11 +44,11 @@
   },
   "pageNumbers": {
     "body": {
-      "position": "topRight",
-      "chapterFirstPage": "topRight"
+      "position": "outside",
+      "chapterFirstPage": "outside"
     },
     "front": {
-      "position": "topRight"
+      "position": "outside"
     }
   },
   "research": "docs/research/pedoman/kampus-ipb.md",

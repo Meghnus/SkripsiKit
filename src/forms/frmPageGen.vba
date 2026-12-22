@@ -1,5 +1,8 @@
 Option Explicit
 
+Private mProfileOutside As Boolean  ' the profile numbers the outer side: "follow the profile" is two-sided
+Private mOddEven As Boolean         ' the user's own tick while the profile holds chkOddEven
+
 Private Sub UserForm_Initialize()
     Dim lines() As String, i As Long, parts() As String, text As String, spec As Object, cur As String
     ApplyFormCaptions Me
@@ -27,8 +30,23 @@ Private Sub UserForm_Initialize()
     For i = 0 To cboLayout.ListCount - 1
         If Len(cur) > 0 And CStr(cboLayout.List(i, 0)) = cur Then cboLayout.ListIndex = i
     Next i
+    mProfileOutside = ProfileNumbersOutside(ActiveDocument)
+    cboLayout_Change
     chkBiblio.Value = True
     lblNote.Caption = T("form.frmPageGen.lblNote")
+End Sub
+
+' Following a profile with outer page numbers always makes odd/even pages: the tick shows it and is
+' locked. Any other layout gives the tick back to the user.
+Public Sub cboLayout_Change()
+    If mProfileOutside And Len(ComboChoiceId(cboLayout)) = 0 Then
+        If chkOddEven.Enabled Then mOddEven = CBool(chkOddEven.Value)
+        chkOddEven.Enabled = False
+        chkOddEven.Value = True
+    ElseIf Not chkOddEven.Enabled Then
+        chkOddEven.Enabled = True
+        chkOddEven.Value = mOddEven
+    End If
 End Sub
 
 Public Sub btnRun_Click()
@@ -41,7 +59,7 @@ Public Sub btnRun_Click()
     ' SK_PageGen supplies its own undo record and error report; the form stays open (selection kept)
     ' when the request is rejected or fails
     If SK_PageGen(startIdx, ComboChoiceId(cboLayout), CBool(chkBiblio.Value), _
-                  CBool(chkOddEven.Value)) Then
+                  chkOddEven.Enabled And CBool(chkOddEven.Value)) Then
         Me.Hide
         Notify T("msg.pagegen.done")
         Unload Me
