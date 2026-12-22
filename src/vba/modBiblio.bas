@@ -145,65 +145,76 @@ Private Function SearchWords() As Collection
     Set SearchWords = c
 End Function
 
-' Every bibliography heading of the main text in document order: Array(start, end, level). A Find per
-' search word: the other paragraphs of a long document are never visited.
+' Every bibliography heading of the main text in document order: Array(start, end, level). The words are looked
+' for in the text: a Find that ends without a hit reads the rest of the document, 0.7 s per word in a visible
+' Word on 390 pages.
 Private Function FindHeads(ByVal doc As Document, ByVal names As Object, ByVal tocs As Collection) As Collection
-    Dim out As New Collection, w As Variant, rng As Range, para As Paragraph, lvl As Long, i As Long, n As Long
-    Dim st As Long, en As Long, at As Long, last As Long, a As Variant, keep As Variant, lErrNum As Long, sErrDesc As String
+    Dim out As New Collection
+    ScanHeads doc, NewReader(doc.Content), doc.Content.Start, doc.Content.End, SearchWords(), names, tocs, out
     Set FindHeads = out
-    For Each w In SearchWords()
-        Set rng = doc.Content
-        last = 0
-        keep = SaveFind(rng)
-        On Error GoTo Fail
-        With rng.Find
-            .ClearFormatting
-            .Replacement.ClearFormatting
-            .Text = CStr(w)
-            .Replacement.Text = ""
-            .Format = False
-            .Forward = True
-            .Wrap = wdFindStop
-            .MatchCase = False
-            .MatchWholeWord = False
-            .MatchWildcards = False
-        End With
-        Do While rng.Find.Execute
-            n = n + 1
-            BusyBreathe n
-            Set para = rng.Paragraphs(1)
-            st = para.Range.Start
-            en = para.Range.End
-            lvl = HeadLevel(para, names, tocs)
-            If lvl > 0 Then
-                at = 0
-                For i = 1 To out.Count
-                    If out(i)(0) >= st Then at = i: Exit For
-                Next i
-                If at = 0 Then
-                    out.Add Array(st, en, lvl)
-                ElseIf out(at)(0) > st Then
-                    out.Add Array(st, en, lvl), Before:=at
-                End If
-            End If
-            For Each a In tocs
-                If st >= a(0) And st < a(1) And a(1) > en Then en = a(1)
-            Next a
-            ' go on from a collapsed range: Word widens a range that starts inside a field (a line of the
-            ' Daftar Isi) and ends after it back to the start of the field, and the search never ended
-            If en <= last Or en >= doc.Content.End Then Exit Do
-            last = en
-            rng.SetRange en, en
+End Function
+
+' The headings in [a, b). Where the text is as long as its positions (no field, table or hidden text) a hit
+' gives its paragraph; else the part with a short line to look at is halved at a paragraph end.
+Private Sub ScanHeads(ByVal doc As Document, ByVal reader As Range, ByVal a As Long, ByVal b As Long, ByVal words As Collection, _
+                      ByVal names As Object, ByVal tocs As Collection, ByVal out As Collection)
+    Dim t As String, at As Long, m As Long, mid As Paragraph
+    BusyBreathe 100
+    reader.SetRange a, b
+    t = LCase$(reader.Text)
+    at = ShortHit(t, 1, words)
+    If at = 0 Then Exit Sub
+    If Len(t) = b - a And InStr(t, Chr$(7)) = 0 Then
+        Do While at > 0
+            AddHead doc.Range(a + at - 1, a + at - 1).Paragraphs(1), names, tocs, out
+            at = ShortHit(t, LineEnd(t, at) + 1, words)
         Loop
-        On Error GoTo 0
-        RestoreStyleFind rng, keep
+        Exit Sub
+    End If
+    m = (a + b) \ 2
+    Set mid = doc.Range(m, m).Paragraphs(1)
+    m = mid.Range.End
+    If m >= b Then m = mid.Range.Start
+    If m <= a Or m >= b Then
+        AddHead mid, names, tocs, out                            ' one paragraph is left
+    Else
+        ScanHeads doc, reader, a, m, words, names, tocs, out
+        ScanHeads doc, reader, m, b, words, names, tocs, out
+    End If
+End Sub
+
+Private Sub AddHead(ByVal para As Paragraph, ByVal names As Object, ByVal tocs As Collection, ByVal out As Collection)
+    Dim lvl As Long
+    lvl = HeadLevel(para, names, tocs)
+    If lvl > 0 Then out.Add Array(para.Range.Start, para.Range.End, lvl)
+End Sub
+
+' Position in t, from start on, of the first search word in a line short enough for a heading; 0 = none.
+Private Function ShortHit(ByRef t As String, ByVal start As Long, ByVal words As Collection) As Long
+    Dim w As Variant, p As Long, e As Long
+    For Each w In words
+        p = InStr(start, t, w)
+        Do While p > 0
+            If ShortHit > 0 And p >= ShortHit Then Exit Do
+            e = LineEnd(t, p)
+            If e - LineStart(t, p) <= 4 * TITLE_MAX Then ShortHit = p: Exit Do
+            p = InStr(e, t, w)
+        Loop
     Next w
-    Exit Function
-Fail:
-    lErrNum = Err.Number
-    sErrDesc = Err.Description
-    RestoreStyleFind rng, keep
-    Err.Raise lErrNum, "FindHeads", sErrDesc
+End Function
+
+' The line of t around p: between two paragraph marks or breaks (a section break ends a paragraph too).
+Private Function LineEnd(ByRef t As String, ByVal p As Long) As Long
+    Dim q As Long
+    LineEnd = InStr(p, t, vbCr)
+    If LineEnd = 0 Then LineEnd = Len(t)
+    q = InStr(p, t, Chr$(12))
+    If q > 0 And q < LineEnd Then LineEnd = q
+End Function
+
+Private Function LineStart(ByRef t As String, ByVal p As Long) As Long
+    LineStart = InStrRev(t, vbCr, p)
+    If InStrRev(t, Chr$(12), p) > LineStart Then LineStart = InStrRev(t, Chr$(12), p)
 End Function
 
 ' The outline level when para is a bibliography heading, else 0: a heading style, SK Judul Non-Bab or a
@@ -367,7 +378,7 @@ End Function
 Private Sub TidyZone(ByVal doc As Document, ByVal entries As Collection, ByVal hang As Double, ByVal gap As Double, _
                      ByVal lines As Double, ByRef res As TidyResult)
     Dim it As Variant, para As Paragraph, st As Style, kind() As Long, i As Long, indentOk As Boolean
-    Dim gaps As Object, bibStyle As String, numbered As Long, zone As Range, locks As Collection
+    Dim gaps As Object, bibStyle As String, numbered As Long, zone As Range, locks As Collection, autos As Boolean
     ReDim kind(1 To entries.Count)
     indentOk = True
     For Each it In entries
@@ -391,7 +402,7 @@ Private Sub TidyZone(ByVal doc As Document, ByVal entries As Collection, ByVal h
         Set st = para.Style
         If Not gaps.Exists(st.NameLocal) Then
             gaps(st.NameLocal) = 0
-            If st.NameLocal = bibStyle Then SetFormat st.ParagraphFormat, indentOk Or numbered = 0, hang, gap, lines
+            If st.NameLocal = bibStyle Then SetFormat st.ParagraphFormat, indentOk Or numbered = 0, True, hang, gap, lines
             If st.NoSpaceBetweenParagraphsOfSameStyle Then gaps(st.NameLocal) = 1
         End If
         If gaps(st.NameLocal) > 0 Then
@@ -401,6 +412,8 @@ Private Sub TidyZone(ByVal doc As Document, ByVal entries As Collection, ByVal h
 NextStyle:
     Next it
 
+    ' "automatic" spacing (text pasted from a web page) is asked of the whole list: 12 ms per read in a visible Word
+    autos = (zone.ParagraphFormat.SpaceBeforeAuto <> 0 Or zone.ParagraphFormat.SpaceAfterAuto <> 0)
     i = 0
     For Each it In entries
         i = i + 1
@@ -409,7 +422,7 @@ NextStyle:
         If InRanges(para.Range.Start, locks) Then
             res.refused = res.refused + 1
         Else
-            SetFormat para.Format, indentOk Or kind(i) = NUM_NONE, hang, gap, lines
+            SetFormat para.Format, indentOk Or kind(i) = NUM_NONE, autos, hang, gap, lines
             res.done = res.done + 1
             If kind(i) <> NUM_NONE And Not indentOk Then res.kept = res.kept + 1
         End If
@@ -417,14 +430,17 @@ NextStyle:
 End Sub
 
 ' Writes only what differs: an entry that already follows its style gets no direct format.
-Private Sub SetFormat(ByVal pf As ParagraphFormat, ByVal indents As Boolean, ByVal hang As Double, ByVal gap As Double, _
-                      ByVal lines As Double)
+' autos: some of the list may have automatic spacing.
+Private Sub SetFormat(ByVal pf As ParagraphFormat, ByVal indents As Boolean, ByVal autos As Boolean, ByVal hang As Double, _
+                      ByVal gap As Double, ByVal lines As Double)
     If indents Then
         If Abs(pf.LeftIndent - hang) > 0.06 Then pf.LeftIndent = hang
         If Abs(pf.FirstLineIndent + hang) > 0.06 Then pf.FirstLineIndent = -hang
     End If
-    If pf.SpaceBeforeAuto <> 0 Then pf.SpaceBeforeAuto = False   ' text pasted from a web page
-    If pf.SpaceAfterAuto <> 0 Then pf.SpaceAfterAuto = False
+    If autos Then
+        If pf.SpaceBeforeAuto <> 0 Then pf.SpaceBeforeAuto = False
+        If pf.SpaceAfterAuto <> 0 Then pf.SpaceAfterAuto = False
+    End If
     If Abs(pf.SpaceBefore) > 0.01 Then pf.SpaceBefore = 0
     If Abs(pf.SpaceAfter - gap) > 0.01 Then pf.SpaceAfter = gap
     If Not HasLines(pf, lines) Then SetLineSpacing pf, lines
@@ -459,7 +475,7 @@ Public Function NumberKind(ByVal para As Paragraph, ByVal hang As Double) As Lon
         If Mid$(t, i + 1, 1) <> vbTab Or Mid$(t, i + 2, 1) = vbTab Then Exit Function
         num = Left$(t, i)
     End If
-    For Each tb In para.TabStops
+    For Each tb In para.Format.TabStops                          ' the Paragraph's own is slow in a visible Word
         If tb.CustomTab And tb.Position < hang - 0.5 Then Exit Function
     Next tb
     size = para.Range.Characters(1).Font.Size

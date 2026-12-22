@@ -40,7 +40,7 @@ Public Sub DoCekFormat()
     CheckCaptions
     CheckPageNumbers
     CekStage "entries"
-    CheckBiblio
+    CheckBiblio doc
     CekStage "notes"
     CheckNotes doc
     CekStage "toc"
@@ -443,9 +443,9 @@ Private Function HasYear(ByVal c As String) As Boolean
     HasYear = (c Like "*[12][0-9][0-9][0-9]*") Or InStr(c, "n.d.") > 0 Or InStr(c, "t.t.") > 0
 End Function
 
-Private Sub CheckBiblio()
+Private Sub CheckBiblio(ByVal doc As Document)
     Dim z As Variant, it As Variant, para As Paragraph, r As Range, pf As ParagraphFormat, hang As Double, lines As Double, gap As Double
-    Dim n As Long, yearless As Long, prevEnd As Long, prevAfter As Double, dist As Double, prevAt As Variant, closed As Object, sn As String, st As Style
+    Dim autos As Boolean, n As Long, yearless As Long, prevEnd As Long, prevAfter As Double, dist As Double, prevAt As Variant, closed As Object, sn As String, st As Style
     hang = CmToPt(PNum(mpr, "bibliography.hanging", 1.27))
     lines = PNum(mpr, "bibliography.lineSpacing", 1)
     gap = PNum(mpr, "bibliography.spaceAfter", 12)
@@ -453,6 +453,10 @@ Private Sub CheckBiblio()
     Set closed = CreateObject("Scripting.Dictionary")            ' styles that hide the gap: not judged
     For Each z In gBiblio
         prevEnd = -1
+        If z(3).Count > 0 Then                                   ' 12 ms per read in a visible Word: asked once
+            Set pf = doc.Range(z(3)(1).Range.Start, z(3)(z(3).Count).Range.End).ParagraphFormat
+            autos = (pf.SpaceBeforeAuto <> 0 Or pf.SpaceAfterAuto <> 0)
+        End If
         For Each it In z(3)
             n = n + 1
             BusyBreathe n
@@ -463,7 +467,7 @@ Private Sub CheckBiblio()
                 GoTo NextEntry
             End If
             Set pf = para.Format
-            Set st = pf.Style
+            Set st = para.Style
             sn = st.NameLocal
             If Not closed.Exists(sn) Then closed(sn) = st.NoSpaceBetweenParagraphsOfSameStyle
             If Not SameLines(pf.LineSpacingRule, pf.LineSpacing, r.Font.Size, lines) Then
@@ -475,14 +479,15 @@ Private Sub CheckBiblio()
                 End If
             End If
             ' an empty line in between: the gap is typed, not judged
-            If prevEnd = r.Start And Not closed(sn) And pf.SpaceBeforeAuto = 0 And prevAfter >= 0 Then
+            If autos Then If pf.SpaceBeforeAuto <> 0 Then prevEnd = -1
+            If prevEnd = r.Start And Not closed(sn) And prevAfter >= 0 Then
                 dist = prevAfter + pf.SpaceBefore
                 If Abs(dist - gap) > TOL_GAP Then AddDev "bibGap", "entry", NumText(Round(dist, 1)), NumText(gap), PlaceAt(prevAt)
             End If
             prevEnd = r.End
             prevAt = r.Start
             prevAfter = pf.SpaceAfter
-            If pf.SpaceAfterAuto <> 0 Then prevAfter = -1
+            If autos Then If pf.SpaceAfterAuto <> 0 Then prevAfter = -1
 NextEntry:
         Next it
     Next z
