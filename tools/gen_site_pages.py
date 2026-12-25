@@ -272,7 +272,8 @@ def write(items: list[dict]) -> None:
             old.unlink()
     for d in items:
         (OUT / f"{slug(d)}.html").write_text(page(d, raw, items, history), encoding="utf-8", newline="\n")
-    urls = ["", "panduan/cara-pakai.html", "panduan/cara-menghapus.html"] + [f"pedoman/{slug(d)}.html" for d in items]
+    urls = ["", "rilis.html", "panduan/cara-pakai.html", "panduan/cara-menghapus.html"]
+    urls += [f"pedoman/{slug(d)}.html" for d in items]
     locs = "".join(f"<url><loc>{SITE}/{u}</loc></url>\n" for u in urls)
     (ROOT / "docs" / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

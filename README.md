@@ -42,7 +42,7 @@ Panduan lengkap: [Cara Pakai](docs/panduan/cara-pakai.html) dan [Cara Menghapus]
 
 Butuh Microsoft Word untuk Windows. Pengujian rutin memakai Word Microsoft 365.
 
-SkripsiKit gratis sepenuhnya. Installer siap pakai ada di [Releases](https://github.com/Meghnus/SkripsiKit/releases/latest)
+SkripsiKit gratis sepenuhnya. Installer siap pakai ada di [Releases](https://github.com/Meghnus/SkripsiKit/releases/latest), versi lama di [Riwayat Rilis](https://meghnus.github.io/SkripsiKit/rilis.html)
 dan di [situs SkripsiKit](https://meghnus.github.io/SkripsiKit/):
 
 - `SkripsiKit-Setup.exe`: jalankan, ikuti petunjuknya. Installer belum ditandatangani kode, jadi Windows
