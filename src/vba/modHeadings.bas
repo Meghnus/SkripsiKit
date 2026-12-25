@@ -229,9 +229,12 @@ Public Sub DoHeading(ByVal level As Long)
         If FormatTarget(para, c.Count) Then
             wasBlank = IsBlankPara(para)
             ApplyHeading para, level, p
+            If level > 1 Then SyncTitle ActiveDocument, para, level
+            ReleaseTitlesAt ActiveDocument, para
             If wasBlank Then CaretToTitle para
         End If
     Next para
+    If level = 1 Then SyncChapterNumbers ActiveDocument     ' the subheadings below belong to the new BAB
     ' footnote.restart "perChapter": a new BAB opens its own section (modFootnotes)
     If level = 1 Then ApplyFootnoteNumbering ActiveDocument
 End Sub
@@ -248,6 +251,7 @@ Public Sub DoNonChapter()
             ApplyNonChapterTitle para
         End If
     Next para
+    SyncChapterNumbers ActiveDocument
 End Sub
 
 Public Sub DoSubtitle()

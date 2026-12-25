@@ -171,6 +171,8 @@ Private Sub SameHeadings(ByVal doc As Document, ByVal para As Paragraph, ByVal l
         Set plt = para.Range.ListFormat.ListTemplate
         If plt Is Nothing Then
             numbered = False
+        ElseIf IsChapterList(plt) Then
+            numbered = False                    ' this chapter's own numbers stay in this chapter
         Else
             srcLvl = para.Range.ListFormat.ListLevelNumber
             With plt.ListLevels(srcLvl)
@@ -220,6 +222,7 @@ Private Sub SameHeadings(ByVal doc As Document, ByVal para As Paragraph, ByVal l
         End If
         BusyBreathe i
     Next it
+    SyncChapterNumbers doc, True
     RestampStyles doc
     If level = 1 Then
         Notify T("msg.same.doneH1", c.Count)
@@ -288,7 +291,7 @@ End Sub
 
 ' Paragraph.Reset drops every direct paragraph format; what the user set besides the indents (alignment,
 ' spacing, keep with next, page break before) is put back.
-Private Sub ResetKeepingLook(ByVal pr As Paragraph)
+Public Sub ResetKeepingLook(ByVal pr As Paragraph)
     Dim al As Long, sb As Single, sa As Single, lr As Long, ls As Single
     Dim kn As Long, kt As Long, pb As Long, pf As ParagraphFormat
     Set pf = pr.Format

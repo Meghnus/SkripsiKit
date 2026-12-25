@@ -175,6 +175,19 @@ def main() -> int:
             place("Kesimpulan") or place("ini")
             timed("right-click label/visible x20 (finished doc)", probes, 20)
             timed("right-click EYD ctx probe x20 (finished doc)", lambda: [run("SK_EYD_CtxProbe") for _ in range(20)][-1])
+        if g("chapnum"):
+            h2 = [p for p in d.Paragraphs if p.OutlineLevel == 2]
+            mid = h2[len(h2) // 2]
+            mid.Range.Select()
+            timed("Ctrl+2 (heading.2)", act, "heading.2")
+            timed("Perbarui Semua before", act, "fields.update")
+            mid.Range.Select()
+            timed("Nomor per BAB (chapnum.angka)", act, "chapnum.angka")
+            timed("Ctrl+2 in that chapter", act, "heading.2")
+            timed("right-click num menu x20", lambda: [run("SK_NumCtxProbe") for _ in range(20)][-1])
+            timed("Perbarui Semua after", act, "fields.update")
+            mid.Range.Select()
+            timed("Nomor per BAB back (chapnum.default)", act, "chapnum.default")
         if g("biblio"):
             timed("Rapikan Daftar Pustaka (biblio.format)", act, "biblio.format")
             timed("Rapikan Daftar Pustaka again", act, "biblio.format")

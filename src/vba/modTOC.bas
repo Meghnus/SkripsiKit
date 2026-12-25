@@ -289,6 +289,7 @@ Public Sub UpdateAllFields(ByVal doc As Document)
     If AnyListLocked(doc) Then mLockState = 2 Else mLockState = 1
     CoverTitlePass doc                          ' the Daftar Isi below then drops the cover title
     SyncFootnoteNumbers doc                     ' per-chapter footnote starts after notes were added
+    If IsStyled(doc) Then TidyTitles doc        ' titles moved between chapters; before the pages are read
     For Each story In doc.StoryRanges
         If story.StoryType = wdMainTextStory Then
             On Error Resume Next

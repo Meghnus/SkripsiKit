@@ -89,10 +89,13 @@ def test_customui14_onload_same_as_2006_part():
     assert [m.get("idMso") for m in menus] == CTX_MENUS
     assert "ContextMenuFootnotes" not in ui14
     for m in menus:
-        want = CTX_TAGS + ["same"] if m.get("idMso") in SAME_MENUS else CTX_TAGS
+        title = m.get("idMso") in SAME_MENUS
+        want = CTX_TAGS + ["same", "chapnum"] if title else CTX_TAGS
         assert [b.get("tag") for b in m] == want, m.get("idMso")
         assert {b.get("insertBeforeMso") for b in m} == {"Cut"}
-        assert {b.tag for b in m} == {NS14 + "button"}
+        assert {b.tag for b in m if b.get("tag") != "chapnum"} == {NS14 + "button"}
+        for sub in m.findall(NS14 + "menu"):
+            assert [c.get("tag") for c in sub] == ["chapnum.huruf", "chapnum.angka", "chapnum.default"]
 
 
 def test_customui14_builder_keeps_the_ribbon_bytes():

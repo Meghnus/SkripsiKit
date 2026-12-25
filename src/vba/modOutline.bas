@@ -292,6 +292,7 @@ Public Function InsertOutline(ByVal doc As Document, ByVal id As String, ByVal p
 NextItem:
     Next it
     If top Is Nothing Then Exit Function                   ' nothing ticked
+    SyncChapterNumbers doc                                 ' titles put into a chapter with its own numbers
     If hasContent And endsPage And Not atStart Then
         Set nxt = NextContent(para.Next)
         If Not nxt Is Nothing Then nxt.Range.ParagraphFormat.PageBreakBefore = True

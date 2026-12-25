@@ -72,6 +72,9 @@ page.portrait
 format.copy
 format.paste
 layout.same
+chapnum.huruf
+chapnum.angka
+chapnum.default
 remap.headings
 help.shortcuts
 addin.toggle

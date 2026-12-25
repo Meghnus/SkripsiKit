@@ -174,6 +174,7 @@ Private Sub Route(ByVal actionId As String)
         Case "format.copy": Selection.CopyFormat
         Case "format.paste": Selection.PasteFormat
         Case "layout.same": DoSame
+        Case "chapnum.huruf", "chapnum.angka", "chapnum.default": DoChapterNumbers Mid$(actionId, 9)
         Case "settings.reset": ResetSettings
         Case "settings.resetAnswers": ResetRememberedAnswers
         Case "help.tutorial": ShowTutorial
@@ -195,6 +196,7 @@ Private Function BusyMessageKey(ByVal actionId As String) As String
         Case "toc.insert": BusyMessageKey = "msg.busy.toc"
         Case "fields.update": BusyMessageKey = "msg.busy.fields"
         Case "layout.same": BusyMessageKey = "msg.busy.same"
+        Case "chapnum.huruf", "chapnum.angka", "chapnum.default": BusyMessageKey = "msg.busy.numbering"
         Case "page.autoChapter": BusyMessageKey = "msg.busy.autoChapter"
         Case "export.pdf": BusyMessageKey = "msg.busy.pdf"
         Case "list.figures", "list.tables", "list.appendices", "list.custom": BusyMessageKey = "msg.busy.lists"
@@ -229,7 +231,7 @@ End Function
 
 Private Function NeedsStyles(ByVal actionId As String) As Boolean
     Select Case Split(actionId, ".")(0)
-        Case "heading", "title", "style", "body", "list", "caption", "toc", "numbering"
+        Case "heading", "title", "style", "body", "list", "caption", "toc", "numbering", "chapnum"
             NeedsStyles = True            ' remap styles only when the user applies the preview (RemapCommit)
         Case "chart"
             NeedsStyles = (actionId <> "chart.shade")   ' shading a cell needs no SkripsiKit styles
@@ -238,7 +240,7 @@ End Function
 
 Private Function NeedsBodyStory(ByVal actionId As String) As Boolean
     Select Case Split(actionId, ".")(0)
-        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "outline", "layout"
+        Case "heading", "title", "style", "body", "list", "caption", "toc", "remap", "outline", "layout", "chapnum"
             NeedsBodyStory = True
         Case "chart"
             NeedsBodyStory = (actionId <> "chart.shade")

@@ -374,6 +374,7 @@ Public Sub RemapApply(ByVal doc As Document, ByVal items As Collection)
                 ApplyHeading para, level, p
         End Select
     Next k
+    TidyTitles doc
 End Sub
 
 Public Function SK_RemapPreviewText() As String

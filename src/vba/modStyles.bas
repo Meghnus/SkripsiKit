@@ -117,6 +117,7 @@ Public Sub EnsureStyles(ByVal doc As Document, Optional ByVal force As Boolean =
     ApplyListTemplates doc, p
     doc.AutoHyphenation = PBool(p, "body.hyphenation", False)
     MoveChapterFieldsToStart doc            ' titles made by an older version (final review #2)
+    TidyTitles doc, True                    ' chapters with number forms of their own (modChapterNum)
     SetDocVar doc, DOCVAR_STAMP, stamp
 End Sub
 

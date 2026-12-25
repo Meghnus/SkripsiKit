@@ -1,16 +1,10 @@
 dist/
-build/gen/
-build/.vbom-backup
+build/
 __pycache__/
 .pytest_cache/
 *.tmp
 ~$*
 .vs/
-build/word-harness.log
-build/.word-session
-build/full-run.txt
-build/build-out.txt
-build/probe-dist/
 eyd-nyata-*/
 
 # Local working folder (test lock, VBA password, notes): never published
