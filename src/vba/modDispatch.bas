@@ -174,7 +174,9 @@ Private Sub Route(ByVal actionId As String)
         Case "format.copy": Selection.CopyFormat
         Case "format.paste": Selection.PasteFormat
         Case "layout.same": DoSame
-        Case "chapnum.huruf", "chapnum.angka", "chapnum.default": DoChapterNumbers Mid$(actionId, 9)
+        Case "chapnum.0", "chapnum.1", "chapnum.2", "chapnum.3", "chapnum.4", "chapnum.5", "chapnum.6", _
+             "chapnum.7", "chapnum.8", "chapnum.9", "chapnum.d"
+            DoChapterNumbers Mid$(actionId, 9)
         Case "settings.reset": ResetSettings
         Case "settings.resetAnswers": ResetRememberedAnswers
         Case "help.tutorial": ShowTutorial
@@ -196,7 +198,9 @@ Private Function BusyMessageKey(ByVal actionId As String) As String
         Case "toc.insert": BusyMessageKey = "msg.busy.toc"
         Case "fields.update": BusyMessageKey = "msg.busy.fields"
         Case "layout.same": BusyMessageKey = "msg.busy.same"
-        Case "chapnum.huruf", "chapnum.angka", "chapnum.default": BusyMessageKey = "msg.busy.numbering"
+        Case "chapnum.0", "chapnum.1", "chapnum.2", "chapnum.3", "chapnum.4", "chapnum.5", "chapnum.6", _
+             "chapnum.7", "chapnum.8", "chapnum.9", "chapnum.d"
+            BusyMessageKey = "msg.busy.numbering"
         Case "page.autoChapter": BusyMessageKey = "msg.busy.autoChapter"
         Case "export.pdf": BusyMessageKey = "msg.busy.pdf"
         Case "list.figures", "list.tables", "list.appendices", "list.custom": BusyMessageKey = "msg.busy.lists"

@@ -324,7 +324,10 @@ Public Function ActionLabel(ByVal a As String) As String
         Case "page.landscape": ActionLabel = T("action.page.landscape")
         Case "page.portrait": ActionLabel = T("action.page.portrait")
         Case "page.removeBlank": ActionLabel = T("action.page.removeBlank")
-        Case "chapnum.huruf", "chapnum.angka", "chapnum.default": ActionLabel = T("action." & a)
+        Case "chapnum.0": ActionLabel = T("action.chapnum.guide")
+        Case "chapnum.1", "chapnum.2", "chapnum.3", "chapnum.4", "chapnum.5", "chapnum.6", "chapnum.7", _
+             "chapnum.8", "chapnum.9", "chapnum.d"
+            ActionLabel = T("action.chapnum.form", T("ctx." & a))
         Case "format.copy": ActionLabel = T("action.format.copy")
         Case "format.paste": ActionLabel = T("action.format.paste")
         Case "remap.headings": ActionLabel = T("action.remap.headings")

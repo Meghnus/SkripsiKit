@@ -95,7 +95,7 @@ def test_customui14_onload_same_as_2006_part():
         assert {b.get("insertBeforeMso") for b in m} == {"Cut"}
         assert {b.tag for b in m if b.get("tag") != "chapnum"} == {NS14 + "button"}
         for sub in m.findall(NS14 + "menu"):
-            assert [c.get("tag") for c in sub] == ["chapnum.huruf", "chapnum.angka", "chapnum.default"]
+            assert [c.get("tag") for c in sub] == ["chapnum." + c for c in "1239845670".replace("0", "d0")]
 
 
 def test_customui14_builder_keeps_the_ribbon_bytes():

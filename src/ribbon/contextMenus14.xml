@@ -18,9 +18,17 @@
     <button id="ctxEydData_Text" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxSame_Text" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
     <menu id="ctxNum_Text" tag="chapnum" getLabel="SK_NumCtxGetLabel" getVisible="SK_NumCtxGetVisible" insertBeforeMso="Cut">
-      <checkBox id="ctxNumA_Text" tag="chapnum.huruf" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNum1_Text" tag="chapnum.angka" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNumD_Text" tag="chapnum.default" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum1_Text" tag="chapnum.1" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum2_Text" tag="chapnum.2" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum3_Text" tag="chapnum.3" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum9_Text" tag="chapnum.9" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum8_Text" tag="chapnum.8" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum4_Text" tag="chapnum.4" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum5_Text" tag="chapnum.5" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum6_Text" tag="chapnum.6" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum7_Text" tag="chapnum.7" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNumd_Text" tag="chapnum.d" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum0_Text" tag="chapnum.0" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
     </menu>
   </contextMenu>
   <contextMenu idMso="ContextMenuSpell">
@@ -33,9 +41,17 @@
     <button id="ctxEydData_Spell" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxSame_Spell" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
     <menu id="ctxNum_Spell" tag="chapnum" getLabel="SK_NumCtxGetLabel" getVisible="SK_NumCtxGetVisible" insertBeforeMso="Cut">
-      <checkBox id="ctxNumA_Spell" tag="chapnum.huruf" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNum1_Spell" tag="chapnum.angka" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNumD_Spell" tag="chapnum.default" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum1_Spell" tag="chapnum.1" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum2_Spell" tag="chapnum.2" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum3_Spell" tag="chapnum.3" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum9_Spell" tag="chapnum.9" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum8_Spell" tag="chapnum.8" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum4_Spell" tag="chapnum.4" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum5_Spell" tag="chapnum.5" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum6_Spell" tag="chapnum.6" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum7_Spell" tag="chapnum.7" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNumd_Spell" tag="chapnum.d" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum0_Spell" tag="chapnum.0" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
     </menu>
   </contextMenu>
   <contextMenu idMso="ContextMenuTextTable">
@@ -57,9 +73,17 @@
     <button id="ctxEydData_Heading" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxSame_Heading" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
     <menu id="ctxNum_Heading" tag="chapnum" getLabel="SK_NumCtxGetLabel" getVisible="SK_NumCtxGetVisible" insertBeforeMso="Cut">
-      <checkBox id="ctxNumA_Heading" tag="chapnum.huruf" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNum1_Heading" tag="chapnum.angka" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNumD_Heading" tag="chapnum.default" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum1_Heading" tag="chapnum.1" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum2_Heading" tag="chapnum.2" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum3_Heading" tag="chapnum.3" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum9_Heading" tag="chapnum.9" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum8_Heading" tag="chapnum.8" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum4_Heading" tag="chapnum.4" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum5_Heading" tag="chapnum.5" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum6_Heading" tag="chapnum.6" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum7_Heading" tag="chapnum.7" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNumd_Heading" tag="chapnum.d" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum0_Heading" tag="chapnum.0" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
     </menu>
   </contextMenu>
   <contextMenu idMso="ContextMenuList">
@@ -72,9 +96,17 @@
     <button id="ctxEydData_List" tag="data" getLabel="SK_EydCtxGetLabel" getVisible="SK_EydCtxGetVisible" onAction="SK_EydCtxOnAction" insertBeforeMso="Cut"/>
     <button id="ctxSame_List" tag="same" getLabel="SK_SameCtxGetLabel" getVisible="SK_SameCtxGetVisible" onAction="SK_SameCtxOnAction" insertBeforeMso="Cut"/>
     <menu id="ctxNum_List" tag="chapnum" getLabel="SK_NumCtxGetLabel" getVisible="SK_NumCtxGetVisible" insertBeforeMso="Cut">
-      <checkBox id="ctxNumA_List" tag="chapnum.huruf" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNum1_List" tag="chapnum.angka" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
-      <checkBox id="ctxNumD_List" tag="chapnum.default" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum1_List" tag="chapnum.1" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum2_List" tag="chapnum.2" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum3_List" tag="chapnum.3" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum9_List" tag="chapnum.9" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum8_List" tag="chapnum.8" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum4_List" tag="chapnum.4" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum5_List" tag="chapnum.5" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum6_List" tag="chapnum.6" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum7_List" tag="chapnum.7" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNumd_List" tag="chapnum.d" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
+      <checkBox id="ctxNum0_List" tag="chapnum.0" getLabel="SK_NumCtxGetLabel" getPressed="SK_NumCtxGetPressed" onAction="SK_NumCtxOnAction"/>
     </menu>
   </contextMenu>
   <contextMenu idMso="ContextMenuFootnote">

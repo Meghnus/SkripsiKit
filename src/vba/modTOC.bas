@@ -88,6 +88,7 @@ Public Sub FixTocBreaks(ByVal doc As Document)
     Dim toc As Object
     For Each toc In doc.TablesOfContents
         JoinLineBreaks toc.Range
+        AlignTocNumbers doc, toc
     Next toc
     For Each toc In doc.TablesOfFigures          ' APA captions hold Chr(11) too (M4)
         JoinLineBreaks toc.Range

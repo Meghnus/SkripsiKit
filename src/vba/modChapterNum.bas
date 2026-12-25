@@ -1,9 +1,10 @@
 Attribute VB_Name = "modChapterNum"
 Option Explicit
 
-' "Format nomor sub-bab di BAB ini" (owner 2026-12-25): one chapter numbers its subheadings A, B, C or
-' 1, 2, 3 while every other chapter follows the guide. The choice is a bookmark over the chapter title
-' (SK_NB_<kind>_<n>): it moves and goes with the title. The subheadings of that chapter sit in a list of
+' "Format nomor sub-bab di BAB ini" (owner 2026-12-25, 2026-12-26): one chapter numbers its subheadings
+' A. / 1) / (a)... per level while every other chapter follows the guide. The choice is a bookmark over the
+' chapter title, SK_NB_<code>_<n>: it moves and goes with the title. <code> has one character per level 2-9:
+' "0" not chosen, "1"-"9" a form of FormOf, "d" decimal. The subheadings of that chapter sit in a list of
 ' their own, because one list has one format per level. Word renames and copies list templates as it likes,
 ' so the list is known by the text of its unused level 1, which is the bookmark's name. SyncChapterNumbers
 ' brings the document in line with the bookmarks: a subheading that is new in, or was moved out of, such a
@@ -13,14 +14,24 @@ Option Explicit
 ' shortcuts, one after the other, are one block to Word and jump to the next page together.
 
 Private Const NB_PREFIX As String = "SK_NB_"
+Private Const NB_LEVEL As String = "[0-9d]"
+Private Const NO_CHOICE As String = "00000000"
 Private Const SENTENCE_LEN As Long = 60
+
+Private mCode As String                      ' CaretCode of mCodeKey, looked up at mCodeAt
+Private mCodeKey As String
+Private mCodeAt As Double
 
 ' ---------- right-click menu (contextMenus14.xml) ----------
 
 Public Sub SK_NumCtxGetLabel(ByVal control As Object, ByRef label)
     On Error Resume Next
     label = ""
-    label = T("ctx." & control.Tag)
+    If control.Tag = "chapnum" And CaretLevel() > 2 Then
+        label = T("ctx.chapnum.level", CaretLevel())
+    Else
+        label = T("ctx." & control.Tag)
+    End If
 End Sub
 
 Public Sub SK_NumCtxGetVisible(ByVal control As Object, ByRef visible)
@@ -32,7 +43,7 @@ End Sub
 Public Sub SK_NumCtxGetPressed(ByVal control As Object, ByRef pressed)
     On Error Resume Next
     pressed = False
-    pressed = (control.Tag = "chapnum." & CaretKind())
+    pressed = (control.Tag = "chapnum." & Mid$(CaretCode(), CaretLevel() - 1, 1))
 End Sub
 
 Public Sub SK_NumCtxOnAction(ByVal control As Object, ByVal pressed As Boolean)
@@ -66,20 +77,39 @@ Private Function TitleLevel(ByVal doc As Document, ByVal para As Paragraph) As L
     Next k
 End Function
 
-Private Function CaretKind() As String
-    Dim title As Paragraph, nm As String
-    CaretKind = "default"
-    If Not HasMarks(ActiveDocument) Then Exit Function
-    Set title = ChapterTitleAt(ActiveDocument, Selection.Start)
-    If title Is Nothing Then Exit Function
-    nm = MarkOf(title)
-    If Len(nm) > 0 Then CaretKind = Split(nm, "_")(2)
+' Every item of the menu asks at once: one look at the document serves them all.
+Private Function CaretCode() As String
+    Dim title As Paragraph, nm As String, key As String
+    key = ActiveDocument.FullName & "|" & Selection.Start
+    If key = mCodeKey And Abs(Timer - mCodeAt) < 1 Then
+        CaretCode = mCode
+        Exit Function
+    End If
+    CaretCode = NO_CHOICE
+    If HasMarks(ActiveDocument) Then
+        Set title = ChapterTitleAt(ActiveDocument, Selection.Start)
+        If Not title Is Nothing Then nm = MarkOf(title)
+        If Len(nm) > 0 Then CaretCode = CodeOf(nm)
+    End If
+    mCode = CaretCode
+    mCodeKey = key
+    mCodeAt = Timer
 End Function
 
-' ---------- the action (chapnum.huruf / .angka / .default) ----------
+' The level a choice is for: the title at the caret, level 2 from the BAB title itself.
+Private Function CaretLevel() As Long
+    CaretLevel = TitleLevel(ActiveDocument, Selection.Range.Paragraphs(1))
+    If CaretLevel < 2 Then CaretLevel = 2
+End Function
 
-Public Sub DoChapterNumbers(ByVal kind As String)
-    Dim doc As Document, title As Paragraph, nm As String, n As Long, msg As String
+Private Function CodeOf(ByVal nm As String) As String
+    CodeOf = Split(nm, "_")(2)
+End Function
+
+' ---------- the action (chapnum.1 - chapnum.9, chapnum.d; chapnum.0 = the guide again) ----------
+
+Public Sub DoChapterNumbers(ByVal form As String)
+    Dim doc As Document, title As Paragraph, nm As String, n As Long, msg As String, code As String, level As Long
     Set doc = ActiveDocument
     If Not NumbersTitles(doc) Then
         Notify T("msg.chapnum.noNumbers")
@@ -90,16 +120,25 @@ Public Sub DoChapterNumbers(ByVal kind As String)
         Notify T("msg.chapnum.noChapter")
         Exit Sub
     End If
+    level = CaretLevel()
+    mCodeKey = ""
+    code = NO_CHOICE
     nm = MarkOf(title)
     If Len(nm) > 0 Then
+        code = CodeOf(nm)
         n = CLng(Split(nm, "_")(3))
         doc.Bookmarks(nm).Delete
     Else
         n = NextMarkNumber(doc)
     End If
-    If kind <> "default" Then doc.Bookmarks.Add NB_PREFIX & kind & "_" & n, title.Range
-    SyncChapterNumbers doc
-    msg = T("msg.chapnum." & kind)               ' no box: the numbers visibly changed
+    Mid$(code, level - 1, 1) = form
+    If code <> NO_CHOICE Then doc.Bookmarks.Add NB_PREFIX & code & "_" & n, title.Range
+    TidyTitles doc
+    If form = "0" Then                           ' no box: the numbers visibly changed
+        msg = T("msg.chapnum.guide", level)
+    Else
+        msg = T("msg.chapnum.done", level, T("ctx.chapnum." & form))
+    End If
     NoteMessage msg
     If Not SK_IsQuiet() Then Application.StatusBar = msg
 End Sub
@@ -149,16 +188,30 @@ Private Function HasMarks(ByVal doc As Document) As Boolean
 End Function
 
 Private Function IsMark(ByVal nm As String) As Boolean
-    IsMark = (nm Like NB_PREFIX & "huruf_#*" Or nm Like NB_PREFIX & "angka_#*")
+    If Left$(nm, Len(NB_PREFIX)) <> NB_PREFIX Then Exit Function
+    IsMark = (nm Like NB_PREFIX & Replace(NO_CHOICE, "0", NB_LEVEL) & "_#*")
 End Function
 
 Private Function MarkOf(ByVal title As Paragraph) As String
-    Dim bm As Bookmark
+    Dim bm As Bookmark, own As Paragraph
     For Each bm In title.Range.Bookmarks
         If IsMark(bm.Name) Then
-            If bm.Start >= title.Range.Start Then MarkOf = bm.Name: Exit Function
+            Set own = TitleOfMark(bm)
+            If Not own Is Nothing Then
+                If own.Range.Start = title.Range.Start Then MarkOf = bm.Name: Exit Function
+            End If
         End If
     Next bm
+End Function
+
+' The first BAB title in the mark. Text typed at either end of a title (a page for the Daftar Isi before it)
+' stretches the mark over more paragraphs. Nothing: the title is gone or body text now.
+Private Function TitleOfMark(ByVal bm As Bookmark) As Paragraph
+    Dim para As Paragraph, h1 As String
+    h1 = bm.Range.Document.Styles(wdStyleHeading1).NameLocal
+    For Each para In bm.Range.Paragraphs
+        If ParaStyleName(para) = h1 Then Set TitleOfMark = para: Exit Function
+    Next para
 End Function
 
 ' A number no mark and no list of the document has used.
@@ -183,9 +236,10 @@ End Function
 
 ' Every title in document order: Array(level, paragraph), level 0 for a title without a chapter number.
 ' One walk over the paragraphs: StyleParagraphs walks them all for each style in a document with hidden
-' text, and every chapter title holds some.
-Private Function TitleList(ByVal doc As Document) As Collection
+' text, and every chapter title holds some. points: the numbered points met on the way.
+Private Function TitleList(ByVal doc As Document, ByRef points As Collection) As Collection
     Dim c As New Collection, names As Object, k As Long, i As Long, para As Paragraph, nm As String
+    Set points = New Collection
     Set names = CreateObject("Scripting.Dictionary")
     names(ST_NONCHAPTER) = 0
     For k = 1 To 9
@@ -195,29 +249,45 @@ Private Function TitleList(ByVal doc As Document) As Collection
         i = i + 1
         BusyBreathe i
         nm = ParaStyleName(para)
-        If names.Exists(nm) Then c.Add Array(names(nm), para)
+        If names.Exists(nm) Then
+            c.Add Array(names(nm), para)
+        ElseIf Left$(nm, Len(ST_LIST_PREFIX)) = ST_LIST_PREFIX Then
+            points.Add para
+        End If
     Next para
     Set TitleList = c
 End Function
 
-' Both rules of this module for the whole document.
+' The rules for titles and points for the whole document.
 Public Sub TidyTitles(ByVal doc As Document, Optional ByVal restyle As Boolean = False)
-    Dim titles As Collection
-    Set titles = TitleList(doc)
+    Dim titles As Collection, points As Collection, it As Variant, para As Paragraph
+    Set titles = TitleList(doc, points)
     SyncChapterNumbers doc, restyle, titles
     ReleaseTitles titles
+    For Each it In titles
+        If it(0) > 1 Then
+            Set para = it(1)
+            FitNumber para
+        End If
+    Next it
+    For Each it In points
+        Set para = it
+        FitNumber para
+    Next it
 End Sub
 
 ' One title that just took its style (a shortcut): no walk.
 Public Sub SyncTitle(ByVal doc As Document, ByVal para As Paragraph, ByVal level As Long)
     Dim title As Paragraph, nm As String, lt As ListTemplate
-    If Not HasMarks(doc) Then Exit Sub
-    Set title = ChapterTitleAt(doc, para.Range.Start)
-    If title Is Nothing Then Exit Sub
-    nm = MarkOf(title)
-    If Len(nm) = 0 Then Exit Sub
-    Set lt = ChapterList(doc, nm)
-    If lt Is Nothing Then SyncChapterNumbers doc Else JoinList para, lt, level
+    If HasMarks(doc) Then
+        Set title = ChapterTitleAt(doc, para.Range.Start)
+        If Not title Is Nothing Then nm = MarkOf(title)
+        If Len(nm) > 0 Then
+            Set lt = ChapterList(doc, nm)
+            If lt Is Nothing Then SyncChapterNumbers doc Else JoinList para, lt, level
+        End If
+    End If
+    FitNumber para
 End Sub
 
 ' Costs two short loops in a document without a chosen chapter. restyle: the look of the titles changed, so
@@ -225,7 +295,8 @@ End Sub
 Public Sub SyncChapterNumbers(ByVal doc As Document, Optional ByVal restyle As Boolean = False, _
                               Optional ByVal titles As Collection = Nothing)
     Dim bm As Bookmark, lt As ListTemplate, used As Boolean, starts As Object, i As Long
-    Dim it As Variant, para As Paragraph, want As String, have As String, p As Object
+    Dim it As Variant, para As Paragraph, want As String, have As String, points As Collection
+    Dim shape As Boolean, chap As String
     For Each lt In doc.ListTemplates
         If IsChapterList(lt) Then used = True: Exit For
     Next lt
@@ -233,32 +304,40 @@ Public Sub SyncChapterNumbers(ByVal doc As Document, Optional ByVal restyle As B
     For i = doc.Bookmarks.Count To 1 Step -1
         Set bm = doc.Bookmarks(i)
         If IsMark(bm.Name) Then
-            Set para = bm.Range.Paragraphs(1)
-            If TitleLevel(doc, para) = 1 And Not starts.Exists(CStr(para.Range.Start)) Then
-                starts(CStr(para.Range.Start)) = bm.Name
+            Set para = TitleOfMark(bm)
+            If para Is Nothing Then
+                bm.Delete
+            ElseIf starts.Exists(CStr(para.Range.Start)) Then
+                bm.Delete                                  ' two chapters became one
             Else
-                bm.Delete                                  ' its title is body text now
+                want = bm.Name
+                starts(CStr(para.Range.Start)) = want
+                If bm.Start <> para.Range.Start Or bm.End <> para.Range.End Then doc.Bookmarks.Add want, para.Range
             End If
         End If
     Next i
+    want = ""
     If starts.Count = 0 And Not used Then Exit Sub
     If Not NumbersTitles(doc) Then Exit Sub
-    Set p = GetDocProfile(doc)
-    If titles Is Nothing Then Set titles = TitleList(doc)
+    If titles Is Nothing Then Set titles = TitleList(doc, points)
     For Each it In titles
         Set para = it(1)
         If it(0) < 2 Then                                  ' a new chapter: its list, "" = the guide's numbers
             want = ""
             If starts.Exists(CStr(para.Range.Start)) Then
                 want = CStr(starts(CStr(para.Range.Start)))
-                Set lt = ChapterList(doc, want)
-                If lt Is Nothing Then
-                    Set lt = doc.ListTemplates.Add(OutlineNumbered:=True)
-                    lt.ListLevels(1).NumberFormat = want
-                    ShapeList doc, lt, p, Split(want, "_")(2)
-                ElseIf restyle Then
-                    ShapeList doc, lt, p, Split(want, "_")(2)
+                shape = restyle
+                If ChapterList(doc, want) Is Nothing Then
+                    doc.ListTemplates.Add(OutlineNumbered:=True).ListLevels(1).NumberFormat = want
+                    shape = True
                 End If
+                chap = ChapterNumber(para)
+                For Each lt In doc.ListTemplates           ' Word keeps a copy; which one is in use cannot be told
+                    If lt.ListLevels(1).NumberFormat = want Then
+                        If shape Then ShapeList doc, lt
+                        SetForms doc, lt, CodeOf(want), chap
+                    End If
+                Next lt
             End If
         Else
             Set lt = para.Range.ListFormat.ListTemplate
@@ -299,16 +378,83 @@ Private Function ChapterList(ByVal doc As Document, ByVal nm As String) As ListT
     Next lt
 End Function
 
-' Number forms of the kind; positions and letters of the list the other titles are in, with whatever the
-' user changed there.
-Private Sub ShapeList(ByVal doc As Document, ByVal lt As ListTemplate, ByVal p As Object, ByVal kind As String)
-    Dim i As Long, fmt As String, sty As Long, src As ListLevel
+' The number forms of the levels. A level without a choice follows the guide while every level above it
+' does; below a chosen level it takes the next form of the usual ladder (A. 1. a. 1) a) (1) (a) i.).
+' The list does not hold the BAB title, so a decimal number has the chapter's number typed into its form
+' (chap); every pass sets it again, for chapters that moved.
+Private Sub SetForms(ByVal doc As Document, ByVal lt As ListTemplate, ByVal code As String, ByVal chap As String)
+    Dim i As Long, j As Long, form As String, above As String, fmt As String, sty As Long
     For i = 2 To 9
-        HeadingDefaultFormat p, kind, i, fmt, sty
-        Set src = doc.Styles(-1 - i).ListTemplate.ListLevels(i)
+        form = Mid$(code, i - 1, 1)
+        If form = "0" And Len(above) > 0 Then form = FormBelow(above, i)
+        If form = "0" Then
+            With doc.Styles(-1 - i).ListTemplate.ListLevels(i)
+                fmt = Replace(.NumberFormat, "%1.", chap)
+                sty = .NumberStyle
+            End With
+            If sty = wdListNumberStyleLegal Then sty = wdListNumberStyleArabic
+        ElseIf form = "d" Then
+            fmt = chap & "%2"
+            For j = 3 To i
+                fmt = fmt & ".%" & j
+            Next j
+            sty = wdListNumberStyleArabic
+        Else
+            FormOf form, i, fmt, sty
+        End If
+        If form <> "0" Then above = form
         With lt.ListLevels(i)
             If .NumberFormat <> fmt Then .NumberFormat = fmt
             If .NumberStyle <> sty Then .NumberStyle = sty
+        End With
+    Next i
+End Sub
+
+Private Function FormBelow(ByVal above As String, ByVal level As Long) As String
+    Select Case above
+        Case "d": If level <= 4 Then FormBelow = "d" Else FormBelow = "4"
+        Case "8": FormBelow = "8"
+        Case "9": FormBelow = "1"
+        Case Else: FormBelow = CStr(CLng(above) + 1)
+    End Select
+End Function
+
+Private Sub FormOf(ByVal form As String, ByVal level As Long, ByRef fmt As String, ByRef sty As Long)
+    Select Case form
+        Case "1", "2", "3", "8", "9": fmt = "%" & level & "."
+        Case "4", "5": fmt = "%" & level & ")"
+        Case Else: fmt = "(%" & level & ")"
+    End Select
+    Select Case form
+        Case "1": sty = wdListNumberStyleUppercaseLetter
+        Case "3", "5", "7": sty = wdListNumberStyleLowercaseLetter
+        Case "8": sty = wdListNumberStyleLowercaseRoman
+        Case "9": sty = wdListNumberStyleUppercaseRoman
+        Case Else: sty = wdListNumberStyleArabic
+    End Select
+End Sub
+
+' "3." for the third BAB; from a typed "BAB 12" its digits; "" when there is no number to show.
+Private Function ChapterNumber(ByVal title As Paragraph) As String
+    Dim s As String, i As Long
+    With title.Range.ListFormat
+        If .ListType <> wdListNoNumbering Then ChapterNumber = .ListValue & ".": Exit Function
+    End With
+    s = Left$(title.Range.Text, 12)
+    For i = 1 To Len(s)
+        If Mid$(s, i, 1) Like "#" Then
+            ChapterNumber = Val(Mid$(s, i)) & "."
+            Exit Function
+        End If
+    Next i
+End Function
+
+' Positions and letters of the list the other titles are in, with whatever the user changed there.
+Private Sub ShapeList(ByVal doc As Document, ByVal lt As ListTemplate)
+    Dim i As Long, src As ListLevel
+    For i = 2 To 9
+        Set src = doc.Styles(-1 - i).ListTemplate.ListLevels(i)
+        With lt.ListLevels(i)
             .StartAt = 1
             .ResetOnHigher = i - 1
             .Alignment = src.Alignment
@@ -372,16 +518,18 @@ End Function
 
 ' ---------- test hooks ----------
 
-' "<visible>|<pressed kind>" through the real callbacks (a stand-in control).
+' "<visible>|<pressed form>|<menu label>" through the real callbacks (a stand-in control).
 Public Function SK_NumCtxProbe() As String
-    Dim c As New clsRibbonCtl, vis As Variant, pr As Variant, kind As Variant, s As String
+    Dim c As New clsRibbonCtl, vis As Variant, pr As Variant, form As Variant, s As String, lb As Variant
     vis = True
     SK_NumCtxGetVisible c, vis
-    For Each kind In Array("huruf", "angka", "default")
-        c.Tag = "chapnum." & kind
+    c.Tag = "chapnum"
+    SK_NumCtxGetLabel c, lb
+    For Each form In Array("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "d")
+        c.Tag = "chapnum." & form
         pr = False
         SK_NumCtxGetPressed c, pr
-        If CBool(pr) Then s = s & kind
-    Next kind
-    SK_NumCtxProbe = IIf(CBool(vis), "1", "0") & "|" & s
+        If CBool(pr) Then s = s & form
+    Next form
+    SK_NumCtxProbe = IIf(CBool(vis), "1", "0") & "|" & s & "|" & lb
 End Function
